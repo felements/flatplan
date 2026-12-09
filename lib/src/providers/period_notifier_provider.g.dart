@@ -62,7 +62,7 @@ final class PeriodNotifierProvider
   }
 }
 
-String _$periodNotifierHash() => r'56783d8915cc170c8e6ea0cedd69eece6f34b97d';
+String _$periodNotifierHash() => r'5e14ac41c39fdb41ceb265261b742a4cd4ab04be';
 
 /// A family provider that loads and mutates any period by its [periodId].
 ///
@@ -111,7 +111,7 @@ abstract class _$PeriodNotifier extends $AsyncNotifier<Period?> {
   FutureOr<Period?> build(String periodId);
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<Period?>, Period?>;
     final element =
         ref.element
@@ -121,6 +121,6 @@ abstract class _$PeriodNotifier extends $AsyncNotifier<Period?> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args));
   }
 }

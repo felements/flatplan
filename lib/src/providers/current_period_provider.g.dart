@@ -39,7 +39,7 @@ abstract class _$CurrentPeriod extends $AsyncNotifier<Period?> {
   FutureOr<Period?> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<Period?>, Period?>;
     final element =
         ref.element
@@ -49,6 +49,6 @@ abstract class _$CurrentPeriod extends $AsyncNotifier<Period?> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

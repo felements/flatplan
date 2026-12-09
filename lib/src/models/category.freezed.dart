@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'category.dart';
@@ -9,6 +9,7 @@ part of 'category.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -31,16 +32,21 @@ $CategoryCopyWith<Category> get copyWith => _$CategoryCopyWithImpl<Category>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.type, type) || other.type == type)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.isDailyAllowance, isDailyAllowance) || other.isDailyAllowance == isDailyAllowance)&&(identical(other.bigPurchaseThreshold, bigPurchaseThreshold) || other.bigPurchaseThreshold == bigPurchaseThreshold)&&const DeepCollectionEquality().equals(other.plannedExpenses, plannedExpenses)&&const DeepCollectionEquality().equals(other.factExpenses, factExpenses));
+  final _this = this as Category;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Category&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.limit, _this.limit) || other.limit == _this.limit)&&(identical(other.isDailyAllowance, _this.isDailyAllowance) || other.isDailyAllowance == _this.isDailyAllowance)&&(identical(other.bigPurchaseThreshold, _this.bigPurchaseThreshold) || other.bigPurchaseThreshold == _this.bigPurchaseThreshold)&&const DeepCollectionEquality().equals(other.plannedExpenses, _this.plannedExpenses)&&const DeepCollectionEquality().equals(other.factExpenses, _this.factExpenses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,description,type,limit,isDailyAllowance,bigPurchaseThreshold,const DeepCollectionEquality().hash(plannedExpenses),const DeepCollectionEquality().hash(factExpenses));
+int get hashCode {
+  final _this = this as Category;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.description,_this.type,_this.limit,_this.isDailyAllowance,_this.bigPurchaseThreshold,const DeepCollectionEquality().hash(_this.plannedExpenses),const DeepCollectionEquality().hash(_this.factExpenses));
+}
 
 @override
 String toString() {
-  return 'Category(id: $id, name: $name, description: $description, type: $type, limit: $limit, isDailyAllowance: $isDailyAllowance, bigPurchaseThreshold: $bigPurchaseThreshold, plannedExpenses: $plannedExpenses, factExpenses: $factExpenses)';
+  final _this = this as Category;
+  return 'Category(id: ${_this.id}, name: ${_this.name}, description: ${_this.description}, type: ${_this.type}, limit: ${_this.limit}, isDailyAllowance: ${_this.isDailyAllowance}, bigPurchaseThreshold: ${_this.bigPurchaseThreshold}, plannedExpenses: ${_this.plannedExpenses}, factExpenses: ${_this.factExpenses})';
 }
 
 
@@ -69,7 +75,7 @@ class _$CategoryCopyWithImpl<$Res>
 /// Create a copy of Category
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? description = freezed,Object? type = null,Object? limit = freezed,Object? isDailyAllowance = null,Object? bigPurchaseThreshold = freezed,Object? plannedExpenses = null,Object? factExpenses = null,}) {
-  return _then(_self.copyWith(
+  return _then(Category(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
@@ -214,7 +220,7 @@ return $default(_that.id,_that.name,_that.description,_that.type,_that.limit,_th
 @JsonSerializable()
 
 class _Category implements Category {
-  const _Category({required this.id, required this.name, this.description, this.type = CategoryType.optionalExpense, this.limit, this.isDailyAllowance = false, this.bigPurchaseThreshold, final  List<PlannedExpense> plannedExpenses = const [], final  List<FactExpense> factExpenses = const []}): _plannedExpenses = plannedExpenses,_factExpenses = factExpenses;
+  const _Category({required this.id, required this.name, this.description, this.type = CategoryType.optionalExpense, this.limit, this.isDailyAllowance = false, this.bigPurchaseThreshold,  List<PlannedExpense> plannedExpenses = const [],  List<FactExpense> factExpenses = const []}): _plannedExpenses = plannedExpenses,_factExpenses = factExpenses;
   factory _Category.fromJson(Map<String, dynamic> json) => _$CategoryFromJson(json);
 
 @override final  String id;
@@ -255,16 +261,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.type, type) || other.type == type)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.isDailyAllowance, isDailyAllowance) || other.isDailyAllowance == isDailyAllowance)&&(identical(other.bigPurchaseThreshold, bigPurchaseThreshold) || other.bigPurchaseThreshold == bigPurchaseThreshold)&&const DeepCollectionEquality().equals(other._plannedExpenses, _plannedExpenses)&&const DeepCollectionEquality().equals(other._factExpenses, _factExpenses));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Category&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.type, type) || other.type == type)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.isDailyAllowance, isDailyAllowance) || other.isDailyAllowance == isDailyAllowance)&&(identical(other.bigPurchaseThreshold, bigPurchaseThreshold) || other.bigPurchaseThreshold == bigPurchaseThreshold)&&const DeepCollectionEquality().equals(other.plannedExpenses, _plannedExpenses)&&const DeepCollectionEquality().equals(other.factExpenses, _factExpenses));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,description,type,limit,isDailyAllowance,bigPurchaseThreshold,const DeepCollectionEquality().hash(_plannedExpenses),const DeepCollectionEquality().hash(_factExpenses));
+int get hashCode {
+    return Object.hash(runtimeType,id,name,description,type,limit,isDailyAllowance,bigPurchaseThreshold,const DeepCollectionEquality().hash(_plannedExpenses),const DeepCollectionEquality().hash(_factExpenses));
+}
 
 @override
 String toString() {
-  return 'Category(id: $id, name: $name, description: $description, type: $type, limit: $limit, isDailyAllowance: $isDailyAllowance, bigPurchaseThreshold: $bigPurchaseThreshold, plannedExpenses: $plannedExpenses, factExpenses: $factExpenses)';
+    return 'Category(id: $id, name: $name, description: $description, type: $type, limit: $limit, isDailyAllowance: $isDailyAllowance, bigPurchaseThreshold: $bigPurchaseThreshold, plannedExpenses: $plannedExpenses, factExpenses: $factExpenses)';
 }
 
 

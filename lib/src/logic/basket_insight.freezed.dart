@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'basket_insight.dart';
@@ -9,6 +9,7 @@ part of 'basket_insight.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -32,16 +33,21 @@ $BasketStatsCopyWith<BasketStats> get copyWith => _$BasketStatsCopyWithImpl<Bask
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BasketStats&&(identical(other.snackShare, snackShare) || other.snackShare == snackShare)&&(identical(other.tripSpacingDays, tripSpacingDays) || other.tripSpacingDays == tripSpacingDays)&&(identical(other.usualBasket, usualBasket) || other.usualBasket == usualBasket)&&(identical(other.periodsUsed, periodsUsed) || other.periodsUsed == periodsUsed));
+  final _this = this as BasketStats;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BasketStats&&(identical(other.snackShare, _this.snackShare) || other.snackShare == _this.snackShare)&&(identical(other.tripSpacingDays, _this.tripSpacingDays) || other.tripSpacingDays == _this.tripSpacingDays)&&(identical(other.usualBasket, _this.usualBasket) || other.usualBasket == _this.usualBasket)&&(identical(other.periodsUsed, _this.periodsUsed) || other.periodsUsed == _this.periodsUsed));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,snackShare,tripSpacingDays,usualBasket,periodsUsed);
+int get hashCode {
+  final _this = this as BasketStats;
+  return Object.hash(runtimeType,_this.snackShare,_this.tripSpacingDays,_this.usualBasket,_this.periodsUsed);
+}
 
 @override
 String toString() {
-  return 'BasketStats(snackShare: $snackShare, tripSpacingDays: $tripSpacingDays, usualBasket: $usualBasket, periodsUsed: $periodsUsed)';
+  final _this = this as BasketStats;
+  return 'BasketStats(snackShare: ${_this.snackShare}, tripSpacingDays: ${_this.tripSpacingDays}, usualBasket: ${_this.usualBasket}, periodsUsed: ${_this.periodsUsed})';
 }
 
 
@@ -70,7 +76,7 @@ class _$BasketStatsCopyWithImpl<$Res>
 /// Create a copy of BasketStats
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? snackShare = null,Object? tripSpacingDays = null,Object? usualBasket = null,Object? periodsUsed = null,}) {
-  return _then(_self.copyWith(
+  return _then(BasketStats(
 snackShare: null == snackShare ? _self.snackShare : snackShare // ignore: cast_nullable_to_non_nullable
 as double,tripSpacingDays: null == tripSpacingDays ? _self.tripSpacingDays : tripSpacingDays // ignore: cast_nullable_to_non_nullable
 as double,usualBasket: null == usualBasket ? _self.usualBasket : usualBasket // ignore: cast_nullable_to_non_nullable
@@ -235,16 +241,18 @@ _$BasketStatsCopyWith<_BasketStats> get copyWith => __$BasketStatsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BasketStats&&(identical(other.snackShare, snackShare) || other.snackShare == snackShare)&&(identical(other.tripSpacingDays, tripSpacingDays) || other.tripSpacingDays == tripSpacingDays)&&(identical(other.usualBasket, usualBasket) || other.usualBasket == usualBasket)&&(identical(other.periodsUsed, periodsUsed) || other.periodsUsed == periodsUsed));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BasketStats&&(identical(other.snackShare, snackShare) || other.snackShare == snackShare)&&(identical(other.tripSpacingDays, tripSpacingDays) || other.tripSpacingDays == tripSpacingDays)&&(identical(other.usualBasket, usualBasket) || other.usualBasket == usualBasket)&&(identical(other.periodsUsed, periodsUsed) || other.periodsUsed == periodsUsed));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,snackShare,tripSpacingDays,usualBasket,periodsUsed);
+int get hashCode {
+    return Object.hash(runtimeType,snackShare,tripSpacingDays,usualBasket,periodsUsed);
+}
 
 @override
 String toString() {
-  return 'BasketStats(snackShare: $snackShare, tripSpacingDays: $tripSpacingDays, usualBasket: $usualBasket, periodsUsed: $periodsUsed)';
+    return 'BasketStats(snackShare: $snackShare, tripSpacingDays: $tripSpacingDays, usualBasket: $usualBasket, periodsUsed: $periodsUsed)';
 }
 
 
@@ -304,16 +312,21 @@ $BasketAdviceCopyWith<BasketAdvice> get copyWith => _$BasketAdviceCopyWithImpl<B
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BasketAdvice&&(identical(other.snackReserve, snackReserve) || other.snackReserve == snackReserve)&&(identical(other.basketBudget, basketBudget) || other.basketBudget == basketBudget)&&(identical(other.tripsLeft, tripsLeft) || other.tripsLeft == tripsLeft)&&(identical(other.safeBasket, safeBasket) || other.safeBasket == safeBasket)&&(identical(other.stats, stats) || other.stats == stats));
+  final _this = this as BasketAdvice;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BasketAdvice&&(identical(other.snackReserve, _this.snackReserve) || other.snackReserve == _this.snackReserve)&&(identical(other.basketBudget, _this.basketBudget) || other.basketBudget == _this.basketBudget)&&(identical(other.tripsLeft, _this.tripsLeft) || other.tripsLeft == _this.tripsLeft)&&(identical(other.safeBasket, _this.safeBasket) || other.safeBasket == _this.safeBasket)&&(identical(other.stats, _this.stats) || other.stats == _this.stats));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,snackReserve,basketBudget,tripsLeft,safeBasket,stats);
+int get hashCode {
+  final _this = this as BasketAdvice;
+  return Object.hash(runtimeType,_this.snackReserve,_this.basketBudget,_this.tripsLeft,_this.safeBasket,_this.stats);
+}
 
 @override
 String toString() {
-  return 'BasketAdvice(snackReserve: $snackReserve, basketBudget: $basketBudget, tripsLeft: $tripsLeft, safeBasket: $safeBasket, stats: $stats)';
+  final _this = this as BasketAdvice;
+  return 'BasketAdvice(snackReserve: ${_this.snackReserve}, basketBudget: ${_this.basketBudget}, tripsLeft: ${_this.tripsLeft}, safeBasket: ${_this.safeBasket}, stats: ${_this.stats})';
 }
 
 
@@ -342,7 +355,7 @@ class _$BasketAdviceCopyWithImpl<$Res>
 /// Create a copy of BasketAdvice
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? snackReserve = null,Object? basketBudget = null,Object? tripsLeft = null,Object? safeBasket = null,Object? stats = null,}) {
-  return _then(_self.copyWith(
+  return _then(BasketAdvice(
 snackReserve: null == snackReserve ? _self.snackReserve : snackReserve // ignore: cast_nullable_to_non_nullable
 as double,basketBudget: null == basketBudget ? _self.basketBudget : basketBudget // ignore: cast_nullable_to_non_nullable
 as double,tripsLeft: null == tripsLeft ? _self.tripsLeft : tripsLeft // ignore: cast_nullable_to_non_nullable
@@ -516,16 +529,18 @@ _$BasketAdviceCopyWith<_BasketAdvice> get copyWith => __$BasketAdviceCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BasketAdvice&&(identical(other.snackReserve, snackReserve) || other.snackReserve == snackReserve)&&(identical(other.basketBudget, basketBudget) || other.basketBudget == basketBudget)&&(identical(other.tripsLeft, tripsLeft) || other.tripsLeft == tripsLeft)&&(identical(other.safeBasket, safeBasket) || other.safeBasket == safeBasket)&&(identical(other.stats, stats) || other.stats == stats));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BasketAdvice&&(identical(other.snackReserve, snackReserve) || other.snackReserve == snackReserve)&&(identical(other.basketBudget, basketBudget) || other.basketBudget == basketBudget)&&(identical(other.tripsLeft, tripsLeft) || other.tripsLeft == tripsLeft)&&(identical(other.safeBasket, safeBasket) || other.safeBasket == safeBasket)&&(identical(other.stats, stats) || other.stats == stats));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,snackReserve,basketBudget,tripsLeft,safeBasket,stats);
+int get hashCode {
+    return Object.hash(runtimeType,snackReserve,basketBudget,tripsLeft,safeBasket,stats);
+}
 
 @override
 String toString() {
-  return 'BasketAdvice(snackReserve: $snackReserve, basketBudget: $basketBudget, tripsLeft: $tripsLeft, safeBasket: $safeBasket, stats: $stats)';
+    return 'BasketAdvice(snackReserve: $snackReserve, basketBudget: $basketBudget, tripsLeft: $tripsLeft, safeBasket: $safeBasket, stats: $stats)';
 }
 
 
