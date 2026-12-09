@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A horizontal row of numbered steps: done ones show a check, the
 /// current one is filled, later ones are outlined. Purely presentational;

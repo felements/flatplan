@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Explains why the selected vault cannot be opened. Rendered by Settings
 /// and by the dashboard's unavailable view.

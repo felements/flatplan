@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The placeholder for a project without a readable avatar: the name's
 /// initial on the theme's primary container.

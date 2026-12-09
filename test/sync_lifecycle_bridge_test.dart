@@ -7,7 +7,7 @@ import 'package:flatplan/src/sync/conflict_policy.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flatplan/src/sync/sync_journal.dart';
 import 'package:flatplan/src/sync/sync_scheduler.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
