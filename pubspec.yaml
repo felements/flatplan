@@ -67,7 +67,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   build_runner: ^2.11.1
-  freezed: ^3.2.5
+  freezed: ^4.0.1
   json_serializable: ^6.13.0
   riverpod_generator: ^4.0.3
   msix: ^3.16.13

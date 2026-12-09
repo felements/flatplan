@@ -101,7 +101,7 @@ Future<OpenVault> openVault(Ref ref) async {
 /// and `ref.read` from here would report that as a circular dependency.
 void _reloadPeriods(ProviderContainer container, Set<String> names) {
   container.invalidate(periodLoadResultProvider);
-  if (!container.exists(currentPeriodProvider)) return;
+  if (!container.read(currentPeriodProvider.exists)) return;
   final current = container.read(currentPeriodProvider).value;
   final file = current == null
       ? null

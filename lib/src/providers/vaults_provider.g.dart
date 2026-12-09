@@ -128,7 +128,7 @@ final class VaultsProvider
   Vaults create() => Vaults();
 }
 
-String _$vaultsHash() => r'23246ade4cc3b73b7ffc181cc97cd01ed3fc4feb';
+String _$vaultsHash() => r'8bbf60d329a29e6d385ddcf5845769ec9129e5d1';
 
 /// The vault registry: every known vault and which one is selected.
 
@@ -136,7 +136,7 @@ abstract class _$Vaults extends $AsyncNotifier<VaultRegistry> {
   FutureOr<VaultRegistry> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<VaultRegistry>, VaultRegistry>;
     final element =
         ref.element
@@ -146,6 +146,6 @@ abstract class _$Vaults extends $AsyncNotifier<VaultRegistry> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

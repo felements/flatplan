@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'period_stats.dart';
@@ -9,6 +9,7 @@ part of 'period_stats.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -34,16 +35,21 @@ $CategoryStatsCopyWith<CategoryStats> get copyWith => _$CategoryStatsCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CategoryStats&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.totalSpent, totalSpent) || other.totalSpent == totalSpent)&&(identical(other.totalPlanned, totalPlanned) || other.totalPlanned == totalPlanned)&&(identical(other.remaining, remaining) || other.remaining == remaining)&&(identical(other.heatPercentage, heatPercentage) || other.heatPercentage == heatPercentage)&&(identical(other.isOverBudget, isOverBudget) || other.isOverBudget == isOverBudget)&&(identical(other.isDailyAllowance, isDailyAllowance) || other.isDailyAllowance == isDailyAllowance)&&(identical(other.plannedExceedsLimit, plannedExceedsLimit) || other.plannedExceedsLimit == plannedExceedsLimit)&&const DeepCollectionEquality().equals(other.plannedExpenseStatuses, plannedExpenseStatuses)&&(identical(other.dailyAllowanceAmount, dailyAllowanceAmount) || other.dailyAllowanceAmount == dailyAllowanceAmount)&&(identical(other.averageDailySpent, averageDailySpent) || other.averageDailySpent == averageDailySpent)&&(identical(other.plannedDailyPace, plannedDailyPace) || other.plannedDailyPace == plannedDailyPace)&&(identical(other.trend, trend) || other.trend == trend)&&(identical(other.basket, basket) || other.basket == basket)&&(identical(other.typical, typical) || other.typical == typical));
+  final _this = this as CategoryStats;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CategoryStats&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.limit, _this.limit) || other.limit == _this.limit)&&(identical(other.totalSpent, _this.totalSpent) || other.totalSpent == _this.totalSpent)&&(identical(other.totalPlanned, _this.totalPlanned) || other.totalPlanned == _this.totalPlanned)&&(identical(other.remaining, _this.remaining) || other.remaining == _this.remaining)&&(identical(other.heatPercentage, _this.heatPercentage) || other.heatPercentage == _this.heatPercentage)&&(identical(other.isOverBudget, _this.isOverBudget) || other.isOverBudget == _this.isOverBudget)&&(identical(other.isDailyAllowance, _this.isDailyAllowance) || other.isDailyAllowance == _this.isDailyAllowance)&&(identical(other.plannedExceedsLimit, _this.plannedExceedsLimit) || other.plannedExceedsLimit == _this.plannedExceedsLimit)&&const DeepCollectionEquality().equals(other.plannedExpenseStatuses, _this.plannedExpenseStatuses)&&(identical(other.dailyAllowanceAmount, _this.dailyAllowanceAmount) || other.dailyAllowanceAmount == _this.dailyAllowanceAmount)&&(identical(other.averageDailySpent, _this.averageDailySpent) || other.averageDailySpent == _this.averageDailySpent)&&(identical(other.plannedDailyPace, _this.plannedDailyPace) || other.plannedDailyPace == _this.plannedDailyPace)&&(identical(other.trend, _this.trend) || other.trend == _this.trend)&&(identical(other.basket, _this.basket) || other.basket == _this.basket)&&(identical(other.typical, _this.typical) || other.typical == _this.typical));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,categoryId,name,type,limit,totalSpent,totalPlanned,remaining,heatPercentage,isOverBudget,isDailyAllowance,plannedExceedsLimit,const DeepCollectionEquality().hash(plannedExpenseStatuses),dailyAllowanceAmount,averageDailySpent,plannedDailyPace,trend,basket,typical);
+int get hashCode {
+  final _this = this as CategoryStats;
+  return Object.hash(runtimeType,_this.categoryId,_this.name,_this.type,_this.limit,_this.totalSpent,_this.totalPlanned,_this.remaining,_this.heatPercentage,_this.isOverBudget,_this.isDailyAllowance,_this.plannedExceedsLimit,const DeepCollectionEquality().hash(_this.plannedExpenseStatuses),_this.dailyAllowanceAmount,_this.averageDailySpent,_this.plannedDailyPace,_this.trend,_this.basket,_this.typical);
+}
 
 @override
 String toString() {
-  return 'CategoryStats(categoryId: $categoryId, name: $name, type: $type, limit: $limit, totalSpent: $totalSpent, totalPlanned: $totalPlanned, remaining: $remaining, heatPercentage: $heatPercentage, isOverBudget: $isOverBudget, isDailyAllowance: $isDailyAllowance, plannedExceedsLimit: $plannedExceedsLimit, plannedExpenseStatuses: $plannedExpenseStatuses, dailyAllowanceAmount: $dailyAllowanceAmount, averageDailySpent: $averageDailySpent, plannedDailyPace: $plannedDailyPace, trend: $trend, basket: $basket, typical: $typical)';
+  final _this = this as CategoryStats;
+  return 'CategoryStats(categoryId: ${_this.categoryId}, name: ${_this.name}, type: ${_this.type}, limit: ${_this.limit}, totalSpent: ${_this.totalSpent}, totalPlanned: ${_this.totalPlanned}, remaining: ${_this.remaining}, heatPercentage: ${_this.heatPercentage}, isOverBudget: ${_this.isOverBudget}, isDailyAllowance: ${_this.isDailyAllowance}, plannedExceedsLimit: ${_this.plannedExceedsLimit}, plannedExpenseStatuses: ${_this.plannedExpenseStatuses}, dailyAllowanceAmount: ${_this.dailyAllowanceAmount}, averageDailySpent: ${_this.averageDailySpent}, plannedDailyPace: ${_this.plannedDailyPace}, trend: ${_this.trend}, basket: ${_this.basket}, typical: ${_this.typical})';
 }
 
 
@@ -72,7 +78,7 @@ class _$CategoryStatsCopyWithImpl<$Res>
 /// Create a copy of CategoryStats
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? categoryId = null,Object? name = null,Object? type = null,Object? limit = null,Object? totalSpent = null,Object? totalPlanned = null,Object? remaining = null,Object? heatPercentage = null,Object? isOverBudget = null,Object? isDailyAllowance = null,Object? plannedExceedsLimit = null,Object? plannedExpenseStatuses = null,Object? dailyAllowanceAmount = freezed,Object? averageDailySpent = freezed,Object? plannedDailyPace = freezed,Object? trend = freezed,Object? basket = freezed,Object? typical = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(CategoryStats(
 categoryId: null == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -262,7 +268,7 @@ return $default(_that.categoryId,_that.name,_that.type,_that.limit,_that.totalSp
 
 
 class _CategoryStats extends CategoryStats {
-  const _CategoryStats({required this.categoryId, required this.name, required this.type, required this.limit, required this.totalSpent, required this.totalPlanned, required this.remaining, required this.heatPercentage, required this.isOverBudget, required this.isDailyAllowance, this.plannedExceedsLimit = false, final  List<PlannedExpenseStatus> plannedExpenseStatuses = const [], this.dailyAllowanceAmount, this.averageDailySpent, this.plannedDailyPace, this.trend, this.basket, this.typical}): _plannedExpenseStatuses = plannedExpenseStatuses,super._();
+  const _CategoryStats({required this.categoryId, required this.name, required this.type, required this.limit, required this.totalSpent, required this.totalPlanned, required this.remaining, required this.heatPercentage, required this.isOverBudget, required this.isDailyAllowance, this.plannedExceedsLimit = false,  List<PlannedExpenseStatus> plannedExpenseStatuses = const [], this.dailyAllowanceAmount, this.averageDailySpent, this.plannedDailyPace, this.trend, this.basket, this.typical}): _plannedExpenseStatuses = plannedExpenseStatuses,super._();
   
 
 @override final  String categoryId;
@@ -309,16 +315,18 @@ _$CategoryStatsCopyWith<_CategoryStats> get copyWith => __$CategoryStatsCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CategoryStats&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.totalSpent, totalSpent) || other.totalSpent == totalSpent)&&(identical(other.totalPlanned, totalPlanned) || other.totalPlanned == totalPlanned)&&(identical(other.remaining, remaining) || other.remaining == remaining)&&(identical(other.heatPercentage, heatPercentage) || other.heatPercentage == heatPercentage)&&(identical(other.isOverBudget, isOverBudget) || other.isOverBudget == isOverBudget)&&(identical(other.isDailyAllowance, isDailyAllowance) || other.isDailyAllowance == isDailyAllowance)&&(identical(other.plannedExceedsLimit, plannedExceedsLimit) || other.plannedExceedsLimit == plannedExceedsLimit)&&const DeepCollectionEquality().equals(other._plannedExpenseStatuses, _plannedExpenseStatuses)&&(identical(other.dailyAllowanceAmount, dailyAllowanceAmount) || other.dailyAllowanceAmount == dailyAllowanceAmount)&&(identical(other.averageDailySpent, averageDailySpent) || other.averageDailySpent == averageDailySpent)&&(identical(other.plannedDailyPace, plannedDailyPace) || other.plannedDailyPace == plannedDailyPace)&&(identical(other.trend, trend) || other.trend == trend)&&(identical(other.basket, basket) || other.basket == basket)&&(identical(other.typical, typical) || other.typical == typical));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CategoryStats&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.totalSpent, totalSpent) || other.totalSpent == totalSpent)&&(identical(other.totalPlanned, totalPlanned) || other.totalPlanned == totalPlanned)&&(identical(other.remaining, remaining) || other.remaining == remaining)&&(identical(other.heatPercentage, heatPercentage) || other.heatPercentage == heatPercentage)&&(identical(other.isOverBudget, isOverBudget) || other.isOverBudget == isOverBudget)&&(identical(other.isDailyAllowance, isDailyAllowance) || other.isDailyAllowance == isDailyAllowance)&&(identical(other.plannedExceedsLimit, plannedExceedsLimit) || other.plannedExceedsLimit == plannedExceedsLimit)&&const DeepCollectionEquality().equals(other.plannedExpenseStatuses, _plannedExpenseStatuses)&&(identical(other.dailyAllowanceAmount, dailyAllowanceAmount) || other.dailyAllowanceAmount == dailyAllowanceAmount)&&(identical(other.averageDailySpent, averageDailySpent) || other.averageDailySpent == averageDailySpent)&&(identical(other.plannedDailyPace, plannedDailyPace) || other.plannedDailyPace == plannedDailyPace)&&(identical(other.trend, trend) || other.trend == trend)&&(identical(other.basket, basket) || other.basket == basket)&&(identical(other.typical, typical) || other.typical == typical));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,categoryId,name,type,limit,totalSpent,totalPlanned,remaining,heatPercentage,isOverBudget,isDailyAllowance,plannedExceedsLimit,const DeepCollectionEquality().hash(_plannedExpenseStatuses),dailyAllowanceAmount,averageDailySpent,plannedDailyPace,trend,basket,typical);
+int get hashCode {
+    return Object.hash(runtimeType,categoryId,name,type,limit,totalSpent,totalPlanned,remaining,heatPercentage,isOverBudget,isDailyAllowance,plannedExceedsLimit,const DeepCollectionEquality().hash(_plannedExpenseStatuses),dailyAllowanceAmount,averageDailySpent,plannedDailyPace,trend,basket,typical);
+}
 
 @override
 String toString() {
-  return 'CategoryStats(categoryId: $categoryId, name: $name, type: $type, limit: $limit, totalSpent: $totalSpent, totalPlanned: $totalPlanned, remaining: $remaining, heatPercentage: $heatPercentage, isOverBudget: $isOverBudget, isDailyAllowance: $isDailyAllowance, plannedExceedsLimit: $plannedExceedsLimit, plannedExpenseStatuses: $plannedExpenseStatuses, dailyAllowanceAmount: $dailyAllowanceAmount, averageDailySpent: $averageDailySpent, plannedDailyPace: $plannedDailyPace, trend: $trend, basket: $basket, typical: $typical)';
+    return 'CategoryStats(categoryId: $categoryId, name: $name, type: $type, limit: $limit, totalSpent: $totalSpent, totalPlanned: $totalPlanned, remaining: $remaining, heatPercentage: $heatPercentage, isOverBudget: $isOverBudget, isDailyAllowance: $isDailyAllowance, plannedExceedsLimit: $plannedExceedsLimit, plannedExpenseStatuses: $plannedExpenseStatuses, dailyAllowanceAmount: $dailyAllowanceAmount, averageDailySpent: $averageDailySpent, plannedDailyPace: $plannedDailyPace, trend: $trend, basket: $basket, typical: $typical)';
 }
 
 
@@ -428,16 +436,21 @@ $PeriodStatsCopyWith<PeriodStats> get copyWith => _$PeriodStatsCopyWithImpl<Peri
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PeriodStats&&(identical(other.totalMandatoryBudget, totalMandatoryBudget) || other.totalMandatoryBudget == totalMandatoryBudget)&&(identical(other.totalMandatorySpent, totalMandatorySpent) || other.totalMandatorySpent == totalMandatorySpent)&&(identical(other.totalOptionalBudget, totalOptionalBudget) || other.totalOptionalBudget == totalOptionalBudget)&&(identical(other.totalOptionalSpent, totalOptionalSpent) || other.totalOptionalSpent == totalOptionalSpent)&&(identical(other.totalBudget, totalBudget) || other.totalBudget == totalBudget)&&(identical(other.totalSpent, totalSpent) || other.totalSpent == totalSpent)&&(identical(other.overallRemaining, overallRemaining) || other.overallRemaining == overallRemaining)&&(identical(other.remainingFreeBalance, remainingFreeBalance) || other.remainingFreeBalance == remainingFreeBalance)&&(identical(other.totalIncome, totalIncome) || other.totalIncome == totalIncome)&&(identical(other.totalFactIncome, totalFactIncome) || other.totalFactIncome == totalFactIncome)&&(identical(other.totalOverspent, totalOverspent) || other.totalOverspent == totalOverspent)&&(identical(other.overBudgetCount, overBudgetCount) || other.overBudgetCount == overBudgetCount)&&const DeepCollectionEquality().equals(other.categoryStats, categoryStats));
+  final _this = this as PeriodStats;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PeriodStats&&(identical(other.totalMandatoryBudget, _this.totalMandatoryBudget) || other.totalMandatoryBudget == _this.totalMandatoryBudget)&&(identical(other.totalMandatorySpent, _this.totalMandatorySpent) || other.totalMandatorySpent == _this.totalMandatorySpent)&&(identical(other.totalOptionalBudget, _this.totalOptionalBudget) || other.totalOptionalBudget == _this.totalOptionalBudget)&&(identical(other.totalOptionalSpent, _this.totalOptionalSpent) || other.totalOptionalSpent == _this.totalOptionalSpent)&&(identical(other.totalBudget, _this.totalBudget) || other.totalBudget == _this.totalBudget)&&(identical(other.totalSpent, _this.totalSpent) || other.totalSpent == _this.totalSpent)&&(identical(other.overallRemaining, _this.overallRemaining) || other.overallRemaining == _this.overallRemaining)&&(identical(other.remainingFreeBalance, _this.remainingFreeBalance) || other.remainingFreeBalance == _this.remainingFreeBalance)&&(identical(other.totalIncome, _this.totalIncome) || other.totalIncome == _this.totalIncome)&&(identical(other.totalFactIncome, _this.totalFactIncome) || other.totalFactIncome == _this.totalFactIncome)&&(identical(other.totalOverspent, _this.totalOverspent) || other.totalOverspent == _this.totalOverspent)&&(identical(other.overBudgetCount, _this.overBudgetCount) || other.overBudgetCount == _this.overBudgetCount)&&const DeepCollectionEquality().equals(other.categoryStats, _this.categoryStats));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,totalMandatoryBudget,totalMandatorySpent,totalOptionalBudget,totalOptionalSpent,totalBudget,totalSpent,overallRemaining,remainingFreeBalance,totalIncome,totalFactIncome,totalOverspent,overBudgetCount,const DeepCollectionEquality().hash(categoryStats));
+int get hashCode {
+  final _this = this as PeriodStats;
+  return Object.hash(runtimeType,_this.totalMandatoryBudget,_this.totalMandatorySpent,_this.totalOptionalBudget,_this.totalOptionalSpent,_this.totalBudget,_this.totalSpent,_this.overallRemaining,_this.remainingFreeBalance,_this.totalIncome,_this.totalFactIncome,_this.totalOverspent,_this.overBudgetCount,const DeepCollectionEquality().hash(_this.categoryStats));
+}
 
 @override
 String toString() {
-  return 'PeriodStats(totalMandatoryBudget: $totalMandatoryBudget, totalMandatorySpent: $totalMandatorySpent, totalOptionalBudget: $totalOptionalBudget, totalOptionalSpent: $totalOptionalSpent, totalBudget: $totalBudget, totalSpent: $totalSpent, overallRemaining: $overallRemaining, remainingFreeBalance: $remainingFreeBalance, totalIncome: $totalIncome, totalFactIncome: $totalFactIncome, totalOverspent: $totalOverspent, overBudgetCount: $overBudgetCount, categoryStats: $categoryStats)';
+  final _this = this as PeriodStats;
+  return 'PeriodStats(totalMandatoryBudget: ${_this.totalMandatoryBudget}, totalMandatorySpent: ${_this.totalMandatorySpent}, totalOptionalBudget: ${_this.totalOptionalBudget}, totalOptionalSpent: ${_this.totalOptionalSpent}, totalBudget: ${_this.totalBudget}, totalSpent: ${_this.totalSpent}, overallRemaining: ${_this.overallRemaining}, remainingFreeBalance: ${_this.remainingFreeBalance}, totalIncome: ${_this.totalIncome}, totalFactIncome: ${_this.totalFactIncome}, totalOverspent: ${_this.totalOverspent}, overBudgetCount: ${_this.overBudgetCount}, categoryStats: ${_this.categoryStats})';
 }
 
 
@@ -466,7 +479,7 @@ class _$PeriodStatsCopyWithImpl<$Res>
 /// Create a copy of PeriodStats
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? totalMandatoryBudget = null,Object? totalMandatorySpent = null,Object? totalOptionalBudget = null,Object? totalOptionalSpent = null,Object? totalBudget = null,Object? totalSpent = null,Object? overallRemaining = null,Object? remainingFreeBalance = null,Object? totalIncome = null,Object? totalFactIncome = null,Object? totalOverspent = null,Object? overBudgetCount = null,Object? categoryStats = null,}) {
-  return _then(_self.copyWith(
+  return _then(PeriodStats(
 totalMandatoryBudget: null == totalMandatoryBudget ? _self.totalMandatoryBudget : totalMandatoryBudget // ignore: cast_nullable_to_non_nullable
 as double,totalMandatorySpent: null == totalMandatorySpent ? _self.totalMandatorySpent : totalMandatorySpent // ignore: cast_nullable_to_non_nullable
 as double,totalOptionalBudget: null == totalOptionalBudget ? _self.totalOptionalBudget : totalOptionalBudget // ignore: cast_nullable_to_non_nullable
@@ -615,7 +628,7 @@ return $default(_that.totalMandatoryBudget,_that.totalMandatorySpent,_that.total
 
 
 class _PeriodStats implements PeriodStats {
-  const _PeriodStats({required this.totalMandatoryBudget, required this.totalMandatorySpent, required this.totalOptionalBudget, required this.totalOptionalSpent, required this.totalBudget, required this.totalSpent, required this.overallRemaining, required this.remainingFreeBalance, required this.totalIncome, required this.totalFactIncome, required this.totalOverspent, required this.overBudgetCount, required final  List<CategoryStats> categoryStats}): _categoryStats = categoryStats;
+  const _PeriodStats({required this.totalMandatoryBudget, required this.totalMandatorySpent, required this.totalOptionalBudget, required this.totalOptionalSpent, required this.totalBudget, required this.totalSpent, required this.overallRemaining, required this.remainingFreeBalance, required this.totalIncome, required this.totalFactIncome, required this.totalOverspent, required this.overBudgetCount, required  List<CategoryStats> categoryStats}): _categoryStats = categoryStats;
   
 
 @override final  double totalMandatoryBudget;
@@ -653,16 +666,18 @@ _$PeriodStatsCopyWith<_PeriodStats> get copyWith => __$PeriodStatsCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PeriodStats&&(identical(other.totalMandatoryBudget, totalMandatoryBudget) || other.totalMandatoryBudget == totalMandatoryBudget)&&(identical(other.totalMandatorySpent, totalMandatorySpent) || other.totalMandatorySpent == totalMandatorySpent)&&(identical(other.totalOptionalBudget, totalOptionalBudget) || other.totalOptionalBudget == totalOptionalBudget)&&(identical(other.totalOptionalSpent, totalOptionalSpent) || other.totalOptionalSpent == totalOptionalSpent)&&(identical(other.totalBudget, totalBudget) || other.totalBudget == totalBudget)&&(identical(other.totalSpent, totalSpent) || other.totalSpent == totalSpent)&&(identical(other.overallRemaining, overallRemaining) || other.overallRemaining == overallRemaining)&&(identical(other.remainingFreeBalance, remainingFreeBalance) || other.remainingFreeBalance == remainingFreeBalance)&&(identical(other.totalIncome, totalIncome) || other.totalIncome == totalIncome)&&(identical(other.totalFactIncome, totalFactIncome) || other.totalFactIncome == totalFactIncome)&&(identical(other.totalOverspent, totalOverspent) || other.totalOverspent == totalOverspent)&&(identical(other.overBudgetCount, overBudgetCount) || other.overBudgetCount == overBudgetCount)&&const DeepCollectionEquality().equals(other._categoryStats, _categoryStats));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PeriodStats&&(identical(other.totalMandatoryBudget, totalMandatoryBudget) || other.totalMandatoryBudget == totalMandatoryBudget)&&(identical(other.totalMandatorySpent, totalMandatorySpent) || other.totalMandatorySpent == totalMandatorySpent)&&(identical(other.totalOptionalBudget, totalOptionalBudget) || other.totalOptionalBudget == totalOptionalBudget)&&(identical(other.totalOptionalSpent, totalOptionalSpent) || other.totalOptionalSpent == totalOptionalSpent)&&(identical(other.totalBudget, totalBudget) || other.totalBudget == totalBudget)&&(identical(other.totalSpent, totalSpent) || other.totalSpent == totalSpent)&&(identical(other.overallRemaining, overallRemaining) || other.overallRemaining == overallRemaining)&&(identical(other.remainingFreeBalance, remainingFreeBalance) || other.remainingFreeBalance == remainingFreeBalance)&&(identical(other.totalIncome, totalIncome) || other.totalIncome == totalIncome)&&(identical(other.totalFactIncome, totalFactIncome) || other.totalFactIncome == totalFactIncome)&&(identical(other.totalOverspent, totalOverspent) || other.totalOverspent == totalOverspent)&&(identical(other.overBudgetCount, overBudgetCount) || other.overBudgetCount == overBudgetCount)&&const DeepCollectionEquality().equals(other.categoryStats, _categoryStats));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,totalMandatoryBudget,totalMandatorySpent,totalOptionalBudget,totalOptionalSpent,totalBudget,totalSpent,overallRemaining,remainingFreeBalance,totalIncome,totalFactIncome,totalOverspent,overBudgetCount,const DeepCollectionEquality().hash(_categoryStats));
+int get hashCode {
+    return Object.hash(runtimeType,totalMandatoryBudget,totalMandatorySpent,totalOptionalBudget,totalOptionalSpent,totalBudget,totalSpent,overallRemaining,remainingFreeBalance,totalIncome,totalFactIncome,totalOverspent,overBudgetCount,const DeepCollectionEquality().hash(_categoryStats));
+}
 
 @override
 String toString() {
-  return 'PeriodStats(totalMandatoryBudget: $totalMandatoryBudget, totalMandatorySpent: $totalMandatorySpent, totalOptionalBudget: $totalOptionalBudget, totalOptionalSpent: $totalOptionalSpent, totalBudget: $totalBudget, totalSpent: $totalSpent, overallRemaining: $overallRemaining, remainingFreeBalance: $remainingFreeBalance, totalIncome: $totalIncome, totalFactIncome: $totalFactIncome, totalOverspent: $totalOverspent, overBudgetCount: $overBudgetCount, categoryStats: $categoryStats)';
+    return 'PeriodStats(totalMandatoryBudget: $totalMandatoryBudget, totalMandatorySpent: $totalMandatorySpent, totalOptionalBudget: $totalOptionalBudget, totalOptionalSpent: $totalOptionalSpent, totalBudget: $totalBudget, totalSpent: $totalSpent, overallRemaining: $overallRemaining, remainingFreeBalance: $remainingFreeBalance, totalIncome: $totalIncome, totalFactIncome: $totalFactIncome, totalOverspent: $totalOverspent, overBudgetCount: $overBudgetCount, categoryStats: $categoryStats)';
 }
 
 

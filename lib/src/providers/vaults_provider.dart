@@ -83,7 +83,7 @@ class Vaults extends _$Vaults {
     // Through the container, not `ref`: openVaultProvider watches this
     // provider, and `ref.read` would report that as a circular dependency.
     // `exists` keeps removal from opening a vault that was never opened.
-    if (ref.container.exists(openVaultProvider)) {
+    if (ref.container.read(openVaultProvider.exists)) {
       final open = ref.container.read(openVaultProvider).value;
       final scheduler = open?.vault.id == id ? open?.scheduler : null;
       if (scheduler != null) {
