@@ -20,7 +20,8 @@ class GiteaApiException implements Exception {
 /// Any 3xx answer. Redirects are never followed: a GET would silently read
 /// a renamed repository and a POST would fail with no explanation.
 class RepositoryMoved extends GiteaApiException {
-  /// The `Location` header, as the server sent it; null when absent.
+  /// The `Location` header resolved against the request's URL (Gitea sends
+  /// a rename's new path without scheme and host); null when absent.
   final String? location;
 
   RepositoryMoved(int status, this.location)
@@ -337,7 +338,9 @@ class GiteaApi {
 
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;
-    if (status >= 300 && status < 400) throw RepositoryMoved(status, response.headers['location']);
+    if (status >= 300 && status < 400) {
+      throw RepositoryMoved(status, _resolveLocation(uri, response.headers['location']));
+    }
     if (status == 401) {
       throw const RemoteAuthRejected('The server rejected the token. Replace it in the vault settings.');
     }
@@ -345,6 +348,14 @@ class GiteaApi {
       throw RemoteUnreachable('${uri.host} answered $status; will retry later.');
     }
     throw GiteaApiException(status, _messageOf(response));
+  }
+
+  /// [location] made absolute against [request]. A value that does not
+  /// parse as a URI is kept as sent rather than thrown.
+  static String? _resolveLocation(Uri request, String? location) {
+    if (location == null) return null;
+    final target = Uri.tryParse(location);
+    return target == null ? location : request.resolveUri(target).toString();
   }
 
   /// `message`, then `: <errors[0]>` when `errors` adds something: Forgejo

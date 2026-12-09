@@ -13,11 +13,15 @@ import 'fake_gitea.dart';
 
 /// A client that records every request and answers each with [status] and
 /// [body].
-({http.Client client, List<http.Request> requests}) recording({int status = 200, String body = '{}'}) {
+({http.Client client, List<http.Request> requests}) recording({
+  int status = 200,
+  String body = '{}',
+  Map<String, String> headers = const {},
+}) {
   final requests = <http.Request>[];
   final client = MockClient((request) async {
     requests.add(request);
-    return http.Response(body, status, headers: {'content-type': 'application/json'});
+    return http.Response(body, status, headers: {'content-type': 'application/json', ...headers});
   });
   return (client: client, requests: requests);
 }
@@ -307,6 +311,18 @@ void main() {
       );
     });
 
+    test('a relative Location is resolved against the request', () async {
+      final r = recording(status: 301, body: '', headers: {'location': '/git/api/v1/repos/alice/money'});
+      await expectLater(
+        GiteaApi(client: r.client, baseUrl: 'https://example.com/git', token: 't').repo('alice', 'budget'),
+        throwsA(isA<RepositoryMoved>().having(
+          (e) => e.location,
+          'location',
+          'https://example.com/git/api/v1/repos/alice/money',
+        )),
+      );
+    });
+
     test('a 3xx without a Location still becomes RepositoryMoved', () async {
       final r = recording(status: 302, body: '');
       await expectLater(
@@ -524,6 +540,28 @@ void main() {
       expect(repo.id, 99);
       expect(repo.empty, isTrue);
       await expectLater(api.repoById(42), throwsApi(404));
+    });
+
+    test('a recreated repository answers like an empty one and keeps its commits apart', () async {
+      for (final server in [gitea, forgejo]) {
+        server
+          ..recreatedId = 99
+          ..files['budget/a.yaml'] = 'a';
+      }
+      final onForgejo = apiFor(forgejo);
+
+      expect(await onForgejo.list('alice', 'budget', 'main', 'budget'), isEmpty);
+      expect(await onForgejo.branches('alice', 'budget'), isEmpty);
+      expect(await onForgejo.branchExists('alice', 'budget', 'main'), isFalse);
+      await expectLater(api.list('alice', 'budget', 'main', 'budget'), throwsApi(404));
+      expect(await api.branches('alice', 'budget'), isEmpty);
+
+      await onForgejo.changeFiles('alice', 'budget', 'main', 'FlatPlan sync: 1 file', [create('budget/a.yaml')]);
+
+      expect(forgejo.recreatedCommits, ['FlatPlan sync: 1 file']);
+      expect(forgejo.commitMessages, isEmpty);
+      expect(forgejo.files, {'budget/a.yaml': 'a'});
+      expect(forgejo.calls.last, 'POST /api/v1/repos/alice/budget/contents');
     });
 
     test('beforeCommit runs before the files are checked', () async {

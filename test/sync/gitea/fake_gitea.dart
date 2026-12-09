@@ -52,13 +52,20 @@ class FakeGitea {
   bool writeScope = true;
 
   /// When set (`owner/name`), the repository lives there, and every request
-  /// to the old path answers 301 with `Location` set to the new path.
+  /// to the old path answers 301 with `Location` set to the new path, as a
+  /// server-relative path the way Gitea sends it.
   String? renamedTo;
 
-  /// When set, the old path holds a different, empty repository with this
-  /// id. It answers the repository request; its other endpoints answer 404.
+  /// When set, the old path holds a different repository with this id,
+  /// which answers like an empty one: no branches, an empty listing (404 on
+  /// Gitea, `[]` on Forgejo), and commits accepted on any branch. Its
+  /// commits are recorded in [recreatedCommits], never applied to [files].
   /// Without [renamedTo] the original repository is gone.
   int? recreatedId;
+
+  /// The message of every commit the [recreatedId] repository accepted, so a
+  /// test can prove the vault never pushed into it.
+  final List<String> recreatedCommits = [];
 
   /// Path prefix -> `Location`, answered with 301 before anything else
   /// (an `http://` address that redirects to `https://`).
@@ -192,13 +199,12 @@ class FakeGitea {
   Future<http.Response> _repoRequest(http.Request request, List<String> segments) async {
     final name = '${Uri.decodeComponent(segments[0])}/${Uri.decodeComponent(segments[1])}';
     final tail = segments.skip(2).toList();
-    if (name == _oldName && recreatedId != null) {
-      return tail.isEmpty && request.method == 'GET' ? _json(200, _recreatedJson) : _unknownRoute();
-    }
-    if (name == _fullName) return _mainRepo(request, tail.map(Uri.decodeComponent).toList());
+    final endpoint = tail.map(Uri.decodeComponent).toList();
+    if (name == _oldName && recreatedId != null) return _repoEndpoint(request, endpoint, recreated: true);
+    if (name == _fullName) return _repoEndpoint(request, endpoint);
     if (name == _oldName) {
       final url = request.url;
-      final location = StringBuffer('$baseUrl/api/v1/repos/$renamedTo');
+      final location = StringBuffer('/api/v1/repos/$renamedTo');
       if (tail.isNotEmpty) location.write('/${tail.join('/')}');
       if (url.hasQuery) location.write('?${url.query}');
       return http.Response('', 301, headers: {'location': location.toString()});
@@ -210,18 +216,21 @@ class FakeGitea {
     );
   }
 
-  Future<http.Response> _mainRepo(http.Request request, List<String> tail) async {
+  /// The vault's repository, or with [recreated] the empty one now at its
+  /// old path. [tail] is decoded.
+  Future<http.Response> _repoEndpoint(http.Request request, List<String> tail, {bool recreated = false}) async {
     final get = request.method == 'GET';
-    if (tail.isEmpty && get) return _json(200, _repoJson);
-    if (tail.length == 1 && tail.single == 'branches' && get) return _branches(request.url);
+    final isEmpty = recreated || empty;
+    if (tail.isEmpty && get) return _json(200, recreated ? _recreatedJson : _repoJson);
+    if (tail.length == 1 && tail.single == 'branches' && get) return _branches(request.url, empty: isEmpty);
     if (tail.length > 1 && tail.first == 'branches' && get) {
       final branch = tail.skip(1).join('/');
-      if (!empty && branches.contains(branch)) return _json(200, {'name': branch});
+      if (!isEmpty && branches.contains(branch)) return _json(200, {'name': branch});
       return _notFound('GetBranch', 'branch does not exist [name: $branch]');
     }
     if (tail.isNotEmpty && tail.first == 'contents') {
-      if (get) return _contents(request.url, tail.skip(1).join('/'));
-      if (tail.length == 1 && request.method == 'POST') return _commit(request);
+      if (get) return _contents(request.url, tail.skip(1).join('/'), empty: isEmpty);
+      if (tail.length == 1 && request.method == 'POST') return _commit(request, recreated: recreated);
     }
     return _unknownRoute();
   }
@@ -261,7 +270,7 @@ class FakeGitea {
     return _notFound('GetRepositoryByID', 'repository does not exist [id: $id]');
   }
 
-  http.Response _branches(Uri url) {
+  http.Response _branches(Uri url, {required bool empty}) {
     if (empty) {
       return flavor == GiteaFlavor.gitea ? _json(200, null) : _json(200, <Object>[]);
     }
@@ -274,8 +283,8 @@ class FakeGitea {
     ]);
   }
 
-  Future<http.Response> _contents(Uri url, String target) async {
-    if (!files.containsKey(target)) await pauseList?.future;
+  Future<http.Response> _contents(Uri url, String target, {required bool empty}) async {
+    if (empty || !files.containsKey(target)) await pauseList?.future;
     if (empty) {
       return flavor == GiteaFlavor.forgejo
           ? _json(200, <Object>[])
@@ -320,7 +329,9 @@ class FakeGitea {
     'type': type,
   };
 
-  Future<http.Response> _commit(http.Request request) async {
+  /// With [recreated], the commit goes to the empty repository at the old
+  /// path: it is checked against no files and recorded, not applied.
+  Future<http.Response> _commit(http.Request request, {bool recreated = false}) async {
     if (!writeScope) {
       return _json(403, {
         'message': 'token does not have at least one of required scope(s), required=[write:repository]',
@@ -330,24 +341,27 @@ class FakeGitea {
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     final ops = body['files'] as List?;
     if (ops == null) return _json(422, {'message': '[Files]: Required', 'url': _swagger});
-    if (!canPush) {
-      return _json(403, {'message': 'user should have a permission to write to the target branch', 'url': _swagger});
-    }
-    if (archived) return _json(423, {'message': 'repo is archived', 'url': _swagger});
     final branch = body['branch'] as String? ?? defaultBranch;
-    if (!empty && !branches.contains(branch)) {
-      return _notFound('ChangeFiles', 'branch does not exist [name: $branch]');
+    if (!recreated) {
+      if (!canPush) {
+        return _json(403, {'message': 'user should have a permission to write to the target branch', 'url': _swagger});
+      }
+      if (archived) return _json(423, {'message': 'repo is archived', 'url': _swagger});
+      if (!empty && !branches.contains(branch)) {
+        return _notFound('ChangeFiles', 'branch does not exist [name: $branch]');
+      }
     }
 
     await beforeCommit?.call();
 
     // Every file is checked before any is applied: one bad file refuses the
     // whole commit, as on the live servers.
+    final tree = recreated ? const <String, String>{} : files;
     final changes = <String, String?>{};
     for (final op in ops.cast<Map<String, dynamic>>()) {
       final path = op['path'] as String;
       final sha = op['sha'] as String?;
-      final current = files[path];
+      final current = tree[path];
       switch (op['operation']) {
         case 'create':
           if (current != null) return _unprocessable('repository file already exists [path: $path]');
@@ -367,9 +381,15 @@ class FakeGitea {
       }
     }
 
+    final message = body['message'] as String? ?? 'Update files';
+    if (recreated) {
+      recreatedCommits.add(message);
+      return _json(201, {
+        'commit': {'sha': gitBlobSha('recreated commit ${recreatedCommits.length}'), 'message': message},
+      });
+    }
     changes.forEach((path, content) => content == null ? files.remove(path) : files[path] = content);
     if (ops.isEmpty) emptyCommits++;
-    final message = body['message'] as String? ?? 'Update files';
     commitMessages.add(message);
     if (empty) {
       empty = false;
