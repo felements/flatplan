@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'due_date.dart';
@@ -9,6 +9,7 @@ part of 'due_date.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 DueDate _$DueDateFromJson(
@@ -46,7 +47,7 @@ mixin _$DueDate {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DueDate);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is DueDate);
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -55,7 +56,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'DueDate()';
+    return 'DueDate()';
 }
 
 
@@ -201,7 +202,7 @@ return dayOfMonth(_that.day);case _:
 @JsonSerializable()
 
 class _Exact implements DueDate {
-  const _Exact({required this.date, final  String? $type}): $type = $type ?? 'exact';
+  const _Exact({required this.date,  String? $type}): $type = $type ?? 'exact';
   factory _Exact.fromJson(Map<String, dynamic> json) => _$ExactFromJson(json);
 
  final  DateTime date;
@@ -223,16 +224,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Exact&&(identical(other.date, date) || other.date == date));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Exact&&(identical(other.date, date) || other.date == date));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,date);
+int get hashCode {
+    return Object.hash(runtimeType,date);
+}
 
 @override
 String toString() {
-  return 'DueDate.exact(date: $date)';
+    return 'DueDate.exact(date: $date)';
 }
 
 
@@ -274,7 +277,7 @@ as DateTime,
 @JsonSerializable()
 
 class _DayOfMonth implements DueDate {
-  const _DayOfMonth({required this.day, final  String? $type}): $type = $type ?? 'day_of_month';
+  const _DayOfMonth({required this.day,  String? $type}): $type = $type ?? 'day_of_month';
   factory _DayOfMonth.fromJson(Map<String, dynamic> json) => _$DayOfMonthFromJson(json);
 
  final  int day;
@@ -296,16 +299,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _DayOfMonth&&(identical(other.day, day) || other.day == day));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DayOfMonth&&(identical(other.day, day) || other.day == day));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,day);
+int get hashCode {
+    return Object.hash(runtimeType,day);
+}
 
 @override
 String toString() {
-  return 'DueDate.dayOfMonth(day: $day)';
+    return 'DueDate.dayOfMonth(day: $day)';
 }
 
 

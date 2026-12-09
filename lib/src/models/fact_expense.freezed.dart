@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'fact_expense.dart';
@@ -9,6 +9,7 @@ part of 'fact_expense.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $FactExpenseCopyWith<FactExpense> get copyWith => _$FactExpenseCopyWithImpl<Fact
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FactExpense&&(identical(other.id, id) || other.id == id)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.description, description) || other.description == description)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.linkedPlannedExpenseId, linkedPlannedExpenseId) || other.linkedPlannedExpenseId == linkedPlannedExpenseId));
+  final _this = this as FactExpense;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FactExpense&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.timestamp, _this.timestamp) || other.timestamp == _this.timestamp)&&(identical(other.linkedPlannedExpenseId, _this.linkedPlannedExpenseId) || other.linkedPlannedExpenseId == _this.linkedPlannedExpenseId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,amount,description,timestamp,linkedPlannedExpenseId);
+int get hashCode {
+  final _this = this as FactExpense;
+  return Object.hash(runtimeType,_this.id,_this.amount,_this.description,_this.timestamp,_this.linkedPlannedExpenseId);
+}
 
 @override
 String toString() {
-  return 'FactExpense(id: $id, amount: $amount, description: $description, timestamp: $timestamp, linkedPlannedExpenseId: $linkedPlannedExpenseId)';
+  final _this = this as FactExpense;
+  return 'FactExpense(id: ${_this.id}, amount: ${_this.amount}, description: ${_this.description}, timestamp: ${_this.timestamp}, linkedPlannedExpenseId: ${_this.linkedPlannedExpenseId})';
 }
 
 
@@ -66,7 +72,7 @@ class _$FactExpenseCopyWithImpl<$Res>
 /// Create a copy of FactExpense
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? amount = null,Object? description = freezed,Object? timestamp = null,Object? linkedPlannedExpenseId = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(FactExpense(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as double,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
@@ -229,16 +235,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FactExpense&&(identical(other.id, id) || other.id == id)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.description, description) || other.description == description)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.linkedPlannedExpenseId, linkedPlannedExpenseId) || other.linkedPlannedExpenseId == linkedPlannedExpenseId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _FactExpense&&(identical(other.id, id) || other.id == id)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.description, description) || other.description == description)&&(identical(other.timestamp, timestamp) || other.timestamp == timestamp)&&(identical(other.linkedPlannedExpenseId, linkedPlannedExpenseId) || other.linkedPlannedExpenseId == linkedPlannedExpenseId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,amount,description,timestamp,linkedPlannedExpenseId);
+int get hashCode {
+    return Object.hash(runtimeType,id,amount,description,timestamp,linkedPlannedExpenseId);
+}
 
 @override
 String toString() {
-  return 'FactExpense(id: $id, amount: $amount, description: $description, timestamp: $timestamp, linkedPlannedExpenseId: $linkedPlannedExpenseId)';
+    return 'FactExpense(id: $id, amount: $amount, description: $description, timestamp: $timestamp, linkedPlannedExpenseId: $linkedPlannedExpenseId)';
 }
 
 

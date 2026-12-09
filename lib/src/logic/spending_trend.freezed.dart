@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'spending_trend.dart';
@@ -9,6 +9,7 @@ part of 'spending_trend.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -28,16 +29,21 @@ $SpendingTrendCopyWith<SpendingTrend> get copyWith => _$SpendingTrendCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SpendingTrend&&(identical(other.recentDailyRate, recentDailyRate) || other.recentDailyRate == recentDailyRate)&&(identical(other.projectedTotal, projectedTotal) || other.projectedTotal == projectedTotal)&&(identical(other.overshoot, overshoot) || other.overshoot == overshoot));
+  final _this = this as SpendingTrend;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SpendingTrend&&(identical(other.recentDailyRate, _this.recentDailyRate) || other.recentDailyRate == _this.recentDailyRate)&&(identical(other.projectedTotal, _this.projectedTotal) || other.projectedTotal == _this.projectedTotal)&&(identical(other.overshoot, _this.overshoot) || other.overshoot == _this.overshoot));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,recentDailyRate,projectedTotal,overshoot);
+int get hashCode {
+  final _this = this as SpendingTrend;
+  return Object.hash(runtimeType,_this.recentDailyRate,_this.projectedTotal,_this.overshoot);
+}
 
 @override
 String toString() {
-  return 'SpendingTrend(recentDailyRate: $recentDailyRate, projectedTotal: $projectedTotal, overshoot: $overshoot)';
+  final _this = this as SpendingTrend;
+  return 'SpendingTrend(recentDailyRate: ${_this.recentDailyRate}, projectedTotal: ${_this.projectedTotal}, overshoot: ${_this.overshoot})';
 }
 
 
@@ -66,7 +72,7 @@ class _$SpendingTrendCopyWithImpl<$Res>
 /// Create a copy of SpendingTrend
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? recentDailyRate = null,Object? projectedTotal = null,Object? overshoot = null,}) {
-  return _then(_self.copyWith(
+  return _then(SpendingTrend(
 recentDailyRate: null == recentDailyRate ? _self.recentDailyRate : recentDailyRate // ignore: cast_nullable_to_non_nullable
 as double,projectedTotal: null == projectedTotal ? _self.projectedTotal : projectedTotal // ignore: cast_nullable_to_non_nullable
 as double,overshoot: null == overshoot ? _self.overshoot : overshoot // ignore: cast_nullable_to_non_nullable
@@ -225,16 +231,18 @@ _$SpendingTrendCopyWith<_SpendingTrend> get copyWith => __$SpendingTrendCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SpendingTrend&&(identical(other.recentDailyRate, recentDailyRate) || other.recentDailyRate == recentDailyRate)&&(identical(other.projectedTotal, projectedTotal) || other.projectedTotal == projectedTotal)&&(identical(other.overshoot, overshoot) || other.overshoot == overshoot));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SpendingTrend&&(identical(other.recentDailyRate, recentDailyRate) || other.recentDailyRate == recentDailyRate)&&(identical(other.projectedTotal, projectedTotal) || other.projectedTotal == projectedTotal)&&(identical(other.overshoot, overshoot) || other.overshoot == overshoot));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,recentDailyRate,projectedTotal,overshoot);
+int get hashCode {
+    return Object.hash(runtimeType,recentDailyRate,projectedTotal,overshoot);
+}
 
 @override
 String toString() {
-  return 'SpendingTrend(recentDailyRate: $recentDailyRate, projectedTotal: $projectedTotal, overshoot: $overshoot)';
+    return 'SpendingTrend(recentDailyRate: $recentDailyRate, projectedTotal: $projectedTotal, overshoot: $overshoot)';
 }
 
 

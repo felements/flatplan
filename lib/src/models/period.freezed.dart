@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'period.dart';
@@ -9,6 +9,7 @@ part of 'period.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $PeriodCopyWith<Period> get copyWith => _$PeriodCopyWithImpl<Period>(this as Per
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Period&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.lastModified, lastModified) || other.lastModified == lastModified)&&const DeepCollectionEquality().equals(other.categories, categories));
+  final _this = this as Period;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Period&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.startDate, _this.startDate) || other.startDate == _this.startDate)&&(identical(other.baseCurrency, _this.baseCurrency) || other.baseCurrency == _this.baseCurrency)&&(identical(other.lastModified, _this.lastModified) || other.lastModified == _this.lastModified)&&const DeepCollectionEquality().equals(other.categories, _this.categories));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,startDate,baseCurrency,lastModified,const DeepCollectionEquality().hash(categories));
+int get hashCode {
+  final _this = this as Period;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.startDate,_this.baseCurrency,_this.lastModified,const DeepCollectionEquality().hash(_this.categories));
+}
 
 @override
 String toString() {
-  return 'Period(id: $id, name: $name, startDate: $startDate, baseCurrency: $baseCurrency, lastModified: $lastModified, categories: $categories)';
+  final _this = this as Period;
+  return 'Period(id: ${_this.id}, name: ${_this.name}, startDate: ${_this.startDate}, baseCurrency: ${_this.baseCurrency}, lastModified: ${_this.lastModified}, categories: ${_this.categories})';
 }
 
 
@@ -66,7 +72,7 @@ class _$PeriodCopyWithImpl<$Res>
 /// Create a copy of Period
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? startDate = null,Object? baseCurrency = null,Object? lastModified = null,Object? categories = null,}) {
-  return _then(_self.copyWith(
+  return _then(Period(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,startDate: null == startDate ? _self.startDate : startDate // ignore: cast_nullable_to_non_nullable
@@ -208,7 +214,7 @@ return $default(_that.id,_that.name,_that.startDate,_that.baseCurrency,_that.las
 @JsonSerializable()
 
 class _Period implements Period {
-  const _Period({required this.id, required this.name, required this.startDate, required this.baseCurrency, required this.lastModified, final  List<Category> categories = const []}): _categories = categories;
+  const _Period({required this.id, required this.name, required this.startDate, required this.baseCurrency, required this.lastModified,  List<Category> categories = const []}): _categories = categories;
   factory _Period.fromJson(Map<String, dynamic> json) => _$PeriodFromJson(json);
 
 @override final  String id;
@@ -237,16 +243,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Period&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.lastModified, lastModified) || other.lastModified == lastModified)&&const DeepCollectionEquality().equals(other._categories, _categories));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Period&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.baseCurrency, baseCurrency) || other.baseCurrency == baseCurrency)&&(identical(other.lastModified, lastModified) || other.lastModified == lastModified)&&const DeepCollectionEquality().equals(other.categories, _categories));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,startDate,baseCurrency,lastModified,const DeepCollectionEquality().hash(_categories));
+int get hashCode {
+    return Object.hash(runtimeType,id,name,startDate,baseCurrency,lastModified,const DeepCollectionEquality().hash(_categories));
+}
 
 @override
 String toString() {
-  return 'Period(id: $id, name: $name, startDate: $startDate, baseCurrency: $baseCurrency, lastModified: $lastModified, categories: $categories)';
+    return 'Period(id: $id, name: $name, startDate: $startDate, baseCurrency: $baseCurrency, lastModified: $lastModified, categories: $categories)';
 }
 
 

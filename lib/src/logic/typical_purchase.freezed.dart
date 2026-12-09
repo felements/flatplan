@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'typical_purchase.dart';
@@ -9,6 +9,7 @@ part of 'typical_purchase.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -28,16 +29,21 @@ $TypicalPurchaseCopyWith<TypicalPurchase> get copyWith => _$TypicalPurchaseCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TypicalPurchase&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.everyDays, everyDays) || other.everyDays == everyDays)&&(identical(other.purchasesUsed, purchasesUsed) || other.purchasesUsed == purchasesUsed));
+  final _this = this as TypicalPurchase;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TypicalPurchase&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.everyDays, _this.everyDays) || other.everyDays == _this.everyDays)&&(identical(other.purchasesUsed, _this.purchasesUsed) || other.purchasesUsed == _this.purchasesUsed));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,amount,everyDays,purchasesUsed);
+int get hashCode {
+  final _this = this as TypicalPurchase;
+  return Object.hash(runtimeType,_this.amount,_this.everyDays,_this.purchasesUsed);
+}
 
 @override
 String toString() {
-  return 'TypicalPurchase(amount: $amount, everyDays: $everyDays, purchasesUsed: $purchasesUsed)';
+  final _this = this as TypicalPurchase;
+  return 'TypicalPurchase(amount: ${_this.amount}, everyDays: ${_this.everyDays}, purchasesUsed: ${_this.purchasesUsed})';
 }
 
 
@@ -66,7 +72,7 @@ class _$TypicalPurchaseCopyWithImpl<$Res>
 /// Create a copy of TypicalPurchase
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? amount = null,Object? everyDays = null,Object? purchasesUsed = null,}) {
-  return _then(_self.copyWith(
+  return _then(TypicalPurchase(
 amount: null == amount ? _self.amount : amount // ignore: cast_nullable_to_non_nullable
 as double,everyDays: null == everyDays ? _self.everyDays : everyDays // ignore: cast_nullable_to_non_nullable
 as int,purchasesUsed: null == purchasesUsed ? _self.purchasesUsed : purchasesUsed // ignore: cast_nullable_to_non_nullable
@@ -225,16 +231,18 @@ _$TypicalPurchaseCopyWith<_TypicalPurchase> get copyWith => __$TypicalPurchaseCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TypicalPurchase&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.everyDays, everyDays) || other.everyDays == everyDays)&&(identical(other.purchasesUsed, purchasesUsed) || other.purchasesUsed == purchasesUsed));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TypicalPurchase&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.everyDays, everyDays) || other.everyDays == everyDays)&&(identical(other.purchasesUsed, purchasesUsed) || other.purchasesUsed == purchasesUsed));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,amount,everyDays,purchasesUsed);
+int get hashCode {
+    return Object.hash(runtimeType,amount,everyDays,purchasesUsed);
+}
 
 @override
 String toString() {
-  return 'TypicalPurchase(amount: $amount, everyDays: $everyDays, purchasesUsed: $purchasesUsed)';
+    return 'TypicalPurchase(amount: $amount, everyDays: $everyDays, purchasesUsed: $purchasesUsed)';
 }
 
 

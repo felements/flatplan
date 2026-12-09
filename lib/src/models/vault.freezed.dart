@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'vault.dart';
@@ -9,6 +9,7 @@ part of 'vault.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -28,16 +29,21 @@ $VaultCopyWith<Vault> get copyWith => _$VaultCopyWithImpl<Vault>(this as Vault, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Vault&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.location, location) || other.location == location)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  final _this = this as Vault;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Vault&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,location,createdAt);
+int get hashCode {
+  final _this = this as Vault;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.location,_this.createdAt);
+}
 
 @override
 String toString() {
-  return 'Vault(id: $id, name: $name, location: $location, createdAt: $createdAt)';
+  final _this = this as Vault;
+  return 'Vault(id: ${_this.id}, name: ${_this.name}, location: ${_this.location}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -66,7 +72,7 @@ class _$VaultCopyWithImpl<$Res>
 /// Create a copy of Vault
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? location = null,Object? createdAt = null,}) {
-  return _then(_self.copyWith(
+  return _then(Vault(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
@@ -236,16 +242,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Vault&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.location, location) || other.location == location)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Vault&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.location, location) || other.location == location)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,location,createdAt);
+int get hashCode {
+    return Object.hash(runtimeType,id,name,location,createdAt);
+}
 
 @override
 String toString() {
-  return 'Vault(id: $id, name: $name, location: $location, createdAt: $createdAt)';
+    return 'Vault(id: $id, name: $name, location: $location, createdAt: $createdAt)';
 }
 
 
@@ -330,7 +338,7 @@ mixin _$VaultLocation {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VaultLocation);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is VaultLocation);
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -339,7 +347,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'VaultLocation()';
+    return 'VaultLocation()';
 }
 
 
@@ -485,7 +493,7 @@ return remote(_that.kind,_that.settings,_that.secretNames);case _:
 @JsonSerializable()
 
 class LocalVaultLocation implements VaultLocation {
-  const LocalVaultLocation({required this.path, this.bookmark, final  String? $type}): $type = $type ?? 'local';
+  const LocalVaultLocation({required this.path, this.bookmark,  String? $type}): $type = $type ?? 'local';
   factory LocalVaultLocation.fromJson(Map<String, dynamic> json) => _$LocalVaultLocationFromJson(json);
 
  final  String path;
@@ -508,16 +516,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalVaultLocation&&(identical(other.path, path) || other.path == path)&&(identical(other.bookmark, bookmark) || other.bookmark == bookmark));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LocalVaultLocation&&(identical(other.path, path) || other.path == path)&&(identical(other.bookmark, bookmark) || other.bookmark == bookmark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,path,bookmark);
+int get hashCode {
+    return Object.hash(runtimeType,path,bookmark);
+}
 
 @override
 String toString() {
-  return 'VaultLocation.local(path: $path, bookmark: $bookmark)';
+    return 'VaultLocation.local(path: $path, bookmark: $bookmark)';
 }
 
 
@@ -560,7 +570,7 @@ as String?,
 @JsonSerializable()
 
 class RemoteVaultLocation implements VaultLocation {
-  const RemoteVaultLocation({required this.kind, @JsonKey(fromJson: _settingsFromJson) final  Map<String, dynamic> settings = const {}, final  List<String> secretNames = const [], final  String? $type}): _settings = settings,_secretNames = secretNames,$type = $type ?? 'remote';
+  const RemoteVaultLocation({required this.kind, @JsonKey(fromJson: _settingsFromJson)  Map<String, dynamic> settings = const {},  List<String> secretNames = const [],  String? $type}): _settings = settings,_secretNames = secretNames,$type = $type ?? 'remote';
   factory RemoteVaultLocation.fromJson(Map<String, dynamic> json) => _$RemoteVaultLocationFromJson(json);
 
  final  String kind;
@@ -596,16 +606,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RemoteVaultLocation&&(identical(other.kind, kind) || other.kind == kind)&&const DeepCollectionEquality().equals(other._settings, _settings)&&const DeepCollectionEquality().equals(other._secretNames, _secretNames));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RemoteVaultLocation&&(identical(other.kind, kind) || other.kind == kind)&&const DeepCollectionEquality().equals(other.settings, _settings)&&const DeepCollectionEquality().equals(other.secretNames, _secretNames));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,kind,const DeepCollectionEquality().hash(_settings),const DeepCollectionEquality().hash(_secretNames));
+int get hashCode {
+    return Object.hash(runtimeType,kind,const DeepCollectionEquality().hash(_settings),const DeepCollectionEquality().hash(_secretNames));
+}
 
 @override
 String toString() {
-  return 'VaultLocation.remote(kind: $kind, settings: $settings, secretNames: $secretNames)';
+    return 'VaultLocation.remote(kind: $kind, settings: $settings, secretNames: $secretNames)';
 }
 
 

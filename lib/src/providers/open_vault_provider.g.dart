@@ -144,7 +144,7 @@ abstract class _$CurrentSyncStatus extends $Notifier<SyncStatus?> {
   SyncStatus? build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<SyncStatus?, SyncStatus?>;
     final element =
         ref.element
@@ -154,7 +154,7 @@ abstract class _$CurrentSyncStatus extends $Notifier<SyncStatus?> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -202,4 +202,4 @@ final class OpenVaultProvider
   }
 }
 
-String _$openVaultHash() => r'b94d648ea4ea889264cc62d5068b572fd43e0289';
+String _$openVaultHash() => r'b7a96eb45326ed8773bd2cb74c87f086448e6114';

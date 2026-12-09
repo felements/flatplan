@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'vault_registry.dart';
@@ -9,6 +9,7 @@ part of 'vault_registry.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -30,16 +31,21 @@ $VaultRegistryCopyWith<VaultRegistry> get copyWith => _$VaultRegistryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VaultRegistry&&(identical(other.version, version) || other.version == version)&&(identical(other.lastSelectedVaultId, lastSelectedVaultId) || other.lastSelectedVaultId == lastSelectedVaultId)&&const DeepCollectionEquality().equals(other.vaults, vaults)&&(identical(other.brokenRegistryFile, brokenRegistryFile) || other.brokenRegistryFile == brokenRegistryFile));
+  final _this = this as VaultRegistry;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VaultRegistry&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.lastSelectedVaultId, _this.lastSelectedVaultId) || other.lastSelectedVaultId == _this.lastSelectedVaultId)&&const DeepCollectionEquality().equals(other.vaults, _this.vaults)&&(identical(other.brokenRegistryFile, _this.brokenRegistryFile) || other.brokenRegistryFile == _this.brokenRegistryFile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,lastSelectedVaultId,const DeepCollectionEquality().hash(vaults),brokenRegistryFile);
+int get hashCode {
+  final _this = this as VaultRegistry;
+  return Object.hash(runtimeType,_this.version,_this.lastSelectedVaultId,const DeepCollectionEquality().hash(_this.vaults),_this.brokenRegistryFile);
+}
 
 @override
 String toString() {
-  return 'VaultRegistry(version: $version, lastSelectedVaultId: $lastSelectedVaultId, vaults: $vaults, brokenRegistryFile: $brokenRegistryFile)';
+  final _this = this as VaultRegistry;
+  return 'VaultRegistry(version: ${_this.version}, lastSelectedVaultId: ${_this.lastSelectedVaultId}, vaults: ${_this.vaults}, brokenRegistryFile: ${_this.brokenRegistryFile})';
 }
 
 
@@ -68,7 +74,7 @@ class _$VaultRegistryCopyWithImpl<$Res>
 /// Create a copy of VaultRegistry
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? lastSelectedVaultId = freezed,Object? vaults = null,Object? brokenRegistryFile = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(VaultRegistry(
 version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,lastSelectedVaultId: freezed == lastSelectedVaultId ? _self.lastSelectedVaultId : lastSelectedVaultId // ignore: cast_nullable_to_non_nullable
 as String?,vaults: null == vaults ? _self.vaults : vaults // ignore: cast_nullable_to_non_nullable
@@ -208,7 +214,7 @@ return $default(_that.version,_that.lastSelectedVaultId,_that.vaults,_that.broke
 @JsonSerializable()
 
 class _VaultRegistry extends VaultRegistry {
-  const _VaultRegistry({this.version = 1, this.lastSelectedVaultId, final  List<Vault> vaults = const [], @JsonKey(includeFromJson: false, includeToJson: false) this.brokenRegistryFile}): _vaults = vaults,super._();
+  const _VaultRegistry({this.version = 1, this.lastSelectedVaultId,  List<Vault> vaults = const [], @JsonKey(includeFromJson: false, includeToJson: false) this.brokenRegistryFile}): _vaults = vaults,super._();
   factory _VaultRegistry.fromJson(Map<String, dynamic> json) => _$VaultRegistryFromJson(json);
 
 @override@JsonKey() final  int version;
@@ -237,16 +243,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _VaultRegistry&&(identical(other.version, version) || other.version == version)&&(identical(other.lastSelectedVaultId, lastSelectedVaultId) || other.lastSelectedVaultId == lastSelectedVaultId)&&const DeepCollectionEquality().equals(other._vaults, _vaults)&&(identical(other.brokenRegistryFile, brokenRegistryFile) || other.brokenRegistryFile == brokenRegistryFile));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VaultRegistry&&(identical(other.version, version) || other.version == version)&&(identical(other.lastSelectedVaultId, lastSelectedVaultId) || other.lastSelectedVaultId == lastSelectedVaultId)&&const DeepCollectionEquality().equals(other.vaults, _vaults)&&(identical(other.brokenRegistryFile, brokenRegistryFile) || other.brokenRegistryFile == brokenRegistryFile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,version,lastSelectedVaultId,const DeepCollectionEquality().hash(_vaults),brokenRegistryFile);
+int get hashCode {
+    return Object.hash(runtimeType,version,lastSelectedVaultId,const DeepCollectionEquality().hash(_vaults),brokenRegistryFile);
+}
 
 @override
 String toString() {
-  return 'VaultRegistry(version: $version, lastSelectedVaultId: $lastSelectedVaultId, vaults: $vaults, brokenRegistryFile: $brokenRegistryFile)';
+    return 'VaultRegistry(version: $version, lastSelectedVaultId: $lastSelectedVaultId, vaults: $vaults, brokenRegistryFile: $brokenRegistryFile)';
 }
 
 

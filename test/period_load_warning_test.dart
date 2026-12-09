@@ -1,6 +1,6 @@
 import 'package:flatplan/src/components/period_load_warning.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PeriodLoadFailure _failure(String fileName, String message) =>
