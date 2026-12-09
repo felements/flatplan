@@ -1,0 +1,578 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show HandshakeException, SocketException;
+
+import 'package:flatplan/src/sync/git_host/git_blob.dart';
+import 'package:flatplan/src/sync/gitea/gitea_api.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'fake_gitea.dart';
+
+/// A client that records every request and answers each with [status] and
+/// [body].
+({http.Client client, List<http.Request> requests}) recording({int status = 200, String body = '{}'}) {
+  final requests = <http.Request>[];
+  final client = MockClient((request) async {
+    requests.add(request);
+    return http.Response(body, status, headers: {'content-type': 'application/json'});
+  });
+  return (client: client, requests: requests);
+}
+
+FileChange create(String path) => FileChange(operation: 'create', path: path, content: 'new');
+
+Matcher throwsApi(int status, [Object? message]) => throwsA(
+  isA<GiteaApiException>()
+      .having((e) => e.status, 'status', status)
+      .having((e) => e.message, 'message', message ?? anything),
+);
+
+void main() {
+  late FakeGitea gitea;
+  late GiteaApi api;
+
+  GiteaApi apiFor(
+    FakeGitea server, {
+    String? token,
+    Duration timeout = const Duration(seconds: 30),
+    CertificateRejected? Function()? takeRejectedCertificate,
+  }) => GiteaApi(
+    client: server.client,
+    baseUrl: FakeGitea.baseUrl,
+    token: token ?? server.validToken,
+    timeout: timeout,
+    takeRejectedCertificate: takeRejectedCertificate,
+  );
+
+  setUp(() {
+    gitea = FakeGitea();
+    api = apiFor(gitea);
+  });
+
+  test('sends the token and JSON accept headers', () async {
+    final r = recording(body: '{"version": "28.4.0"}');
+    await GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 'gitea-secret').version();
+
+    final headers = r.requests.single.headers;
+    expect(headers['authorization'], 'token gitea-secret');
+    expect(headers['accept'], 'application/json');
+  });
+
+  test('does not follow redirects', () async {
+    final r = recording(body: '{"version": "28.4.0"}');
+    await GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').version();
+
+    expect(r.requests.single.followRedirects, isFalse);
+  });
+
+  test('builds URLs under a path prefix', () async {
+    final r = recording(body: '{"version": "28.4.0"}');
+    final version = await GiteaApi(client: r.client, baseUrl: 'https://example.com/git', token: 't').version();
+
+    expect(version, '28.4.0');
+    expect(r.requests.single.url.toString(), 'https://example.com/git/api/v1/version');
+  });
+
+  test('encodes each path segment and keeps the slashes', () async {
+    gitea.files['budget/2026-09-september.yaml'] = 'id: p1\n';
+    gitea.files['мой бюджет/a b.yaml'] = 'id: p2\n';
+
+    expect((await api.readFile('alice', 'budget', 'main', 'budget/2026-09-september.yaml')).content, 'id: p1\n');
+    expect((await api.readFile('alice', 'budget', 'main', 'мой бюджет/a b.yaml')).content, 'id: p2\n');
+
+    expect(gitea.calls, [
+      'GET /api/v1/repos/alice/budget/contents/budget/2026-09-september.yaml?ref=main',
+      'GET /api/v1/repos/alice/budget/contents/'
+          '%D0%BC%D0%BE%D0%B9%20%D0%B1%D1%8E%D0%B4%D0%B6%D0%B5%D1%82/a%20b.yaml?ref=main',
+    ]);
+  });
+
+  test('lists the root without a trailing segment', () async {
+    gitea.files['README.md'] = 'hi';
+    gitea.files['budget/2026-09-september.yaml'] = 'id: p1\n';
+
+    final entries = await api.list('alice', 'budget', 'main', '');
+
+    final call = Uri.parse('${FakeGitea.baseUrl}${gitea.calls.single.substring('GET '.length)}');
+    expect(call.path, '/api/v1/repos/alice/budget/contents');
+    expect(call.query, 'ref=main');
+    expect([for (final e in entries) '${e.type} ${e.path}'], ['file README.md', 'dir budget']);
+    expect(entries.first.isFile, isTrue);
+    expect(entries.first.sha, gitBlobSha('hi'));
+    expect(entries.last.isFile, isFalse);
+  });
+
+  test('a listing that is an object names the folder as a file', () async {
+    gitea.files['budget'] = 'not a folder';
+
+    await expectLater(
+      api.list('alice', 'budget', 'main', 'budget'),
+      throwsApi(200, "'budget' is a file, not a folder."),
+    );
+  });
+
+  test('readFile decodes base64 with line breaks and multi-byte UTF-8', () async {
+    const content = 'note: Café – 5 €\n';
+    final sha = gitBlobSha(content);
+    final encoded = base64.encode(utf8.encode(content));
+    final wrapped = '${encoded.substring(0, 12)}\n${encoded.substring(12)}\n';
+    final r = recording(body: jsonEncode({'type': 'file', 'encoding': 'base64', 'content': wrapped, 'sha': sha}));
+
+    final file = await GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't')
+        .readFile('alice', 'budget', 'main', 'budget/a.yaml');
+
+    expect(file.content, content);
+    expect(file.sha, sha);
+  });
+
+  test('searchRepos with an empty query asks for private repositories only', () async {
+    gitea.otherRepos.add(FakeGitea.repoEntry(id: 7, fullName: 'bob/shared', private: false));
+
+    final repos = await api.searchRepos('');
+
+    expect(repos.map((r) => r.fullName), ['alice/budget']);
+    final query = Uri.parse(gitea.calls.single.substring('GET '.length)).queryParameters;
+    expect(query, {'q': '', 'limit': '50', 'sort': 'updated', 'order': 'desc', 'is_private': 'true'});
+  });
+
+  test('searchRepos with a query merges private and public results without duplicates', () async {
+    gitea.otherRepos
+      ..add(FakeGitea.repoEntry(id: 7, fullName: 'bob/budget-shared', private: false))
+      ..add(FakeGitea.repoEntry(id: 8, fullName: 'alice/budget-old'));
+
+    final repos = await api.searchRepos('budget');
+
+    expect(repos.map((r) => r.id), [42, 8, 7]);
+    expect(gitea.calls, hasLength(2));
+    expect(gitea.calls.first, contains('is_private=true'));
+    expect(gitea.calls.last, isNot(contains('is_private')));
+    expect(gitea.calls.last, contains('q=budget'));
+  });
+
+  test('searchRepos drops repositories it cannot push to and archived ones', () async {
+    gitea.otherRepos
+      ..add(FakeGitea.repoEntry(id: 7, fullName: 'alice/read-only', canPush: false))
+      ..add(FakeGitea.repoEntry(id: 8, fullName: 'alice/archived', archived: true))
+      ..add(FakeGitea.repoEntry(id: 9, fullName: 'alice/notes', empty: true, defaultBranch: 'trunk'));
+
+    final repos = await api.searchRepos('');
+
+    expect(repos.map((r) => r.fullName), ['alice/budget', 'alice/notes']);
+    final notes = repos.last;
+    expect(notes.owner, 'alice');
+    expect(notes.name, 'notes');
+    expect(notes.empty, isTrue);
+    expect(notes.defaultBranch, 'trunk');
+    expect(notes.canPush, isTrue);
+    expect(notes.archived, isFalse);
+  });
+
+  test('branches treats null as none and follows pages', () async {
+    gitea.empty = true;
+    expect(await api.branches('alice', 'budget'), isEmpty);
+    expect(gitea.calls.single, 'GET /api/v1/repos/alice/budget/branches?page=1&limit=50');
+
+    gitea
+      ..empty = false
+      ..calls.clear()
+      ..branches.clear()
+      ..branches.addAll([for (var i = 0; i < 120; i++) 'b$i']);
+
+    expect(await api.branches('alice', 'budget'), [for (var i = 0; i < 120; i++) 'b$i']);
+    expect(gitea.calls, [
+      for (var page = 1; page <= 3; page++) 'GET /api/v1/repos/alice/budget/branches?page=$page&limit=50',
+    ]);
+  });
+
+  test('branchExists is true for a branch and false on 404', () async {
+    gitea.branches.add('feature/x');
+
+    expect(await api.branchExists('alice', 'budget', 'feature/x'), isTrue);
+    expect(await api.branchExists('alice', 'budget', 'missing'), isFalse);
+    expect(gitea.calls.first, 'GET /api/v1/repos/alice/budget/branches/feature/x');
+
+    gitea.failWith['/api/v1/repos/alice/budget/branches/'] = 403;
+    await expectLater(api.branchExists('alice', 'budget', 'main'), throwsApi(403));
+  });
+
+  test('repo and repoById read the repository', () async {
+    final repo = await api.repo('alice', 'budget');
+    expect(repo.id, 42);
+    expect(repo.fullName, 'alice/budget');
+    expect(repo.defaultBranch, 'main');
+    expect(repo.canPush, isTrue);
+
+    expect((await api.repoById(42)).fullName, 'alice/budget');
+    expect(gitea.calls.last, 'GET /api/v1/repositories/42');
+  });
+
+  test('changeFiles sends base64 content and sha per operation', () async {
+    final r = recording(status: 201);
+    final client = GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't');
+    await client.changeFiles('alice', 'budget', 'main', 'FlatPlan sync: 2 files', [
+      const FileChange(operation: 'update', path: 'budget/a.yaml', content: 'x', sha: 'abc'),
+      const FileChange(operation: 'delete', path: 'budget/b.yaml', sha: 'def'),
+    ]);
+
+    final request = r.requests.single;
+    expect(request.method, 'POST');
+    expect(request.url.path, '/api/v1/repos/alice/budget/contents');
+    expect(request.headers['content-type'], startsWith('application/json'));
+    final body = jsonDecode(request.body) as Map<String, dynamic>;
+    expect(body['branch'], 'main');
+    expect(body['message'], 'FlatPlan sync: 2 files');
+    expect(body['files'], [
+      {'operation': 'update', 'path': 'budget/a.yaml', 'content': base64.encode(utf8.encode('x')), 'sha': 'abc'},
+      {'operation': 'delete', 'path': 'budget/b.yaml', 'sha': 'def'},
+    ]);
+  });
+
+  test('changeFiles refuses an empty list without a request', () async {
+    await expectLater(api.changeFiles('alice', 'budget', 'main', 'FlatPlan sync: 0 files', []), throwsArgumentError);
+    expect(gitea.calls, isEmpty);
+  });
+
+  test('probeWriteAccess omits files', () async {
+    for (final (status, expected) in [
+      (422, WriteAccess.granted),
+      (403, WriteAccess.denied),
+      (500, WriteAccess.unknown),
+    ]) {
+      final r = recording(status: status, body: '{"message": "answer $status"}');
+      final access = await GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't')
+          .probeWriteAccess('alice', 'budget', 'main');
+
+      expect(access, expected, reason: '$status');
+      final request = r.requests.single;
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/repos/alice/budget/contents');
+      expect(jsonDecode(request.body), {'branch': 'main', 'message': 'FlatPlan write check'});
+    }
+  });
+
+  test('probeWriteAccess lets auth, connection and certificate failures through', () async {
+    await expectLater(
+      apiFor(gitea, token: 'wrong').probeWriteAccess('alice', 'budget', 'main'),
+      throwsA(isA<RemoteAuthRejected>()),
+    );
+
+    gitea.throwOnRequest = const SocketException('connection refused');
+    await expectLater(api.probeWriteAccess('alice', 'budget', 'main'), throwsA(isA<RemoteUnreachable>()));
+
+    const rejected = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
+    gitea.throwOnRequest = const HandshakeException('bad cert');
+    final pinned = apiFor(gitea, takeRejectedCertificate: () => rejected);
+    await expectLater(pinned.probeWriteAccess('alice', 'budget', 'main'), throwsA(same(rejected)));
+  });
+
+  group('maps every status', () {
+    test('a socket error becomes RemoteUnreachable', () async {
+      gitea.throwOnRequest = const SocketException('connection refused');
+      await expectLater(api.version(), throwsA(isA<RemoteUnreachable>()));
+    });
+
+    test('a ClientException becomes RemoteUnreachable', () async {
+      gitea.throwOnRequest = http.ClientException('connection reset');
+      await expectLater(api.version(), throwsA(isA<RemoteUnreachable>()));
+    });
+
+    for (final status in [429, 502, 503, 504]) {
+      test('$status becomes RemoteUnreachable', () async {
+        gitea.failWith['/api/v1/version'] = status;
+        await expectLater(api.version(), throwsA(isA<RemoteUnreachable>()));
+      });
+    }
+
+    test('401 becomes RemoteAuthRejected', () async {
+      await expectLater(
+        apiFor(gitea, token: 'wrong').repo('alice', 'budget'),
+        throwsA(isA<RemoteAuthRejected>().having(
+          (e) => e.message,
+          'message',
+          'The server rejected the token. Replace it in the vault settings.',
+        )),
+      );
+    });
+
+    test('301 becomes RepositoryMoved with the Location', () async {
+      gitea.renamedTo = 'alice/money';
+      await expectLater(
+        api.repo('alice', 'budget'),
+        throwsA(isA<RepositoryMoved>()
+            .having((e) => e.status, 'status', 301)
+            .having((e) => e.location, 'location', 'https://git.test/api/v1/repos/alice/money')),
+      );
+    });
+
+    test('a 3xx without a Location still becomes RepositoryMoved', () async {
+      final r = recording(status: 302, body: '');
+      await expectLater(
+        GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').version(),
+        throwsA(isA<RepositoryMoved>().having((e) => e.location, 'location', isNull)),
+      );
+    });
+
+    test('404 becomes GiteaApiException', () async {
+      await expectLater(api.repo('alice', 'nope'), throwsApi(404));
+    });
+
+    test('a 10 ms timeout becomes RemoteUnreachable', () async {
+      gitea.pauseSearch = Completer<void>();
+      final slow = apiFor(gitea, timeout: const Duration(milliseconds: 10));
+      await expectLater(slow.searchRepos(''), throwsA(isA<RemoteUnreachable>()));
+    });
+
+    test('a handshake failure with a recorded offer becomes CertificateRejected', () async {
+      const rejected = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
+      gitea.throwOnRequest = const HandshakeException('bad cert');
+      final pinned = apiFor(gitea, takeRejectedCertificate: () => rejected);
+      await expectLater(pinned.version(), throwsA(same(rejected)));
+    });
+
+    test('a handshake failure without an offer becomes RemoteUnreachable', () async {
+      gitea.throwOnRequest = const HandshakeException('bad cert');
+      final pinned = apiFor(gitea, takeRejectedCertificate: () => null);
+      await expectLater(pinned.version(), throwsA(isA<RemoteUnreachable>()));
+    });
+
+    test('a malformed 2xx becomes GiteaApiException', () async {
+      final cases = <(String, Future<Object?> Function(GiteaApi))>[
+        ('<html>Sign in</html>', (a) => a.version()),
+        ('{"ok": true, "data": "nope"}', (a) => a.searchRepos('')),
+        ('{"content": "%%%", "sha": "a"}', (a) => a.readFile('alice', 'budget', 'main', 'a')),
+        ('[{"name": 1}]', (a) => a.branches('alice', 'budget')),
+      ];
+      for (final (body, call) in cases) {
+        final r = recording(body: body);
+        await expectLater(
+          call(GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't')),
+          throwsApi(200, startsWith('Unexpected answer from the server: ')),
+          reason: body,
+        );
+      }
+    });
+  });
+
+  test('joins Forgejo errors into the message', () async {
+    final forgejo = FakeGitea(flavor: GiteaFlavor.forgejo);
+    forgejo.files['budget/a.yaml'] = 'a';
+
+    await expectLater(
+      apiFor(forgejo).list('alice', 'budget', 'main', 'other'),
+      throwsApi(404, 'GetContentsOrList: object does not exist [id: , rel_path: other]'),
+    );
+  });
+
+  test('an error equal to the message is not repeated, and no message falls back to the status', () async {
+    for (final (status, body, message) in [
+      (409, '{"message": "sha does not match", "errors": ["sha does not match"]}', 'sha does not match'),
+      (422, '{"message": "[Files]: Required", "errors": []}', '[Files]: Required'),
+      (404, '{"errors": ["object does not exist"]}', 'object does not exist'),
+      (500, 'Internal Server Error', 'HTTP 500'),
+    ]) {
+      final r = recording(status: status, body: body);
+      await expectLater(
+        GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').version(),
+        throwsApi(status, message),
+      );
+    }
+  });
+
+  test('RepositoryChanged needs the user\'s attention and reads as its message', () {
+    const changed = RepositoryChanged(
+      409,
+      'alice/budget is no longer the repository this vault was created with. Create a new vault.',
+    );
+    expect(changed, isA<GiteaApiException>());
+    expect(changed, isA<RemoteNeedsAttention>());
+    expect(changed.toString(), changed.message);
+  });
+
+  group('FakeGitea reproduces the live servers', () {
+    late FakeGitea forgejo;
+
+    setUp(() => forgejo = FakeGitea(flavor: GiteaFlavor.forgejo));
+
+    test('version is per flavor', () async {
+      expect(await api.version(), '28.4.0');
+      expect(await apiFor(forgejo).version(), '16.0.7+gitea-1.22.0');
+    });
+
+    for (final (flavor, status) in [(GiteaFlavor.gitea, 422), (GiteaFlavor.forgejo, 409)]) {
+      test('a stale sha is $status on ${flavor.name} and the batch changes nothing', () async {
+        final server = FakeGitea(flavor: flavor);
+        server.files
+          ..['budget/a.yaml'] = 'a'
+          ..['budget/b.yaml'] = 'b';
+
+        await expectLater(
+          apiFor(server).changeFiles('alice', 'budget', 'main', 'm', [
+            FileChange(operation: 'update', path: 'budget/a.yaml', content: 'a2', sha: gitBlobSha('a')),
+            const FileChange(operation: 'delete', path: 'budget/b.yaml', sha: 'stale'),
+          ]),
+          throwsApi(status, contains('sha does not match')),
+        );
+        expect(server.files, {'budget/a.yaml': 'a', 'budget/b.yaml': 'b'});
+        expect(server.commitMessages, isEmpty);
+      });
+    }
+
+    test('create on an existing path is 422 already exists', () async {
+      gitea.files['budget/a.yaml'] = 'a';
+      await expectLater(
+        api.changeFiles('alice', 'budget', 'main', 'm', [
+          const FileChange(operation: 'create', path: 'budget/a.yaml', content: 'b'),
+        ]),
+        throwsApi(422, contains('already exists')),
+      );
+    });
+
+    test('an update without sha passes on Gitea and is refused on Forgejo', () async {
+      gitea.files['a.yaml'] = 'a';
+      const update = FileChange(operation: 'update', path: 'a.yaml', content: 'b');
+      await api.changeFiles('alice', 'budget', 'main', 'm', [update]);
+      expect(gitea.files['a.yaml'], 'b');
+
+      forgejo.files['a.yaml'] = 'a';
+      await expectLater(
+        apiFor(forgejo).changeFiles('alice', 'budget', 'main', 'm', [update]),
+        throwsApi(422),
+      );
+    });
+
+    test('deleting a missing file is 404 on Gitea and 500 on Forgejo', () async {
+      const delete = FileChange(operation: 'delete', path: 'gone.yaml', sha: 'abc');
+      await expectLater(api.changeFiles('alice', 'budget', 'main', 'm', [delete]), throwsApi(404));
+      await expectLater(apiFor(forgejo).changeFiles('alice', 'budget', 'main', 'm', [delete]), throwsApi(500));
+    });
+
+    test('an empty repository lists as 404 on Gitea and [] on Forgejo, with no branches', () async {
+      gitea.empty = true;
+      forgejo.empty = true;
+
+      await expectLater(api.list('alice', 'budget', 'main', ''), throwsApi(404));
+      expect(await apiFor(forgejo).list('alice', 'budget', 'main', ''), isEmpty);
+      expect(await apiFor(forgejo).branches('alice', 'budget'), isEmpty);
+      expect(await api.branchExists('alice', 'budget', 'main'), isFalse);
+    });
+
+    test('committing to an empty repository creates the branch', () async {
+      gitea.empty = true;
+
+      await api.changeFiles('alice', 'budget', 'main', 'FlatPlan sync: 1 file', [
+        const FileChange(operation: 'create', path: 'budget/a.yaml', content: 'a'),
+      ]);
+
+      expect(gitea.empty, isFalse);
+      expect(gitea.branches, ['main']);
+      expect(gitea.files, {'budget/a.yaml': 'a'});
+      expect(gitea.commitMessages, ['FlatPlan sync: 1 file']);
+      expect((await api.repo('alice', 'budget')).empty, isFalse);
+    });
+
+    test('committing to a missing branch is 404 branch does not exist', () async {
+      gitea.files['a.yaml'] = 'a';
+      await expectLater(
+        api.changeFiles('alice', 'budget', 'dev', 'm', [create('b.yaml')]),
+        throwsApi(404, contains('branch does not exist')),
+      );
+    });
+
+    test('the write probe makes no commit, and files: [] makes an empty one', () async {
+      expect(await api.probeWriteAccess('alice', 'budget', 'main'), WriteAccess.granted);
+      expect(gitea.commitMessages, isEmpty);
+
+      final response = await gitea.client.post(
+        Uri.parse('${FakeGitea.baseUrl}/api/v1/repos/alice/budget/contents'),
+        headers: {'authorization': 'token gitea-secret', 'content-type': 'application/json'},
+        body: jsonEncode({'branch': 'main', 'message': 'empty', 'files': <Object>[]}),
+      );
+      expect(response.statusCode, 201);
+      expect(gitea.emptyCommits, 1);
+      expect(gitea.commitMessages, ['empty']);
+    });
+
+    test('a read-only token gets 403 on the probe', () async {
+      gitea.writeScope = false;
+      expect(await api.probeWriteAccess('alice', 'budget', 'main'), WriteAccess.denied);
+    });
+
+    test('a renamed repository answers 301 on GET and POST and is found by id', () async {
+      gitea.renamedTo = 'alice/money';
+
+      await expectLater(api.list('alice', 'budget', 'main', 'budget'), throwsA(isA<RepositoryMoved>()));
+      await expectLater(
+        api.changeFiles('alice', 'budget', 'main', 'm', [create('a')]),
+        throwsA(isA<RepositoryMoved>().having(
+          (e) => e.location,
+          'location',
+          'https://git.test/api/v1/repos/alice/money/contents',
+        )),
+      );
+      expect((await api.repoById(42)).fullName, 'alice/money');
+      expect((await api.repo('alice', 'money')).id, 42);
+    });
+
+    test('a repository recreated at the old path has a new id and is empty', () async {
+      gitea.recreatedId = 99;
+
+      final repo = await api.repo('alice', 'budget');
+
+      expect(repo.id, 99);
+      expect(repo.empty, isTrue);
+      await expectLater(api.repoById(42), throwsApi(404));
+    });
+
+    test('beforeCommit runs before the files are checked', () async {
+      gitea.files['a.yaml'] = 'a';
+      gitea.beforeCommit = () => gitea.files['a.yaml'] = 'changed elsewhere';
+
+      await expectLater(
+        api.changeFiles('alice', 'budget', 'main', 'm', [
+          FileChange(operation: 'update', path: 'a.yaml', content: 'b', sha: gitBlobSha('a')),
+        ]),
+        throwsApi(422, contains('sha does not match')),
+      );
+      expect(gitea.files['a.yaml'], 'changed elsewhere');
+    });
+
+    test('failWith matches a path or a METHOD path prefix', () async {
+      gitea.files['budget/a.yaml'] = 'a';
+      gitea.failWith['POST /api/v1/repos/alice/budget/contents'] = 500;
+
+      expect(await api.list('alice', 'budget', 'main', 'budget'), hasLength(1));
+      await expectLater(
+        api.changeFiles('alice', 'budget', 'main', 'm', [create('b')]),
+        throwsApi(500),
+      );
+
+      gitea.failWith['/api/v1/repos/alice/budget/contents'] = 503;
+      await expectLater(api.list('alice', 'budget', 'main', 'budget'), throwsA(isA<RemoteUnreachable>()));
+    });
+
+    test('redirects answer 301 with the given Location', () async {
+      gitea.redirects['/api/v1'] = 'https://git.test/api/v1/version';
+      await expectLater(
+        api.version(),
+        throwsA(isA<RepositoryMoved>().having((e) => e.location, 'location', 'https://git.test/api/v1/version')),
+      );
+    });
+
+    test('pauseList holds a listing until released', () async {
+      gitea.files['budget/a.yaml'] = 'a';
+      gitea.pauseList = Completer<void>();
+
+      var done = false;
+      final listing = api.list('alice', 'budget', 'main', 'budget').whenComplete(() => done = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(done, isFalse);
+      expect((await api.readFile('alice', 'budget', 'main', 'budget/a.yaml')).content, 'a');
+
+      gitea.pauseList!.complete();
+      expect(await listing, hasLength(1));
+    });
+  });
+}
