@@ -59,7 +59,7 @@ final class RemoteStoreRegistryProvider
 }
 
 String _$remoteStoreRegistryHash() =>
-    r'3fc706a161957f62ffe75dbf6aff00d76b479fe5';
+    r'1bffe4dc666ee64d93fc228c9b8060d417f1258f';
 
 @ProviderFor(vaultResolver)
 final vaultResolverProvider = VaultResolverProvider._();

@@ -89,13 +89,17 @@ class FakeGitea {
   /// or a path that does not exist) waits for it before answering.
   Completer<void>? pauseList;
 
-  /// Runs once a commit request has been accepted (scope, body, permission,
-  /// branch) and before its files are checked and applied, so a test can
-  /// change [files] the way a concurrent push would.
+  /// Runs once a commit request has been accepted (scope, body, permission)
+  /// and before its branch and files are checked and applied, so a test can
+  /// change [files] or [branches] the way a concurrent push would.
   FutureOr<void> Function()? beforeCommit;
 
   /// Every request, as `METHOD path?query`.
   final List<String> calls = [];
+
+  /// The decoded body of every commit request that got past the token's
+  /// scope check, refused ones included.
+  final List<Map<String, dynamic>> commitBodies = [];
 
   /// The message of every commit made, in order, empty commits included.
   final List<String> commitMessages = [];
@@ -339,6 +343,7 @@ class FakeGitea {
       });
     }
     final body = jsonDecode(request.body) as Map<String, dynamic>;
+    commitBodies.add(body);
     final ops = body['files'] as List?;
     if (ops == null) return _json(422, {'message': '[Files]: Required', 'url': _swagger});
     final branch = body['branch'] as String? ?? defaultBranch;
@@ -347,12 +352,13 @@ class FakeGitea {
         return _json(403, {'message': 'user should have a permission to write to the target branch', 'url': _swagger});
       }
       if (archived) return _json(423, {'message': 'repo is archived', 'url': _swagger});
-      if (!empty && !branches.contains(branch)) {
-        return _notFound('ChangeFiles', 'branch does not exist [name: $branch]');
-      }
     }
 
     await beforeCommit?.call();
+
+    if (!recreated && !empty && !branches.contains(branch)) {
+      return _notFound('ChangeFiles', 'branch does not exist [name: $branch]');
+    }
 
     // Every file is checked before any is applied: one bad file refuses the
     // whole commit, as on the live servers.
