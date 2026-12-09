@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flatplan/src/providers/gitlab_connect_controller.dart';
+import 'package:flatplan/src/providers/remote_connect.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_settings.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
