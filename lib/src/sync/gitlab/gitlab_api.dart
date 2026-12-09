@@ -18,26 +18,6 @@ class GitLabApiException implements Exception {
   String toString() => message;
 }
 
-/// The server presented a certificate the system does not trust and that
-/// does not match the vault's pinned fingerprint. Carries what the user
-/// needs to decide whether to trust it.
-class CertificateRejected implements RemoteNeedsAttention {
-  final String host;
-  final String subject;
-  final String fingerprint;
-
-  const CertificateRejected({
-    required this.host,
-    required this.subject,
-    required this.fingerprint,
-  });
-
-  @override
-  String toString() =>
-      'The certificate of $host is not trusted or has changed. '
-      'Trust it in the vault settings.';
-}
-
 class ProjectSummary {
   final int id;
   final String name;

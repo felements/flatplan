@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flatplan/src/sync/gitlab/git_blob.dart';
+import 'package:flatplan/src/sync/git_host/git_blob.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 

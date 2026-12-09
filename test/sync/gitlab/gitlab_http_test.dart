@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flatplan/src/sync/git_host/pinned_client.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
-import 'package:flatplan/src/sync/gitlab/gitlab_http.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// DER bytes of the first certificate in a PEM file.
@@ -42,7 +43,7 @@ void main() {
     tearDown(() => server.close(force: true));
 
     test('an unpinned client is offered the certificate', () async {
-      final pinned = buildGitLabClient(host: 'localhost');
+      final pinned = buildPinnedClient(host: 'localhost');
       final api = GitLabApi(
         client: pinned.client,
         baseUrl: 'https://localhost:${server.port}',
@@ -60,7 +61,7 @@ void main() {
     });
 
     test('a client pinned to the right fingerprint succeeds', () async {
-      final pinned = buildGitLabClient(host: 'localhost', certFingerprint: fingerprint);
+      final pinned = buildPinnedClient(host: 'localhost', certFingerprint: fingerprint);
       final api = GitLabApi(
         client: pinned.client,
         baseUrl: 'https://localhost:${server.port}',
@@ -72,7 +73,7 @@ void main() {
     });
 
     test('a client pinned to another fingerprint is offered the certificate', () async {
-      final pinned = buildGitLabClient(host: 'localhost', certFingerprint: 'AA:BB');
+      final pinned = buildPinnedClient(host: 'localhost', certFingerprint: 'AA:BB');
       final api = GitLabApi(
         client: pinned.client,
         baseUrl: 'https://localhost:${server.port}',

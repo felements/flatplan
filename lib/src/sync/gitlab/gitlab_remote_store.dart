@@ -1,5 +1,5 @@
+import '../git_host/git_blob.dart';
 import '../remote_store.dart';
-import 'git_blob.dart';
 import 'gitlab_api.dart';
 import 'gitlab_settings.dart';
 

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flatplan/src/providers/gitlab_connect_controller.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_settings.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

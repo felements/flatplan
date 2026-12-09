@@ -11,6 +11,7 @@ import '../providers/gitlab_connect_controller.dart';
 import '../providers/vaults_provider.dart';
 import '../sync/gitlab/gitlab_api.dart';
 import '../sync/gitlab/gitlab_settings.dart';
+import '../sync/remote_store.dart';
 import 'project_initial.dart';
 
 /// Create or edit a GitLab vault. One scrolling column that reveals each
