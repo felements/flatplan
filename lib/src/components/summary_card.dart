@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A dashboard summary card with an optional tinted background,
 /// icon badge, and bold amount display.
