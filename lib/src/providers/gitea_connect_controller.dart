@@ -32,8 +32,10 @@ class GiteaConnectController extends ChangeNotifier {
   static const minimumMinor = 20;
 
   static const _noAddress = 'Enter the server address first.';
+  static const _noToken = 'Enter an access token first.';
   static const _tokenRejected = 'The server rejected this token. Check it and try again.';
   static const _noPush = 'You can read this repository but not push to it.';
+  static const _archived = 'This repository is archived, so nothing can be pushed to it.';
   static const _readOnlyToken =
       'This token can read but not write. Create a token with Repository: Read and Write.';
 
@@ -91,6 +93,14 @@ class GiteaConnectController extends ChangeNotifier {
   /// Bumped whenever the form points at another server, so an answer from
   /// the previous one never becomes the connection.
   int _serverSeq = 0;
+
+  /// Bumped by every repository pick, by Back and by a server change, so
+  /// only the latest pick's answers reach the location step.
+  int _selectSeq = 0;
+
+  /// Bumped by every folder check, so a slow answer about a folder, branch
+  /// or repository no longer chosen never replaces the current one.
+  int _folderSeq = 0;
   String? _pendingToken;
   int _inFlight = 0;
   bool _disposed = false;
@@ -151,8 +161,9 @@ class GiteaConnectController extends ChangeNotifier {
     if (step == ConnectStep.token && token == null) return;
     token = null;
     _api = null;
-    // A search still in flight belongs to the dropped connection.
+    // A search or a pick still in flight belongs to the dropped connection.
     _searchSeq++;
+    _selectSeq++;
     serverLabel = null;
     repos = const [];
     repo = null;
@@ -180,12 +191,15 @@ class GiteaConnectController extends ChangeNotifier {
 
   Future<void> connect(String candidate) => _run(() async {
     _pendingToken = candidate;
-    connectError = null;
     pendingCertificate = null;
     token = null;
     serverLabel = null;
     if (!_hasAddress) {
       connectError = _noAddress;
+      return;
+    }
+    if (candidate.trim().isEmpty) {
+      connectError = _noToken;
       return;
     }
     final server = _serverSeq;
@@ -297,7 +311,7 @@ class GiteaConnectController extends ChangeNotifier {
             if (e.status != 404) rethrow;
           }
         }
-      });
+      }, stale: () => seq != _searchSeq);
       if (!completer.isCompleted) completer.complete();
     });
     return completer.future;
@@ -306,34 +320,45 @@ class GiteaConnectController extends ChangeNotifier {
   /// Reads the repository again for fresh permissions, proves the token
   /// may write with a probe that never commits, then lists the branches.
   /// An empty repository has none: its default branch is offered as new.
-  Future<void> selectRepo(RepoSummary chosen) => _run(() async {
-    final api = _api!;
-    // Back, or another server, drops this connection while a request is
-    // out; the selection then belongs to nobody.
-    bool dropped() => !identical(_api, api);
-    connectError = null;
-    final fresh = await api.repo(chosen.owner, chosen.name);
-    if (dropped()) return;
-    if (!fresh.canPush) {
-      connectError = _noPush;
-      return;
-    }
-    final access = await api.probeWriteAccess(fresh.owner, fresh.name, fresh.defaultBranch);
-    if (dropped()) return;
-    if (access == WriteAccess.denied) {
-      connectError = _readOnlyToken;
-      return;
-    }
-    final names = await api.branches(fresh.owner, fresh.name);
-    if (dropped()) return;
-    repo = fresh;
-    suggestedName = fresh.name;
-    branchIsNew = names.isEmpty;
-    branches = names.isEmpty ? [fresh.defaultBranch] : names;
-    branch = branches.contains(fresh.defaultBranch) ? fresh.defaultBranch : branches.first;
-    step = ConnectStep.target;
-    await _checkFolder(api);
-  });
+  Future<void> selectRepo(RepoSummary chosen) {
+    // A later pick, Back, or another server supersedes this pick while a
+    // request is out; its answers then belong to nobody, however late
+    // they arrive.
+    final seq = ++_selectSeq;
+    bool superseded() => seq != _selectSeq;
+    return _run(() async {
+      final api = _api!;
+      bool dropped() => superseded() || !identical(_api, api);
+      final fresh = await api.repo(chosen.owner, chosen.name);
+      if (dropped()) return;
+      final refusal = await _checkWritable(api, fresh, fresh.defaultBranch);
+      if (dropped()) return;
+      if (refusal != null) {
+        connectError = refusal;
+        return;
+      }
+      final names = await api.branches(fresh.owner, fresh.name);
+      if (dropped()) return;
+      repo = fresh;
+      suggestedName = fresh.name;
+      branchIsNew = names.isEmpty;
+      branches = names.isEmpty ? [fresh.defaultBranch] : names;
+      branch = branches.contains(fresh.defaultBranch) ? fresh.defaultBranch : branches.first;
+      step = ConnectStep.target;
+      await _checkFolder(api);
+    }, stale: superseded);
+  }
+
+  /// Why the token cannot push to [fresh], or null when it can. An
+  /// archived repository refuses every push, which the write probe would
+  /// not catch, so it is checked first; then the push permission; then the
+  /// probe on [branch].
+  Future<String?> _checkWritable(GiteaApi api, RepoSummary fresh, String branch) async {
+    if (fresh.archived) return _archived;
+    if (!fresh.canPush) return _noPush;
+    final access = await api.probeWriteAccess(fresh.owner, fresh.name, branch);
+    return access == WriteAccess.denied ? _readOnlyToken : null;
+  }
 
   /// One step back. From the location step the repository stays chosen
   /// and the list reappears; from the repository step the connection is
@@ -344,11 +369,14 @@ class GiteaConnectController extends ChangeNotifier {
       case ConnectStep.target:
         step = ConnectStep.project;
         folderCheck = null;
+        connectError = null;
       case ConnectStep.project:
         _resetConnectionIfAdvanced();
       case ConnectStep.server || ConnectStep.token:
         return;
     }
+    // A pick still in flight must not carry the form forward again.
+    _selectSeq++;
     _notify();
   }
 
@@ -373,7 +401,12 @@ class GiteaConnectController extends ChangeNotifier {
     if (api != null) await _checkFolder(api);
   });
 
+  /// Ends in a folder status, never a spinner: a failure to read the
+  /// folder (unreachable, a rejected token, the server's refusal) is shown
+  /// there rather than in [connectError], and the next check replaces it.
+  /// Only a rejected certificate goes on to [_run], which offers it.
   Future<void> _checkFolder(GiteaApi api) async {
+    final seq = ++_folderSeq;
     final chosen = repo;
     final ref = branch;
     if (chosen == null || ref == null) return;
@@ -386,18 +419,24 @@ class GiteaConnectController extends ChangeNotifier {
     }
     folderCheck = const FolderCheck.checking();
     _notify();
+    // A newer check has taken over, or Back has left the location step;
+    // this answer would then describe a folder nobody is looking at.
+    bool stale() => seq != _folderSeq || step != ConnectStep.target;
     try {
       final entries = await api.list(chosen.owner, chosen.name, ref, folder);
-      // Back may have left the location step meanwhile; its result would
-      // then describe a folder nobody is looking at.
-      if (step != ConnectStep.target) return;
+      if (stale()) return;
       folderCheck = FolderCheck.fromFileNames([
         for (final e in entries)
           if (e.isFile) e.name,
       ]);
-    } on GiteaApiException catch (e) {
-      if (step != ConnectStep.target) return;
-      folderCheck = e.status == 404 ? const FolderCheck.missing() : FolderCheck.error(e.message);
+    } on CertificateRejected {
+      if (!stale()) folderCheck = null;
+      rethrow;
+    } catch (e) {
+      if (stale()) return;
+      folderCheck = e is GiteaApiException && e.status == 404
+          ? const FolderCheck.missing()
+          : FolderCheck.error(_describe(e));
     }
   }
 
@@ -405,9 +444,12 @@ class GiteaConnectController extends ChangeNotifier {
   /// same one, by id -- and may push to it.
   Future<void> verifyReplacementToken(String candidate) => _run(() async {
     _pendingToken = candidate;
-    connectError = null;
     pendingCertificate = null;
     token = null;
+    if (candidate.trim().isEmpty) {
+      connectError = _noToken;
+      return;
+    }
     final stored = repo!;
     final api = apiFactory(settings: _probeSettings(), token: candidate);
     final version = await _supportedVersion(api);
@@ -419,13 +461,9 @@ class GiteaConnectController extends ChangeNotifier {
           '${stored.fullName} is no longer the repository this vault was created with. Create a new vault.';
       return;
     }
-    if (!fresh.canPush) {
-      connectError = _noPush;
-      return;
-    }
-    final access = await api.probeWriteAccess(stored.owner, stored.name, branch ?? fresh.defaultBranch);
-    if (access == WriteAccess.denied) {
-      connectError = _readOnlyToken;
+    final refusal = await _checkWritable(api, fresh, branch ?? fresh.defaultBranch);
+    if (refusal != null) {
+      connectError = refusal;
       return;
     }
     _api = api;
@@ -459,34 +497,37 @@ class GiteaConnectController extends ChangeNotifier {
     certFingerprint: certFingerprint,
   );
 
-  /// Runs one wizard action: tracks [busy] (reentrant-safe via a counter,
-  /// since a debounced search may finish while a slower action is still in
-  /// flight), maps every failure to [connectError] or [pendingCertificate],
-  /// and notifies. Never touches the widget tree once disposed; an action
-  /// already in flight when disposal happens is left to finish (its state
-  /// mutations are harmless once nothing is listening), but no new one
-  /// starts once [_disposed].
-  Future<void> _run(Future<void> Function() action) async {
+  /// Runs one wizard action: clears the previous action's error, tracks
+  /// [busy] (reentrant-safe via a counter, since a debounced search may
+  /// finish while a slower action is still in flight), maps every failure
+  /// to [connectError] or [pendingCertificate], and notifies. A failure
+  /// that arrives after the form moved to another server, or once [stale]
+  /// says a newer action of the same kind took over, is dropped: it is
+  /// about something nobody is looking at any more, and an offer to trust
+  /// the old server's certificate must never be pinned for the new one.
+  /// Never touches the widget tree once disposed; an action already in
+  /// flight when disposal happens is left to finish (its state mutations
+  /// are harmless once nothing is listening), but no new one starts once
+  /// [_disposed].
+  Future<void> _run(Future<void> Function() action, {bool Function()? stale}) async {
     if (_disposed) return;
+    final server = _serverSeq;
+    connectError = null;
     _inFlight++;
     _notify();
     try {
-      await action();
+      try {
+        await action();
+      } catch (_) {
+        if (server == _serverSeq && !(stale?.call() ?? false)) rethrow;
+      }
     } on CertificateRejected catch (e) {
       pendingCertificate = e;
-    } on RemoteAuthRejected {
-      // Real servers answer a bad token with 401 on every endpoint,
-      // `/version` included, so this covers every step.
-      connectError = _tokenRejected;
-    } on RemoteUnreachable catch (e) {
-      connectError = 'Could not reach $baseUrl. ${e.message}';
-    } on GiteaApiException catch (e) {
-      connectError = e.message;
     } catch (e) {
       // Fire-and-forget callers (a debounced search, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      connectError = 'Unexpected error: $e';
+      connectError = _describe(e);
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip
@@ -495,6 +536,16 @@ class GiteaConnectController extends ChangeNotifier {
       _notify();
     }
   }
+
+  /// What a failure says to the user. Real servers answer a bad token with
+  /// 401 on every endpoint, `/version` included, so the token wording
+  /// covers every step.
+  String _describe(Object error) => switch (error) {
+    RemoteAuthRejected() => _tokenRejected,
+    RemoteUnreachable(:final message) => 'Could not reach $baseUrl. $message',
+    GiteaApiException(:final message) => message,
+    _ => 'Unexpected error: $error',
+  };
 
   /// [notifyListeners] guarded against firing once disposed: a debounced
   /// search's timer callback, or an action it started, can still resolve

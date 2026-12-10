@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flatplan/src/providers/gitea_connect_controller.dart';
@@ -61,6 +62,8 @@ class ThrowingApi extends GiteaApi {
 const tokenRejected = 'The server rejected this token. Check it and try again.';
 const noPush = 'You can read this repository but not push to it.';
 const readOnly = 'This token can read but not write. Create a token with Repository: Read and Write.';
+const archived = 'This repository is archived, so nothing can be pushed to it.';
+const noToken = 'Enter an access token first.';
 
 void main() {
   late FakeGitea gitea;
@@ -127,6 +130,23 @@ void main() {
     fresh.setBaseUrl('   ');
     await fresh.connect(gitea.validToken);
     expect(fresh.connectError, 'Enter the server address first.');
+    expect(gitea.calls, isEmpty);
+  });
+
+  test('an empty token is refused without a request', () async {
+    for (final blank in ['', '   ']) {
+      await controller.connect(blank);
+      expect(controller.connectError, noToken, reason: "'$blank'");
+      expect(controller.step, ConnectStep.token);
+      expect(controller.token, isNull);
+    }
+
+    controller = make(existing: existing);
+    await controller.verifyReplacementToken('');
+    expect(controller.connectError, noToken);
+    expect(controller.token, isNull);
+    expect(controller.canSave, isFalse);
+
     expect(gitea.calls, isEmpty);
   });
 
@@ -324,6 +344,33 @@ void main() {
     expect(controller.step, ConnectStep.target);
   });
 
+  test('an archived repository found by owner/repo is refused', () async {
+    gitea.archived = true;
+    await controller.connect(gitea.validToken);
+    expect(controller.repos, isEmpty, reason: 'the search leaves archived repositories out');
+    await controller.search('alice/budget');
+    expect(controller.repos.single.fullName, 'alice/budget', reason: 'the typed fallback reads it by name');
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, archived);
+    expect(controller.step, ConnectStep.project);
+    expect(controller.repo, isNull);
+    expect(controller.canSave, isFalse);
+    expect(gitea.calls.where((c) => c.startsWith('POST')), isEmpty, reason: 'refused before the write probe');
+  });
+
+  test('every action clears the last error', () async {
+    await controller.connect(gitea.validToken);
+    gitea.canPush = false;
+    await controller.selectRepo(controller.repos.single);
+    expect(controller.connectError, noPush);
+
+    await controller.search('');
+
+    expect(controller.connectError, isNull);
+  });
+
   test('an inconclusive write probe continues', () async {
     gitea.failWith['POST /api/v1/repos/alice/budget/contents'] = 500;
     await controller.connect(gitea.validToken);
@@ -409,6 +456,63 @@ void main() {
 
     expect(controller.branch, 'develop');
     expect(gitea.calls.last, 'GET /api/v1/repos/alice/budget/contents/budget?ref=develop');
+  });
+
+  test('a failed folder check shows in the folder status, and a good retry leaves no error', () async {
+    gitea.files['budget/2026-09-september.yaml'] = 'id: p\n';
+    var offline = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (offline && request.method == 'GET' && request.url.path.contains('/contents/')) {
+          throw const SocketException('network down');
+        }
+        return forward(gitea.client, request);
+      }),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    await controller.connect(gitea.validToken);
+    await controller.selectRepo(controller.repos.single);
+
+    offline = true;
+    await controller.setFolder('budget');
+    expect(controller.folderCheck!.kind, FolderCheckKind.error, reason: 'no spinner outlives the check');
+    expect(controller.folderCheck!.message, startsWith('Could not reach https://git.test. '));
+    expect(controller.connectError, isNull);
+
+    offline = false;
+    await controller.setFolder('budget');
+    expect(controller.connectError, isNull);
+    expect(controller.folderCheck!.kind, FolderCheckKind.periodFiles);
+    expect(controller.folderCheck!.count, 1);
+
+    // A token rejected meanwhile is a folder status too.
+    gitea.failWith['/api/v1/repos/alice/budget/contents/'] = 401;
+    controller.selectBranch('main');
+    await pumpEventQueue();
+    expect(controller.folderCheck!.kind, FolderCheckKind.error);
+    expect(controller.folderCheck!.message, tokenRejected);
+    expect(controller.connectError, isNull);
+    expect(controller.busy, isFalse);
+  });
+
+  test('a slow check of a previous folder does not overwrite the current one', () async {
+    gitea.files['old/2026-01-january.yaml'] = 'a';
+    gitea.files['notes/readme.md'] = 'b';
+    final gate = Completer<void>();
+    controller = make(
+      client: pausing(gitea.client, when: (r) => r.url.path.endsWith('/contents/old'), gate: gate),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    await controller.connect(gitea.validToken);
+    await controller.selectRepo(controller.repos.single);
+
+    final slow = controller.setFolder('old');
+    await controller.setFolder('notes');
+    expect(controller.folderCheck!.kind, FolderCheckKind.empty);
+
+    gate.complete();
+    await slow;
+
+    expect(controller.folder, 'notes');
+    expect(controller.folderCheck!.kind, FolderCheckKind.empty);
   });
 
   test('toSettings records the repository id', () async {
@@ -535,6 +639,18 @@ void main() {
     expect(controller.toSettings().toSettings(), existing.toSettings());
   });
 
+  test('a replacement token is refused for a repository archived since', () async {
+    controller = make(existing: existing);
+    gitea.archived = true;
+
+    await controller.verifyReplacementToken(gitea.validToken);
+
+    expect(controller.connectError, archived);
+    expect(controller.token, isNull);
+    expect(controller.canSave, isFalse);
+    expect(gitea.calls.where((c) => c.startsWith('POST')), isEmpty, reason: 'refused before the write probe');
+  });
+
   test('fetching the current certificate offers a changed one', () async {
     final pinned = existing.copyWith(certFingerprint: 'OLD');
     const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'NEW');
@@ -551,19 +667,32 @@ void main() {
     expect(controller.toSettings().certFingerprint, 'NEW');
   });
 
-  test('a pending offer is not trusted for a server the form has moved to', () async {
+  test('an offer arriving after the form moved to another server is neither shown nor pinned', () async {
     const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
-    final client = MockClient((request) async => throw const HandshakeException('untrusted'));
-    controller = make(client: client, offer: offer)..setBaseUrl(FakeGitea.baseUrl);
+    // Another host, and the same host on another port, which a host
+    // comparison alone would let through.
+    for (final next in ['https://other.test', 'https://git.test:8443']) {
+      final gate = Completer<void>();
+      controller = make(
+        client: MockClient((request) async {
+          await gate.future;
+          throw const HandshakeException('untrusted');
+        }),
+        offer: offer,
+      )..setBaseUrl(FakeGitea.baseUrl);
 
-    await controller.connect(gitea.validToken);
-    expect(controller.pendingCertificate, same(offer));
+      final connecting = controller.connect(gitea.validToken);
+      await Future<void>.delayed(Duration.zero);
+      controller.setBaseUrl(next);
+      gate.complete();
+      await connecting;
 
-    controller.setBaseUrl('https://other.test');
-    await controller.trustCertificate();
-
-    expect(controller.certFingerprint, isNull);
-    expect(controller.pendingCertificate, isNull);
+      expect(controller.pendingCertificate, isNull, reason: next);
+      expect(controller.connectError, isNull, reason: next);
+      await controller.trustCertificate();
+      expect(controller.certFingerprint, isNull, reason: next);
+      expect(controller.step, ConnectStep.token, reason: next);
+    }
   });
 
   test('busy stays true while an overlapping search finishes before a slower selection', () async {
@@ -602,6 +731,50 @@ void main() {
     expect(controller.repo, isNull);
     expect(controller.branch, isNull);
     expect(controller.canSave, isFalse);
+  });
+
+  test('of two overlapping repository picks, the later one wins', () async {
+    gitea.otherRepos.add(FakeGitea.repoEntry(id: 7, fullName: 'alice/other'));
+    final gate = Completer<void>();
+    // FakeGitea serves one repository, so alice/other is served as a copy
+    // of alice/budget under its own id and name. The first pick's read of
+    // alice/budget is held until the second pick has landed.
+    controller = make(
+      client: MockClient((request) async {
+        final path = request.url.path;
+        final isOther = path.startsWith('/api/v1/repos/alice/other');
+        if (!isOther && path == '/api/v1/repos/alice/budget') await gate.future;
+        if (!isOther) return forward(gitea.client, request);
+        final served = await forward(
+          gitea.client,
+          http.Request(request.method, request.url.replace(path: path.replaceFirst('alice/other', 'alice/budget')))
+            ..headers.addAll(request.headers)
+            ..bodyBytes = request.bodyBytes,
+        );
+        if (path != '/api/v1/repos/alice/other' || served.statusCode != 200) return served;
+        final json = jsonDecode(served.body) as Map<String, dynamic>
+          ..['id'] = 7
+          ..['name'] = 'other'
+          ..['full_name'] = 'alice/other';
+        return http.Response(jsonEncode(json), 200, headers: {'content-type': 'application/json'});
+      }),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    await controller.connect(gitea.validToken);
+    final budget = controller.repos.singleWhere((r) => r.name == 'budget');
+    final other = controller.repos.singleWhere((r) => r.name == 'other');
+
+    final first = controller.selectRepo(budget);
+    await controller.selectRepo(other);
+    expect(controller.repo!.fullName, 'alice/other');
+    gate.complete();
+    await first;
+
+    expect(controller.step, ConnectStep.target);
+    expect(controller.repo!.fullName, 'alice/other');
+    expect(controller.suggestedName, 'other');
+    expect(controller.connectError, isNull);
+    expect(controller.busy, isFalse);
+    expect(controller.toSettings().toSettings()['repo_id'], 7);
   });
 
   test('a disposed controller ignores a debounced search finishing later', () async {
@@ -712,6 +885,39 @@ void main() {
   test('back on the token step is a no-op', () {
     controller.back();
     expect(controller.step, ConnectStep.token);
+  });
+
+  test('Back clears an error shown on the location step', () async {
+    const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
+    var handshakeOnList = false;
+    controller = make(
+      offer: offer,
+      client: MockClient((request) async {
+        if (handshakeOnList && request.method == 'GET' && request.url.path.contains('/contents/')) {
+          handshakeOnList = false;
+          throw const HandshakeException('untrusted');
+        }
+        return forward(gitea.client, request);
+      }),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    await controller.connect(gitea.validToken);
+    await controller.selectRepo(controller.repos.single);
+
+    // The certificate changes while the location step is open...
+    handshakeOnList = true;
+    await controller.setFolder('budget');
+    expect(controller.pendingCertificate, same(offer));
+    expect(controller.folderCheck?.kind, isNot(FolderCheckKind.checking), reason: 'no spinner outlives the check');
+    // ...and the token, checked again after Trust, may no longer push.
+    gitea.canPush = false;
+    await controller.trustCertificate();
+    expect(controller.step, ConnectStep.target);
+    expect(controller.connectError, noPush);
+
+    controller.back();
+
+    expect(controller.step, ConnectStep.project);
+    expect(controller.connectError, isNull);
   });
 
   test('back during a folder check leaves the repository step without a stale result', () async {

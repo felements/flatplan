@@ -142,6 +142,17 @@ void main() {
     expect(gitea.calls, isEmpty, reason: 'no request goes out without an address');
   });
 
+  testWidgets('connecting without a token says so', (tester) async {
+    await tester.pumpWidget(app(const GiteaVaultForm()));
+    await tester.enterText(find.byKey(const Key('gitea-url')), FakeGitea.baseUrl);
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter an access token first.'), findsOneWidget);
+    expect(find.byKey(const Key('gitea-search')), findsNothing);
+    expect(gitea.calls, isEmpty, reason: 'no request goes out without a token');
+  });
+
   testWidgets('a rejected token shows the error and stays on the token step', (tester) async {
     gitea.validToken = 'other';
     await tester.pumpWidget(app(const GiteaVaultForm()));
