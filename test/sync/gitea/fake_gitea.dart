@@ -33,6 +33,11 @@ class FakeGitea {
   /// `is_private=true`.
   bool isPrivate = true;
 
+  /// False when a repository search misses the repository (it is past the
+  /// first page of results, say) while `GET /repos/{owner}/{repo}` still
+  /// finds it.
+  bool searchable = true;
+
   /// Repository files by full path, e.g. `budget/2026-09-september.yaml`.
   /// One tree serves every branch.
   final Map<String, String> files = {};
@@ -243,7 +248,7 @@ class FakeGitea {
     final query = (url.queryParameters['q'] ?? '').toLowerCase();
     final privateOnly = url.queryParameters['is_private'] == 'true';
     final candidates = [
-      if (_originalExists) _repoJson,
+      if (_originalExists && searchable) _repoJson,
       if (recreatedId != null) _recreatedJson,
       ...otherRepos,
     ];
