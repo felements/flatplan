@@ -122,10 +122,10 @@ void main() {
 
     expect(
       find.text(
-        'User settings → Applications → Generate new token. Give it a name, set repository and '
-        'organisation access to "All" (or the repositories it should reach), and under permissions '
-        'set "repository" to "Read and write". Nothing else is needed. The token is shown once; '
-        'copy it before leaving the page.',
+        'User settings → Applications → Generate new token. Give it a name, set "Repository and '
+        'organization access" to "All" (or, where the server offers it, the repositories the '
+        'vault needs), and set the "repository" permission to "Read and write". Nothing else is '
+        'needed. The token is shown once; copy it before leaving the page.',
       ),
       findsOneWidget,
     );
