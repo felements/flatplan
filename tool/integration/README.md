@@ -13,7 +13,8 @@ reason `Integration servers are not running. Run tool/integration/run.sh.`
 - Docker with the compose plugin (`docker compose version` works)
 - Flutter, the same SDK as for the rest of the project
 - `openssl` 1.1.1 or newer (the script uses `req -addext`), `curl` and `bash`
-- Host ports 3443–3446 free
+- Host ports 3443–3446 free on `127.0.0.1`. The servers listen there only,
+  so they are never reachable from the network.
 
 ## Usage
 
@@ -38,7 +39,7 @@ The script:
 4. Writes the addresses, credentials and certificate fingerprint to
    `.dart_tool/integration/servers.json`. It then runs
    `flutter test --tags integration test/integration` with that path in
-   `FLATPLAN_INTEGRATION_SERVERS`.
+   `FLATPLAN_INTEGRATION_SERVERS`. Every test makes a repository of its own.
 5. On success, stops the servers, deletes their volumes and deletes
    `servers.json`.
 
@@ -56,12 +57,27 @@ docker compose -p flatplan-it logs gitea
 |---|---|---|
 | `gitea` | `gitea/gitea:28.4.0` | `https://localhost:3443` |
 | `forgejo` | `codeberg.org/forgejo/forgejo:16.0.7` | `https://localhost:3444` |
-| `gitea-min` | `gitea/gitea:1.20` | `https://localhost:3445` |
-| `forgejo-min` | `codeberg.org/forgejo/forgejo:1.20` | `https://localhost:3446` |
+| `gitea-min` | `gitea/gitea:1.20.6` | `https://localhost:3445` |
+| `forgejo-min` | `codeberg.org/forgejo/forgejo:1.20.6-1` | `https://localhost:3446` |
 
 `gitea` and `forgejo` are the newest releases tested. `gitea-min` and
 `forgejo-min` are the oldest supported releases: the connect flow refuses
-anything older (`GiteaConnectController.minimumMinor`).
+anything older (`GiteaConnectController.minimumMinor`, 20). On 2026-12-10
+the whole suite passed on both, so 1.20 is the verified minimum. Forgejo
+1.20.6-1 reports its version as `1.20.6+1`.
+
+## What the tests cover
+
+- `tls_test.dart`: certificate pinning, including a server reached by an
+  address its certificate was not issued for.
+- `gitea_store_test.dart`: the store contract in
+  `support/store_contract.dart`, which every provider's store must pass,
+  plus the servers' own check of a stale `sha`.
+- `gitea_identity_test.dart`: a renamed repository, and a new one created
+  at the old name, are errors and never an empty vault; the engine keeps
+  its mirror.
+- `engine_e2e_test.dart`: two devices syncing one repository, including
+  concurrent edits.
 
 ## Keeping the servers: `--keep`
 
@@ -94,10 +110,13 @@ ignores. Never commit them.
 
 Image tags are pinned, so every run uses the same servers. To move one:
 
-1. Change the image in `compose.yaml` and in the table above.
+1. Change the image in `compose.yaml` and in the table above. Use an exact
+   release tag such as `1.20.6`, never a series tag such as `1.20`, which
+   moves when a patch release comes out.
 2. Run `tool/integration/run.sh <target>` and get it green.
 3. Forgejo publishes no `latest` tag, so choose an exact release from
-   codeberg.org/forgejo/forgejo.
+   codeberg.org/forgejo/forgejo. Forgejo 1.x tags end in `-<build>`
+   (`1.20.6-1`).
 
 Moving `gitea-min` or `forgejo-min` changes the oldest version FlatPlan
 supports. Change `GiteaConnectController.minimumMinor` and its message in the

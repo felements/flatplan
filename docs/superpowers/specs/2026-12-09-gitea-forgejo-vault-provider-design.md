@@ -625,7 +625,10 @@ macOS already has the network entitlement.
 Probed on 2026-12-09 against `gitea/gitea:latest` (version 28.4.0) and
 `codeberg.org/forgejo/forgejo:16` (version `16.0.7+gitea-1.22.0`), both
 over HTTPS with a self-signed certificate. Unless noted, both behave the
-same.
+same. Rechecked on 2026-12-10 through `tool/integration/run.sh`, which
+adds the oldest supported releases, `gitea/gitea:1.20.6` (version
+`1.20.6`) and `codeberg.org/forgejo/forgejo:1.20.6-1` (version
+`1.20.6+1`); where they differ from the newest, the entry says so.
 
 - A token with only `write:repository` can search, read the repository,
   list branches and contents, read files and commit. `/user` and
@@ -638,29 +641,59 @@ same.
   atomic: a batch with one valid update and one stale delete changes
   nothing.
 - Stale `sha`: Gitea 422, Forgejo 409, both with `sha does not match`.
-  `create` on an existing path: 422 `already exists` on both.
+  Forgejo 1.20.6+1 answers 422, like Gitea. `create` on an existing
+  path: 422 `already exists` on all four.
 - Gitea accepts an `update` with no `sha` (no check); Forgejo refuses it
-  (422). The provider always sends `sha`.
+  (422). Forgejo 1.20.6+1 accepts it, like Gitea. The provider always
+  sends `sha`.
 - `files: []` creates an empty commit on both. Omitting `files` gives 422
   `[Files]: Required` with no commit. A token with only `read:repository`
   gets 403 on that same request, before validation.
 - Committing to an empty repository with `branch: main` creates the
   branch. Committing to a missing branch of a non-empty repository gives
-  404 `branch does not exist`.
-- Listing an empty repository: Gitea 404, Forgejo `200 []`. Branch list
-  of an empty repository: Gitea `null`, Forgejo `[]`.
-- Deleting a missing file: Gitea 404, Forgejo 500. The store's own stale
-  check prevents sending this.
-- Forgejo sometimes answers with a generic `message` and the details in
-  `errors`.
-- `GET /version` works on both. Forgejo's string contains `+gitea-`.
+  404 with `branch does not exist` in `message` on all four (Gitea 28
+  adds the repository id: `branch does not exist [repo_id: 2 name: nope]`).
+- Listing an empty repository, at any path and any `ref`: Gitea 28.4.0
+  answers 404 (`object does not exist [id: main, rel_path: ]`); Forgejo
+  16.0.7, Gitea 1.20.6 and Forgejo 1.20.6+1 answer `200 []`. The store
+  never lists an empty repository: the repository read before every
+  listing says `empty: true` on all four. Branch list of an empty
+  repository: Forgejo 16 `[]`, the other three `null`.
+- Listing an unknown `ref` of a non-empty repository is 404 `object does
+  not exist [id: <ref>, rel_path: ]` on all four, for the root, an
+  existing folder, a missing folder and a file alike; never `200 []`. So
+  a missing branch always reaches the store's `branchExists` check and
+  becomes an error, and is never read as an empty vault.
+- Changing (`update` or `delete`) a missing file: Gitea 28 404 `object
+  does not exist`; Forgejo 16, Gitea 1.20.6 and Forgejo 1.20.6+1 500 with
+  an empty `message`. The store's own stale check prevents sending this.
+- Forgejo, and Gitea 1.20, sometimes answer with a generic `message` and
+  the details in `errors` (a 404 for a missing path, for instance).
+  Gitea 28 puts the details in `message`, and answers
+  `GET /branches/<missing>` with just `not found`.
+- `GET /version` works on all four. Forgejo 7 and later report
+  `<version>+gitea-<compat>` (`16.0.7+gitea-1.22.0`). Forgejo 1.20.6-1
+  reports `1.20.6+1`: the Gitea version and its build number after a
+  `+`, although the image tag has a `-`. The connect flow names a
+  version ending in `+<digits>` or `-<digits>` Forgejo.
   `/api/forgejo/v1/version` exists only on Forgejo.
 - `Authorization: token` and `Authorization: Bearer` both work.
 - Token listings carry no expiry.
 - Renaming a repository makes its old API paths answer `301` with
-  `Location` set to the new path, for GET and POST alike.
+  `Location` set to the new path, for GET and POST alike. The 1.20
+  releases answer `307` instead; the API client treats every 3xx as a
+  move.
   `GET /repositories/{id}` returns the new `full_name`. A repository
   created afterwards at the old name has a new `id` and `empty: true`.
 - `/repos/search` lists other users' public repositories too. Adding
   `is_private=true` leaves only private repositories the token can reach,
   with no extra scope.
+
+### Version gate
+
+`GiteaConnectController.minimumMinor` is 20: 1.20 brought the multi-file
+commit endpoint every push uses. Verified on 2026-12-10: the whole
+integration suite (certificate pinning, the store contract, the
+repository-identity checks and the two-device engine runs) passes on
+Gitea 1.20.6 and Forgejo 1.20.6+1, the `gitea-min` and `forgejo-min`
+targets, so the minimum stays at 1.20.

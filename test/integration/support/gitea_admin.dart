@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flatplan/src/sync/git_host/pinned_client.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
+import 'package:flatplan/src/sync/gitea/gitea_remote_store.dart';
+import 'package:flatplan/src/sync/gitea/gitea_settings.dart';
 import 'package:http/http.dart' as http;
 
 import 'servers.dart';
@@ -15,9 +17,12 @@ class GiteaAdmin {
   static final _random = Random();
 
   final IntegrationServer server;
+
+  /// The run.sh certificate's, which [settingsFor] pins.
+  final String fingerprint;
   final PinnedClient _pinned;
 
-  GiteaAdmin(this.server, String fingerprint)
+  GiteaAdmin(this.server, this.fingerprint)
     : _pinned = buildPinnedClient(host: Uri.parse(server.baseUrl).host, certFingerprint: fingerprint);
 
   String get _owner => server.username;
@@ -58,6 +63,23 @@ class GiteaAdmin {
     token: token ?? server.token,
     takeRejectedCertificate: _pinned.takeRejected,
   );
+
+  /// The settings a vault on [folder] of [branch] in [repo] would store,
+  /// with the run.sh certificate pinned.
+  GiteaSettings settingsFor(RepoSummary repo, {String folder = 'budget', String branch = 'main'}) => GiteaSettings(
+    baseUrl: server.baseUrl,
+    owner: repo.owner,
+    repo: repo.name,
+    repoId: repo.id,
+    branch: branch,
+    folder: folder,
+    certFingerprint: fingerprint,
+  );
+
+  /// The store such a vault syncs through, with [IntegrationServer.token].
+  /// Shares this admin's connection, so [close] closes it too.
+  GiteaRemoteStore store(RepoSummary repo, {String folder = 'budget', String branch = 'main'}) =>
+      GiteaRemoteStore(api: api(), settings: settingsFor(repo, folder: folder, branch: branch));
 
   void close() => _pinned.close();
 

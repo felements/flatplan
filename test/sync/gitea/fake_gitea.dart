@@ -10,7 +10,10 @@ enum GiteaFlavor { gitea, forgejo }
 
 /// A scripted Gitea or Forgejo: the part of the REST API FlatPlan uses, in
 /// memory, answering the way the live servers were seen to answer (see the
-/// appendix of the Gitea / Forgejo provider design).
+/// appendix of the Gitea / Forgejo provider design). The flavors imitate the
+/// newest pinned releases, Gitea 28.4.0 and Forgejo 16.0.7; the 1.20
+/// releases differ in places the appendix lists, and
+/// `test/integration/` runs against all four.
 class FakeGitea {
   static const baseUrl = 'https://git.test';
   static const _swagger = '$baseUrl/api/swagger';
@@ -235,7 +238,7 @@ class FakeGitea {
     if (tail.length > 1 && tail.first == 'branches' && get) {
       final branch = tail.skip(1).join('/');
       if (!isEmpty && branches.contains(branch)) return _json(200, {'name': branch});
-      return _notFound('GetBranch', 'branch does not exist [name: $branch]');
+      return _branchNotFound(branch);
     }
     if (tail.isNotEmpty && tail.first == 'contents') {
       if (get) return _contents(request.url, tail.skip(1).join('/'), empty: isEmpty);
@@ -294,12 +297,12 @@ class FakeGitea {
 
   Future<http.Response> _contents(Uri url, String target, {required bool empty}) async {
     if (empty || !files.containsKey(target)) await pauseList?.future;
+    final ref = url.queryParameters['ref'] ?? defaultBranch;
     if (empty) {
       return flavor == GiteaFlavor.forgejo
           ? _json(200, <Object>[])
-          : _notFound('GetContentsOrList', 'object does not exist [id: , rel_path: $target]');
+          : _notFound('GetContentsOrList', 'object does not exist [id: $ref, rel_path: ]');
     }
-    final ref = url.queryParameters['ref'] ?? defaultBranch;
     if (!branches.contains(ref)) {
       return _notFound('GetContentsOrList', 'object does not exist [id: $ref, rel_path: ]');
     }
@@ -362,7 +365,13 @@ class FakeGitea {
     await beforeCommit?.call();
 
     if (!recreated && !empty && !branches.contains(branch)) {
-      return _notFound('ChangeFiles', 'branch does not exist [name: $branch]');
+      // Both put the details straight in `message` here.
+      return _json(404, {
+        'message': flavor == GiteaFlavor.gitea
+            ? 'branch does not exist [repo_id: $repoId name: $branch]'
+            : 'branch does not exist [name: $branch]',
+        'url': _swagger,
+      });
     }
 
     // Every file is checked before any is applied: one bad file refuses the
@@ -425,13 +434,18 @@ class FakeGitea {
   }
 
   /// Gitea answers 404 for a change to a file that does not exist, Forgejo
-  /// 500.
-  http.Response _fileMissing(String path) {
-    final message = 'repository file does not exist [path: $path]';
-    return flavor == GiteaFlavor.gitea
-        ? _notFound('ChangeFiles', message)
-        : _json(500, {'message': message, 'url': _swagger});
-  }
+  /// 500 with an empty message.
+  http.Response _fileMissing(String path) => flavor == GiteaFlavor.gitea
+      ? _notFound('ChangeFiles', 'object does not exist [id: , rel_path: $path]')
+      : _json(500, {'message': '', 'url': _swagger});
+
+  /// Gitea says only `not found`; Forgejo names the branch in `errors`.
+  http.Response _branchNotFound(String branch) => _json(
+    404,
+    flavor == GiteaFlavor.gitea
+        ? {'message': 'not found', 'url': _swagger}
+        : {'message': "The target couldn't be found.", 'url': _swagger, 'errors': ['branch does not exist [name: $branch]']},
+  );
 
   static http.Response _unprocessable(String message) =>
       _json(422, {'message': message, 'url': _swagger});
