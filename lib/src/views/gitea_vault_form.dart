@@ -388,10 +388,13 @@ class _TokenHelp extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
-            'User settings → Applications → Generate new token. Give it a name, set '
-            '"Repository and organization access" to "All" (or, where the server '
+            // Gitea 28 and both 1.20 releases say "Generate New Token" and
+            // "Read and Write", Forgejo 16 "Generate new token" and "Read
+            // and write", so neither label is quoted.
+            'In User settings → Applications, generate a new token. Give it a name, '
+            'set "Repository and organization access" to "All" (or, where the server '
             'offers it, the repositories the vault needs), and set the "repository" '
-            'permission to "Read and write". Nothing else is needed. The token is '
+            'permission to read and write. Nothing else is needed. The token is '
             'shown once; copy it before leaving the page.',
             style: theme.textTheme.bodySmall,
           ),
