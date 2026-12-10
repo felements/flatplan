@@ -38,12 +38,13 @@ class GiteaConnectController extends ChangeNotifier {
       'This token can read but not write. Create a token with Repository: Read and Write.';
 
   /// `Forgejo <v>` or `Gitea <v>`. Forgejo 7 and later report
-  /// `<v>+gitea-<compat>`, Forgejo 1.x `<gitea version>-<build number>`;
-  /// a Gitea pre-release such as `1.21.0-rc1` ends in letters and digits.
+  /// `<v>+gitea-<compat>`, Forgejo 1.x `<gitea version>-<build number>` or
+  /// `<gitea version>+<build number>` (1.20.6 reports `1.20.6+1`); a Gitea
+  /// pre-release such as `1.21.0-rc1` ends in letters and digits.
   static String describeServer(String version) {
     final compat = version.indexOf('+gitea-');
     if (compat != -1) return 'Forgejo ${version.substring(0, compat)}';
-    if (RegExp(r'-\d+$').hasMatch(version)) return 'Forgejo $version';
+    if (RegExp(r'[-+]\d+$').hasMatch(version)) return 'Forgejo $version';
     return 'Gitea $version';
   }
 
@@ -377,8 +378,9 @@ class GiteaConnectController extends ChangeNotifier {
     final ref = branch;
     if (chosen == null || ref == null) return;
     if (chosen.empty) {
-      // Gitea answers 404 for any listing of an empty repository, Forgejo
-      // an empty list; the repository read by [selectRepo] tells both.
+      // Gitea 28 answers 404 for any listing of an empty repository,
+      // Forgejo and Gitea 1.20 an empty list; the repository read by
+      // [selectRepo] tells all of them.
       folderCheck = const FolderCheck.newRepository();
       return;
     }

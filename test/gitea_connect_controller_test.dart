@@ -151,13 +151,14 @@ void main() {
 
     expect(controller.serverLabel, 'Forgejo 16.0.7');
     expect(GiteaConnectController.describeServer('1.20.1-0'), 'Forgejo 1.20.1-0');
+    expect(GiteaConnectController.describeServer('1.20.6+1'), 'Forgejo 1.20.6+1');
     expect(GiteaConnectController.describeServer('1.21.0-rc1'), 'Gitea 1.21.0-rc1');
     expect(GiteaConnectController.describeServer('28.4.0'), 'Gitea 28.4.0');
     expect(GiteaConnectController.describeServer('16.0.7+gitea-1.22.0'), 'Forgejo 16.0.7');
   });
 
   test('isSupportedVersion accepts 1.20 and later, and every 7+ version', () {
-    for (final v in ['1.20.0', '1.20.1-0', '7.0.0', '16.0.7+gitea-1.22.0', '28.4.0']) {
+    for (final v in ['1.20.0', '1.20.1-0', '1.20.6+1', '7.0.0', '16.0.7+gitea-1.22.0', '28.4.0']) {
       expect(GiteaConnectController.isSupportedVersion(v), isTrue, reason: v);
     }
     for (final v in ['1.19.4', '1.19.4-0']) {
