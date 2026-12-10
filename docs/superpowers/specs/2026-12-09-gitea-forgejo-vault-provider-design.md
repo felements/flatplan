@@ -1,7 +1,7 @@
 # Gitea / Forgejo vault provider
 
 Date: 2026-12-09
-Status: approved design, awaiting implementation plan
+Status: implemented (Phase 7.2)
 
 ## Summary
 
@@ -188,7 +188,7 @@ exchange.
 | `searchRepos(q)` | `GET /repos/search?q=<q>&limit=50&sort=updated&order=desc`, with `is_private=true` added for the private request | Answer is `{"ok": true, "data": [...]}`. With an empty query, one request with `is_private=true`: on a public server the unfiltered list is mostly other people's repositories. With a typed query, two requests (private and unfiltered) merged by id, private first. Keep only entries with `permissions.push == true` and `archived == false`. |
 | `repo(owner, repo)` | `GET /repos/{owner}/{repo}` | uses `id`, `full_name`, `name`, `default_branch`, `empty`, `permissions.push` |
 | `repoById(id)` | `GET /repositories/{id}` | used only to name the new path in the "renamed" error |
-| `branches(owner, repo)` | `GET /repos/{owner}/{repo}/branches` | Gitea answers `null` on an empty repository and Forgejo `[]`; both mean none. Follow pagination until done. |
+| `branches(owner, repo)` | `GET /repos/{owner}/{repo}/branches` | An empty repository answers `null` on Gitea 28 and on both 1.20 releases, and `[]` on Forgejo 16 (see the appendix); either means none. Follow pagination until done. |
 | `branchExists(owner, repo, b)` | `GET /repos/{owner}/{repo}/branches/{b}` | 200 true, 404 false |
 | `list(owner, repo, ref, path)` | `GET /repos/{owner}/{repo}/contents/{path}?ref=` or, for the root, `.../contents?ref=` | array of `{name, path, sha, type}`; `type` is `file`, `dir`, `symlink` or `submodule`. An object instead of an array means the path is a file: error "`<folder>` is a file, not a folder". |
 | `readFile(owner, repo, ref, path)` | `GET /repos/{owner}/{repo}/contents/{path}?ref=` | `content` is base64 (strip whitespace before decoding), `sha` is the blob SHA |
@@ -479,26 +479,31 @@ With no target it runs the four Gitea and Forgejo targets; each starts in
 seconds. `gitlab` is opt-in because GitLab CE needs several minutes and
 about 4 GB of RAM to start. The script:
 
-1. Generates a fresh self-signed certificate (SAN `localhost` and
-   `127.0.0.1`) in a gitignored work folder such as `.dart_tool/integration/`.
+1. Generates a fresh self-signed certificate in a gitignored work folder,
+   `.dart_tool/integration/`. Its only SAN is `git.flatplan.invalid`, on
+   purpose: the tests reach every server as `localhost`, so every
+   connection is a name mismatch, which proves the pin covers an intranet
+   server reached by an address its certificate was not issued for.
 2. Starts the chosen servers with `docker compose`
    (`tool/integration/compose.yaml`), each serving HTTPS on its own local
    port with that certificate. Image tags are pinned, so a run is
-   reproducible; updating a tag is a deliberate change. Known-good tags as
-   of this spec: `gitea/gitea:28.4.0` (or the matching pinned tag) and
-   `codeberg.org/forgejo/forgejo:16` (Forgejo has no `latest` tag). The
-   GitLab CE tag is the builder's pick. Gitea and Forgejo skip the
-   install wizard through environment settings (`INSTALL_LOCK`, SQLite);
-   GitLab takes its root password from the environment.
+   reproducible; updating a tag is a deliberate change. The pinned tags are
+   `gitea/gitea:28.4.0`, `codeberg.org/forgejo/forgejo:16.0.7`,
+   `gitea/gitea:1.20.6`, `codeberg.org/forgejo/forgejo:1.20.6-1` and
+   `gitlab/gitlab-ce:19.6.3-ce.0` (Forgejo has no `latest` tag). Gitea and
+   Forgejo skip the install wizard through environment settings
+   (`INSTALL_LOCK`, SQLite); GitLab takes its root password from the
+   environment.
 3. Waits for each server to answer its version endpoint.
-4. Per server, creates a user, a private empty repository and tokens:
+4. Per server, creates a user and tokens (each test makes the repository
+   it needs):
    - Gitea and Forgejo: one token with only `write:repository` (proving
      that is enough) and one with only `read:repository`, for the
      write-probe test. Both through the admin CLI inside the container.
    - GitLab: a personal access token with `api` through `gitlab-rails
      runner`.
-5. Writes the connection details (URLs, tokens, owner/repo or project id,
-   certificate fingerprint) to a gitignored file in the work folder, and
+5. Writes the connection details (URLs, user names, passwords, tokens and
+   the certificate fingerprint) to a gitignored file in the work folder, and
    runs `flutter test --tags integration` with its path in an environment
    variable.
 6. Stops and removes the containers and volumes, unless `--keep` is given.
@@ -688,6 +693,20 @@ adds the oldest supported releases, `gitea/gitea:1.20.6` (version
 - `/repos/search` lists other users' public repositories too. Adding
   `is_private=true` leaves only private repositories the token can reach,
   with no extra scope.
+- The token-creation pages, read through the web UI on 2026-12-10, all
+  spell it "Repository and organization access" (with a z). Gitea 28.4.0:
+  Applications has the form "Generate New Token" under "Manage Access
+  Tokens"; access is "Public only" or "All (public, private, and
+  limited)"; each permission category (activitypub, issue, misc,
+  notification, organization, package, repository, user) is "No Access",
+  "Read" or "Read and Write". Forgejo 16.0.7: Applications lists "Access
+  tokens" with a "New access token" button that opens "Generate new
+  token"; access also offers "Specific repositories"; the permissions sit
+  under "Select permissions" and read "Read and write". On both 1.20.6
+  releases the form is on the Applications page itself, access is "Public
+  only" or "All", and the permissions are a collapsed "Select permissions"
+  section. The help text in `gitea_vault_form.dart` says what is true for
+  all of them.
 
 ### Version gate
 

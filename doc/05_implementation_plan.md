@@ -38,9 +38,12 @@ Named vaults with a sidebar switcher and a manage screen, the `VaultWorkspace` a
 ### 7.1 GitLab vault provider (completed)
 The first remote provider: a folder in a GitLab repository, on gitlab.com or self-hosted, through the REST API with a personal access token (fine-grained or legacy). Brought the keychain-backed secrets and the pull/write lock with it. Designed and executed from `docs/superpowers/specs/2026-09-16-gitlab-vault-provider-design.md` and its plan.
 
+### 7.2 Gitea / Forgejo vault provider (completed)
+The second remote provider: a folder in a Gitea or Forgejo repository, on a public server or an intranet one, through the REST API with an access token that needs only `write:repository`. One provider (kind `gitea`) serves both servers; GitLab and Gitea share the git-host plumbing in `lib/src/sync/git_host/`. Brought `tool/integration/run.sh`, a Docker harness that runs the providers against real Gitea, Forgejo and (on request) GitLab servers; the oldest verified servers are Gitea and Forgejo 1.20.6. Designed and executed from `docs/superpowers/specs/2026-12-09-gitea-forgejo-vault-provider-design.md` and its plan.
+
 ### Candidates (not started)
 1. **WebDAV provider**: the first non-atomic store, exercising per-file writes and partial-failure recovery.
-2. **GitHub provider**: a near copy of GitLab over the contents and git data APIs.
+2. **GitHub provider**: a near copy of GitLab and Gitea over the contents and git data APIs, reusing `lib/src/sync/git_host/`.
 3. **Android target and responsive shell**: the 220 px sidebar becomes a drawer or bottom navigation on narrow widths.
 4. **Per-file conflict chooser** ("keep mine / take theirs") on top of the newest-wins policy.
 5. **Android user-picked folders** through the Storage Access Framework.
