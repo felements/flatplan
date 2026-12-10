@@ -1,0 +1,62 @@
+# Gitea and Forgejo over HTTPS for test/integration/. Started by run.sh,
+# which generates the certificate in .dart_tool/integration/tls/ first;
+# see README.md. Each server listens on container port 3000 and uses
+# SQLite, with the install wizard skipped.
+name: flatplan-it
+
+x-gitea-env: &gitea-env
+  GITEA__database__DB_TYPE: sqlite3
+  GITEA__security__INSTALL_LOCK: "true"
+  GITEA__server__PROTOCOL: https
+  GITEA__server__HTTP_PORT: "3000"
+  GITEA__server__CERT_FILE: /certs/cert.pem
+  GITEA__server__KEY_FILE: /certs/key.pem
+  GITEA__server__DISABLE_SSH: "true"
+
+# Forgejo 7 and later read FORGEJO__; Forgejo 1.x reads GITEA__ only.
+x-forgejo-env: &forgejo-env
+  FORGEJO__database__DB_TYPE: sqlite3
+  FORGEJO__security__INSTALL_LOCK: "true"
+  FORGEJO__server__PROTOCOL: https
+  FORGEJO__server__HTTP_PORT: "3000"
+  FORGEJO__server__CERT_FILE: /certs/cert.pem
+  FORGEJO__server__KEY_FILE: /certs/key.pem
+  FORGEJO__server__DISABLE_SSH: "true"
+
+x-certs: &certs
+  - ../../.dart_tool/integration/tls:/certs:ro
+
+services:
+  gitea:
+    image: gitea/gitea:28.4.0
+    ports: ["3443:3000"]
+    volumes: *certs
+    environment:
+      <<: *gitea-env
+      GITEA__server__ROOT_URL: https://localhost:3443/
+
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:16.0.7
+    ports: ["3444:3000"]
+    volumes: *certs
+    environment:
+      <<: [*gitea-env, *forgejo-env]
+      GITEA__server__ROOT_URL: https://localhost:3444/
+      FORGEJO__server__ROOT_URL: https://localhost:3444/
+
+  gitea-min:
+    image: gitea/gitea:1.20
+    ports: ["3445:3000"]
+    volumes: *certs
+    environment:
+      <<: *gitea-env
+      GITEA__server__ROOT_URL: https://localhost:3445/
+
+  forgejo-min:
+    image: codeberg.org/forgejo/forgejo:1.20
+    ports: ["3446:3000"]
+    volumes: *certs
+    environment:
+      <<: [*gitea-env, *forgejo-env]
+      GITEA__server__ROOT_URL: https://localhost:3446/
+      FORGEJO__server__ROOT_URL: https://localhost:3446/
