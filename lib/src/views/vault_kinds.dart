@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
+import '../sync/gitea/gitea_settings.dart';
 import '../sync/gitlab/gitlab_settings.dart';
+import 'gitea_vault_form.dart';
 import 'gitlab_vault_form.dart';
 import 'vault_form_view.dart';
 
@@ -110,6 +112,23 @@ const gitLabVaultKind = VaultKindDescriptor(
   notice: _gitLabNotice,
 );
 
+String _giteaLocation(Vault vault) => switch (vault.location) {
+  RemoteVaultLocation(:final settings) =>
+    GiteaSettings.fromSettings(settings).locationLine,
+  LocalVaultLocation() => '',
+};
+
+Widget _giteaForm(BuildContext context, Vault? existing) =>
+    GiteaVaultForm(key: ValueKey(existing?.id), existing: existing);
+
+const giteaVaultKind = VaultKindDescriptor(
+  kind: GiteaSettings.kind,
+  label: 'Gitea / Forgejo',
+  icon: Icons.dns_rounded,
+  locationLine: _giteaLocation,
+  buildForm: _giteaForm,
+);
+
 /// A remote kind this build does not know.
 VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
   kind: kind,
@@ -120,7 +139,8 @@ VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
 );
 
 /// Kinds a user can create. Providers append to this list.
-List<VaultKindDescriptor> get vaultKinds => const [localVaultKind, gitLabVaultKind];
+List<VaultKindDescriptor> get vaultKinds =>
+    const [localVaultKind, gitLabVaultKind, giteaVaultKind];
 
 VaultKindDescriptor vaultKindFor(Vault vault) => switch (vault.location) {
   LocalVaultLocation() => localVaultKind,

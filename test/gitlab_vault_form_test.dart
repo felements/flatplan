@@ -556,7 +556,7 @@ void main() {
     );
     expect(vaultKindFor(vault), same(gitLabVaultKind));
     expect(gitLabVaultKind.locationLine(vault), 'GitLab · me/budget/budget');
-    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab']);
+    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea']);
   });
   testWidgets('the edit form has no step indicator', (tester) async {
     await tester.pumpWidget(app(GitLabVaultForm(existing: gitLabVault())));

@@ -168,6 +168,14 @@ void main() {
     expect(find.text('GitLab'), findsOneWidget);
   });
 
+  testWidgets('the kind chooser lists Gitea / Forgejo', (tester) async {
+    await tester.pumpWidget(app(const VaultFormView()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gitea / Forgejo'), findsOneWidget);
+    expect(find.byIcon(Icons.dns_rounded), findsOneWidget);
+  });
+
   testWidgets('choosing local folder from the chooser opens the local form', (
     tester,
   ) async {
