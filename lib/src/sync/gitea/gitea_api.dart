@@ -125,11 +125,20 @@ class FileChange {
 
 enum WriteAccess { granted, denied, unknown }
 
-/// Thin typed client over the Gitea / Forgejo REST API v1. Every method
-/// throws [RemoteUnreachable], [RemoteAuthRejected], [CertificateRejected]
-/// or [GiteaApiException]; nothing else escapes.
+/// Thin typed client over the Gitea / Forgejo REST API v1. A request that
+/// fails, or answers what cannot be parsed, throws [RemoteUnreachable],
+/// [RemoteAuthRejected], [CertificateRejected] or [GiteaApiException].
+/// Misuse is not mapped: [changeFiles] throws [ArgumentError] for an empty
+/// list without sending anything, and a [baseUrl] that
+/// `GiteaSettings.normalizeBaseUrl` did not produce can fail before any
+/// request goes out, with the URI parser's [FormatException] or the HTTP
+/// client's [ArgumentError].
 class GiteaApi {
   static const _pageSize = 50;
+
+  /// [branches] reads no more pages than this, so a server that never
+  /// answers an empty page cannot keep the picker waiting.
+  static const _maxBranchPages = 100;
 
   final http.Client client;
   final String baseUrl;
@@ -181,11 +190,14 @@ class GiteaApi {
   Future<RepoSummary> repoById(int id) async =>
       _getJson('/repositories/$id', (json) => RepoSummary.fromJson(json as Map<String, dynamic>));
 
-  /// Every branch name. Gitea answers `null` for an empty repository and
-  /// Forgejo `[]`; both mean none.
+  /// Every branch name, once each. An empty repository answers `null` on
+  /// Gitea 28 and both 1.20 releases and `[]` on Forgejo 16; either means
+  /// none. Pages are read until one comes back empty: a server whose
+  /// `[api] MAX_RESPONSE_ITEMS` is below the 50 asked for shortens every
+  /// page, so a short page is not the last one.
   Future<List<String>> branches(String owner, String repo) async {
-    final names = <String>[];
-    for (var page = 1; ; page++) {
+    final names = <String>{};
+    for (var page = 1; page <= _maxBranchPages; page++) {
       final batch = await _getJson(
         '${_repoPath(owner, repo)}/branches',
         (json) => [
@@ -193,9 +205,10 @@ class GiteaApi {
         ],
         {'page': '$page', 'limit': '$_pageSize'},
       );
+      if (batch.isEmpty) break;
       names.addAll(batch);
-      if (batch.length < _pageSize) return names;
     }
+    return names.toList();
   }
 
   Future<bool> branchExists(String owner, String repo, String branch) async {

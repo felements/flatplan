@@ -187,8 +187,30 @@ void main() {
 
     expect(await api.branches('alice', 'budget'), [for (var i = 0; i < 120; i++) 'b$i']);
     expect(gitea.calls, [
-      for (var page = 1; page <= 3; page++) 'GET /api/v1/repos/alice/budget/branches?page=$page&limit=50',
+      for (var page = 1; page <= 4; page++) 'GET /api/v1/repos/alice/budget/branches?page=$page&limit=50',
     ]);
+  });
+
+  test('branches reads until an empty page when the server caps the page size', () async {
+    // `[api] MAX_RESPONSE_ITEMS` below the 50 asked for shortens every page.
+    gitea
+      ..maxResponseItems = 30
+      ..branches.clear()
+      ..branches.addAll([for (var i = 0; i < 70; i++) 'b$i']);
+
+    expect(await api.branches('alice', 'budget'), [for (var i = 0; i < 70; i++) 'b$i']);
+    expect(gitea.calls, [
+      for (var page = 1; page <= 4; page++) 'GET /api/v1/repos/alice/budget/branches?page=$page&limit=50',
+    ]);
+  });
+
+  test('branches stops after 100 pages of a server that never answers an empty one', () async {
+    final r = recording(body: '[{"name": "main"}]');
+
+    final names = await GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').branches('alice', 'budget');
+
+    expect(names, ['main']);
+    expect(r.requests, hasLength(100));
   });
 
   test('branchExists is true for a branch and false on 404', () async {

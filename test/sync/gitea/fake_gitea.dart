@@ -46,6 +46,10 @@ class FakeGitea {
   final Map<String, String> files = {};
   final List<String> branches = ['main'];
 
+  /// The server's `[api] MAX_RESPONSE_ITEMS`: the most entries one page
+  /// holds, whatever `limit` asks for. Gitea and Forgejo default to 50.
+  int maxResponseItems = 50;
+
   /// An empty repository has no branches, whatever [branches] holds. The
   /// first commit creates its branch and clears this.
   bool empty = false;
@@ -287,8 +291,8 @@ class FakeGitea {
       return flavor == GiteaFlavor.gitea ? _json(200, null) : _json(200, <Object>[]);
     }
     final page = int.tryParse(url.queryParameters['page'] ?? '') ?? 1;
-    // Gitea's default page size is 30 and its largest 50.
-    final limit = (int.tryParse(url.queryParameters['limit'] ?? '') ?? 30).clamp(1, 50).toInt();
+    // Gitea's default page size is 30 and its largest [maxResponseItems].
+    final limit = (int.tryParse(url.queryParameters['limit'] ?? '') ?? 30).clamp(1, maxResponseItems).toInt();
     return _json(200, [
       for (final b in branches.skip((page - 1) * limit).take(limit))
         {'name': b, 'commit': {'id': gitBlobSha('branch $b')}, 'protected': false},
