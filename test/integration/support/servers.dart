@@ -6,10 +6,12 @@ const integrationSkip = 'Integration servers are not running. Run tool/integrati
 /// One server started by `tool/integration/run.sh`, with its user's
 /// credentials.
 class IntegrationServer {
-  /// The run.sh target: `gitea`, `forgejo`, `gitea-min` or `forgejo-min`.
+  /// The run.sh target: `gitea`, `forgejo`, `gitea-min`, `forgejo-min` or
+  /// `gitlab`.
   final String target;
 
-  /// The vault kind that talks to it: `gitea` for Gitea and Forgejo.
+  /// The vault kind that talks to it: `gitea` for Gitea and Forgejo,
+  /// `gitlab` for GitLab.
   final String kind;
 
   /// `https://localhost:<port>`, without a trailing slash.
@@ -17,10 +19,12 @@ class IntegrationServer {
   final String username;
   final String password;
 
-  /// A token with only `write:repository`.
+  /// A token with only `write:repository` on Gitea and Forgejo; on GitLab,
+  /// a personal access token with the `api` scope.
   final String token;
 
-  /// A token with only `read:repository`; null where the server has none.
+  /// A token with only `read:repository`; null where the server has none,
+  /// as on GitLab.
   final String? readOnlyToken;
 
   const IntegrationServer({
@@ -73,11 +77,24 @@ class IntegrationServers {
   Iterable<IntegrationServer> ofKind(String kind) => servers.where((s) => s.kind == kind);
 }
 
-/// The servers of [kind] to declare a group of tests for. With no servers
-/// running it is one placeholder named after [kind], so the tests are still
-/// declared inside their skipped group and reported as skipped: a skipped
-/// group with no tests in it vanishes from the output. Skipped tests never
-/// run, so they never read the placeholder's empty fields.
-Iterable<IntegrationServer> serversToDeclare(IntegrationServers? servers, String kind) =>
-    servers?.ofKind(kind) ??
-    [IntegrationServer(target: kind, kind: kind, baseUrl: '', username: '', password: '', token: '')];
+/// Why the tests for servers of [kind] are skipped in this run; null when
+/// the run has one. With a servers file but no server of [kind], it names
+/// the run.sh target of the same name, `gitea` or `gitlab`, which starts
+/// one.
+String? skipReason(IntegrationServers? servers, String kind) {
+  if (servers == null) return integrationSkip;
+  if (servers.ofKind(kind).isEmpty) return 'No $kind server in this run. Run tool/integration/run.sh $kind.';
+  return null;
+}
+
+/// The servers of [kind] to declare a group of tests for. When the run has
+/// none -- no servers file at all, or a run of other targets only -- it is
+/// one placeholder named after [kind]. The tests are then still declared,
+/// inside a group skipped with [skipReason], and reported as skipped: a
+/// skipped group with no tests in it vanishes from the output. Skipped
+/// tests never run, so they never read the placeholder's empty fields.
+Iterable<IntegrationServer> serversToDeclare(IntegrationServers? servers, String kind) {
+  final found = servers?.ofKind(kind).toList() ?? const [];
+  if (found.isNotEmpty) return found;
+  return [IntegrationServer(target: kind, kind: kind, baseUrl: '', username: '', password: '', token: '')];
+}

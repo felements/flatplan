@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Starts Gitea and Forgejo in Docker over HTTPS with a fresh self-signed
-# certificate, gives each a user and tokens, and runs test/integration/
-# against them. See tool/integration/README.md.
+# Starts Gitea, Forgejo and, on request, GitLab CE in Docker over HTTPS with
+# a fresh self-signed certificate, gives each a user and tokens, and runs
+# test/integration/ against them. See tool/integration/README.md.
 #
-#   tool/integration/run.sh [target...] [--keep]
+#   tool/integration/run.sh [target...|all] [--keep]
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -12,10 +12,12 @@ PROJECT=flatplan-it
 WORK="$ROOT/.dart_tool/integration"
 TLS="$WORK/tls"
 SERVERS_JSON="$WORK/servers.json"
-ALL_TARGETS="gitea forgejo gitea-min forgejo-min"
+# GitLab is opt-in: it needs several minutes and about 4 GB of RAM to start.
+DEFAULT_TARGETS="gitea forgejo gitea-min forgejo-min"
+ALL_TARGETS="$DEFAULT_TARGETS gitlab"
+# The Gitea and Forgejo user; GitLab's tests run as root.
 USERNAME=flat
 EMAIL=flat@example.invalid
-WAIT_SECONDS=120
 
 targets=""
 keep=false
@@ -27,10 +29,11 @@ target=""
 
 usage() {
   cat <<EOF
-Usage: tool/integration/run.sh [target...] [--keep]
+Usage: tool/integration/run.sh [target...|all] [--keep]
 
 Targets: $ALL_TARGETS
-         (all of them when none is given)
+         all: all five of them
+         none given: $DEFAULT_TARGETS
 --keep   leave the servers running and print how to sign in to them
 EOF
 }
@@ -41,6 +44,7 @@ port_of() {
     forgejo) echo 3444 ;;
     gitea-min) echo 3445 ;;
     forgejo-min) echo 3446 ;;
+    gitlab) echo 8443 ;;
   esac
 }
 
@@ -48,6 +52,30 @@ port_of() {
 kind_of() {
   case $1 in
     gitea | forgejo | gitea-min | forgejo-min) echo gitea ;;
+    gitlab) echo gitlab ;;
+  esac
+}
+
+# The user the tests act as on the target.
+user_of() {
+  case $(kind_of "$1") in
+    gitea) echo "$USERNAME" ;;
+    gitlab) echo root ;;
+  esac
+}
+
+# Where the target answers 200 once it is ready, and how long to wait for
+# that.
+ready_path_of() {
+  case $(kind_of "$1") in
+    gitea) echo /api/v1/version ;;
+    gitlab) echo /users/sign_in ;;
+  esac
+}
+wait_seconds_of() {
+  case $(kind_of "$1") in
+    gitea) echo 120 ;;
+    gitlab) echo 900 ;;
   esac
 }
 
@@ -92,6 +120,10 @@ parse_args() {
         usage >&2
         exit 2
         ;;
+      all)
+        # shellcheck disable=SC2086 # the targets are fixed words
+        add_targets $ALL_TARGETS
+        ;;
       *)
         case " $ALL_TARGETS " in
           *" $arg "*) ;;
@@ -101,14 +133,29 @@ parse_args() {
             exit 2
             ;;
         esac
-        case " $targets " in
-          *" $arg "*) ;;
-          *) targets="${targets:+$targets }$arg" ;;
-        esac
+        add_targets "$arg"
         ;;
     esac
   done
-  if [ -z "$targets" ]; then targets=$ALL_TARGETS; fi
+  if [ -z "$targets" ]; then targets=$DEFAULT_TARGETS; fi
+}
+
+# Adds each target not yet chosen, keeping the order.
+add_targets() {
+  local t
+  for t in "$@"; do
+    case " $targets " in
+      *" $t "*) ;;
+      *) targets="${targets:+$targets }$t" ;;
+    esac
+  done
+}
+
+has_target() {
+  case " $targets " in
+    *" $1 "*) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 check_prerequisites() {
@@ -158,26 +205,36 @@ start_servers() {
     return 1
   fi
   rm -f "$SERVERS_JSON"
+  # GitLab seeds root with this password when it first starts. It goes to
+  # compose's environment alone, not to every command the script runs.
+  local root_password=""
+  if has_target gitlab; then
+    root_password=$(openssl rand -hex 16)
+    put password gitlab "$root_password"
+  fi
   # shellcheck disable=SC2086 # the targets are validated words
-  compose up -d --quiet-pull $targets
+  GITLAB_ROOT_PASSWORD=$root_password compose up -d --quiet-pull $targets
 }
 
 wait_until_ready() {
-  local port code deadline
+  local url wait code started deadline
   target=$1
   step="wait for the server"
-  port=$(port_of "$target")
-  deadline=$((SECONDS + WAIT_SECONDS))
+  url="https://localhost:$(port_of "$target")$(ready_path_of "$target")"
+  wait=$(wait_seconds_of "$target")
+  started=$SECONDS
+  deadline=$((started + wait))
+  echo "$target: waiting up to $wait s for $url"
   while :; do
-    code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "https://localhost:$port/api/v1/version" || true)
+    code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 5 "$url" || true)
     if [ "$code" = 200 ]; then break; fi
     if [ "$SECONDS" -ge "$deadline" ]; then
-      echo "run.sh: $target did not answer 200 at https://localhost:$port/api/v1/version within ${WAIT_SECONDS} s (last answer: $code)." >&2
+      echo "run.sh: $target did not answer 200 at $url within $wait s (last answer: $code)." >&2
       return 1
     fi
     sleep 2
   done
-  echo "$target: up at https://localhost:$port"
+  echo "$target: up at https://localhost:$(port_of "$target") after $((SECONDS - started)) s"
 }
 
 # Sets REPLY to a new token of the user with only [scope].
@@ -194,9 +251,10 @@ create_token() {
   REPLY=$output
 }
 
-provision() {
+# Gitea and Forgejo: the user, a write:repository and a read:repository
+# token, all through the server's admin CLI.
+provision_gitea() {
   local cli password
-  target=$1
   step="find the server CLI"
   cli=$(compose exec -T -u git "$target" sh -c 'command -v forgejo || command -v gitea')
 
@@ -217,6 +275,48 @@ provision() {
   echo "$target: user $USERNAME with a write:repository and a read:repository token"
 }
 
+# Gives root a personal access token with the api scope that expires in 7
+# days. The token's value comes from stdin, so it never shows in a process
+# list, and the script prints nothing of it.
+GITLAB_TOKEN_RUBY="
+token = User.find_by_username!('root').personal_access_tokens.build(
+  name: 'flatplan', scopes: ['api'], expires_at: 7.days.from_now.to_date)
+token.set_token(STDIN.read.strip)
+token.save!
+"
+
+# GitLab: root, seeded with the password start_servers chose, and an api
+# token made with gitlab-rails runner.
+provision_gitlab() {
+  local token code
+  step="create the api token"
+  token="glpat-$(openssl rand -hex 20)"
+  if ! printf '%s' "$token" | compose exec -T "$target" gitlab-rails runner "$GITLAB_TOKEN_RUBY" \
+    >"$WORK/gitlab-token.log" 2>&1; then
+    cat "$WORK/gitlab-token.log" >&2
+    return 1
+  fi
+
+  step="check the api token"
+  code=$(printf 'PRIVATE-TOKEN: %s\n' "$token" | curl -sk -o /dev/null -w '%{http_code}' --max-time 10 -H @- \
+    "https://localhost:$(port_of "$target")/api/v4/personal_access_tokens/self" || true)
+  if [ "$code" != 200 ]; then
+    echo "run.sh: $target: the new token was not accepted (answer: $code)." >&2
+    return 1
+  fi
+  put token "$target" "$token"
+
+  echo "$target: user root with an api token that expires in 7 days"
+}
+
+provision() {
+  target=$1
+  case $(kind_of "$target") in
+    gitea) provision_gitea ;;
+    gitlab) provision_gitlab ;;
+  esac
+}
+
 write_servers_json() {
   local t sep=""
   step="write servers.json"
@@ -226,9 +326,14 @@ write_servers_json() {
     {
       printf '{\n  "fingerprint": "%s",\n  "servers": [' "$fingerprint"
       for t in $targets; do
-        printf '%s\n    {"target": "%s", "kind": "%s", "base_url": "https://localhost:%s", "username": "%s", "password": "%s", "token": "%s", "read_only_token": "%s"}' \
-          "$sep" "$t" "$(kind_of "$t")" "$(port_of "$t")" "$USERNAME" \
-          "$(get password "$t")" "$(get token "$t")" "$(get read_only_token "$t")"
+        printf '%s\n    {"target": "%s", "kind": "%s", "base_url": "https://localhost:%s", "username": "%s", "password": "%s", "token": "%s"' \
+          "$sep" "$t" "$(kind_of "$t")" "$(port_of "$t")" "$(user_of "$t")" \
+          "$(get password "$t")" "$(get token "$t")"
+        # GitLab has no read-only token.
+        if [ "$(kind_of "$t")" = gitea ]; then
+          printf ', "read_only_token": "%s"' "$(get read_only_token "$t")"
+        fi
+        printf '}'
         sep=","
       done
       printf '\n  ]\n}\n'
@@ -251,7 +356,7 @@ print_kept_servers() {
     echo
     echo "$t"
     echo "  URL:      https://localhost:$(port_of "$t")"
-    echo "  user:     $USERNAME"
+    echo "  user:     $(user_of "$t")"
     echo "  password: $(get password "$t")"
     echo "  token:    $(get token "$t")"
   done

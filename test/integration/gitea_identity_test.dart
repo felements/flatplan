@@ -18,7 +18,7 @@ void main() {
   final servers = IntegrationServers.load();
   final fingerprint = servers?.fingerprint ?? '';
 
-  group('Gitea repository identity', skip: servers == null ? integrationSkip : null, () {
+  group('Gitea repository identity', skip: skipReason(servers, 'gitea'), () {
     for (final server in serversToDeclare(servers, 'gitea')) {
       group(server.target, () {
         late GiteaAdmin admin;

@@ -32,7 +32,7 @@ void main() {
   final servers = IntegrationServers.load();
   final fingerprint = servers?.fingerprint ?? '';
 
-  group('Gitea store', skip: servers == null ? integrationSkip : null, () {
+  group('Gitea store', skip: skipReason(servers, 'gitea'), () {
     for (final server in serversToDeclare(servers, 'gitea')) {
       runStoreContract(server.target, () async {
         final admin = GiteaAdmin(server, fingerprint);
