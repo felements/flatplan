@@ -102,8 +102,8 @@ wrapping legend under it. Amounts are rounded to whole currency units, as today.
 
 Both bars share one axis, from 0 to `max(limit, spent, projectedTotal)`. A solid mark
 crosses each bar at `limit / axisMax`. Its label, `Limit Kc25,000`, sits above the
-Budget bar to the right of the mark, and flips to the left of it when the mark is in
-the last fifth of the width.
+Budget bar to the right of the mark when at least 120 px of the bar remain there, and
+to the left of it otherwise, so it never leaves the card.
 
 ### Budget row
 
@@ -199,8 +199,8 @@ Not shown in the mock-ups, decided here:
   under 6 px wide; the segment is then uncut and the legend still gives the count.
 - A daily-allowance category with a limit of zero shows the headline figures and no
   scale card: there is no axis to draw against.
-- Below 760 px of header width the figures move above the card (state 8). The value
-  matches `categoryStackBreakpoint`.
+- Below 760 px of screen width the figures move above the card (state 8): the same
+  `categoryStackBreakpoint` that stacks the lists, so both switch together.
 
 ## Where the code goes
 
@@ -210,11 +210,12 @@ Not shown in the mock-ups, decided here:
   over the limit, amount under it in the forecast, typical purchases affordable).
   Per `AGENTS.md`, no such maths in a view or a widget.
 - `lib/src/components/category_budget_scale.dart` (new) — the widget. Takes the stats,
-  the scale and the currency; reads no provider.
+  the currency and whether the screen is stacked; asks `budgetScaleFor` for the scale;
+  reads no provider.
 - `lib/src/views/category_detail_view.dart` — `_buildDailyAllowanceRow` and
   `_cadenceSentence` go; the header gains the second row.
-- `lib/src/app_theme.dart` — the reserve segment's colour, for both themes. Every
-  other colour comes from the `ColorScheme`.
+- No colour is added to `AppTheme`: every colour comes from the `ColorScheme`, the
+  reserve being `onSurfaceVariant` at 45 % opacity, which holds in both themes.
 - Tests — the scale function per state; the widget per state; the two existing widget
   tests that read the old text (`category_detail_pace_test.dart`,
   `category_detail_narrow_test.dart`) follow the new one.
@@ -223,5 +224,4 @@ Not shown in the mock-ups, decided here:
 ## Left to the builder
 
 Exact sizes and paddings, how the hatch and the slices are painted, tooltip wording,
-the light theme's reserve colour, `Semantics` labels for the bars, and the smallest
-width a non-zero segment may have.
+`Semantics` for the bars, and the smallest width a non-zero segment may have.
