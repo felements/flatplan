@@ -37,10 +37,11 @@ void main() {
   final all = [mar, may, jan, apr, feb];
 
   test('periodsBefore returns the newest earlier periods first', () {
-    expect(
-      periodsBefore(may, all, count: 3).map((p) => p.id),
-      ['apr', 'mar', 'feb'],
-    );
+    expect(periodsBefore(may, all, count: 3).map((p) => p.id), [
+      'apr',
+      'mar',
+      'feb',
+    ]);
   });
 
   test('periodsBefore ignores later periods and returns fewer when history '
@@ -49,18 +50,20 @@ void main() {
     expect(periodsBefore(jan, all, count: 3), isEmpty);
   });
 
-  test('precedingPeriodStats pairs each period with its end date and stats',
-      () {
-    final result = precedingPeriodStats(
-      period: mar,
-      allPeriods: all,
-      now: DateTime(2026, 3, 10),
-    );
+  test(
+    'precedingPeriodStats pairs each period with its end date and stats',
+    () {
+      final result = precedingPeriodStats(
+        period: mar,
+        allPeriods: all,
+        now: DateTime(2026, 3, 10),
+      );
 
-    expect(result.map((r) => r.period.id), ['feb', 'jan']);
-    final febStats = result.first;
-    expect(febStats.endDate, DateTime(2026, 2, 28));
-    expect(febStats.stats.overBudgetCount, 1);
-    expect(febStats.stats.totalOverspent, 80);
-  });
+      expect(result.map((r) => r.period.id), ['feb', 'jan']);
+      final febStats = result.first;
+      expect(febStats.endDate, DateTime(2026, 2, 28));
+      expect(febStats.stats.overBudgetCount, 1);
+      expect(febStats.stats.totalOverspent, 80);
+    },
+  );
 }

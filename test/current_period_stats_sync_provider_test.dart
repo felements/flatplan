@@ -90,6 +90,47 @@ void main() {
     expect(content, contains('| Groceries | Mandatory |'));
   });
 
+  test("the stats file lists the previous period's categories over their "
+      'limit', () async {
+    final repo = PeriodRepository(workspace: DirectoryWorkspace(tempDir.path));
+    final current = activePeriod();
+    await repo.savePeriod(current);
+    final earlierStart = current.startDate.subtract(const Duration(days: 35));
+    await repo.savePeriod(
+      Period(
+        id: 'earlier-period',
+        name: 'Earlier Period',
+        startDate: earlierStart,
+        baseCurrency: 'EUR',
+        lastModified: DateTime(2026, 1, 1),
+        categories: [
+          Category(
+            id: 'groceries-old',
+            name: 'Groceries',
+            type: CategoryType.mandatoryExpense,
+            limit: 100,
+            factExpenses: [
+              FactExpense(id: 'o1', amount: 250, timestamp: earlierStart),
+            ],
+          ),
+        ],
+      ),
+    );
+    container = await makeContainer();
+
+    await container.read(currentPeriodStatsSyncProvider.future);
+
+    final content = statsFile().readAsStringSync();
+    expect(content, contains('## Beyond limits — previous period\n'));
+    expect(content, contains('### Earlier Period ('));
+    expect(
+      content,
+      contains(
+        '- Groceries (Mandatory): spent 250 of 100 — over by 150 (+150%)',
+      ),
+    );
+  });
+
   test('stats file references the source period yaml filename', () async {
     await PeriodRepository(workspace: DirectoryWorkspace(tempDir.path))
         .savePeriod(activePeriod());

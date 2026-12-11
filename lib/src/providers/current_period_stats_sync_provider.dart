@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../logic/period_extensions.dart';
+import '../logic/period_stats.dart';
 import '../logic/period_stats_markdown.dart';
 import '../storage/period_stats_writer.dart';
 import 'ai_stats_settings_provider.dart';
@@ -40,13 +41,19 @@ Future<void> currentPeriodStatsSync(Ref ref) async {
 
   final allPeriods = await ref.watch(allPeriodsProvider.future);
   final endDate = effectiveEndDate(period, allPeriods);
+  final now = DateTime.now();
 
   final markdown = formatCurrentPeriodStatsMarkdown(
     period: period,
     stats: stats,
     endDate: endDate,
-    now: DateTime.now(),
+    now: now,
     sourceFileName: repo.filenameForPeriod(period.id),
+    previousPeriods: precedingPeriodStats(
+      period: period,
+      allPeriods: allPeriods,
+      now: now,
+    ),
   );
   if (!ref.mounted) return;
   try {
