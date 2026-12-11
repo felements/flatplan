@@ -45,7 +45,7 @@ An expense that is expected/scheduled but hasn't necessarily occurred yet.
 - `dueDate` (DueDate): When it should be paid. Can be:
   - Exact Date (e.g., 2024-01-15)
   - Day of Month (e.g., 15th of every month)
-- `isCompleted` (bool): True if checked off (completed factually).
+- `isCompleted` (bool): True if checked off (completed factually). Checking off records what was actually paid as a linked `FactExpense`; `amount` stays the plan.
 
 ### 4. FactExpense
 An actual tracking entry of spent money.
@@ -53,6 +53,7 @@ An actual tracking entry of spent money.
 - `amount` (double): The exact amount spent.
 - `description` (String?): Optional comment or exact merchant.
 - `timestamp` (DateTime): Keeps the exact order of the tracked expenses.
+- `linkedPlannedExpenseId` (String?): Set on the fact created by checking off a planned expense; holds the amount actually paid, which may differ from the plan. Removing either side unchecks or removes the other.
 
 ## Storage Operations
 All reads and writes go through `VaultWorkspace` (`lib/src/storage/vault_workspace.dart`), a flat list/read/write/delete interface over the selected vault. Domain code never touches paths.

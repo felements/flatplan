@@ -79,53 +79,67 @@ class PeriodNotifier extends _$PeriodNotifier {
     updatePeriod(current.copyWith(categories: updatedCategories));
   }
 
-  /// Toggles the isCompleted flag of a specific planned expense.
-  /// On check → creates a linked FactExpense.
-  /// On uncheck → removes the linked FactExpense.
-  void togglePlannedExpense(String categoryId, String expenseId) {
+  /// Checks off a planned expense as paid, recording [amount] — what was
+  /// actually paid, which may differ from the plan — as a linked
+  /// FactExpense. The planned amount itself is left alone, so the next period
+  /// still plans the usual figure.
+  ///
+  /// A payment already checked off is left as it is.
+  void completePlannedExpense(
+    String categoryId,
+    String expenseId, {
+    required double amount,
+  }) {
     final current = state.value;
     if (current == null) return;
 
     final updatedCategories = current.categories.map((cat) {
-      if (cat.id == categoryId) {
-        final planned = cat.plannedExpenses
-            .where((p) => p.id == expenseId)
-            .firstOrNull;
-        if (planned == null) return cat;
+      if (cat.id != categoryId) return cat;
 
-        final nowCompleted = !planned.isCompleted;
+      final planned = cat.plannedExpenses
+          .where((p) => p.id == expenseId)
+          .firstOrNull;
+      if (planned == null || planned.isCompleted) return cat;
 
-        final updatedPlanned = cat.plannedExpenses.map((p) {
-          if (p.id == expenseId) {
-            return p.copyWith(isCompleted: nowCompleted);
-          }
-          return p;
-        }).toList();
+      return cat.copyWith(
+        plannedExpenses: [
+          for (final p in cat.plannedExpenses)
+            p.id == expenseId ? p.copyWith(isCompleted: true) : p,
+        ],
+        factExpenses: [
+          ...cat.factExpenses,
+          FactExpense(
+            id: const Uuid().v4(),
+            amount: amount,
+            description: planned.description,
+            timestamp: DateTime.now(),
+            linkedPlannedExpenseId: planned.id,
+          ),
+        ],
+      );
+    }).toList();
 
-        List<FactExpense> updatedFacts;
-        if (nowCompleted) {
-          updatedFacts = [
-            ...cat.factExpenses,
-            FactExpense(
-              id: const Uuid().v4(),
-              amount: planned.amount,
-              description: planned.description,
-              timestamp: DateTime.now(),
-              linkedPlannedExpenseId: planned.id,
-            ),
-          ];
-        } else {
-          updatedFacts = cat.factExpenses
-              .where((f) => f.linkedPlannedExpenseId != planned.id)
-              .toList();
-        }
+    updatePeriod(current.copyWith(categories: updatedCategories));
+  }
 
-        return cat.copyWith(
-          plannedExpenses: updatedPlanned,
-          factExpenses: updatedFacts,
-        );
-      }
-      return cat;
+  /// Unchecks a paid planned expense and removes the FactExpense that
+  /// recorded its payment.
+  void reopenPlannedExpense(String categoryId, String expenseId) {
+    final current = state.value;
+    if (current == null) return;
+
+    final updatedCategories = current.categories.map((cat) {
+      if (cat.id != categoryId) return cat;
+
+      return cat.copyWith(
+        plannedExpenses: [
+          for (final p in cat.plannedExpenses)
+            p.id == expenseId ? p.copyWith(isCompleted: false) : p,
+        ],
+        factExpenses: cat.factExpenses
+            .where((f) => f.linkedPlannedExpenseId != expenseId)
+            .toList(),
+      );
     }).toList();
 
     updatePeriod(current.copyWith(categories: updatedCategories));

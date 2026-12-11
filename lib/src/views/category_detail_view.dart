@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 
 import '../components/category_dialog.dart';
 import '../components/planned_expense_dialog.dart';
+import '../components/planned_payment_dialog.dart';
 import '../components/tag_chip.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_stats.dart';
@@ -517,6 +518,7 @@ class CategoryDetailView extends HookConsumerWidget {
                           ref,
                           theme,
                           colorScheme,
+                          category,
                           planned,
                           periodicityLabel,
                           isOverdue,
@@ -536,6 +538,7 @@ class CategoryDetailView extends HookConsumerWidget {
     WidgetRef ref,
     ThemeData theme,
     ColorScheme colorScheme,
+    Category category,
     PlannedExpense planned,
     String periodicityLabel,
     bool isOverdue,
@@ -544,6 +547,32 @@ class CategoryDetailView extends HookConsumerWidget {
     final dueColor = isOverdue
         ? colorScheme.error
         : colorScheme.onSurfaceVariant.withValues(alpha: 0.7);
+    final isIncome = category.type == CategoryType.income;
+    // What was actually paid, shown beside the plan only when it differs.
+    final paidAmount = planned.isCompleted
+        ? category.factExpenses
+              .where((f) => f.linkedPlannedExpenseId == planned.id)
+              .firstOrNull
+              ?.amount
+        : null;
+    final showPaid = paidAmount != null && paidAmount != planned.amount;
+
+    Future<void> toggle() async {
+      final notifier = ref.read(periodProvider(periodId).notifier);
+      if (planned.isCompleted) {
+        notifier.reopenPlannedExpense(categoryId, planned.id);
+        return;
+      }
+      final amount = await showPlannedPaymentDialog(
+        context,
+        planned: planned,
+        isIncome: isIncome,
+        format: format,
+      );
+      if (amount == null) return;
+      notifier.completePlannedExpense(categoryId, planned.id, amount: amount);
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Material(
@@ -553,11 +582,7 @@ class CategoryDetailView extends HookConsumerWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            ref
-                .read(periodProvider(periodId).notifier)
-                .togglePlannedExpense(categoryId, planned.id);
-          },
+          onTap: toggle,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(
@@ -567,11 +592,7 @@ class CategoryDetailView extends HookConsumerWidget {
                   height: 24,
                   child: Checkbox(
                     value: planned.isCompleted,
-                    onChanged: (_) {
-                      ref
-                          .read(periodProvider(periodId).notifier)
-                          .togglePlannedExpense(categoryId, planned.id);
-                    },
+                    onChanged: (_) => toggle(),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -599,6 +620,20 @@ class CategoryDetailView extends HookConsumerWidget {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
+                          if (showPaid) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                '${isIncome ? 'received' : 'paid'} '
+                                '${format.format(paidAmount)}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                           const SizedBox(width: 8),
                           Icon(
                             Icons.schedule_rounded,

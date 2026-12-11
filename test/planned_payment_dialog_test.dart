@@ -1,0 +1,252 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/providers/period_notifier_provider.dart';
+import 'package:flatplan/src/providers/repository_provider.dart';
+import 'package:flatplan/src/storage/period_repository.dart';
+import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/views/category_detail_view.dart';
+
+DateTime _midnightDaysFromNow(int days) {
+  final d = DateTime.now().add(Duration(days: days));
+  return DateTime(d.year, d.month, d.day);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late PeriodRepository repo;
+  late ProviderContainer container;
+
+  Period period({CategoryType type = CategoryType.mandatoryExpense}) => Period(
+    id: 'current',
+    name: 'Current',
+    startDate: _midnightDaysFromNow(-10),
+    baseCurrency: 'EUR',
+    lastModified: _midnightDaysFromNow(-10),
+    categories: [
+      Category(
+        id: 'bills',
+        name: 'Bills',
+        type: type,
+        limit: 1000,
+        plannedExpenses: [
+          PlannedExpense(
+            id: 'rent',
+            description: 'Rent',
+            amount: 600,
+            dueDate: DueDate.exact(date: _midnightDaysFromNow(5)),
+          ),
+          PlannedExpense(
+            id: 'water',
+            description: 'Water',
+            amount: 50,
+            dueDate: DueDate.exact(date: _midnightDaysFromNow(-3)),
+            isCompleted: true,
+          ),
+        ],
+        factExpenses: [
+          FactExpense(
+            id: 'water-paid',
+            amount: 47.5,
+            description: 'Water',
+            timestamp: _midnightDaysFromNow(-3),
+            linkedPlannedExpenseId: 'water',
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Future<void> pumpDetail(
+    WidgetTester tester, {
+    CategoryType type = CategoryType.mandatoryExpense,
+    Size size = const Size(1400, 1800),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    // The repository loads asynchronously, so the whole load runs on the
+    // real clock rather than the test's fake one.
+    await tester.runAsync(() async {
+      repo = PeriodRepository(workspace: MemoryWorkspace());
+      await repo.savePeriod(period(type: type));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
+          child: MaterialApp(
+            home: CategoryDetailView(periodId: 'current', categoryId: 'bills'),
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+    });
+    container = ProviderScope.containerOf(
+      tester.element(find.byType(CategoryDetailView)),
+    );
+  }
+
+  Category bills() =>
+      container.read(periodProvider('current')).value!.categories.single;
+
+  /// The planned list sits left of the payments list, so its row comes first.
+  Finder checkboxOf(String description) => find.descendant(
+    of: find
+        .ancestor(
+          of: find.text(description).first,
+          matching: find.byType(InkWell),
+        )
+        .first,
+    matching: find.byType(Checkbox),
+  );
+
+  Finder dialogField() => find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(TextField),
+  );
+
+  /// Lets PeriodNotifier's 500 ms debounced save fire so no timer is left
+  /// pending when the test ends.
+  Future<void> flushSave(WidgetTester tester) =>
+      tester.pump(const Duration(milliseconds: 600));
+
+  testWidgets('ticking a planned payment asks how much was paid', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mark as paid'), findsOneWidget);
+    final field = tester.widget<TextField>(dialogField());
+    expect(field.controller!.text, '600.00');
+    // Not paid until the amount is confirmed.
+    expect(bills().plannedExpenses.first.isCompleted, isFalse);
+  });
+
+  testWidgets('the amount typed in is recorded as the payment', (tester) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+    await tester.enterText(dialogField(), '615,40');
+    await tester.tap(find.text('Mark paid'));
+    await tester.pumpAndSettle();
+
+    final category = bills();
+    expect(category.plannedExpenses.first.isCompleted, isTrue);
+    expect(category.plannedExpenses.first.amount, 600);
+    final fact = category.factExpenses.singleWhere(
+      (f) => f.linkedPlannedExpenseId == 'rent',
+    );
+    expect(fact.amount, 615.40);
+    expect(find.byType(AlertDialog), findsNothing);
+    await flushSave(tester);
+  });
+
+  testWidgets('Enter confirms the planned amount as it stands', (tester) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    final fact = bills().factExpenses.singleWhere(
+      (f) => f.linkedPlannedExpenseId == 'rent',
+    );
+    expect(fact.amount, 600);
+    await flushSave(tester);
+  });
+
+  testWidgets('cancelling leaves the payment unpaid', (tester) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    final category = bills();
+    expect(category.plannedExpenses.first.isCompleted, isFalse);
+    expect(
+      category.factExpenses.where((f) => f.linkedPlannedExpenseId == 'rent'),
+      isEmpty,
+    );
+  });
+
+  testWidgets('an amount that is not a positive number cannot be saved', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+
+    for (final input in ['', 'abc', '0', '-5']) {
+      await tester.enterText(dialogField(), input);
+      await tester.pump();
+      final button = tester.widget<ButtonStyleButton>(
+        find.ancestor(
+          of: find.text('Mark paid'),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        ),
+      );
+      expect(button.onPressed, isNull, reason: 'input "$input"');
+    }
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(bills().plannedExpenses.first.isCompleted, isFalse);
+  });
+
+  testWidgets('unticking a paid payment asks nothing and drops its record', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Water'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    final category = bills();
+    expect(category.plannedExpenses.last.isCompleted, isFalse);
+    expect(category.factExpenses, isEmpty);
+    await flushSave(tester);
+  });
+
+  testWidgets('a paid row shows what was paid when it differs from plan', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+
+    expect(find.text('paid €47.50'), findsOneWidget);
+  });
+
+  testWidgets('a paid row still fits a narrow window', (tester) async {
+    // About the narrowest the screen's header fits; the planned list gets a
+    // third of it.
+    await pumpDetail(tester, size: const Size(1000, 1200));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('paid €47.50'), findsOneWidget);
+  });
+
+  testWidgets('an income asks how much was received', (tester) async {
+    await pumpDetail(tester, type: CategoryType.income);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mark as received'), findsOneWidget);
+    expect(find.text('Mark received'), findsOneWidget);
+    expect(find.text('received €47.50'), findsOneWidget);
+  });
+}

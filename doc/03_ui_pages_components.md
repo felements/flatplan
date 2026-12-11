@@ -38,7 +38,8 @@ A focused view for managing a specific category's expenses in the current period
 - **Planned Expenses Section**:
   - List of `PlannedExpense` items.
   - Displays: Description, Amount, Due Date.
-  - Interaction: Checkbox to toggle `isCompleted`. Unchecking it removes the virtual fact (handled by core logic).
+  - Interaction: Checking the box opens a "Mark as paid" dialog ("Mark as received" for an income) holding the planned amount, selected; Enter keeps it, typing replaces it. Confirming sets `isCompleted` and records the entered amount as a `FactExpense` linked to the planned one; Cancel leaves it unchecked. The planned amount is never changed, so the next period still plans the usual figure. Unchecking asks nothing and removes the linked fact.
+  - A checked row whose linked fact differs from the plan shows the actual figure after the planned one ("€600.00 paid €615.40").
   - Interaction: Swipe or click to edit/delete.
 - **Fact Expenses Section**:
   - List of `FactExpense` items, ordered chronologically.
