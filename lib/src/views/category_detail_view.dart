@@ -16,6 +16,11 @@ import '../models/models.dart';
 import '../providers/all_periods_provider.dart';
 import '../providers/period_notifier_provider.dart';
 
+/// Below this width (the screen's own, the sidebar excluded) the category
+/// screen stacks planned payments above actual ones; at it and above, the
+/// two sit side by side.
+const double categoryStackBreakpoint = 760;
+
 /// Detailed view for managing a single category's expenses.
 ///
 /// Requires a [periodId] so that mutations target the correct period
@@ -45,6 +50,9 @@ class CategoryDetailView extends HookConsumerWidget {
     final commentController = useTextEditingController();
     final amountFocusNode = useFocusNode();
     final factScrollController = useScrollController();
+    // Moves the quick-add row, focus and all, when a resize switches between
+    // the stacked and the two-column layout.
+    final quickAddKey = useMemoized(GlobalKey.new);
 
     // Auto-focus the amount field when the page loads.
     useEffect(() {
@@ -108,34 +116,55 @@ class CategoryDetailView extends HookConsumerWidget {
 
                 // ─── Content ────────────────────────────────────────
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Left: Planned Expenses
-                      _buildPlannedExpensesPanel(
-                        context,
-                        ref,
-                        theme,
-                        colorScheme,
-                        category,
-                        catStats.plannedExpenseStatuses,
-                        format,
-                      ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth < categoryStackBreakpoint) {
+                        return _buildStackedBody(
+                          context,
+                          ref,
+                          theme,
+                          colorScheme,
+                          category,
+                          catStats.plannedExpenseStatuses,
+                          format,
+                          amountController,
+                          commentController,
+                          amountFocusNode,
+                          factScrollController,
+                          quickAddKey,
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Left: Planned Expenses
+                          _buildPlannedExpensesPanel(
+                            context,
+                            ref,
+                            theme,
+                            colorScheme,
+                            category,
+                            catStats.plannedExpenseStatuses,
+                            format,
+                          ),
 
-                      // Right: Fact Expenses & Input
-                      _buildFactExpensesPanel(
-                        context,
-                        ref,
-                        theme,
-                        colorScheme,
-                        category,
-                        format,
-                        amountController,
-                        commentController,
-                        amountFocusNode,
-                        factScrollController,
-                      ),
-                    ],
+                          // Right: Fact Expenses & Input
+                          _buildFactExpensesPanel(
+                            context,
+                            ref,
+                            theme,
+                            colorScheme,
+                            category,
+                            format,
+                            amountController,
+                            commentController,
+                            amountFocusNode,
+                            factScrollController,
+                            quickAddKey,
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -483,28 +512,7 @@ class CategoryDetailView extends HookConsumerWidget {
                       ),
                     ),
                   ),
-                  Material(
-                    color: colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      onTap: () => showPlannedExpenseDialog(
-                        context,
-                        ref,
-                        categoryId,
-                        null,
-                        periodId: periodId,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.add_rounded,
-                          size: 18,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
+                  _buildAddPlannedButton(context, ref, colorScheme),
                 ],
               ),
             ),
@@ -521,27 +529,16 @@ class CategoryDetailView extends HookConsumerWidget {
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       itemCount: category.plannedExpenses.length,
-                      itemBuilder: (context, index) {
-                        final planned = category.plannedExpenses[index];
-                        final periodicityLabel = formatDueDate(planned.dueDate);
-                        // Same rule as the dashboard tile's red dot: only an
-                        // unpaid payment in the current period counts.
-                        final isOverdue =
-                            index < statuses.length &&
-                            statuses[index] == PlannedExpenseStatus.overdue;
-
-                        return _buildPlannedExpenseRow(
-                          context,
-                          ref,
-                          theme,
-                          colorScheme,
-                          category,
-                          planned,
-                          periodicityLabel,
-                          isOverdue,
-                          format,
-                        );
-                      },
+                      itemBuilder: (context, index) => _buildPlannedItem(
+                        context,
+                        ref,
+                        theme,
+                        colorScheme,
+                        category,
+                        statuses,
+                        index,
+                        format,
+                      ),
                     ),
             ),
           ],
@@ -748,6 +745,228 @@ class CategoryDetailView extends HookConsumerWidget {
     );
   }
 
+  /// The + that opens the new planned payment dialog.
+  Widget _buildAddPlannedButton(
+    BuildContext context,
+    WidgetRef ref,
+    ColorScheme colorScheme,
+  ) {
+    return Material(
+      color: colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: () => showPlannedExpenseDialog(
+          context,
+          ref,
+          categoryId,
+          null,
+          periodId: periodId,
+        ),
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(Icons.add_rounded, size: 18, color: colorScheme.primary),
+        ),
+      ),
+    );
+  }
+
+  /// The planned row at [index], with its due label and overdue flag.
+  Widget _buildPlannedItem(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Category category,
+    List<PlannedExpenseStatus> statuses,
+    int index,
+    NumberFormat format,
+  ) {
+    final planned = category.plannedExpenses[index];
+    // Same rule as the dashboard tile's red dot: only an unpaid payment in
+    // the current period counts.
+    final isOverdue =
+        index < statuses.length &&
+        statuses[index] == PlannedExpenseStatus.overdue;
+    return _buildPlannedExpenseRow(
+      context,
+      ref,
+      theme,
+      colorScheme,
+      category,
+      planned,
+      formatDueDate(planned.dueDate),
+      isOverdue,
+      format,
+    );
+  }
+
+  /// Planned payments above actual ones in one scroll, for a screen too
+  /// narrow for the two columns. Each section's band sticks to the top while
+  /// the section is on screen, so the list in view is always named; the
+  /// quick-add row stays below the scroll.
+  Widget _buildStackedBody(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Category category,
+    List<PlannedExpenseStatus> statuses,
+    NumberFormat format,
+    TextEditingController amountController,
+    TextEditingController commentController,
+    FocusNode amountFocusNode,
+    ScrollController factScrollController,
+    GlobalKey quickAddKey,
+  ) {
+    Widget emptyText(String text) => SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(
+          text,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            controller: factScrollController,
+            slivers: [
+              SliverMainAxisGroup(
+                slivers: [
+                  PinnedHeaderSliver(
+                    child: _buildSectionBand(
+                      theme: theme,
+                      colorScheme: colorScheme,
+                      icon: Icons.checklist_rounded,
+                      accent: colorScheme.primary,
+                      title: _plannedTitle(category),
+                      trailing: _buildAddPlannedButton(
+                        context,
+                        ref,
+                        colorScheme,
+                      ),
+                    ),
+                  ),
+                  if (category.plannedExpenses.isEmpty)
+                    emptyText(_noPlannedText(category))
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                      sliver: SliverList.builder(
+                        itemCount: category.plannedExpenses.length,
+                        itemBuilder: (context, index) => _buildPlannedItem(
+                          context,
+                          ref,
+                          theme,
+                          colorScheme,
+                          category,
+                          statuses,
+                          index,
+                          format,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              SliverMainAxisGroup(
+                slivers: [
+                  PinnedHeaderSliver(
+                    child: _buildSectionBand(
+                      theme: theme,
+                      colorScheme: colorScheme,
+                      icon: Icons.receipt_long_rounded,
+                      accent: colorScheme.secondary,
+                      title: _actualTitle(category),
+                    ),
+                  ),
+                  if (category.factExpenses.isEmpty)
+                    emptyText(_noActualText(category))
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      sliver: SliverList.builder(
+                        itemCount: category.factExpenses.length,
+                        itemBuilder: (context, index) => _buildFactRow(
+                          ref,
+                          theme,
+                          colorScheme,
+                          category,
+                          category.factExpenses[index],
+                          format,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        _buildQuickAddRow(
+          ref,
+          colorScheme,
+          amountController,
+          commentController,
+          amountFocusNode,
+          factScrollController,
+          quickAddKey,
+        ),
+      ],
+    );
+  }
+
+  /// A stacked section's heading: a full-width band tinted with its accent,
+  /// with a bar of it on the left edge — gold for planned, teal for actual,
+  /// the colours of their icons — so the two lists can't be mistaken for
+  /// each other.
+  Widget _buildSectionBand({
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+    required IconData icon,
+    required Color accent,
+    required String title,
+    Widget? trailing,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          accent.withValues(alpha: 0.10),
+          colorScheme.surfaceContainerLow,
+        ),
+        border: Border(
+          left: BorderSide(color: accent, width: 4),
+          bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      // Fixed height so both bands match, with or without the + button.
+      child: SizedBox(
+        height: 30,
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFactExpensesPanel(
     BuildContext context,
     WidgetRef ref,
@@ -759,6 +978,7 @@ class CategoryDetailView extends HookConsumerWidget {
     TextEditingController commentController,
     FocusNode amountFocusNode,
     ScrollController factScrollController,
+    GlobalKey quickAddKey,
   ) {
     return Expanded(
       flex: 2,
@@ -819,6 +1039,7 @@ class CategoryDetailView extends HookConsumerWidget {
             commentController,
             amountFocusNode,
             factScrollController,
+            quickAddKey,
           ),
         ],
       ),
@@ -871,8 +1092,10 @@ class CategoryDetailView extends HookConsumerWidget {
     TextEditingController commentController,
     FocusNode amountFocusNode,
     ScrollController factScrollController,
+    Key key,
   ) {
     return Container(
+      key: key,
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
         border: Border(
@@ -962,15 +1185,27 @@ class CategoryDetailView extends HookConsumerWidget {
     amountCtrl.clear();
     commentCtrl.clear();
 
-    // Scroll to the bottom after the list rebuilds.
+    // Scroll to the new payment once the list has rebuilt.
     if (scrollController != null && scrollController.hasClients) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      });
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToEnd(scrollController),
+      );
+    }
+  }
+
+  /// Scrolls [controller] to the end of its list, and again if the end
+  /// moved meanwhile. A lazily built list learns that a row was appended
+  /// below the screen only once it lays out that far, so the end it reports
+  /// at first is a row short and the new payment stayed just out of view.
+  Future<void> _scrollToEnd(ScrollController controller) async {
+    for (var hop = 0; hop < 3 && controller.hasClients; hop++) {
+      final position = controller.position;
+      if (position.pixels >= position.maxScrollExtent) return;
+      await position.animateTo(
+        position.maxScrollExtent,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
     }
   }
 }

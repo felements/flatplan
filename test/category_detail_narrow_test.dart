@@ -121,13 +121,11 @@ void main() {
   });
 
   // The screen's own width; the app's 220 px sidebar comes on top, so 400
-  // here is a 620 px window. Below about 640 the planned list, a third of
-  // the screen, is too narrow for its rows, so the category with a planned
-  // payment is only held to the wider two.
+  // here is a 620 px window.
   for (final (categoryId, widths) in [
     ('groceries', [760.0, 640.0, 520.0, 400.0]),
     ('salary', [760.0, 640.0, 520.0, 400.0]),
-    ('housing', [760.0, 640.0]),
+    ('housing', [760.0, 640.0, 520.0, 400.0]),
   ]) {
     for (final width in widths) {
       testWidgets('$categoryId fits a ${width.round()} px wide screen', (
