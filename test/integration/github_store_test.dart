@@ -83,6 +83,56 @@ void main() {
       );
     });
 
+    // GitHub refuses a tree with no entries (422 for an empty list, 404 when a
+    // delete takes the last file), so the push that deletes the last files of
+    // the repository commits git's empty tree instead. The contract does not
+    // cover it: its tests leave other files, or none to delete.
+    group('github last file', () {
+      late GitHubAdmin admin;
+      late String branch;
+
+      setUp(() async {
+        admin = GitHubAdmin(gitHub!);
+        addTearDown(admin.close);
+        branch = await admin.createEmptyBranch();
+        addTearDown(() => admin.deleteBranch(branch));
+      });
+
+      test('deleting the only file of the repository commits the empty tree, one commit per write', () async {
+        final store = admin.store(branch: branch);
+        final start = (await admin.headCommit(branch))!;
+
+        final created = await store.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]);
+        final afterPut = (await admin.headCommit(branch))!;
+        expect(created, {'a.yaml': gitBlobSha('a')});
+        expect(await store.listTree(), {'a.yaml': gitBlobSha('a')});
+        expect((await admin.commitInfo(afterPut)).parents, [start]);
+
+        final deleted = await store.writeBatch([RemoteDelete(name: 'a.yaml', expectedVersion: created['a.yaml']!)]);
+        final afterDelete = (await admin.headCommit(branch))!;
+
+        expect(deleted, isEmpty);
+        expect(await store.listTree(), isEmpty);
+        final last = await admin.commitInfo(afterDelete);
+        expect(last.parents, [afterPut]);
+        expect(last.tree, gitEmptyTreeSha);
+      });
+
+      test('deleting the last file of the folder keeps a file elsewhere, through an ordinary tree', () async {
+        await admin.putFile(branch, 'keep.txt', 'k');
+        final store = admin.store(branch: branch);
+        final created = await store.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]);
+        final afterPut = (await admin.headCommit(branch))!;
+
+        await store.writeBatch([RemoteDelete(name: 'a.yaml', expectedVersion: created['a.yaml']!)]);
+
+        expect(await store.listTree(), isEmpty);
+        final last = await admin.commitInfo((await admin.headCommit(branch))!);
+        expect(last.parents, [afterPut]);
+        expect(last.tree, isNot(gitEmptyTreeSha));
+      });
+    });
+
     group('github moved head', () {
       late GitHubAdmin admin;
       late String branch;

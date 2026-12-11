@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flatplan/src/sync/git_host/git_blob.dart';
 import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/github/github_provider.dart';
 import 'package:flatplan/src/sync/github/github_remote_store.dart';
@@ -17,18 +18,16 @@ import 'github.dart';
 ///
 /// It never writes to the probe repository's `main`: every write there goes
 /// to an `it-…` branch, and anything else is refused before a request goes
-/// out. Nothing it throws carries a token.
+/// out. It changes no repository but the ones [createRepo] made (a name that
+/// merely starts with `it-` is not enough). Nothing it throws carries a
+/// token.
 class GitHubAdmin {
-  /// git's empty tree. A commit of it holds no file at all, so a branch on
-  /// it is empty whatever `main` holds.
-  static const emptyTree = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
-
   static const _prefix = 'it-';
   static const _timeout = Duration(seconds: 30);
   static final _random = Random();
 
   final GitHubIntegration it;
-  final http.Client _client = http.Client();
+  final http.Client _client;
 
   /// The probe repository, read by [createEmptyBranch]: [store] needs its id.
   GitHubRepo? _probe;
@@ -36,17 +35,23 @@ class GitHubAdmin {
   /// Whose repositories [createRepo] makes: the admin token's user.
   String? _repoOwner;
 
-  GitHubAdmin(this.it);
+  /// The names of the repositories [createRepo] made, a renamed one under its
+  /// new name: the only ones this admin changes.
+  final Set<String> _createdRepos = {};
+
+  /// [client] is for the harness's own test; the integration tests use the
+  /// default, a real connection to github.com.
+  GitHubAdmin(this.it, {http.Client? client}) : _client = client ?? http.Client();
 
   /// A new branch `it-<random>` of the probe repository, on a parentless
-  /// commit of [emptyTree]: it starts with no files and shares no history
+  /// commit of git's empty tree: it starts with no files and shares no history
   /// with `main`.
   Future<String> createEmptyBranch() async {
     _probe ??= GitHubRepo.fromJson(await _send('GET', _probePath) as Map<String, dynamic>);
     final commit = await _send(
       'POST',
       '$_probePath/git/commits',
-      body: {'message': 'FlatPlan integration test branch', 'tree': emptyTree, 'parents': <String>[]},
+      body: {'message': 'FlatPlan integration test branch', 'tree': gitEmptyTreeSha, 'parents': <String>[]},
     );
     final branch = _uniqueName();
     await _send(
@@ -102,6 +107,16 @@ class GitHubAdmin {
     return ((json as Map<String, dynamic>)['object'] as Map<String, dynamic>)['sha'] as String;
   }
 
+  /// The tree and the parents of [commit] of the probe repository, to check
+  /// what a push committed.
+  Future<({String tree, List<String> parents})> commitInfo(String commit) async {
+    final json = await _send('GET', '$_probePath/git/commits/${Uri.encodeComponent(commit)}') as Map<String, dynamic>;
+    return (
+      tree: (json['tree'] as Map<String, dynamic>)['sha'] as String,
+      parents: [for (final p in json['parents'] as List) (p as Map<String, dynamic>)['sha'] as String],
+    );
+  }
+
   /// The store a vault on [folder] of [branch] in the probe repository syncs
   /// through, with [token] ([GitHubIntegration.token] by default). Needs
   /// [createEmptyBranch] first, for the repository id, and refuses `main`.
@@ -128,6 +143,7 @@ class GitHubAdmin {
     );
     final repo = GitHubRepo.fromJson(json as Map<String, dynamic>);
     _repoOwner = repo.owner;
+    _createdRepos.add(repo.name);
     return repo;
   }
 
@@ -145,13 +161,16 @@ class GitHubAdmin {
   /// `it-…` name [newName].
   Future<void> renameRepo(String name, String newName) async {
     _checkTestRepo(name);
-    _checkTestRepo(newName);
+    _checkTestName(newName);
     await _send(
       'PATCH',
       '/repos/${Uri.encodeComponent(_createdOwner)}/${Uri.encodeComponent(name)}',
       token: _adminToken,
       body: {'name': newName},
     );
+    _createdRepos
+      ..remove(name)
+      ..add(newName);
   }
 
   /// The store a vault on [folder] of [branch] in [repo], one [createRepo]
@@ -190,9 +209,18 @@ class GitHubAdmin {
     }
   }
 
-  static void _checkTestRepo(String name) {
+  static void _checkTestName(String name) {
     if (!name.startsWith(_prefix)) {
       throw ArgumentError.value(name, 'name', 'only $_prefix… repositories are changed');
+    }
+  }
+
+  /// Refuses a repository [createRepo] did not make, whatever its name: the
+  /// admin token may delete any repository of its user.
+  void _checkTestRepo(String name) {
+    _checkTestName(name);
+    if (!_createdRepos.contains(name)) {
+      throw ArgumentError.value(name, 'name', 'only repositories createRepo made are changed');
     }
   }
 
