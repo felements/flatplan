@@ -83,6 +83,15 @@ sealed class PeriodStats with _$PeriodStats {
   }) = _PeriodStats;
 }
 
+/// Whether [amount] is beyond [limit] by at least a cent.
+///
+/// Amounts are doubles, so payments that add up to exactly the limit can
+/// land a hair above it (0.1 + 0.2 is 0.30000000000000004). Comparing whole
+/// cents keeps such a category within budget instead of flagging it "over
+/// by 0".
+bool exceedsByACent(double amount, double limit) =>
+    (amount * 100).round() > (limit * 100).round();
+
 /// Derived figures for a single [category] inside [period].
 ///
 /// Pure: everything it needs is passed in, so the dashboard, the category
@@ -176,7 +185,7 @@ CategoryStats categoryStatsFor({
     totalPlanned: planned,
     remaining: remaining,
     heatPercentage: limit > 0 ? (spent / limit) : 0.0,
-    isOverBudget: spent > limit,
+    isOverBudget: exceedsByACent(spent, limit),
     isDailyAllowance: category.isDailyAllowance,
     plannedExceedsLimit: category.plannedExceedsLimit,
     plannedExpenseStatuses: plannedExpenseStatuses,

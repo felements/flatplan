@@ -85,4 +85,36 @@ void main() {
     expect(stats.totalOverspent, 0);
     expect(stats.overBudgetCount, 0);
   });
+
+  test('a float rounding hair over the limit is not over budget', () {
+    // 0.1 + 0.2 sums to 0.30000000000000004 in floating point.
+    final stats = _statsFor([
+      Category(
+        id: 'fun',
+        name: 'Fun',
+        type: CategoryType.optionalExpense,
+        limit: 0.3,
+        factExpenses: [_fact('f1', 0.1), _fact('f2', 0.2)],
+      ),
+    ]);
+
+    expect(stats.categoryStats.single.isOverBudget, isFalse);
+    expect(stats.totalOverspent, 0);
+    expect(stats.overBudgetCount, 0);
+  });
+
+  test('a single cent over the limit is over budget', () {
+    final stats = _statsFor([
+      Category(
+        id: 'fun',
+        name: 'Fun',
+        type: CategoryType.optionalExpense,
+        limit: 0.3,
+        factExpenses: [_fact('f1', 0.1), _fact('f2', 0.21)],
+      ),
+    ]);
+
+    expect(stats.categoryStats.single.isOverBudget, isTrue);
+    expect(stats.overBudgetCount, 1);
+  });
 }
