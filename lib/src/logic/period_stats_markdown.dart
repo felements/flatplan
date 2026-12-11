@@ -122,6 +122,12 @@ String formatCurrentPeriodStatsMarkdown({
         '(${dateFmt.format(past.period.startDate)} '
         '→ ${dateFmt.format(past.endDate)})',
       );
+      // A period nobody tracked would otherwise print "None." twice and
+      // read as a month within its limits, faking an improving trend.
+      if (past.stats.totalSpent == 0 && past.stats.totalFactIncome == 0) {
+        buffer.writeln('Nothing recorded in this period.');
+        continue;
+      }
       _writeBreaches(
         buffer,
         limitBreachesOf(past.stats),

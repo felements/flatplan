@@ -75,6 +75,8 @@ None.
   "with nothing planned" and no percentage.
 - With no earlier periods the previous-periods section says so rather than
   disappearing, so a reader does not mistake missing history for a clean one.
+  For the same reason a previous period with nothing spent or received
+  prints `Nothing recorded in this period.` instead of two `None.` lists.
 - `currentPeriodStatsSyncProvider` passes the three preceding periods.
 
 ## Calls made without the user

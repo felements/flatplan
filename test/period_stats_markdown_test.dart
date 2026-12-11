@@ -482,6 +482,43 @@ void main() {
       );
     });
 
+    test('a previous period with nothing recorded does not read as clean',
+        () {
+      // Budgeted but never tracked: "None." under both headings would tell
+      // the reader that month stayed within its limits.
+      final untracked = _stats([
+        _catStats(id: 'fun', name: 'Fun', limit: 200, spent: 0),
+      ]).copyWith(totalSpent: 0, totalFactIncome: 0);
+
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: sampleStats(),
+        endDate: endDate,
+        now: now,
+        previousPeriods: [
+          (
+            period: Period(
+              id: 'nov',
+              name: 'November 2025',
+              startDate: DateTime(2025, 11, 1),
+              baseCurrency: 'EUR',
+              lastModified: DateTime(2025, 11, 1),
+            ),
+            endDate: DateTime(2025, 11, 30),
+            stats: untracked,
+          ),
+        ],
+      );
+
+      expect(
+        md,
+        contains(
+          '### November 2025 (2025-11-01 → 2025-11-30)\n'
+          'Nothing recorded in this period.\n',
+        ),
+      );
+    });
+
     test('one previous period is named in the singular', () {
       final md = formatCurrentPeriodStatsMarkdown(
         period: _period(),
