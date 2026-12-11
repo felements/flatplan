@@ -8,9 +8,9 @@
 
 **Tech Stack:** Flutter (`package:material_ui`), freezed, intl `NumberFormat`, flutter_test.
 
-**Spec:** `docs/superpowers/specs/2026-12-12-category-budget-scale-design.md` — read it first; its "eight states" table and anatomy sketch are the reference for every task. The approved mock-up of those states is a local file, `.superpowers/brainstorm/4120018-1797031703/content/b-states-v2.html` (open it in a browser if it is still there).
+**Spec:** `docs/superpowers/specs/2026-12-12-category-budget-scale-design.md` — read it first; its "eight states" table and anatomy sketch are the reference for every task. The approved mock-up of those states is a local file under the repository's main checkout, not in the worktree: `.superpowers/brainstorm/4120018-1797031703/content/b-states-v2.html` (open it in a browser if it is still there).
 
-**Execution notes:** The branch `feat/category-budget-scale` exists and holds the spec and this plan. The user has allowed review subagents to run on Fable (`model: "fable"`).
+**Execution notes:** The branch `feat/category-budget-scale` exists and holds the spec and this plan; it is checked out in the worktree `.claude/worktrees/feat+category-budget-scale`, where the work happens. Baseline there on 2026-12-12: `flutter analyze` clean, `flutter test` 992 passed, 48 skipped. The user has allowed review subagents to run on Fable (`model: "fable"`).
 
 ## Global Constraints
 
