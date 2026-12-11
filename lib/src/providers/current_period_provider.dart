@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:developer' show log;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:uuid/uuid.dart';
 
 import '../logic/period_extensions.dart';
 import '../models/models.dart';
@@ -75,60 +74,6 @@ class CurrentPeriod extends _$CurrentPeriod {
     final updatedCategories = current.categories.map((cat) {
       if (cat.id == categoryId) {
         return cat.copyWith(factExpenses: [...cat.factExpenses, expense]);
-      }
-      return cat;
-    }).toList();
-
-    updatePeriod(current.copyWith(categories: updatedCategories));
-  }
-
-  /// Toggles the isCompleted flag of a specific planned expense.
-  /// On check → creates a linked FactExpense.
-  /// On uncheck → removes the linked FactExpense.
-  void togglePlannedExpense(String categoryId, String expenseId) {
-    final current = state.value;
-    if (current == null) return;
-
-    final updatedCategories = current.categories.map((cat) {
-      if (cat.id == categoryId) {
-        final planned = cat.plannedExpenses
-            .where((p) => p.id == expenseId)
-            .firstOrNull;
-        if (planned == null) return cat;
-
-        final nowCompleted = !planned.isCompleted;
-
-        final updatedPlanned = cat.plannedExpenses.map((p) {
-          if (p.id == expenseId) {
-            return p.copyWith(isCompleted: nowCompleted);
-          }
-          return p;
-        }).toList();
-
-        List<FactExpense> updatedFacts;
-        if (nowCompleted) {
-          // Create a linked fact expense
-          updatedFacts = [
-            ...cat.factExpenses,
-            FactExpense(
-              id: const Uuid().v4(),
-              amount: planned.amount,
-              description: planned.description,
-              timestamp: DateTime.now(),
-              linkedPlannedExpenseId: planned.id,
-            ),
-          ];
-        } else {
-          // Remove the linked fact expense
-          updatedFacts = cat.factExpenses
-              .where((f) => f.linkedPlannedExpenseId != planned.id)
-              .toList();
-        }
-
-        return cat.copyWith(
-          plannedExpenses: updatedPlanned,
-          factExpenses: updatedFacts,
-        );
       }
       return cat;
     }).toList();
