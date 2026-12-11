@@ -63,6 +63,11 @@ class PeriodRepository {
   /// a file the user may still be able to repair.
   final Set<String> _failedFilenames = {};
 
+  /// The save in progress, if any. Saves run one at a time: a new period's
+  /// save picks a free file name by looking at the vault, and two saves
+  /// looking at once could both pick the same name.
+  Future<void> _saves = Future.value();
+
   PeriodRepository({required this.workspace});
 
   /// The physical YAML filename for [periodId], or null if the period has
@@ -82,8 +87,10 @@ class PeriodRepository {
   Future<PeriodLoadResult> loadAll() async {
     final periods = <Period>[];
     final failures = <PeriodLoadFailure>[];
-    _idToFilename.clear();
-    _failedFilenames.clear();
+    // Filled here and swapped in at the end: a save made while this runs
+    // still finds its period's file instead of a half-built map.
+    final idToFilename = <String, String>{};
+    final failedFilenames = <String>{};
 
     for (final fileName in await workspace.listFiles()) {
       if (!fileName.endsWith('.yaml') || isConflictFile(fileName)) continue;
@@ -97,12 +104,12 @@ class PeriodRepository {
         }
         final map = _cloneYamlNode(yamlDoc) as Map<String, dynamic>;
         final period = Period.fromJson(map);
-        _idToFilename[period.id] = fileName;
+        idToFilename[period.id] = fileName;
         periods.add(period);
       } catch (e) {
         final message = _describeLoadError(e);
         final location = '${workspace.displayPath}/$fileName';
-        _failedFilenames.add(fileName);
+        failedFilenames.add(fileName);
         failures.add(
           PeriodLoadFailure(
             fileName: fileName,
@@ -116,6 +123,13 @@ class PeriodRepository {
         );
       }
     }
+
+    _idToFilename
+      ..clear()
+      ..addAll(idToFilename);
+    _failedFilenames
+      ..clear()
+      ..addAll(failedFilenames);
 
     failures.sort((a, b) => a.fileName.compareTo(b.fileName));
     return PeriodLoadResult(periods: periods, failures: failures);
@@ -145,25 +159,75 @@ class PeriodRepository {
   }
 
   /// Saves a period to its YAML file.
-  Future<void> savePeriod(Period period) async {
-    // Keep existing filename if loaded, otherwise generate a new one
-    final filename = _idToFilename[period.id] ?? _generateFilename(period);
-    _idToFilename[period.id] = filename;
+  ///
+  /// A period keeps the file it was loaded from or first saved to. A period
+  /// new to this repository gets a file name no other period holds, so it
+  /// never overwrites another period's data.
+  Future<void> savePeriod(Period period) {
+    final save = _saves.then((_) => _save(period));
+    // A failed save is reported to its caller and must not stop later saves.
+    _saves = save.catchError((Object _) {});
+    return save;
+  }
 
-    // Remove legacy file if it exists to avoid duplicates
-    final legacyName = '${period.id}.yaml';
-    if (legacyName != filename && await workspace.exists(legacyName)) {
-      await workspace.delete(legacyName);
-    }
+  Future<void> _save(Period period) async {
+    final filename = await _fileFor(period);
 
     final jsonMap = period.toJson();
     final sortedMap = _sortKeysAlphabetically(jsonMap);
 
     final yamlString = encodePeriodYaml(sortedMap);
     await workspace.writeString(filename, yamlString);
+    _idToFilename[period.id] = filename;
+
+    // The legacy file goes only once the data is safe under its new name.
+    final legacyName = _legacyFilename(period.id);
+    if (legacyName != filename && await workspace.exists(legacyName)) {
+      await workspace.delete(legacyName);
+    }
   }
 
-  String _generateFilename(Period period) {
+  /// The pre-naming-scheme file of the period [periodId].
+  static String _legacyFilename(String periodId) => '$periodId.yaml';
+
+  /// The file [period] is saved to.
+  ///
+  /// That is the file this repository knows for it, unless another period's
+  /// data has since replaced it (a sync pull can do that); then the file in
+  /// the vault that holds [period]; and failing both, a free name.
+  Future<String> _fileFor(Period period) async {
+    final known = _idToFilename[period.id];
+    if (known != null) {
+      final holder = await _periodIdIn(known);
+      if (holder == null || holder == period.id) return known;
+      _idToFilename.remove(period.id);
+    }
+    return await _fileHolding(period.id) ?? await _newFilename(period);
+  }
+
+  /// The vault file that holds the period [periodId], if any. Conflict side
+  /// files, files that failed to load and the legacy `<id>.yaml` are left out:
+  /// the first two are not the period's to write, and the last is replaced by
+  /// a file under the current naming scheme.
+  ///
+  /// Of two files holding one period, the last in vault order wins, as it
+  /// does in [loadAll], so the copy saved is the copy the app shows.
+  Future<String?> _fileHolding(String periodId) async {
+    final legacyName = _legacyFilename(periodId);
+    String? holding;
+    for (final fileName in await workspace.listFiles()) {
+      if (!fileName.endsWith('.yaml') ||
+          isConflictFile(fileName) ||
+          _failedFilenames.contains(fileName) ||
+          fileName == legacyName) {
+        continue;
+      }
+      if (await _periodIdIn(fileName) == periodId) holding = fileName;
+    }
+    return holding;
+  }
+
+  Future<String> _newFilename(Period period) async {
     var sanitizedName = period.name
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
@@ -182,19 +246,37 @@ class PeriodRepository {
       base = '$yyyy-$mm-$sanitizedName';
     }
 
-    return _firstUnreservedFilename(base);
+    return _freeFilename(base);
   }
 
-  /// Returns `$base.yaml`, or a numbered variant when that name belongs to a
-  /// file that failed to load and must not be overwritten.
-  String _firstUnreservedFilename(String base) {
-    var candidate = '$base.yaml';
-    var suffix = 2;
-    while (_failedFilenames.contains(candidate)) {
-      candidate = '$base-$suffix.yaml';
-      suffix++;
+  /// The first of `$base.yaml`, `$base-2.yaml`, `$base-3.yaml`, … that no
+  /// file in the vault has and no period in this repository holds.
+  ///
+  /// Called once [_fileHolding] found no file of the period's own, so any
+  /// file under a candidate name is another period's, or one that failed to
+  /// load and is left for the user to repair.
+  Future<String> _freeFilename(String base) async {
+    final claimed = {..._idToFilename.values, ..._failedFilenames};
+    for (var suffix = 1; ; suffix++) {
+      final candidate = suffix == 1 ? '$base.yaml' : '$base-$suffix.yaml';
+      if (claimed.contains(candidate)) continue;
+      if (!await workspace.exists(candidate)) return candidate;
     }
-    return candidate;
+  }
+
+  /// The id of the period stored in [fileName], or null when the file does
+  /// not read as one.
+  Future<String?> _periodIdIn(String fileName) async {
+    try {
+      final doc = loadYaml(await workspace.readString(fileName));
+      if (doc is YamlMap) {
+        final id = doc['id'];
+        if (id is String) return id;
+      }
+    } catch (_) {
+      // Missing or unreadable: it names no period.
+    }
+    return null;
   }
 
   /// recursively converts YamlMap/YamlList to standard Dart Map/List
