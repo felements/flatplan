@@ -19,8 +19,9 @@ class FakeCommit {
 /// answering the way the live server was seen to answer (see the appendix of
 /// the GitHub provider design).
 ///
-/// Not modelled: file modes other than `100644`, GET on a folder through the
-/// contents API, GET on a blob, and rate limits (use [failWith]).
+/// Not modelled: file modes other than `100644` outside listings (see
+/// [fileModes]), GET on a folder through the contents API, GET on a blob,
+/// and rate limits (use [failWith]).
 class FakeGitHub {
   static const baseUrl = 'https://api.github.test';
 
@@ -79,6 +80,12 @@ class FakeGitHub {
 
   /// When true, every tree listing is cut short and says `truncated: true`.
   bool truncateTrees = false;
+
+  /// Path -> the mode a tree listing gives that path instead of `100644`:
+  /// `100755` (an executable file), `120000` (a symlink, still of type
+  /// `blob`) or `160000` (a submodule, of type `commit`). Folders need no
+  /// entry: a path below one lists it as `040000` `tree`.
+  final Map<String, String> fileModes = {};
 
   /// Key -> (status, message). A key matches as a prefix of the request's
   /// `METHOD path?query` (`PATCH /repos/alice/budget/git/refs/`) or of its
@@ -364,7 +371,13 @@ class FakeGitHub {
       final rest = path.substring(prefix.length);
       final slash = rest.indexOf('/');
       if (slash == -1) {
-        entries.add({'path': rest, 'mode': '100644', 'type': 'blob', 'sha': gitBlobSha(commit.tree[path]!)});
+        final mode = fileModes[path] ?? '100644';
+        entries.add({
+          'path': rest,
+          'mode': mode,
+          'type': mode == '160000' ? 'commit' : 'blob',
+          'sha': gitBlobSha(commit.tree[path]!),
+        });
       } else if (folders.add(rest.substring(0, slash))) {
         final name = rest.substring(0, slash);
         entries.add({'path': name, 'mode': '040000', 'type': 'tree', 'sha': gitBlobSha('tree $prefix$name')});
@@ -453,6 +466,14 @@ class FakeGitHub {
   Future<http.Response> _moveBranch(http.Request request, _State state, String branch, {required bool isMain}) async {
     final body = _body(request);
     if (body == null) return _badJson();
+    // FlatPlan always sends `force: false`: forcing is the one call that could
+    // drop another device's commit. The appendix saw a stale move refused
+    // with or without `force: false`; what `force: true` does was never
+    // probed. Anything else is refused loudly, so every test that moves a
+    // branch through the fake also guards against forcing.
+    if (body['force'] != false) {
+      throw StateError('A branch move must send force: false, not force: ${body['force']}.');
+    }
     if (isMain) await beforeMoveBranch?.call();
     final head = state.refs[branch];
     if (head == null) {
@@ -463,7 +484,7 @@ class FakeGitHub {
       return _json(422, {'message': 'Object does not exist'});
     }
     // A fast forward: the new commit is the head or has it among its
-    // ancestors. `force` does not change that, as seen on github.com.
+    // ancestors.
     String? walk = target;
     while (walk != null && walk != head) {
       walk = state.commits[walk]?.parent;

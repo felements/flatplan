@@ -834,6 +834,50 @@ void main() {
       expect(github.head('main'), mine);
     });
 
+    test('a branch move without force false is refused loudly and moves nothing', () async {
+      final old = github.addCommit('main', {'a.yaml': '1'});
+      final tree = await api.createTree('alice', 'budget', old, [const TreeChange.put('b.yaml', '2')]);
+      final mine = await api.createCommit('alice', 'budget', 'mine', tree, old);
+      final url = Uri.parse('${FakeGitHub.baseUrl}/repos/alice/budget/git/refs/heads/main');
+      final headers = {'authorization': 'Bearer ${github.validToken}'};
+
+      for (final body in [
+        {'sha': mine, 'force': true},
+        {'sha': mine},
+      ]) {
+        await expectLater(github.client.patch(url, headers: headers, body: jsonEncode(body)), throwsStateError);
+      }
+
+      expect(github.head('main'), old);
+    });
+
+    test('fileModes lists executables, symlinks and submodules with their mode and type', () async {
+      final commit = github.addCommit('main', {
+        'budget/a.yaml': 'a',
+        'budget/run.sh': 'x',
+        'budget/link.yaml': 'a.yaml',
+        'budget/module': 'c0ffee',
+        'budget/sub/b.yaml': 'b',
+      });
+      github.fileModes
+        ..['budget/run.sh'] = '100755'
+        ..['budget/link.yaml'] = '120000'
+        ..['budget/module'] = '160000';
+
+      final tree = await api.folderTree('alice', 'budget', commit, 'budget');
+
+      expect(
+        {for (final e in tree.entries) e.name: (e.mode, e.type)},
+        {
+          'a.yaml': ('100644', 'blob'),
+          'link.yaml': ('120000', 'blob'),
+          'module': ('160000', 'commit'),
+          'run.sh': ('100755', 'blob'),
+          'sub': ('040000', 'tree'),
+        },
+      );
+    });
+
     test('moving a missing branch is 422 reference does not exist', () async {
       final old = github.addCommit('main', {'a.yaml': '1'});
 
