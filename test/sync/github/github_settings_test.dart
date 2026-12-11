@@ -117,6 +117,16 @@ void main() {
       'contents': 'write',
     });
     expect(url.queryParameters['name']!.length, lessThanOrEqualTo(40));
+    // Spaces travel as %20, never as +.
+    final raw = url.toString();
+    expect(
+      raw,
+      contains(
+        'description=FlatPlan%20budget%20sync&expires_in=366&contents=write',
+      ),
+    );
+    expect(raw, contains('name=FlatPlan%202026-12-11%2021%3A05%3A33&'));
+    expect(raw, isNot(contains('+')));
   });
 
   group('parseExpiryHeader gives the local date', () {

@@ -73,16 +73,25 @@ class GitHubSettings {
   /// GitHub's page for creating a fine-grained token, pre-filled with a
   /// name, a description, the longest expiry the form offers up front and
   /// the one permission FlatPlan needs. The user still picks the repository.
+  ///
+  /// The query is built by hand: `Uri.queryParameters` writes a space as `+`,
+  /// and the link should carry `%20`.
   static Uri tokenFormUrl(DateTime now) {
     String two(int n) => n.toString().padLeft(2, '0');
     final stamp =
         '${formatTokenDate(now)} ${two(now.hour)}:${two(now.minute)}:${two(now.second)}';
-    return Uri.https('github.com', '/settings/personal-access-tokens/new', {
+    final query = {
       'name': 'FlatPlan $stamp',
       'description': 'FlatPlan budget sync',
       'expires_in': '366',
       'contents': 'write',
-    });
+    }.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    return Uri(
+      scheme: 'https',
+      host: 'github.com',
+      path: '/settings/personal-access-tokens/new',
+      query: query,
+    );
   }
 
   /// The date a `GitHub-Authentication-Token-Expiration` header
