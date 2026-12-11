@@ -6,7 +6,7 @@ The app stores everything as **YAML files** inside a **vault**: a named folder o
 ## File Types
 1. **Period Data File** (`YYYY-MM-<slug>.yaml`, e.g. `2026-09-september.yaml`): Contains all data (categories, planned, and factual expenses) for a specific period. The slug is derived from the period name. A new period never takes a name another period's file already holds, nor the name of a file that fails to load (kept for the user to repair): it gets the next numbered name instead, e.g. `2026-09-september-2.yaml`. A period keeps its file name when renamed or moved.
 2. **Template File** (`<slug>.yaml` with `template` in the name): A base structure without factual expenses, used to quickly instantiate a new period. Numbered the same way when the name is taken (`template-2.yaml`).
-3. **Stats Snapshot** (`current_stats.md`): A derived Markdown summary of the current period for AI insights, regenerated on every change and never read back.
+3. **Stats Snapshot** (`current_stats.md`): A derived Markdown summary of the current period for AI insights, plus the categories beyond their limits in each of the three previous periods; regenerated on every change and never read back.
 4. **Conflict Side File** (`<name>.conflict-<yyyy-MM-dd-HHmm>.yaml`): Written by the sync engine when a remote vault and the local mirror both changed the same file; holds the losing copy. Files whose name contains `.conflict-` are never loaded as periods.
 
 ## Vault Files Outside the Vault

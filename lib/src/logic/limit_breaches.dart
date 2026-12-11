@@ -41,6 +41,15 @@ class LimitBreaches {
   final List<LimitBreach> extraIncome;
 
   bool get isEmpty => overspent.isEmpty && extraIncome.isEmpty;
+
+  /// How far, in all, the expense categories went over their budgets.
+  double get overspentTotal => _sumOfExcess(overspent);
+
+  /// How much more, in all, the income categories brought in than planned.
+  double get extraIncomeTotal => _sumOfExcess(extraIncome);
+
+  static double _sumOfExcess(List<LimitBreach> breaches) =>
+      breaches.fold<double>(0, (sum, b) => sum + b.excess);
 }
 
 /// The categories in [stats] beyond their limits, each list ordered by how
@@ -64,8 +73,9 @@ LimitBreaches limitBreachesOf(PeriodStats stats) {
     (c.type == CategoryType.income ? extraIncome : overspent).add(breach);
   }
 
-  // Tie-break by name: List.sort is not stable, and the stats file must
-  // not reorder itself between two writes of the same data.
+  // Tie-break by name: the input arrives in heat order, which shifts when
+  // unrelated figures change, so without it two categories over by the
+  // same amount would swap places from one write of the file to the next.
   int largestFirst(LimitBreach a, LimitBreach b) {
     final byExcess = b.excess.compareTo(a.excess);
     return byExcess != 0 ? byExcess : a.name.compareTo(b.name);

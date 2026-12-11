@@ -112,4 +112,18 @@ void main() {
       isFalse,
     );
   });
+
+  test('totals sum how far each list went beyond', () {
+    final breaches = limitBreachesOf(
+      _stats([
+        _cat('A', limit: 100, spent: 150),
+        _cat('B', limit: 100, spent: 400),
+        _cat('Salary', type: CategoryType.income, limit: 3500, spent: 4000),
+      ]),
+    );
+
+    expect(breaches.overspentTotal, 350);
+    expect(breaches.extraIncomeTotal, 500);
+    expect(limitBreachesOf(_stats([])).overspentTotal, 0);
+  });
 }

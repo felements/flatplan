@@ -294,14 +294,25 @@ void _writeBreaches(
         : ' (+${percent.format(excessShare * 100)}%)';
   }
 
-  String heading(String title, List<LimitBreach> list, String word) {
+  String heading(
+    String title,
+    List<LimitBreach> list,
+    double total,
+    String word,
+  ) {
     if (list.isEmpty) return '$level $title';
-    final total = list.fold<double>(0, (sum, b) => sum + b.excess);
     final count = list.length == 1 ? '1 category' : '${list.length} categories';
     return '$level $title — $count, ${money.format(total)} $word in total';
   }
 
-  buffer.writeln(heading('Overspent (negative)', breaches.overspent, 'over'));
+  buffer.writeln(
+    heading(
+      'Overspent (negative)',
+      breaches.overspent,
+      breaches.overspentTotal,
+      'over',
+    ),
+  );
   if (breaches.overspent.isEmpty) buffer.writeln('None.');
   for (final b in breaches.overspent) {
     final against = b.limit > 0
@@ -314,7 +325,12 @@ void _writeBreaches(
   }
 
   buffer.writeln(
-    heading('Income above plan (positive)', breaches.extraIncome, 'extra'),
+    heading(
+      'Income above plan (positive)',
+      breaches.extraIncome,
+      breaches.extraIncomeTotal,
+      'extra',
+    ),
   );
   if (breaches.extraIncome.isEmpty) buffer.writeln('None.');
   for (final b in breaches.extraIncome) {

@@ -53,6 +53,27 @@ void main() {
     );
   }
 
+  /// The period before [current], with Groceries 150 over its limit of 100.
+  Period earlierOverspentPeriod(Period current) {
+    final start = current.startDate.subtract(const Duration(days: 35));
+    return Period(
+      id: 'earlier-period',
+      name: 'Earlier Period',
+      startDate: start,
+      baseCurrency: 'EUR',
+      lastModified: DateTime(2026, 1, 1),
+      categories: [
+        Category(
+          id: 'groceries-old',
+          name: 'Groceries',
+          type: CategoryType.mandatoryExpense,
+          limit: 100,
+          factExpenses: [FactExpense(id: 'o1', amount: 250, timestamp: start)],
+        ),
+      ],
+    );
+  }
+
   Future<ProviderContainer> makeContainer() async {
     final repo = PeriodRepository(workspace: DirectoryWorkspace(tempDir.path));
     final c = ProviderContainer(
@@ -95,27 +116,7 @@ void main() {
     final repo = PeriodRepository(workspace: DirectoryWorkspace(tempDir.path));
     final current = activePeriod();
     await repo.savePeriod(current);
-    final earlierStart = current.startDate.subtract(const Duration(days: 35));
-    await repo.savePeriod(
-      Period(
-        id: 'earlier-period',
-        name: 'Earlier Period',
-        startDate: earlierStart,
-        baseCurrency: 'EUR',
-        lastModified: DateTime(2026, 1, 1),
-        categories: [
-          Category(
-            id: 'groceries-old',
-            name: 'Groceries',
-            type: CategoryType.mandatoryExpense,
-            limit: 100,
-            factExpenses: [
-              FactExpense(id: 'o1', amount: 250, timestamp: earlierStart),
-            ],
-          ),
-        ],
-      ),
-    );
+    await repo.savePeriod(earlierOverspentPeriod(current));
     container = await makeContainer();
 
     await container.read(currentPeriodStatsSyncProvider.future);
@@ -180,7 +181,10 @@ void main() {
 
   test('a reload with unchanged data does not touch the file', () async {
     final repo = PeriodRepository(workspace: DirectoryWorkspace(tempDir.path));
-    await repo.savePeriod(activePeriod());
+    final current = activePeriod();
+    await repo.savePeriod(current);
+    // The previous periods' block must be just as stable as the rest.
+    await repo.savePeriod(earlierOverspentPeriod(current));
     final listener = _CountingListener();
     final listened = PeriodRepository(
       workspace: DirectoryWorkspace(tempDir.path, changeListener: listener),
@@ -191,6 +195,10 @@ void main() {
     container.listen(currentPeriodStatsSyncProvider, (_, _) {});
     await container.read(currentPeriodStatsSyncProvider.future);
     expect(listener.changed, [PeriodStatsWriter.fileName]);
+    expect(
+      statsFile().readAsStringSync(),
+      contains('## Beyond limits — previous period\n'),
+    );
 
     // What a pull-triggered reload or a no-op save does.
     container.invalidate(allPeriodsProvider);
