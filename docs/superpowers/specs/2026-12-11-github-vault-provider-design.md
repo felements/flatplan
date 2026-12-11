@@ -284,7 +284,10 @@ listed.
    every name of the batch. The retry costs one of the engine's three
    conflict rounds, once per vault.
 7. `api.createTree(base: head, entries)` with one entry per remaining
-   change; content is the file's text.
+   change; content is the file's text. If the batch deletes the last files
+   of the repository, GitHub refuses the empty tree (404); the store then
+   commits git's empty tree directly (one extra request to list the full
+   tree first).
 8. `api.createCommit(message, tree, parent: head)` with message
    `FlatPlan sync: <n> file(s)`.
 9. `api.moveBranch(branch, commit)`.
@@ -639,6 +642,9 @@ scope) through `gh api` and plain HTTP without following redirects.
   commit, `git/trees/<commit>` (the root) and `<commit>:budget` both
   answer 404. A tree with `base_tree` set to that commit works. `DELETE
   git/refs/heads/<branch>` answers 204.
+- **Last file:** Deleting the only remaining file through
+  `base_tree` + `sha: null` answers 404 `Not Found`; with any other file
+  left it works.
 - **Reading:** `GET contents/<path>?ref=main` returns `encoding: base64`
   with line breaks in `content`, and the blob `sha`.
 - **Renamed repository:** the old path answers 301 for GET (repository,

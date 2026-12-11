@@ -7,6 +7,8 @@ import 'package:flatplan/src/sync/github/github_settings.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'fake_github.dart';
 
@@ -312,6 +314,102 @@ void main() {
       expect(remote(), {'budget/old.yaml': 'changed', 'README.md': 'hi'});
       expect(GitHubRemoteStore.commitMessage(1), 'FlatPlan sync: 1 file');
       expect(GitHubRemoteStore.commitMessage(2), 'FlatPlan sync: 2 files');
+    });
+
+    group('deleting the last files', () {
+      Future<void> deleteAll(Map<String, String> files) => store.writeBatch([
+        for (final name in files.keys) RemoteDelete(name: name, expectedVersion: gitBlobSha(files[name]!)),
+      ]);
+
+      test('of a repository that holds nothing else commits git\'s empty tree', () async {
+        final head = github.addCommit('main', {'budget/a.yaml': 'a', 'budget/b.yaml': 'b'});
+
+        final versions = await store.writeBatch([
+          RemoteDelete(name: 'a.yaml', expectedVersion: gitBlobSha('a')),
+          RemoteDelete(name: 'b.yaml', expectedVersion: gitBlobSha('b')),
+        ]);
+
+        // github.com answers 404 to a tree with no entries, so no tree is made.
+        expect(github.calls, [
+          'GET /repos/alice/budget',
+          'GET /repos/alice/budget/git/ref/heads/main',
+          'GET /repos/alice/budget/git/trees/$head:budget',
+          'GET /repos/alice/budget/git/trees/$head?recursive=1',
+          'POST /repos/alice/budget/git/commits',
+          'PATCH /repos/alice/budget/git/refs/heads/main',
+        ]);
+        expect(versions, isEmpty);
+        expect(github.commitMessages, ['FlatPlan sync: 2 files']);
+        final pushed = github.head('main')!;
+        expect(pushed, isNot(head));
+        expect(github.commits[pushed]!.parent, head);
+        expect(github.commits[pushed]!.tree, isEmpty);
+        expect(await store.listTree(), isEmpty);
+      });
+
+      test('of the folder keeps the rest of the repository, through a tree', () async {
+        final head = github.addCommit('main', {'budget/a.yaml': 'a', 'README.md': 'hi'});
+
+        await deleteAll({'a.yaml': 'a'});
+
+        expect(github.calls.where((c) => c.startsWith('POST ')), [
+          'POST /repos/alice/budget/git/trees',
+          'POST /repos/alice/budget/git/commits',
+        ]);
+        expect(github.commits[github.head('main')]!.parent, head);
+        expect(remote(), {'README.md': 'hi'});
+        expect(await store.listTree(), isEmpty);
+      });
+
+      test('keeps a symlink the folder listing leaves out', () async {
+        github.addCommit('main', {'budget/a.yaml': 'a', 'budget/link.yaml': 'a.yaml'});
+        github.fileModes['budget/link.yaml'] = '120000';
+
+        await deleteAll({'a.yaml': 'a'});
+
+        expect(github.calls, contains('POST /repos/alice/budget/git/trees'));
+        expect(remote(), {'budget/link.yaml': 'a.yaml'});
+      });
+
+      test('stops at a full listing GitHub cut short, and sends no write', () async {
+        github.addCommit('main', {'budget/a.yaml': 'a', 'README.md': 'hi'});
+        final inner = github.client;
+        // Only the recursive listing is cut short: the folder's own is whole.
+        final client = MockClient((request) async {
+          github.truncateTrees = request.url.queryParameters['recursive'] == '1';
+          final copy = http.Request(request.method, request.url)
+            ..followRedirects = request.followRedirects
+            ..headers.addAll(request.headers)
+            ..bodyBytes = request.bodyBytes;
+          return http.Response.fromStream(await inner.send(copy));
+        });
+        final cut = GitHubRemoteStore(
+          api: GitHubApi(client: client, baseUrl: FakeGitHub.baseUrl, token: github.validToken),
+          settings: const GitHubSettings(owner: 'alice', repo: 'budget', repoId: 42, branch: 'main', folder: 'budget'),
+        );
+
+        await expectLater(
+          cut.writeBatch([RemoteDelete(name: 'a.yaml', expectedVersion: gitBlobSha('a'))]),
+          throwsApi(200, "GitHub listed 'budget' only in part, so FlatPlan will not sync it."),
+        );
+
+        expect(writes(), isEmpty);
+        expect(remote(), {'budget/a.yaml': 'a', 'README.md': 'hi'});
+      });
+
+      test('is not looked into when some file of the folder stays or a put is sent', () async {
+        github.addCommit('main', {'budget/a.yaml': 'a', 'budget/b.yaml': 'b'});
+
+        await deleteAll({'a.yaml': 'a'});
+        github.calls.clear();
+        await store.writeBatch([
+          RemoteDelete(name: 'b.yaml', expectedVersion: gitBlobSha('b')),
+          const RemotePut(name: 'c.yaml', content: 'c', expectedVersion: null),
+        ]);
+
+        expect(github.calls.where((c) => c.contains('recursive')), isEmpty);
+        expect(remote(), {'budget/c.yaml': 'c'});
+      });
     });
 
     test('returned versions equal gitBlobSha', () async {

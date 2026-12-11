@@ -25,9 +25,6 @@ class FakeCommit {
 class FakeGitHub {
   static const baseUrl = 'https://api.github.test';
 
-  /// Git's empty tree, the id of a tree with no entries.
-  static const emptyTreeSha = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
-
   static const _docs = 'https://docs.github.test/rest';
   static const _notFoundMessage = 'Not Found';
   static const _emptyMessage = 'Git Repository is empty.';
@@ -117,8 +114,10 @@ class FakeGitHub {
   final _State _recreated = _State({}, {}, []);
   final Map<String, _State> _others = {};
 
-  /// Trees made by `POST git/trees`, by id, until a commit uses them.
-  final Map<String, Map<String, String>> _trees = {};
+  /// Trees made by `POST git/trees`, by id, until a commit uses them. Git's
+  /// empty tree is always there: github.com takes a commit of it without the
+  /// tree having been created first.
+  final Map<String, Map<String, String>> _trees = {gitEmptyTreeSha: const {}};
   int _serial = 0;
 
   /// A repository as the API describes it, for [otherRepos].
@@ -326,7 +325,7 @@ class FakeGitHub {
         });
       }
       if (what == 'trees' && get && rest.isNotEmpty) {
-        return _listTree(state, rest.join('/'));
+        return _listTree(state, rest.join('/'), recursive: url.queryParameters['recursive'] == '1');
       }
       if (what == 'trees' && rest.isEmpty && request.method == 'POST') {
         return _createTree(request, state);
@@ -353,7 +352,9 @@ class FakeGitHub {
   }
 
   /// `git/trees/{commit}:{folder}`, or `git/trees/{commit}` for the root.
-  http.Response _listTree(_State state, String spec) {
+  /// With [recursive] (`?recursive=1`) every blob below is listed with its
+  /// path from there, after a `tree` entry for each folder on the way.
+  http.Response _listTree(_State state, String spec, {bool recursive = false}) {
     final colon = spec.indexOf(':');
     final ref = colon == -1 ? spec : spec.substring(0, colon);
     final folder = colon == -1 ? '' : spec.substring(colon + 1);
@@ -369,8 +370,16 @@ class FakeGitHub {
     for (final path in commit.tree.keys.toList()..sort()) {
       if (!path.startsWith(prefix)) continue;
       final rest = path.substring(prefix.length);
-      final slash = rest.indexOf('/');
-      if (slash == -1) {
+      final parts = rest.split('/');
+      // The folders on the way: the first only, or all of them.
+      final deepest = recursive ? parts.length : math.min(2, parts.length);
+      for (var depth = 1; depth < deepest; depth++) {
+        final name = parts.take(depth).join('/');
+        if (folders.add(name)) {
+          entries.add({'path': name, 'mode': '040000', 'type': 'tree', 'sha': gitBlobSha('tree $prefix$name')});
+        }
+      }
+      if (parts.length == 1 || recursive) {
         final mode = fileModes[path] ?? '100644';
         entries.add({
           'path': rest,
@@ -378,9 +387,6 @@ class FakeGitHub {
           'type': mode == '160000' ? 'commit' : 'blob',
           'sha': gitBlobSha(commit.tree[path]!),
         });
-      } else if (folders.add(rest.substring(0, slash))) {
-        final name = rest.substring(0, slash);
-        entries.add({'path': name, 'mode': '040000', 'type': 'tree', 'sha': gitBlobSha('tree $prefix$name')});
       }
     }
     if (entries.isEmpty) return _notFound();
@@ -419,13 +425,14 @@ class FakeGitHub {
         return _json(422, {'message': 'Invalid tree info'});
       }
     }
-    final sha = tree.isEmpty
-        ? emptyTreeSha
-        : gitBlobSha(
-            'tree ${jsonEncode([
-              for (final k in tree.keys.toList()..sort()) [k, tree[k]],
-            ])}',
-          );
+    // github.com answers 404 `Not Found` for a tree with no entries, whether
+    // the list was empty (422) or a delete took the last file.
+    if (tree.isEmpty) return _notFound();
+    final sha = gitBlobSha(
+      'tree ${jsonEncode([
+        for (final k in tree.keys.toList()..sort()) [k, tree[k]],
+      ])}',
+    );
     _trees[sha] = tree;
     return _json(201, {'sha': sha, 'truncated': false});
   }

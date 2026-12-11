@@ -63,11 +63,7 @@ class GitHubRemoteStore implements RemoteStore {
       // also answers 404 for any path of a commit whose tree is empty.
       return _Snapshot(archived: repo.archived, head: head, files: const {});
     }
-    // GitHub answered 200, but left entries out: they would look deleted.
-    if (tree.truncated) {
-      final listed = settings.folder.isEmpty ? settings.fullName : settings.folder;
-      throw GitHubApiException(200, "GitHub listed '$listed' only in part, so FlatPlan will not sync it.");
-    }
+    if (tree.truncated) throw _partialListing;
     return _Snapshot(
       archived: repo.archived,
       head: head,
@@ -114,6 +110,13 @@ class GitHubRemoteStore implements RemoteStore {
     } on Exception {
       return '${settings.fullName} has moved. Create a new vault for it.';
     }
+  }
+
+  /// GitHub answered 200 but left entries out of a listing: they would look
+  /// deleted.
+  GitHubApiException get _partialListing {
+    final listed = settings.folder.isEmpty ? settings.fullName : settings.folder;
+    return GitHubApiException(200, "GitHub listed '$listed' only in part, so FlatPlan will not sync it.");
   }
 
   String get _branchMissing => "Branch '${settings.branch}' was not found in ${settings.fullName}.";
@@ -170,14 +173,22 @@ class GitHubRemoteStore implements RemoteStore {
       return versions;
     }
 
+    // GitHub answers 404 to a tree with no entries, so a push that deletes
+    // the last files of the repository commits git's empty tree instead.
+    final emptiesRepository = await _deletesEveryFile(pending, current, head);
     try {
-      final tree = await api.createTree(settings.owner, settings.repo, head, [
-        for (final change in pending)
-          switch (change) {
-            RemotePut(:final name, :final content) => TreeChange.put(settings.pathOf(name), content),
-            RemoteDelete(:final name) => TreeChange.delete(settings.pathOf(name)),
-          },
-      ]);
+      final String tree;
+      if (emptiesRepository) {
+        tree = gitEmptyTreeSha;
+      } else {
+        tree = await api.createTree(settings.owner, settings.repo, head, [
+          for (final change in pending)
+            switch (change) {
+              RemotePut(:final name, :final content) => TreeChange.put(settings.pathOf(name), content),
+              RemoteDelete(:final name) => TreeChange.delete(settings.pathOf(name)),
+            },
+        ]);
+      }
       final commit = await api.createCommit(settings.owner, settings.repo, commitMessage(pending.length), tree, head);
       await api.moveBranch(settings.owner, settings.repo, settings.branch, commit);
     } on GitHubApiException catch (e) {
@@ -192,6 +203,21 @@ class GitHubRemoteStore implements RemoteStore {
       rethrow;
     }
     return versions;
+  }
+
+  /// Whether [pending] leaves the repository with no file at all at [head]:
+  /// only deletes, of every file of the folder listing [current], and nothing
+  /// else in the whole tree of [head] (a file elsewhere, a symlink, a
+  /// submodule) outlives them. Only then is the full tree read, and a listing
+  /// GitHub cut short is an error, never a guess.
+  Future<bool> _deletesEveryFile(List<RemoteChange> pending, Map<String, String> current, String head) async {
+    final deleted = {for (final change in pending.whereType<RemoteDelete>()) change.name};
+    if (deleted.length != pending.length || !current.keys.every(deleted.contains)) return false;
+
+    final tree = await api.fullTree(settings.owner, settings.repo, head);
+    if (tree.truncated) throw _partialListing;
+    final paths = {for (final name in deleted) settings.pathOf(name)};
+    return tree.entries.every((e) => e.type == 'tree' || paths.contains(e.name));
   }
 
   /// The first push into an empty repository. GitHub refuses git objects

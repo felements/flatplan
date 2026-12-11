@@ -258,6 +258,14 @@ class GitHubApi {
     }
   }
 
+  /// Every entry of the tree of [commit], folders included, each named by its
+  /// path from the root. A commit whose tree is empty is 404.
+  Future<FolderTree> fullTree(String owner, String repo, String commit) async => _getJson(
+    '${_repoPath(owner, repo)}/git/trees/${_encodePath(commit)}',
+    (json) => FolderTree.fromJson(json as Map<String, dynamic>),
+    {'recursive': '1'},
+  );
+
   /// The file at [path] on [ref] (a branch or a commit).
   Future<RepoFile> readFile(String owner, String repo, String ref, String path) async {
     final found = await _getJson<({String sha, String? content})>(_contentsPath(owner, repo, path), (json) {

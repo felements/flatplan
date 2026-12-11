@@ -339,6 +339,49 @@ void main() {
     });
   });
 
+  group('fullTree', () {
+    test('lists every entry below the root with its path from the root', () async {
+      final commit = github.addCommit('main', {
+        'README.md': 'hi',
+        'budget/2026-09-september.yaml': 'id: p1\n',
+        'budget/old/2025-12-december.yaml': 'id: p0\n',
+      });
+      github.fileModes['README.md'] = '120000';
+      github.calls.clear();
+
+      final tree = await api.fullTree('alice', 'budget', commit);
+
+      expect(github.calls.single, 'GET /repos/alice/budget/git/trees/$commit?recursive=1');
+      expect(tree.truncated, isFalse);
+      expect(
+        [for (final e in tree.entries) '${e.type} ${e.mode} ${e.name}'],
+        [
+          'blob 120000 README.md',
+          'tree 040000 budget',
+          'blob 100644 budget/2026-09-september.yaml',
+          'tree 040000 budget/old',
+          'blob 100644 budget/old/2025-12-december.yaml',
+        ],
+      );
+      expect(tree.entries.first.sha, gitBlobSha('hi'));
+    });
+
+    test('says so when GitHub left entries out', () async {
+      final commit = github.addCommit('main', {'budget/a.yaml': 'a', 'budget/b.yaml': 'b'});
+      github.truncateTrees = true;
+
+      expect((await api.fullTree('alice', 'budget', commit)).truncated, isTrue);
+    });
+
+    test('a commit whose tree is empty is 404', () async {
+      final before = github.addCommit('main', {'a.yaml': 'a'});
+      final after = github.addCommit('main', {'a.yaml': null});
+
+      expect((await api.fullTree('alice', 'budget', before)).entries, hasLength(1));
+      await expectLater(api.fullTree('alice', 'budget', after), throwsApi(404, 'Not Found'));
+    });
+  });
+
   group('readFile', () {
     test('decodes base64 with line breaks and multi-byte UTF-8', () async {
       const content = 'note: Café – 5 €\n';
@@ -893,6 +936,19 @@ void main() {
       final old = github.addCommit('main', {'a.yaml': '1'});
 
       await expectLater(api.moveBranch('alice', 'budget', 'nope', old), throwsApi(422, 'Reference does not exist'));
+    });
+
+    test('a tree with nothing left is 404 Not Found, and a commit may name the empty tree unmade', () async {
+      final old = github.addCommit('main', {'a.yaml': '1'});
+
+      await expectLater(api.createTree('alice', 'budget', old, [const TreeChange.delete('a.yaml')]), throwsApi(404));
+
+      final commit = await api.createCommit('alice', 'budget', 'empty', gitEmptyTreeSha, old);
+      await api.moveBranch('alice', 'budget', 'main', commit);
+
+      expect(github.head('main'), commit);
+      expect(github.commits[commit]!.tree, isEmpty);
+      expect(github.commits[commit]!.parent, old);
     });
 
     test('a tree that deletes a missing path is 422 GitRPC::BadObjectState', () async {

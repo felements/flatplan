@@ -26,14 +26,14 @@ void main() {
   late SyncEngine engine;
 
   /// An engine over the mirror [files] and its [journal], talking to GitHub
-  /// through [client].
-  SyncEngine engineOver(http.Client client) => SyncEngine(
-    mirror: MemoryWorkspace(files: files),
+  /// through [client]; another device's own mirror and journal when given.
+  SyncEngine engineOver(http.Client client, {Map<String, String>? mirror, SyncJournal? journalOf}) => SyncEngine(
+    mirror: MemoryWorkspace(files: mirror ?? files),
     remote: GitHubRemoteStore(
       api: GitHubApi(client: client, baseUrl: FakeGitHub.baseUrl, token: github.validToken),
       settings: const GitHubSettings(owner: 'alice', repo: 'budget', repoId: 42, branch: 'main', folder: 'budget'),
     ),
-    journal: journal,
+    journal: journalOf ?? journal,
     policy: ConflictPolicy(timestampOf: periodLastModified, derivedFiles: {'current_stats.md'}, now: () => fixedNow),
   );
 
@@ -102,6 +102,36 @@ void main() {
     expect(await engine.push(), isNull);
     expect(remote(), isEmpty);
     expect(journal.baseline, isEmpty);
+  });
+
+  test('deleting the only period file empties the repository, and another device follows', () async {
+    await app.writeString('a.yaml', period('2026-09-01T00:00:00'));
+    expect(await engine.push(), isNull);
+    final otherFiles = <String, String>{};
+    final otherJournal = SyncJournal();
+    final other = engineOver(github.client, mirror: otherFiles, journalOf: otherJournal);
+    expect(await other.pull(), isNull);
+    expect(otherFiles.keys, ['a.yaml']);
+
+    await app.delete('a.yaml');
+    expect(await engine.push(), isNull);
+
+    // GitHub refuses a tree with no entries: the push commits the empty tree.
+    expect(remote(), isEmpty);
+    expect(commitCount(), 2);
+    expect(github.head('main'), isNotNull);
+    expect(files, isEmpty);
+    expect(journal.baseline, isEmpty);
+    expect(journal.dirty, isEmpty);
+
+    expect(await other.pull(), isNull);
+
+    expect(otherFiles, isEmpty);
+    expect(otherJournal.baseline, isEmpty);
+    expect(hasConflictCopy(otherFiles.keys), isFalse);
+    expect(hasConflictCopy(remote().keys), isFalse);
+    expect(await other.push(), isNull);
+    expect(remote(), isEmpty);
   });
 
   test('a remote edit that is newer wins and keeps a side file', () async {
