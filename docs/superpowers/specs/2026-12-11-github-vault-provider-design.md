@@ -1,7 +1,7 @@
 # GitHub vault provider
 
 Date: 2026-12-11
-Status: design
+Status: implemented (Phase 7.3)
 
 ## Summary
 

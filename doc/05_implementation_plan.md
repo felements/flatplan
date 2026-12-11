@@ -41,10 +41,12 @@ The first remote provider: a folder in a GitLab repository, on gitlab.com or sel
 ### 7.2 Gitea / Forgejo vault provider (completed)
 The second remote provider: a folder in a Gitea or Forgejo repository, on a public server or an intranet one, through the REST API with an access token that needs only `write:repository`. One provider (kind `gitea`) serves both servers; GitLab and Gitea share the git-host plumbing in `lib/src/sync/git_host/`. Brought `tool/integration/run.sh`, a Docker harness that runs the providers against real Gitea, Forgejo and (on request) GitLab servers; the oldest verified servers are Gitea and Forgejo 1.20.6. Designed and executed from `docs/superpowers/specs/2026-12-09-gitea-forgejo-vault-provider-design.md` and its plan.
 
+### 7.3 GitHub vault provider (completed)
+The third remote provider: a folder in a repository on github.com, through the REST API with a fine-grained personal access token that needs only Contents: Read and write. GitHub's contents API commits one file at a time, so a push builds a tree, a commit and moves the branch with `force: false`: still one commit per push, and a branch that moved in between ends in a retry, never a lost change. The connect form opens GitHub's token page with the name, expiry and permission filled in, and the vault list warns before the token expires (the notice is now shared with GitLab, `lib/src/sync/git_host/token_expiry.dart`). github.com has a public certificate, so there is no pin. Brought an opt-in `github` target for `tool/integration/run.sh` that runs the provider against real github.com with the developer's own tokens. Designed and executed from `docs/superpowers/specs/2026-12-11-github-vault-provider-design.md` and its plan.
+
 ### Candidates (not started)
 1. **WebDAV provider**: the first non-atomic store, exercising per-file writes and partial-failure recovery.
-2. **GitHub provider**: a near copy of GitLab and Gitea over the contents and git data APIs, reusing `lib/src/sync/git_host/`.
-3. **Android target and responsive shell**: the 220 px sidebar becomes a drawer or bottom navigation on narrow widths.
-4. **Per-file conflict chooser** ("keep mine / take theirs") on top of the newest-wins policy.
-5. **Android user-picked folders** through the Storage Access Framework.
-6. **OAuth sign-in for gitlab.com**, where one registered application serves everyone.
+2. **Android target and responsive shell**: the 220 px sidebar becomes a drawer or bottom navigation on narrow widths.
+3. **Per-file conflict chooser** ("keep mine / take theirs") on top of the newest-wins policy.
+4. **Android user-picked folders** through the Storage Access Framework.
+5. **OAuth sign-in for gitlab.com**, where one registered application serves everyone.
