@@ -6,6 +6,8 @@ import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/gitea_admin.dart';
+import 'support/github.dart';
+import 'support/github_admin.dart';
 import 'support/gitlab_admin.dart';
 import 'support/servers.dart';
 import 'support/sync_device.dart';
@@ -15,6 +17,7 @@ import 'support/sync_device.dart';
 void main() {
   final servers = IntegrationServers.load();
   final fingerprint = servers?.fingerprint ?? '';
+  final gitHub = GitHubIntegration.load();
 
   /// The tests, each on a repository of its own: [newRepository] makes one
   /// and returns how to open a store on it.
@@ -103,5 +106,22 @@ void main() {
         });
       });
     }
+
+    // On a new branch of the probe repository with no files, in place of a
+    // new repository: `main` is never written.
+    group('github', skip: gitHubSkipReason(gitHub), () {
+      late GitHubAdmin admin;
+
+      setUp(() {
+        admin = GitHubAdmin(gitHub!);
+        addTearDown(admin.close);
+      });
+
+      engineTests(() async {
+        final branch = await admin.createEmptyBranch();
+        addTearDown(() => admin.deleteBranch(branch));
+        return () => admin.store(branch: branch);
+      });
+    });
   });
 }

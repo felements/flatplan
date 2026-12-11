@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// One store under test on a repository of its own, and what the contract
 /// needs to look at and change that repository behind the store's back.
 class StoreHarness {
-  /// Folder `budget` on branch `main` of a fresh, empty repository.
+  /// Folder `budget` on branch `main` of a fresh, empty repository, or on a
+  /// new branch with no files that the harness uses in place of `main`.
   final RemoteStore store;
 
   /// Another store on the same repository.
@@ -19,12 +20,18 @@ class StoreHarness {
 
   final Future<void> Function() dispose;
 
+  /// Whether the repository has no commit before the first push, so that
+  /// [head] starts out null. False for a new branch with no files in a
+  /// repository that has commits: the branch already points at a commit.
+  final bool startsWithoutCommits;
+
   const StoreHarness({
     required this.store,
     required this.storeFor,
     required this.putRemote,
     required this.head,
     required this.dispose,
+    this.startsWithoutCommits = true,
   });
 }
 
@@ -41,9 +48,10 @@ Matcher _throwsBranchMissing(String branch) => throwsA(
 
 /// What every [RemoteStore] must do against a real server, whatever the
 /// provider: the engine's safety rests on these answers. [create] makes a
-/// harness on a new repository for each test.
-void runStoreContract(String label, Future<StoreHarness> Function() create) {
-  group(label, () {
+/// harness on a new repository for each test. The tests are skipped, with
+/// [skip] as the reason, when it is not null.
+void runStoreContract(String label, Future<StoreHarness> Function() create, {String? skip}) {
+  group(label, skip: skip, () {
     late StoreHarness h;
 
     setUp(() async {
@@ -52,7 +60,7 @@ void runStoreContract(String label, Future<StoreHarness> Function() create) {
     });
 
     test('a new empty repository lists as empty', () async {
-      expect(await h.head(), isNull);
+      if (h.startsWithoutCommits) expect(await h.head(), isNull);
       expect(await h.store.listTree(), isEmpty);
       expect(await h.storeFor(folder: '').listTree(), isEmpty);
     });
