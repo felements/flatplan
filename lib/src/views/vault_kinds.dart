@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/models.dart';
 import '../sync/git_host/token_expiry.dart';
 import '../sync/gitea/gitea_settings.dart';
+import '../sync/github/github_settings.dart';
 import '../sync/gitlab/gitlab_settings.dart';
 import 'gitea_vault_form.dart';
+import 'github_vault_form.dart';
 import 'gitlab_vault_form.dart';
 import 'vault_form_view.dart';
 
@@ -131,6 +133,24 @@ const giteaVaultKind = VaultKindDescriptor(
   buildForm: _giteaForm,
 );
 
+String _gitHubLocation(Vault vault) => switch (vault.location) {
+  RemoteVaultLocation(:final settings) =>
+    GitHubSettings.fromSettings(settings).locationLine,
+  LocalVaultLocation() => '',
+};
+
+Widget _gitHubForm(BuildContext context, Vault? existing) =>
+    GitHubVaultForm(key: ValueKey(existing?.id), existing: existing);
+
+const gitHubVaultKind = VaultKindDescriptor(
+  kind: GitHubSettings.kind,
+  label: 'GitHub',
+  icon: Icons.hub_rounded,
+  locationLine: _gitHubLocation,
+  buildForm: _gitHubForm,
+  notice: tokenExpiryNotice,
+);
+
 /// A remote kind this build does not know.
 VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
   kind: kind,
@@ -142,7 +162,7 @@ VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
 
 /// Kinds a user can create. Providers append to this list.
 List<VaultKindDescriptor> get vaultKinds =>
-    const [localVaultKind, gitLabVaultKind, giteaVaultKind];
+    const [localVaultKind, gitLabVaultKind, giteaVaultKind, gitHubVaultKind];
 
 VaultKindDescriptor vaultKindFor(Vault vault) => switch (vault.location) {
   LocalVaultLocation() => localVaultKind,
