@@ -164,116 +164,135 @@ class CategoryDetailView extends HookConsumerWidget {
           bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
         ),
       ),
-      child: Row(
-        children: [
-          // Back button
-          Material(
-            color: colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(10),
-            child: InkWell(
-              onTap: () => context.go('/period/$periodId'),
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  size: 20,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-
-          // Title & subtitle
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.name,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final headerWidth = constraints.maxWidth;
+          return Row(
+            children: [
+              // Back button
+              Material(
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  onTap: () => context.go('/period/$periodId'),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 20,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+              ),
+              const SizedBox(width: 16),
+
+              // Title & subtitle
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      category.type == CategoryType.income
-                          ? 'Received: ${format.format(catStats.totalSpent)} / Expected: ${format.format(catStats.limit)}'
-                          : 'Spent: ${format.format(catStats.totalSpent)} / Limit: ${format.format(catStats.limit)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                      category.name,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurface,
                       ),
                     ),
-                    if (catStats.plannedExceedsLimit) ...[
-                      const SizedBox(width: 6),
-                      const Tooltip(
-                        message: 'Planned expenses exceed the limit',
-                        child: Icon(
-                          Icons.warning_amber_rounded,
-                          size: 16,
-                          color: Color(0xFFE0A030),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            category.type == CategoryType.income
+                                ? 'Received: ${format.format(catStats.totalSpent)} / Expected: ${format.format(catStats.limit)}'
+                                : 'Spent: ${format.format(catStats.totalSpent)} / Limit: ${format.format(catStats.limit)}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
+                        if (catStats.plannedExceedsLimit) ...[
+                          const SizedBox(width: 6),
+                          const Tooltip(
+                            message: 'Planned expenses exceed the limit',
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 16,
+                              color: Color(0xFFE0A030),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Actions & Remaining badge. Capped at half the header: the lines
+              // under the badge can be long, and uncapped they took all the width
+              // they wanted, leaving the title too little on a narrow window.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: headerWidth / 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Edit button
+                        Material(
+                          color: colorScheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            onTap: () => showCategoryDialog(
+                              context,
+                              ref,
+                              category,
+                              periodId: periodId,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Icon(
+                                Icons.edit_rounded,
+                                size: 20,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: _buildRemainingBadge(
+                            theme,
+                            colorScheme,
+                            category,
+                            catStats,
+                            format,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (catStats.isDailyAllowance &&
+                        (catStats.dailyAllowanceAmount != null ||
+                            catStats.averageDailySpent != null)) ...[
+                      const SizedBox(height: 8),
+                      _buildDailyAllowanceRow(
+                        theme,
+                        colorScheme,
+                        period,
+                        catStats,
                       ),
                     ],
                   ],
                 ),
-              ],
-            ),
-          ),
-
-          // Actions & Remaining badge
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Edit button
-                  Material(
-                    color: colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      onTap: () => showCategoryDialog(
-                        context,
-                        ref,
-                        category,
-                        periodId: periodId,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Icon(
-                          Icons.edit_rounded,
-                          size: 20,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  _buildRemainingBadge(
-                    theme,
-                    colorScheme,
-                    category,
-                    catStats,
-                    format,
-                  ),
-                ],
               ),
-              if (catStats.isDailyAllowance &&
-                  (catStats.dailyAllowanceAmount != null ||
-                      catStats.averageDailySpent != null)) ...[
-                const SizedBox(height: 8),
-                _buildDailyAllowanceRow(theme, colorScheme, period, catStats),
-              ],
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -348,16 +367,18 @@ class CategoryDetailView extends HookConsumerWidget {
           children: [
             Icon(Icons.today_rounded, size: 14, color: dailyColor),
             const SizedBox(width: 4),
-            Text(
-              average != null
-                  ? 'Averaged ${roundedFormat.format(average)} / day'
-                        '${planned != null ? ' of ${roundedFormat.format(planned)} / day planned' : ''}'
-                  : basket != null
-                  ? '${roundedFormat.format(basket.safeBasket)} safe per shop · ${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left'
-                  : '${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: dailyColor,
-                fontWeight: FontWeight.w500,
+            Flexible(
+              child: Text(
+                average != null
+                    ? 'Averaged ${roundedFormat.format(average)} / day'
+                          '${planned != null ? ' of ${roundedFormat.format(planned)} / day planned' : ''}'
+                    : basket != null
+                    ? '${roundedFormat.format(basket.safeBasket)} safe per shop · ${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left'
+                    : '${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: dailyColor,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -611,7 +632,12 @@ class CategoryDetailView extends HookConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Row(
+                      // A Wrap, not a Row: the planned list gets a third of
+                      // the screen, and on a narrow window the due date has
+                      // to drop to its own line rather than run off the edge.
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
                         children: [
                           Text(
                             format.format(planned.amount),
@@ -620,36 +646,37 @@ class CategoryDetailView extends HookConsumerWidget {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          if (showPaid) ...[
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                '${isIncome ? 'received' : 'paid'} '
-                                '${format.format(paidAmount)}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 12,
-                            color: dueColor,
-                          ),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              periodicityLabel,
+                          if (showPaid)
+                            Text(
+                              '${isIncome ? 'received' : 'paid'} '
+                              '${format.format(paidAmount)}',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: dueColor,
-                                fontWeight: isOverdue ? FontWeight.w600 : null,
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 12,
+                                color: dueColor,
+                              ),
+                              const SizedBox(width: 3),
+                              Flexible(
+                                child: Text(
+                                  periodicityLabel,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: dueColor,
+                                    fontWeight: isOverdue
+                                        ? FontWeight.w600
+                                        : null,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
