@@ -116,6 +116,18 @@ void main() {
       expect(github.refs.keys, ['develop']);
     });
 
+    test('a 409 that is not the empty-repository answer is an error, never empty', () async {
+      github.addCommit('main', {'budget/a.yaml': 'a'});
+      github.failWith['GET /repos/alice/budget/git/ref/'] = (409, 'Conflict');
+
+      await expectLater(store.listTree(), throwsApi(409, 'Conflict'));
+      await expectLater(
+        store.writeBatch([const RemotePut(name: 'b.yaml', content: 'b', expectedVersion: null)]),
+        throwsApi(409, 'Conflict'),
+      );
+      expect(writes(), isEmpty);
+    });
+
     test('a folder that is a file is an error', () async {
       github.addCommit('main', {'budget': 'not a folder'});
 
@@ -429,6 +441,20 @@ void main() {
         await expectLater(
           make(token: github.readOnlyToken).writeBatch([put]),
           throwsApi(403, pushRefused('Resource not accessible by personal access token')),
+        );
+        expect(github.refs, isEmpty);
+      });
+
+      test('with 422 Protected branch update failed at the first file of an empty repository', () async {
+        github.refs.clear();
+        github.failWith['PUT /repos/alice/budget/contents/'] = (
+          422,
+          'Protected branch update failed for refs/heads/main.',
+        );
+
+        await expectLater(
+          store.writeBatch([put]),
+          throwsApi(403, pushRefused('Protected branch update failed for refs/heads/main')),
         );
         expect(github.refs, isEmpty);
       });

@@ -226,7 +226,9 @@ class GitHubApi {
   }, (json) => [for (final b in json as List) (b as Map<String, dynamic>)['name'] as String]);
 
   /// The commit [branch] points at. Null for an empty repository, which
-  /// answers 409; a missing branch of a repository with commits is 404.
+  /// answers 409 `Git Repository is empty.`; a missing branch of a repository
+  /// with commits is 404. Any other 409 is rethrown: it must never read as an
+  /// empty repository, whose listing makes a pull delete every mirror file.
   Future<String?> head(String owner, String repo, String branch) async {
     try {
       return await _getJson(
@@ -234,7 +236,7 @@ class GitHubApi {
         (json) => ((json as Map<String, dynamic>)['object'] as Map<String, dynamic>)['sha'] as String,
       );
     } on GitHubApiException catch (e) {
-      if (e.status == 409) return null;
+      if (e.status == 409 && e.message.toLowerCase().contains('empty')) return null;
       rethrow;
     }
   }

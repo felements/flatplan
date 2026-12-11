@@ -257,6 +257,17 @@ void main() {
     expect(github.calls[2], 'GET /repos/alice/budget/git/ref/heads/main');
   });
 
+  test('head reads only the empty-repository 409 as null; any other 409 is an error', () async {
+    github.addCommit('main', {'a.yaml': 'a'});
+    github.failWith['GET /repos/alice/budget/git/ref/'] = (409, 'Conflict');
+
+    await expectLater(api.head('alice', 'budget', 'main'), throwsApi(409, 'Conflict'));
+
+    // Whatever case GitHub writes the empty-repository sentence in.
+    github.failWith['GET /repos/alice/budget/git/ref/'] = (409, 'git repository is EMPTY.');
+    expect(await api.head('alice', 'budget', 'main'), isNull);
+  });
+
   group('folderTree', () {
     late String commit;
 

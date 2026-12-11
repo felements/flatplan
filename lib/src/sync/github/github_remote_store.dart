@@ -217,9 +217,10 @@ class GitHubRemoteStore implements RemoteStore {
         first.content,
       );
     } on GitHubApiException catch (e) {
-      // The file is there after all: another device pushed first.
-      if (e.status == 422) throw RemoteConflict(batch);
+      // A protected branch is also a 422, and says so: that is a refusal.
       if (_refusal(e) case final refused?) throw refused;
+      // Any other 422: the file is there after all, another device pushed first.
+      if (e.status == 422) throw RemoteConflict(batch);
       rethrow;
     }
     if (puts.length > 1) throw RemoteConflict([for (final p in puts.skip(1)) p.name]);
