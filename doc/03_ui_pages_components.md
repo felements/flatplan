@@ -48,11 +48,11 @@ A focused view for managing a specific category's expenses in the current period
   - Interaction: Tap to edit, swipe/hover to delete.
 - **Quick Action FAB (Floating Action Button)** / Input Row:
   - Always-visible row at the bottom to quickly type amount + comment and hit Enter to add a `FactExpense`. The list then scrolls to the new payment.
+  - Checkbox toggle for "One-time only (do not copy to next period)".
 
 ### Layout
 - At 760 px of screen width and up (the sidebar excluded), the planned section is a column a third of the screen wide, beside the fact section.
 - Below 760 px the two sections stack in one scroll: planned above, facts below, with the input row fixed under the scroll. Each section opens with a full-width band — its icon and title on a surface tinted with its accent, and a 4 px bar of it on the left edge: gold for planned, teal for facts. A band sticks to the top while its section is on screen and is pushed out by the next one, so the list in view is always named.
-  - Checkbox toggle for "One-time only (do not copy to next period)".
 
 ## 3. Period Initialization Dialog/Page
 Triggered when starting a new period.

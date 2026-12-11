@@ -944,9 +944,10 @@ class CategoryDetailView extends HookConsumerWidget {
         ),
       ),
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-      // Fixed height so both bands match, with or without the + button.
-      child: SizedBox(
-        height: 30,
+      // At least the + button's height, so both bands match with or without
+      // it; taller when a larger text size needs it.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 30),
         child: Row(
           children: [
             Icon(icon, size: 18, color: accent),
@@ -1200,12 +1201,18 @@ class CategoryDetailView extends HookConsumerWidget {
   Future<void> _scrollToEnd(ScrollController controller) async {
     for (var hop = 0; hop < 3 && controller.hasClients; hop++) {
       final position = controller.position;
-      if (position.pixels >= position.maxScrollExtent) return;
+      final target = position.maxScrollExtent;
+      if (position.pixels >= target) return;
       await position.animateTo(
-        position.maxScrollExtent,
+        target,
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
       );
+      // A resize that switched layouts swapped the list: go on in the new one.
+      if (!controller.hasClients || controller.position != position) continue;
+      // A drag or the wheel cut the hop short: the list stays where the user
+      // put it.
+      if ((position.pixels - target).abs() > 0.5) return;
     }
   }
 }

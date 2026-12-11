@@ -4,6 +4,7 @@ import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/category_detail_view.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -210,6 +211,53 @@ void main() {
 
     expect(find.text('€7.77').hitTestable(), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('a wheel scroll during the jump to a new payment wins', (
+    tester,
+  ) async {
+    await pumpDetail(tester, size: const Size(700, 900));
+
+    await tester.enterText(amountField(), '7.77');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    // Into the scroll's animation, then the user wheels back up.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    expect(position.pixels, inExclusiveRange(400, position.maxScrollExtent));
+    final wheel = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(find.byType(CustomScrollView)));
+    await tester.sendEventToBinding(wheel.scroll(const Offset(0, -400)));
+    await tester.pumpAndSettle();
+
+    expect(position.pixels, lessThan(position.maxScrollExtent - 200));
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('a band keeps its title whole at a larger text size', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpDetail(tester, size: const Size(700, 900));
+
+    // titleMedium at 1.5× needs about 36 px; a 30 px band cut it off.
+    expect(
+      tester.getSize(find.text('Planned Expenses')).height,
+      greaterThan(30),
+    );
+    expect(
+      tester.getSize(find.text('Actual Spending')).height,
+      greaterThan(30),
+    );
   });
 
   testWidgets('ticking a planned payment does not scroll to the payments', (
