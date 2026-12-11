@@ -52,11 +52,16 @@ void main() {
 
     workspace = slowReads ? _SlowWorkspace() : MemoryWorkspace();
     final repo = PeriodRepository(workspace: workspace);
-    await repo.savePeriod(
+    // Seeded at full speed over the same files: a save reads the vault, and
+    // a slow read's timer would never fire on the widget test's fake clock.
+    final seed = PeriodRepository(
+      workspace: MemoryWorkspace(files: workspace.files),
+    );
+    await seed.savePeriod(
       _period('a', 'Early September', DateTime(2026, 9, 1)),
     );
-    await repo.savePeriod(_period('b', 'Mid September', DateTime(2026, 9, 10)));
-    await repo.savePeriod(
+    await seed.savePeriod(_period('b', 'Mid September', DateTime(2026, 9, 10)));
+    await seed.savePeriod(
       _period('c', 'Late September', DateTime(2026, 9, 20)),
     );
 

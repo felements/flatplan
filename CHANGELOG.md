@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - The app builds again on Flutter 3.50. `flutter pub get` failed because the SDK's `flutter_test` pins `test_api` 0.7.14 and with it analyzer 13, which freezed 3 cannot use: freezed moves to 4.0.1 and the Riverpod packages to 3.5 / 4.0.8 / 4.0.10, with the generated code rebuilt. Flutter 3.50 also deprecates `package:flutter/material.dart`, so the app and tests now import `package:material_ui`, and go_router moves to 18.2, the release that recognises its `MaterialApp`.
 - Stats graph: amounts of six figures or more (250,000) no longer wrap onto two lines on the left axis; the axis widens to fit its longest label.
+- Creating a period with the same name and start month as an existing one (for example a second "December" started in December), or a template with the same name as another, overwrote the existing period's file and lost its data. A new period now always gets a file of its own, numbered when the name is taken (`2026-12-december-2.yaml`). A save also checks that its file still holds the same period, so it no longer writes over another period that a sync pull put in that file, and a save made while the vault reloads no longer leaves a second copy of the period.
 - A payment comment starting with `#` was erased on save, and a comment containing a double quote could make the whole period file unreadable. Such values are now quoted properly; files without them are written exactly as before.
 
 ### Planned
