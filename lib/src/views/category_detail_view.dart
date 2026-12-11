@@ -476,9 +476,7 @@ class CategoryDetailView extends HookConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      category.type == CategoryType.income
-                          ? 'Planned Incomes'
-                          : 'Planned Expenses',
+                      _plannedTitle(category),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: colorScheme.onSurface,
@@ -514,9 +512,7 @@ class CategoryDetailView extends HookConsumerWidget {
               child: category.plannedExpenses.isEmpty
                   ? Center(
                       child: Text(
-                        category.type == CategoryType.income
-                            ? 'No planned incomes.'
-                            : 'No planned expenses.',
+                        _noPlannedText(category),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -781,9 +777,7 @@ class CategoryDetailView extends HookConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    category.type == CategoryType.income
-                        ? 'Actual Income'
-                        : 'Actual Spending',
+                    _actualTitle(category),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
@@ -797,9 +791,7 @@ class CategoryDetailView extends HookConsumerWidget {
             child: category.factExpenses.isEmpty
                 ? Center(
                     child: Text(
-                      category.type == CategoryType.income
-                          ? 'No actual income yet.'
-                          : 'No actual spending yet.',
+                      _noActualText(category),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -809,103 +801,135 @@ class CategoryDetailView extends HookConsumerWidget {
                     controller: factScrollController,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     itemCount: category.factExpenses.length,
-                    itemBuilder: (context, index) {
-                      final fact = category.factExpenses[index];
-                      return ListTile(
-                        title: Text(
-                          format.format(fact.amount),
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: TaggedComment(
-                          fact.description,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: colorScheme.error.withValues(alpha: 0.7),
-                          ),
-                          tooltip: category.type == CategoryType.income
-                              ? 'Remove income'
-                              : 'Remove expense',
-                          onPressed: () {
-                            ref
-                                .read(periodProvider(periodId).notifier)
-                                .removeFactExpense(categoryId, fact.id);
-                          },
-                        ),
-                      );
-                    },
+                    itemBuilder: (context, index) => _buildFactRow(
+                      ref,
+                      theme,
+                      colorScheme,
+                      category,
+                      category.factExpenses[index],
+                      format,
+                    ),
                   ),
           ),
 
-          // Quick action input row
-          Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow,
-              border: Border(
-                top: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+          _buildQuickAddRow(
+            ref,
+            colorScheme,
+            amountController,
+            commentController,
+            amountFocusNode,
+            factScrollController,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One recorded payment: amount, comment with its tag chips, remove button.
+  Widget _buildFactRow(
+    WidgetRef ref,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Category category,
+    FactExpense fact,
+    NumberFormat format,
+  ) {
+    return ListTile(
+      title: Text(
+        format.format(fact.amount),
+        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      subtitle: TaggedComment(
+        fact.description,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+      trailing: IconButton(
+        icon: Icon(
+          Icons.close_rounded,
+          size: 18,
+          color: colorScheme.error.withValues(alpha: 0.7),
+        ),
+        tooltip: category.type == CategoryType.income
+            ? 'Remove income'
+            : 'Remove expense',
+        onPressed: () {
+          ref
+              .read(periodProvider(periodId).notifier)
+              .removeFactExpense(categoryId, fact.id);
+        },
+      ),
+    );
+  }
+
+  /// The amount, comment and + row that records a payment.
+  Widget _buildQuickAddRow(
+    WidgetRef ref,
+    ColorScheme colorScheme,
+    TextEditingController amountController,
+    TextEditingController commentController,
+    FocusNode amountFocusNode,
+    ScrollController factScrollController,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+        ),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 1,
+            child: TextField(
+              controller: amountController,
+              focusNode: amountFocusNode,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              decoration: const InputDecoration(labelText: 'Amount'),
+              onSubmitted: (_) {
+                _submitExpense(
+                  ref,
+                  amountController,
+                  commentController,
+                  scrollController: factScrollController,
+                );
+                amountFocusNode.requestFocus();
+              },
             ),
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: amountController,
-                    focusNode: amountFocusNode,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(labelText: 'Amount'),
-                    onSubmitted: (_) {
-                      _submitExpense(
-                        ref,
-                        amountController,
-                        commentController,
-                        scrollController: factScrollController,
-                      );
-                      amountFocusNode.requestFocus();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: commentController,
-                    decoration: const InputDecoration(
-                      labelText: 'Comment / Merchant (Optional)',
-                    ),
-                    onSubmitted: (_) {
-                      _submitExpense(
-                        ref,
-                        amountController,
-                        commentController,
-                        scrollController: factScrollController,
-                      );
-                      amountFocusNode.requestFocus();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                FloatingActionButton.small(
-                  onPressed: () => _submitExpense(
-                    ref,
-                    amountController,
-                    commentController,
-                    scrollController: factScrollController,
-                  ),
-                  child: const Icon(Icons.add_rounded),
-                ),
-              ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: TextField(
+              controller: commentController,
+              decoration: const InputDecoration(
+                labelText: 'Comment / Merchant (Optional)',
+              ),
+              onSubmitted: (_) {
+                _submitExpense(
+                  ref,
+                  amountController,
+                  commentController,
+                  scrollController: factScrollController,
+                );
+                amountFocusNode.requestFocus();
+              },
             ),
+          ),
+          const SizedBox(width: 12),
+          FloatingActionButton.small(
+            onPressed: () => _submitExpense(
+              ref,
+              amountController,
+              commentController,
+              scrollController: factScrollController,
+            ),
+            child: const Icon(Icons.add_rounded),
           ),
         ],
       ),
@@ -961,3 +985,17 @@ String _cadenceSentence(double days) {
       : days.toStringAsFixed(1);
   return 'one every $text days';
 }
+
+String _plannedTitle(Category c) =>
+    c.type == CategoryType.income ? 'Planned Incomes' : 'Planned Expenses';
+
+String _actualTitle(Category c) =>
+    c.type == CategoryType.income ? 'Actual Income' : 'Actual Spending';
+
+String _noPlannedText(Category c) => c.type == CategoryType.income
+    ? 'No planned incomes.'
+    : 'No planned expenses.';
+
+String _noActualText(Category c) => c.type == CategoryType.income
+    ? 'No actual income yet.'
+    : 'No actual spending yet.';
