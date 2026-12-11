@@ -1018,6 +1018,31 @@ void main() {
     expect(controller.tokenExpiresAt, isNull);
   });
 
+  test('verifyReplacementToken keeps the expiry the listing reported when the write probe carries none', () async {
+    gitHub.tokenExpiration = '2027-01-09 12:00:00 UTC';
+    final inner = gitHub.client;
+    // Only the probe's answer lacks the header; a later answer without it
+    // would make the API forget the date it read from the listing.
+    final client = MockClient((request) async {
+      final response = await forward(inner, request);
+      if (request.method != 'POST' || !request.url.path.endsWith('/git/blobs')) return response;
+      return http.Response.bytes(
+        response.bodyBytes,
+        response.statusCode,
+        headers: {...response.headers}..remove('github-authentication-token-expiration'),
+      );
+    });
+    controller = make(client: client, existing: existing);
+
+    await controller.verifyReplacementToken(gitHub.validToken);
+
+    expect(controller.connectError, isNull);
+    expect(controller.token, gitHub.validToken);
+    expect(controller.tokenExpiresAt, localDate(DateTime.utc(2027, 1, 9, 12)));
+    expect(controller.toSettings().tokenExpiresAt, localDate(DateTime.utc(2027, 1, 9, 12)));
+    expect(gitHub.calls.last, 'POST /repos/alice/budget/git/blobs');
+  });
+
   test('verifyReplacementToken trims the token', () async {
     gitHub.validToken = 'tok';
     final sent = <String?>[];

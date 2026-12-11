@@ -411,6 +411,9 @@ class GitHubConnectController extends ChangeNotifier {
     final stored = repo!;
     final api = apiFactory(token: trimmed);
     if (await _listRepos(api) == null) return;
+    // Read here, as `connect` does: a later answer without the header (the
+    // write probe's 201) would make the API forget the date.
+    final expiresAt = api.tokenExpiresAt;
     final GitHubRepo fresh;
     try {
       fresh = await api.repo(stored.owner, stored.name);
@@ -436,7 +439,7 @@ class GitHubConnectController extends ChangeNotifier {
     }
     _api = api;
     token = trimmed;
-    tokenExpiresAt = api.tokenExpiresAt;
+    tokenExpiresAt = expiresAt;
   });
 
   bool get canSave => token != null && repo != null && branch != null && step == ConnectStep.target;
