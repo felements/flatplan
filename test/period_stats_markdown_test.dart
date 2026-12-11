@@ -1,8 +1,8 @@
 import 'package:flatplan/src/logic/basket_insight.dart';
+import 'package:flatplan/src/logic/period_stats.dart';
 import 'package:flatplan/src/logic/period_stats_markdown.dart';
 import 'package:flatplan/src/logic/spending_trend.dart';
 import 'package:flatplan/src/models/models.dart';
-import 'package:flatplan/src/providers/period_stats_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Period _period({List<Category> categories = const []}) => Period(
@@ -316,5 +316,210 @@ void main() {
     expect(markdown, contains('Recent rate: 520 / day'));
     expect(markdown, contains('projected 12,400'));
     expect(markdown, contains('over budget by 2,400'));
+  });
+
+  group('beyond limits', () {
+    PeriodStats sampleStats() => _stats([
+      _catStats(id: 'home', name: 'Home Essentials', limit: 500, spent: 24868),
+      _catStats(id: 'family', name: 'Family', limit: 5000, spent: 11800),
+      _catStats(id: 'food', name: 'Food', limit: 900, spent: 300),
+      _catStats(
+        id: 'salary',
+        name: 'Salary',
+        type: CategoryType.income,
+        limit: 3500,
+        spent: 4000,
+      ),
+    ]);
+
+    test('lists overspent and extra income for the current period', () {
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: sampleStats(),
+        endDate: endDate,
+        now: now,
+      );
+
+      expect(
+        md,
+        contains(
+          '## Beyond limits\n'
+          '### Overspent (negative) — 2 categories, 31,168 over in total\n'
+          '- Home Essentials (Optional): spent 24,868 of 500 '
+          '— over by 24,368 (+4,874%)\n'
+          '- Family (Optional): spent 11,800 of 5,000 '
+          '— over by 6,800 (+136%)\n'
+          '### Income above plan (positive) — 1 category, 500 extra in total\n'
+          '- Salary: received 4,000 of 3,500 planned — extra 500 (+14%)\n',
+        ),
+      );
+      expect(md, isNot(contains('- Food')));
+      // After the Categories table, before the planned expenses.
+      expect(
+        md.indexOf('## Categories'),
+        lessThan(md.indexOf('## Beyond limits')),
+      );
+      expect(
+        md.indexOf('## Beyond limits'),
+        lessThan(md.indexOf('## Planned Expenses')),
+      );
+    });
+
+    test('prints None. for an empty list', () {
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: _stats([_catStats(id: 'a', name: 'A', limit: 100, spent: 10)]),
+        endDate: endDate,
+        now: now,
+      );
+
+      expect(md, contains('### Overspent (negative)\nNone.\n'));
+      expect(md, contains('### Income above plan (positive)\nNone.\n'));
+    });
+
+    test('a zero limit reads as no budget, without a percentage', () {
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: _stats([
+          _catStats(id: 'taxi', name: 'Taxi', limit: 0, spent: 300),
+          _catStats(
+            id: 'bonus',
+            name: 'Bonus',
+            type: CategoryType.income,
+            limit: 0,
+            spent: 500,
+          ),
+        ]),
+        endDate: endDate,
+        now: now,
+      );
+
+      expect(
+        md,
+        contains('- Taxi (Optional): spent 300 with no budget — over by 300\n'),
+      );
+      expect(
+        md,
+        contains('- Bonus: received 500 with nothing planned — extra 500\n'),
+      );
+    });
+
+    test('income rows say extra in the Over? column', () {
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: sampleStats(),
+        endDate: endDate,
+        now: now,
+      );
+
+      expect(
+        md,
+        contains('| Salary | Income | no | 3,500 | 4,000 | -500 | 114% | extra |'),
+      );
+      expect(md, contains('| Family | Optional | no | 5,000 | 11,800 | -6,800 | 236% | yes |'));
+    });
+
+    test('previous periods render the same block, newest first', () {
+      PastPeriodStats past(String name, DateTime start, DateTime end,
+              List<CategoryStats> categories) =>
+          (
+            period: Period(
+              id: name,
+              name: name,
+              startDate: start,
+              baseCurrency: 'EUR',
+              lastModified: start,
+            ),
+            endDate: end,
+            stats: _stats(categories),
+          );
+
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: sampleStats(),
+        endDate: endDate,
+        now: now,
+        previousPeriods: [
+          past('January 2026', DateTime(2026, 1, 1), DateTime(2026, 1, 31), [
+            _catStats(id: 'family', name: 'Family', limit: 5000, spent: 6200),
+          ]),
+          past('December 2025', DateTime(2025, 12, 1), DateTime(2025, 12, 31),
+              [
+            _catStats(
+              id: 'salary',
+              name: 'Salary',
+              type: CategoryType.income,
+              limit: 3500,
+              spent: 3600,
+            ),
+          ]),
+        ],
+      );
+
+      expect(
+        md,
+        contains(
+          '## Beyond limits — previous 2 periods\n'
+          '### January 2026 (2026-01-01 → 2026-01-31)\n'
+          '#### Overspent (negative) — 1 category, 1,200 over in total\n'
+          '- Family (Optional): spent 6,200 of 5,000 — over by 1,200 (+24%)\n'
+          '#### Income above plan (positive)\n'
+          'None.\n'
+          '### December 2025 (2025-12-01 → 2025-12-31)\n'
+          '#### Overspent (negative)\n'
+          'None.\n'
+          '#### Income above plan (positive) — 1 category, 100 extra in total\n'
+          '- Salary: received 3,600 of 3,500 planned — extra 100 (+3%)\n',
+        ),
+      );
+      expect(
+        md.indexOf('## Beyond limits\n'),
+        lessThan(md.indexOf('## Beyond limits — previous')),
+      );
+      expect(
+        md.indexOf('## Beyond limits — previous'),
+        lessThan(md.indexOf('## Planned Expenses')),
+      );
+    });
+
+    test('one previous period is named in the singular', () {
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: sampleStats(),
+        endDate: endDate,
+        now: now,
+        previousPeriods: [
+          (
+            period: Period(
+              id: 'jan',
+              name: 'January 2026',
+              startDate: DateTime(2026, 1, 1),
+              baseCurrency: 'EUR',
+              lastModified: DateTime(2026, 1, 1),
+            ),
+            endDate: DateTime(2026, 1, 31),
+            stats: _stats([]),
+          ),
+        ],
+      );
+
+      expect(md, contains('## Beyond limits — previous period\n'));
+    });
+
+    test('no previous periods says so', () {
+      final md = formatCurrentPeriodStatsMarkdown(
+        period: _period(),
+        stats: sampleStats(),
+        endDate: endDate,
+        now: now,
+      );
+
+      expect(
+        md,
+        contains(
+          '## Beyond limits — previous periods\nNone — no earlier periods.\n',
+        ),
+      );
+    });
   });
 }

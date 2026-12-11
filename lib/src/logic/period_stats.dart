@@ -272,7 +272,11 @@ PeriodStats periodStatsFor({
 }
 
 /// A finished period with its end date and its figures.
-typedef PastPeriodStats = ({Period period, DateTime endDate, PeriodStats stats});
+typedef PastPeriodStats = ({
+  Period period,
+  DateTime endDate,
+  PeriodStats stats,
+});
 
 /// The [count] periods before [period], newest first, each with the
 /// figures [periodStatsFor] gives it — the same ones its dashboard showed.
