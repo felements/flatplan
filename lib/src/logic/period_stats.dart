@@ -270,3 +270,22 @@ PeriodStats periodStatsFor({
     categoryStats: categoryStatsList,
   );
 }
+
+/// A finished period with its end date and its figures.
+typedef PastPeriodStats = ({Period period, DateTime endDate, PeriodStats stats});
+
+/// The [count] periods before [period], newest first, each with the
+/// figures [periodStatsFor] gives it — the same ones its dashboard showed.
+List<PastPeriodStats> precedingPeriodStats({
+  required Period period,
+  required List<Period> allPeriods,
+  required DateTime now,
+  int count = 3,
+}) => [
+  for (final p in periodsBefore(period, allPeriods, count: count))
+    (
+      period: p,
+      endDate: effectiveEndDate(p, allPeriods),
+      stats: periodStatsFor(period: p, allPeriods: allPeriods, now: now),
+    ),
+];
