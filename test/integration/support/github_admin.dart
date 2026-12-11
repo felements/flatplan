@@ -65,10 +65,14 @@ class GitHubAdmin {
 
   /// Creates or replaces [path] on [branch] in one commit, through the
   /// contents API. [branch] is an `it-…` branch of the probe repository, or
-  /// any branch of [repo], one [createRepo] made, written with the admin
-  /// token. On an empty [repo] this creates the branch.
+  /// any branch of the `it-…` [repo], one [createRepo] made, written with the
+  /// admin token. On an empty [repo] this creates the branch.
   Future<void> putFile(String branch, String path, String content, {GitHubRepo? repo}) async {
-    if (repo == null) _checkTestBranch(branch);
+    if (repo == null) {
+      _checkTestBranch(branch);
+    } else {
+      _checkTestRepo(repo.name);
+    }
     final file = '${_repoPath(repo)}/contents/${_encodePath(path)}';
     final token = _tokenFor(repo);
     final existing = await _send('GET', file, query: {'ref': branch}, token: token, nullFor: const {404});

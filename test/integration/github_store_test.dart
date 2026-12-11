@@ -83,7 +83,7 @@ void main() {
       );
     });
 
-    group('github', () {
+    group('github moved head', () {
       late GitHubAdmin admin;
       late String branch;
 
