@@ -21,18 +21,27 @@ import 'package:intl/intl.dart';
 
 import 'support/stats_fixtures.dart';
 
-DateTime _midnightDaysAgo(int days) {
-  final d = DateTime.now().subtract(Duration(days: days));
-  return DateTime(d.year, d.month, d.day);
+/// The first day of the month [monthsAgo] before the one holding [now],
+/// which is today unless given; a negative count looks ahead.
+///
+/// The fixtures start one period a month rather than a number of days back:
+/// two periods a fixed number of days apart can start in the same month, and
+/// two periods named alike in one month share a file in the vault, so one
+/// overwrites the other. [DateTime] carries a month before January into the
+/// previous year.
+DateTime _monthStart(int monthsAgo, [DateTime? now]) {
+  final today = now ?? DateTime.now();
+  return DateTime(today.year, today.month - monthsAgo);
 }
 
 String _month(DateTime date) => DateFormat('MMM yyyy').format(date);
 
-/// Three periods, the newest covering today: Groceries and Home to spend on,
-/// Salary to earn, and a `#renovation` payment.
-List<Period> _fixture() => [
-  for (final (id, daysAgo) in [('old', 70), ('mid', 40), ('new', 5)])
-    period(id, _midnightDaysAgo(daysAgo), [
+/// Three periods, one in each of the last three months and the newest
+/// covering today: Groceries and Home to spend on, Salary to earn, and a
+/// `#renovation` payment.
+List<Period> _fixture([DateTime? now]) => [
+  for (final (id, monthsAgo) in [('old', 2), ('mid', 1), ('new', 0)])
+    period(id, _monthStart(monthsAgo, now), [
       category('Groceries', limit: 400, facts: [(50, null)]),
       category('Home', facts: [(120, '#renovation')]),
       category('Salary', type: CategoryType.income, facts: [(2000, null)]),
@@ -166,7 +175,7 @@ Future<void> _apply(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Narrows the page to the month of the period 5 days ago, then deletes that
+/// Narrows the page to the month of the newest period, then deletes that
 /// period and reloads the periods as the app does after a change, so the range
 /// is left matching nothing.
 Future<void> _leaveRangeStale(
@@ -206,11 +215,48 @@ void main() {
     await outfit.load();
   });
 
-  final newest = DateTime(_midnightDaysAgo(5).year, _midnightDaysAgo(5).month);
-  final oldest = DateTime(
-    _midnightDaysAgo(70).year,
-    _midnightDaysAgo(70).month,
-  );
+  final newest = _monthStart(0);
+  final oldest = _monthStart(2);
+
+  // The fixtures lean on today's date, and the page reads the wall clock, so
+  // pin what they promise for every day of three years, leap day and year ends
+  // included: they were once built 70, 40 and 5 days back, which put the
+  // oldest two in one month, and so in one file, whenever 70 days back was the
+  // 1st of a 31-day month (10 December 2026, for one).
+  group('the fixture', () {
+    test('holds three periods, a month apart, the newest covering the day, '
+        'on any date', () async {
+      final firstDay = DateTime(2026, 1, 1);
+      final lastDay = DateTime(2028, 12, 31);
+      for (
+        var day = firstDay;
+        !day.isAfter(lastDay);
+        day = DateTime(day.year, day.month, day.day + 1)
+      ) {
+        final repo = PeriodRepository(workspace: MemoryWorkspace());
+        for (final period in _fixture(day)) {
+          await repo.savePeriod(period);
+        }
+        final loaded = await repo.loadAllPeriods()
+          ..sort((a, b) => a.startDate.compareTo(b.startDate));
+
+        expect(loaded.map((p) => p.id), ['old', 'mid', 'new'], reason: '$day');
+        expect(
+          [for (final p in loaded) (p.startDate.year, p.startDate.month)],
+          [
+            for (final monthsAgo in [2, 1, 0])
+              (
+                _monthStart(monthsAgo, day).year,
+                _monthStart(monthsAgo, day).month,
+              ),
+          ],
+          reason: '$day',
+        );
+        expect(loaded.last.startDate.isAfter(day), isFalse, reason: '$day');
+        expect(_monthStart(-1, day).isAfter(day), isTrue, reason: '$day');
+      }
+    });
+  });
 
   group('StatsView', () {
     testWidgets('opens on All with spent and earned lines', (tester) async {
@@ -401,7 +447,7 @@ void main() {
     ) async {
       // Only the oldest period has a Bakery category.
       final periods = _fixture();
-      periods[0] = period('old', _midnightDaysAgo(70), [
+      periods[0] = period('old', _monthStart(2), [
         category('Bakery', facts: [(5, null)]),
         category('Groceries', facts: [(50, null)]),
       ]);
@@ -441,10 +487,7 @@ void main() {
       await _openRangeDialog(tester);
 
       expect(tester.takeException(), isNull);
-      final remaining = [
-        for (final days in [70, 40])
-          DateTime(_midnightDaysAgo(days).year, _midnightDaysAgo(days).month),
-      ];
+      final remaining = [_monthStart(2), _monthStart(1)];
       DateTime? value(String key) => tester
           .widget<DropdownButton<DateTime>>(find.byKey(ValueKey(key)))
           .value;
@@ -470,7 +513,7 @@ void main() {
     testWidgets('a vault of only future periods says there is nothing to '
         'chart yet', (tester) async {
       await _pump(tester, [
-        period('next', _midnightDaysAgo(-10), [category('Groceries')]),
+        period('next', _monthStart(-1), [category('Groceries')]),
       ]);
 
       expect(find.text('No periods to chart yet.'), findsOneWidget);
@@ -481,7 +524,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester, [
-        period('only', _midnightDaysAgo(5), [category('Groceries')]),
+        period('only', _monthStart(0), [category('Groceries')]),
       ]);
 
       expect(find.byType(StatsLineChart), findsOneWidget);

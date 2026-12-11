@@ -129,6 +129,14 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
+  test('the registry opens GitLab and Gitea / Forgejo vaults', () {
+    container = ProviderContainer();
+    final registry = container.read(remoteStoreRegistryProvider);
+
+    expect(registry.supports('gitlab'), isTrue);
+    expect(registry.supports('gitea'), isTrue);
+  });
+
   test('opens the selected vault and builds a repository over it', () async {
     container = makeContainer(
       VaultRegistry(lastSelectedVaultId: 'a', vaults: [localVault('a'), localVault('b')]),

@@ -1,0 +1,83 @@
+# Gitea, Forgejo and GitLab CE over HTTPS for test/integration/. Started by
+# run.sh, which generates the certificate in .dart_tool/integration/tls/
+# first; see README.md. Each Gitea and Forgejo server listens on container
+# port 3000 and uses SQLite, with the install wizard skipped. Ports are
+# published on 127.0.0.1 only, and every image is an exact release tag.
+name: flatplan-it
+
+x-gitea-env: &gitea-env
+  GITEA__database__DB_TYPE: sqlite3
+  GITEA__security__INSTALL_LOCK: "true"
+  GITEA__server__PROTOCOL: https
+  GITEA__server__HTTP_PORT: "3000"
+  GITEA__server__CERT_FILE: /certs/cert.pem
+  GITEA__server__KEY_FILE: /certs/key.pem
+  GITEA__server__DISABLE_SSH: "true"
+
+# Forgejo 7 and later read FORGEJO__; Forgejo 1.x reads GITEA__ only.
+x-forgejo-env: &forgejo-env
+  FORGEJO__database__DB_TYPE: sqlite3
+  FORGEJO__security__INSTALL_LOCK: "true"
+  FORGEJO__server__PROTOCOL: https
+  FORGEJO__server__HTTP_PORT: "3000"
+  FORGEJO__server__CERT_FILE: /certs/cert.pem
+  FORGEJO__server__KEY_FILE: /certs/key.pem
+  FORGEJO__server__DISABLE_SSH: "true"
+
+x-certs: &certs
+  - ../../.dart_tool/integration/tls:/certs:ro
+
+services:
+  gitea:
+    image: gitea/gitea:28.4.0
+    ports: ["127.0.0.1:3443:3000"]
+    volumes: *certs
+    environment:
+      <<: *gitea-env
+      GITEA__server__ROOT_URL: https://localhost:3443/
+
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:16.0.7
+    ports: ["127.0.0.1:3444:3000"]
+    volumes: *certs
+    environment:
+      <<: [*gitea-env, *forgejo-env]
+      GITEA__server__ROOT_URL: https://localhost:3444/
+      FORGEJO__server__ROOT_URL: https://localhost:3444/
+
+  gitea-min:
+    image: gitea/gitea:1.20.6
+    ports: ["127.0.0.1:3445:3000"]
+    volumes: *certs
+    environment:
+      <<: *gitea-env
+      GITEA__server__ROOT_URL: https://localhost:3445/
+
+  forgejo-min:
+    image: codeberg.org/forgejo/forgejo:1.20.6-1
+    ports: ["127.0.0.1:3446:3000"]
+    volumes: *certs
+    environment:
+      <<: [*gitea-env, *forgejo-env]
+      GITEA__server__ROOT_URL: https://localhost:3446/
+      FORGEJO__server__ROOT_URL: https://localhost:3446/
+
+  # Opt-in: it needs several minutes and about 4 GB of RAM to start. Its
+  # nginx serves HTTPS on the external_url port, 8443. run.sh sets
+  # GITLAB_ROOT_PASSWORD to a random value for each run; with no value it
+  # is left unset in the container.
+  gitlab:
+    image: gitlab/gitlab-ce:19.6.3-ce.0
+    ports: ["127.0.0.1:8443:8443"]
+    shm_size: 256m
+    volumes: *certs
+    environment:
+      GITLAB_ROOT_PASSWORD:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'https://localhost:8443'
+        nginx['ssl_certificate'] = '/certs/cert.pem'
+        nginx['ssl_certificate_key'] = '/certs/key.pem'
+        letsencrypt['enable'] = false
+        prometheus_monitoring['enable'] = false
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 5

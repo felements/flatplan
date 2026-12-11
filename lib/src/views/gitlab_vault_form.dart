@@ -5,9 +5,11 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../components/remote_vault_form_parts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
 import '../providers/gitlab_connect_controller.dart';
+import '../providers/remote_connect.dart';
 import '../providers/vaults_provider.dart';
 import '../sync/gitlab/gitlab_api.dart';
 import '../sync/gitlab/gitlab_settings.dart';
@@ -216,16 +218,18 @@ class GitLabVaultForm extends HookConsumerWidget {
 
     final tokenSection = <Widget>[
       if (showTokenField) ...[
-        if (secretError.value != null) _ErrorLine(secretError.value!),
-        _TokenField(
+        if (secretError.value != null) ErrorLine(secretError.value!),
+        TokenField(
           controller: token,
           busy: controller.busy,
+          fieldKey: const Key('gitlab-token'),
+          label: 'Personal access token',
           onConnect: () => isEdit
               ? controller.verifyReplacementToken(token.text.trim())
               : controller.connect(token.text.trim()),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) _ErrorLine(controller.connectError!),
+        if (controller.connectError != null) ErrorLine(controller.connectError!),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -290,7 +294,7 @@ class GitLabVaultForm extends HookConsumerWidget {
                 : () => controller.fetchCurrentCertificate(storedToken.value!),
             child: const Text('Trust again'),
           ),
-          if (!showTokenField && controller.connectError != null) _ErrorLine(controller.connectError!),
+          if (!showTokenField && controller.connectError != null) ErrorLine(controller.connectError!),
         ],
       ] else ...[
         DropdownButtonFormField<String>(
@@ -310,7 +314,7 @@ class GitLabVaultForm extends HookConsumerWidget {
           decoration: InputDecoration(
             labelText: 'Folder',
             helperText: controller.folderCheck == null ? 'Empty means the repository root.' : null,
-            helper: controller.folderCheck == null ? null : _FolderStatus(controller.folderCheck!),
+            helper: controller.folderCheck == null ? null : FolderStatus(controller.folderCheck!),
           ),
           onChanged: controller.updateFolder,
           onSubmitted: controller.setFolder,
@@ -356,11 +360,11 @@ class GitLabVaultForm extends HookConsumerWidget {
                   ...serverSection,
                   ...tokenSection,
                 ] else
-                  _DoneLine('$host · Token verified'),
+                  DoneLine('$host · Token verified'),
                 if (atProject)
                   ...projectSection
                 else if (atTarget)
-                  _DoneLine(controller.project!.pathWithNamespace),
+                  DoneLine(controller.project!.pathWithNamespace),
                 if (atTarget) ...[
                   const SizedBox(height: 12),
                   ...locationSection,
@@ -384,66 +388,6 @@ class GitLabVaultForm extends HookConsumerWidget {
                 ],
               ],
       ),
-    );
-  }
-}
-
-/// The folder check as the Folder field's helper: an icon per state so
-/// "checking", "found", "nothing there" and "failed" read at a glance.
-class _FolderStatus extends StatelessWidget {
-  final FolderCheck check;
-
-  const _FolderStatus(this.check);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final muted = colorScheme.onSurfaceVariant;
-    final Widget icon;
-    Color color = muted;
-    switch (check.kind) {
-      case FolderCheckKind.checking:
-        icon = SizedBox(
-          width: 14,
-          height: 14,
-          child: CircularProgressIndicator(strokeWidth: 2, color: muted),
-        );
-      case FolderCheckKind.periodFiles:
-        color = Colors.green.shade600;
-        icon = Icon(Icons.check_circle_rounded, size: 16, color: color);
-      case FolderCheckKind.empty:
-        icon = Icon(Icons.folder_open_outlined, size: 16, color: muted);
-      case FolderCheckKind.missing:
-        icon = Icon(Icons.create_new_folder_outlined, size: 16, color: muted);
-      case FolderCheckKind.newRepository:
-        icon = Icon(Icons.fiber_new_outlined, size: 16, color: muted);
-      case FolderCheckKind.error:
-        color = colorScheme.error;
-        icon = Icon(Icons.error_outline_rounded, size: 16, color: color);
-    }
-    final style = theme.textTheme.bodySmall?.copyWith(color: color);
-    final detail = check.detail;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(padding: const EdgeInsets.only(top: 1), child: icon),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(check.describe(), style: style),
-              if (detail != null)
-                Text(
-                  detail,
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted, fontFamily: 'monospace'),
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -478,71 +422,6 @@ class _ProjectAvatar extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// A completed wizard step folded into one line.
-class _DoneLine extends StatelessWidget {
-  final String text;
-
-  const _DoneLine(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(Icons.check_circle_rounded, size: 18, color: colorScheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TokenField extends StatelessWidget {
-  final TextEditingController controller;
-  final bool busy;
-  final VoidCallback onConnect;
-
-  const _TokenField({required this.controller, required this.busy, required this.onConnect});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: TextField(
-            key: const Key('gitlab-token'),
-            controller: controller,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: const InputDecoration(labelText: 'Personal access token'),
-            onSubmitted: (_) => onConnect(),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: ElevatedButton(
-            onPressed: busy ? null : onConnect,
-            child: const Text('Connect'),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -586,47 +465,4 @@ class _TokenHelp extends StatelessWidget {
       ],
     );
   }
-}
-
-class _ErrorLine extends StatelessWidget {
-  final String message;
-
-  const _ErrorLine(this.message);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Text(message, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
-    );
-  }
-}
-
-/// Asks whether to trust [offer]. Returns true when the user chose Trust.
-Future<bool> showTrustCertificateDialog(BuildContext context, CertificateRejected offer) async {
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Trust this certificate?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${offer.host} presented a certificate your system does not trust.'),
-          const SizedBox(height: 12),
-          Text('Subject: ${offer.subject}'),
-          const SizedBox(height: 4),
-          SelectableText('SHA-256: ${offer.fingerprint}', style: const TextStyle(fontFamily: 'monospace')),
-          const SizedBox(height: 12),
-          const Text('Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.'),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Trust')),
-      ],
-    ),
-  );
-  return result ?? false;
 }

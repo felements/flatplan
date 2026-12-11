@@ -7,6 +7,7 @@ import 'package:flatplan/src/providers/gitlab_connect_controller.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/views/project_initial.dart';
 import 'package:flatplan/src/views/gitlab_vault_form.dart';
 import 'package:flatplan/src/views/vault_kinds.dart';
@@ -555,7 +556,7 @@ void main() {
     );
     expect(vaultKindFor(vault), same(gitLabVaultKind));
     expect(gitLabVaultKind.locationLine(vault), 'GitLab · me/budget/budget');
-    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab']);
+    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea']);
   });
   testWidgets('the edit form has no step indicator', (tester) async {
     await tester.pumpWidget(app(GitLabVaultForm(existing: gitLabVault())));

@@ -12,7 +12,7 @@ The Application does not require an active internet connection to function. It d
 
 ## 3. Remote vaults
 
-A GitLab vault sends your period files to the GitLab server you configured and nowhere else. The access token you enter is stored in your operating system's keychain or keystore, never in a plain file, and is sent only to that server. FlatPlan makes no request to any server until you create a remote vault.
+A GitLab vault sends your period files to the GitLab server you configured, and a Gitea / Forgejo vault sends them to the Gitea or Forgejo server you configured, and nowhere else. The access token you enter is stored in your operating system's keychain or keystore, never in a plain file, and is sent only to that server. FlatPlan makes no request to any server until you create a remote vault.
 
 ## 4. Third-Party Services
 The Application does not use any third-party services, trackers, or advertising frameworks that could collect user information.
