@@ -101,7 +101,7 @@ void main() {
     );
   });
 
-  testWidgets('detail view shows the pace suggestion for a daily allowance', (
+  testWidgets('detail view shows the budget scale for a daily allowance', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 1800);
@@ -128,14 +128,21 @@ void main() {
       await tester.pump();
     });
 
-    expect(find.textContaining('safe per shop'), findsOneWidget);
-    expect(find.textContaining('Reserved for small purchases'), findsOneWidget);
-    // The trip count carries a decimal, so the safe-per-shop figure can be
+    expect(find.text('safe per shop'), findsOneWidget);
+    expect(find.text('Budget'), findsOneWidget);
+    expect(find.text('Forecast'), findsOneWidget);
+    // The shop count carries a decimal, so the safe-per-shop figure can be
     // divided out by hand rather than disagreeing with a rounded count.
     expect(
-      find.textContaining(RegExp(r'across \d+\.\d shops')),
+      find.textContaining(RegExp(r'= \d+\.\d × '), findRichText: true),
       findsOneWidget,
     );
+    // Last period's 87 a day lands this period well under its 14,000.
+    expect(
+      find.textContaining('under the limit', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Reserved for small purchases'), findsNothing);
   });
 
   testWidgets('a finished period shows how it was paced per day', (
@@ -164,13 +171,15 @@ void main() {
     });
 
     // 2,600 over the period's 30 days is 87 a day, against the 14,000
-    // limit's 467. Nothing is left to spend per day once it is over.
+    // limit's 467. Nothing is left to spend per day once it is over, and
+    // there is nothing left to forecast.
+    expect(find.text('averaged per day'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\D*87$')), findsOneWidget);
     expect(
-      find.textContaining(
-        RegExp(r'Averaged \D*87 / day of \D*467 / day planned'),
-      ),
+      find.textContaining(RegExp(r'^\D*467 / day planned$')),
       findsOneWidget,
     );
-    expect(find.textContaining('/ day left'), findsNothing);
+    expect(find.text('per day left'), findsNothing);
+    expect(find.text('Forecast'), findsNothing);
   });
 }
