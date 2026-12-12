@@ -16,6 +16,11 @@ import '../models/models.dart';
 import '../providers/all_periods_provider.dart';
 import '../providers/period_notifier_provider.dart';
 
+/// Below this width (the screen's own, the sidebar excluded) the category
+/// screen stacks planned payments above actual ones; at it and above, the
+/// two sit side by side.
+const double categoryStackBreakpoint = 760;
+
 /// Detailed view for managing a single category's expenses.
 ///
 /// Requires a [periodId] so that mutations target the correct period
@@ -45,6 +50,9 @@ class CategoryDetailView extends HookConsumerWidget {
     final commentController = useTextEditingController();
     final amountFocusNode = useFocusNode();
     final factScrollController = useScrollController();
+    // Moves the quick-add row, focus and all, when a resize switches between
+    // the stacked and the two-column layout.
+    final quickAddKey = useMemoized(GlobalKey.new);
 
     // Auto-focus the amount field when the page loads.
     useEffect(() {
@@ -108,34 +116,55 @@ class CategoryDetailView extends HookConsumerWidget {
 
                 // ─── Content ────────────────────────────────────────
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Left: Planned Expenses
-                      _buildPlannedExpensesPanel(
-                        context,
-                        ref,
-                        theme,
-                        colorScheme,
-                        category,
-                        catStats.plannedExpenseStatuses,
-                        format,
-                      ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth < categoryStackBreakpoint) {
+                        return _buildStackedBody(
+                          context,
+                          ref,
+                          theme,
+                          colorScheme,
+                          category,
+                          catStats.plannedExpenseStatuses,
+                          format,
+                          amountController,
+                          commentController,
+                          amountFocusNode,
+                          factScrollController,
+                          quickAddKey,
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Left: Planned Expenses
+                          _buildPlannedExpensesPanel(
+                            context,
+                            ref,
+                            theme,
+                            colorScheme,
+                            category,
+                            catStats.plannedExpenseStatuses,
+                            format,
+                          ),
 
-                      // Right: Fact Expenses & Input
-                      _buildFactExpensesPanel(
-                        context,
-                        ref,
-                        theme,
-                        colorScheme,
-                        category,
-                        format,
-                        amountController,
-                        commentController,
-                        amountFocusNode,
-                        factScrollController,
-                      ),
-                    ],
+                          // Right: Fact Expenses & Input
+                          _buildFactExpensesPanel(
+                            context,
+                            ref,
+                            theme,
+                            colorScheme,
+                            category,
+                            format,
+                            amountController,
+                            commentController,
+                            amountFocusNode,
+                            factScrollController,
+                            quickAddKey,
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -164,116 +193,135 @@ class CategoryDetailView extends HookConsumerWidget {
           bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
         ),
       ),
-      child: Row(
-        children: [
-          // Back button
-          Material(
-            color: colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(10),
-            child: InkWell(
-              onTap: () => context.go('/period/$periodId'),
-              borderRadius: BorderRadius.circular(10),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  size: 20,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-
-          // Title & subtitle
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.name,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final headerWidth = constraints.maxWidth;
+          return Row(
+            children: [
+              // Back button
+              Material(
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  onTap: () => context.go('/period/$periodId'),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 20,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+              ),
+              const SizedBox(width: 16),
+
+              // Title & subtitle
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      category.type == CategoryType.income
-                          ? 'Received: ${format.format(catStats.totalSpent)} / Expected: ${format.format(catStats.limit)}'
-                          : 'Spent: ${format.format(catStats.totalSpent)} / Limit: ${format.format(catStats.limit)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                      category.name,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurface,
                       ),
                     ),
-                    if (catStats.plannedExceedsLimit) ...[
-                      const SizedBox(width: 6),
-                      const Tooltip(
-                        message: 'Planned expenses exceed the limit',
-                        child: Icon(
-                          Icons.warning_amber_rounded,
-                          size: 16,
-                          color: Color(0xFFE0A030),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            category.type == CategoryType.income
+                                ? 'Received: ${format.format(catStats.totalSpent)} / Expected: ${format.format(catStats.limit)}'
+                                : 'Spent: ${format.format(catStats.totalSpent)} / Limit: ${format.format(catStats.limit)}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
+                        if (catStats.plannedExceedsLimit) ...[
+                          const SizedBox(width: 6),
+                          const Tooltip(
+                            message: 'Planned expenses exceed the limit',
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 16,
+                              color: Color(0xFFE0A030),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Actions & Remaining badge. Capped at half the header: the lines
+              // under the badge can be long, and uncapped they took all the width
+              // they wanted, leaving the title too little on a narrow window.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: headerWidth / 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Edit button
+                        Material(
+                          color: colorScheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            onTap: () => showCategoryDialog(
+                              context,
+                              ref,
+                              category,
+                              periodId: periodId,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Icon(
+                                Icons.edit_rounded,
+                                size: 20,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: _buildRemainingBadge(
+                            theme,
+                            colorScheme,
+                            category,
+                            catStats,
+                            format,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (catStats.isDailyAllowance &&
+                        (catStats.dailyAllowanceAmount != null ||
+                            catStats.averageDailySpent != null)) ...[
+                      const SizedBox(height: 8),
+                      _buildDailyAllowanceRow(
+                        theme,
+                        colorScheme,
+                        period,
+                        catStats,
                       ),
                     ],
                   ],
                 ),
-              ],
-            ),
-          ),
-
-          // Actions & Remaining badge
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Edit button
-                  Material(
-                    color: colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      onTap: () => showCategoryDialog(
-                        context,
-                        ref,
-                        category,
-                        periodId: periodId,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Icon(
-                          Icons.edit_rounded,
-                          size: 20,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  _buildRemainingBadge(
-                    theme,
-                    colorScheme,
-                    category,
-                    catStats,
-                    format,
-                  ),
-                ],
               ),
-              if (catStats.isDailyAllowance &&
-                  (catStats.dailyAllowanceAmount != null ||
-                      catStats.averageDailySpent != null)) ...[
-                const SizedBox(height: 8),
-                _buildDailyAllowanceRow(theme, colorScheme, period, catStats),
-              ],
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -348,16 +396,18 @@ class CategoryDetailView extends HookConsumerWidget {
           children: [
             Icon(Icons.today_rounded, size: 14, color: dailyColor),
             const SizedBox(width: 4),
-            Text(
-              average != null
-                  ? 'Averaged ${roundedFormat.format(average)} / day'
-                        '${planned != null ? ' of ${roundedFormat.format(planned)} / day planned' : ''}'
-                  : basket != null
-                  ? '${roundedFormat.format(basket.safeBasket)} safe per shop · ${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left'
-                  : '${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: dailyColor,
-                fontWeight: FontWeight.w500,
+            Flexible(
+              child: Text(
+                average != null
+                    ? 'Averaged ${roundedFormat.format(average)} / day'
+                          '${planned != null ? ' of ${roundedFormat.format(planned)} / day planned' : ''}'
+                    : basket != null
+                    ? '${roundedFormat.format(basket.safeBasket)} safe per shop · ${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left'
+                    : '${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: dailyColor,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -455,37 +505,14 @@ class CategoryDetailView extends HookConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      category.type == CategoryType.income
-                          ? 'Planned Incomes'
-                          : 'Planned Expenses',
+                      _plannedTitle(category),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: colorScheme.onSurface,
                       ),
                     ),
                   ),
-                  Material(
-                    color: colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      onTap: () => showPlannedExpenseDialog(
-                        context,
-                        ref,
-                        categoryId,
-                        null,
-                        periodId: periodId,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.add_rounded,
-                          size: 18,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
+                  _buildAddPlannedButton(context, ref, colorScheme),
                 ],
               ),
             ),
@@ -493,9 +520,7 @@ class CategoryDetailView extends HookConsumerWidget {
               child: category.plannedExpenses.isEmpty
                   ? Center(
                       child: Text(
-                        category.type == CategoryType.income
-                            ? 'No planned incomes.'
-                            : 'No planned expenses.',
+                        _noPlannedText(category),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -504,27 +529,16 @@ class CategoryDetailView extends HookConsumerWidget {
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       itemCount: category.plannedExpenses.length,
-                      itemBuilder: (context, index) {
-                        final planned = category.plannedExpenses[index];
-                        final periodicityLabel = formatDueDate(planned.dueDate);
-                        // Same rule as the dashboard tile's red dot: only an
-                        // unpaid payment in the current period counts.
-                        final isOverdue =
-                            index < statuses.length &&
-                            statuses[index] == PlannedExpenseStatus.overdue;
-
-                        return _buildPlannedExpenseRow(
-                          context,
-                          ref,
-                          theme,
-                          colorScheme,
-                          category,
-                          planned,
-                          periodicityLabel,
-                          isOverdue,
-                          format,
-                        );
-                      },
+                      itemBuilder: (context, index) => _buildPlannedItem(
+                        context,
+                        ref,
+                        theme,
+                        colorScheme,
+                        category,
+                        statuses,
+                        index,
+                        format,
+                      ),
                     ),
             ),
           ],
@@ -611,7 +625,12 @@ class CategoryDetailView extends HookConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Row(
+                      // A Wrap, not a Row: the planned list gets a third of
+                      // the screen, and on a narrow window the due date has
+                      // to drop to its own line rather than run off the edge.
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
                         children: [
                           Text(
                             format.format(planned.amount),
@@ -620,36 +639,37 @@ class CategoryDetailView extends HookConsumerWidget {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          if (showPaid) ...[
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                '${isIncome ? 'received' : 'paid'} '
-                                '${format.format(paidAmount)}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(width: 8),
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 12,
-                            color: dueColor,
-                          ),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: Text(
-                              periodicityLabel,
+                          if (showPaid)
+                            Text(
+                              '${isIncome ? 'received' : 'paid'} '
+                              '${format.format(paidAmount)}',
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: dueColor,
-                                fontWeight: isOverdue ? FontWeight.w600 : null,
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 12,
+                                color: dueColor,
+                              ),
+                              const SizedBox(width: 3),
+                              Flexible(
+                                child: Text(
+                                  periodicityLabel,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: dueColor,
+                                    fontWeight: isOverdue
+                                        ? FontWeight.w600
+                                        : null,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -725,6 +745,229 @@ class CategoryDetailView extends HookConsumerWidget {
     );
   }
 
+  /// The + that opens the new planned payment dialog.
+  Widget _buildAddPlannedButton(
+    BuildContext context,
+    WidgetRef ref,
+    ColorScheme colorScheme,
+  ) {
+    return Material(
+      color: colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: () => showPlannedExpenseDialog(
+          context,
+          ref,
+          categoryId,
+          null,
+          periodId: periodId,
+        ),
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(Icons.add_rounded, size: 18, color: colorScheme.primary),
+        ),
+      ),
+    );
+  }
+
+  /// The planned row at [index], with its due label and overdue flag.
+  Widget _buildPlannedItem(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Category category,
+    List<PlannedExpenseStatus> statuses,
+    int index,
+    NumberFormat format,
+  ) {
+    final planned = category.plannedExpenses[index];
+    // Same rule as the dashboard tile's red dot: only an unpaid payment in
+    // the current period counts.
+    final isOverdue =
+        index < statuses.length &&
+        statuses[index] == PlannedExpenseStatus.overdue;
+    return _buildPlannedExpenseRow(
+      context,
+      ref,
+      theme,
+      colorScheme,
+      category,
+      planned,
+      formatDueDate(planned.dueDate),
+      isOverdue,
+      format,
+    );
+  }
+
+  /// Planned payments above actual ones in one scroll, for a screen too
+  /// narrow for the two columns. Each section's band sticks to the top while
+  /// the section is on screen, so the list in view is always named; the
+  /// quick-add row stays below the scroll.
+  Widget _buildStackedBody(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Category category,
+    List<PlannedExpenseStatus> statuses,
+    NumberFormat format,
+    TextEditingController amountController,
+    TextEditingController commentController,
+    FocusNode amountFocusNode,
+    ScrollController factScrollController,
+    GlobalKey quickAddKey,
+  ) {
+    Widget emptyText(String text) => SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(
+          text,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            controller: factScrollController,
+            slivers: [
+              SliverMainAxisGroup(
+                slivers: [
+                  PinnedHeaderSliver(
+                    child: _buildSectionBand(
+                      theme: theme,
+                      colorScheme: colorScheme,
+                      icon: Icons.checklist_rounded,
+                      accent: colorScheme.primary,
+                      title: _plannedTitle(category),
+                      trailing: _buildAddPlannedButton(
+                        context,
+                        ref,
+                        colorScheme,
+                      ),
+                    ),
+                  ),
+                  if (category.plannedExpenses.isEmpty)
+                    emptyText(_noPlannedText(category))
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                      sliver: SliverList.builder(
+                        itemCount: category.plannedExpenses.length,
+                        itemBuilder: (context, index) => _buildPlannedItem(
+                          context,
+                          ref,
+                          theme,
+                          colorScheme,
+                          category,
+                          statuses,
+                          index,
+                          format,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              SliverMainAxisGroup(
+                slivers: [
+                  PinnedHeaderSliver(
+                    child: _buildSectionBand(
+                      theme: theme,
+                      colorScheme: colorScheme,
+                      icon: Icons.receipt_long_rounded,
+                      accent: colorScheme.secondary,
+                      title: _actualTitle(category),
+                    ),
+                  ),
+                  if (category.factExpenses.isEmpty)
+                    emptyText(_noActualText(category))
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      sliver: SliverList.builder(
+                        itemCount: category.factExpenses.length,
+                        itemBuilder: (context, index) => _buildFactRow(
+                          ref,
+                          theme,
+                          colorScheme,
+                          category,
+                          category.factExpenses[index],
+                          format,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        _buildQuickAddRow(
+          ref,
+          colorScheme,
+          amountController,
+          commentController,
+          amountFocusNode,
+          factScrollController,
+          quickAddKey,
+        ),
+      ],
+    );
+  }
+
+  /// A stacked section's heading: a full-width band tinted with its accent,
+  /// with a bar of it on the left edge — gold for planned, teal for actual,
+  /// the colours of their icons — so the two lists can't be mistaken for
+  /// each other.
+  Widget _buildSectionBand({
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+    required IconData icon,
+    required Color accent,
+    required String title,
+    Widget? trailing,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          accent.withValues(alpha: 0.10),
+          colorScheme.surfaceContainerLow,
+        ),
+        border: Border(
+          left: BorderSide(color: accent, width: 4),
+          bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      // At least the + button's height, so both bands match with or without
+      // it; taller when a larger text size needs it.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 30),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFactExpensesPanel(
     BuildContext context,
     WidgetRef ref,
@@ -736,6 +979,7 @@ class CategoryDetailView extends HookConsumerWidget {
     TextEditingController commentController,
     FocusNode amountFocusNode,
     ScrollController factScrollController,
+    GlobalKey quickAddKey,
   ) {
     return Expanded(
       flex: 2,
@@ -754,9 +998,7 @@ class CategoryDetailView extends HookConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    category.type == CategoryType.income
-                        ? 'Actual Income'
-                        : 'Actual Spending',
+                    _actualTitle(category),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
@@ -770,9 +1012,7 @@ class CategoryDetailView extends HookConsumerWidget {
             child: category.factExpenses.isEmpty
                 ? Center(
                     child: Text(
-                      category.type == CategoryType.income
-                          ? 'No actual income yet.'
-                          : 'No actual spending yet.',
+                      _noActualText(category),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -782,103 +1022,138 @@ class CategoryDetailView extends HookConsumerWidget {
                     controller: factScrollController,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     itemCount: category.factExpenses.length,
-                    itemBuilder: (context, index) {
-                      final fact = category.factExpenses[index];
-                      return ListTile(
-                        title: Text(
-                          format.format(fact.amount),
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: TaggedComment(
-                          fact.description,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        trailing: IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: colorScheme.error.withValues(alpha: 0.7),
-                          ),
-                          tooltip: category.type == CategoryType.income
-                              ? 'Remove income'
-                              : 'Remove expense',
-                          onPressed: () {
-                            ref
-                                .read(periodProvider(periodId).notifier)
-                                .removeFactExpense(categoryId, fact.id);
-                          },
-                        ),
-                      );
-                    },
+                    itemBuilder: (context, index) => _buildFactRow(
+                      ref,
+                      theme,
+                      colorScheme,
+                      category,
+                      category.factExpenses[index],
+                      format,
+                    ),
                   ),
           ),
 
-          // Quick action input row
-          Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow,
-              border: Border(
-                top: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+          _buildQuickAddRow(
+            ref,
+            colorScheme,
+            amountController,
+            commentController,
+            amountFocusNode,
+            factScrollController,
+            quickAddKey,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One recorded payment: amount, comment with its tag chips, remove button.
+  Widget _buildFactRow(
+    WidgetRef ref,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    Category category,
+    FactExpense fact,
+    NumberFormat format,
+  ) {
+    return ListTile(
+      title: Text(
+        format.format(fact.amount),
+        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      subtitle: TaggedComment(
+        fact.description,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+      ),
+      trailing: IconButton(
+        icon: Icon(
+          Icons.close_rounded,
+          size: 18,
+          color: colorScheme.error.withValues(alpha: 0.7),
+        ),
+        tooltip: category.type == CategoryType.income
+            ? 'Remove income'
+            : 'Remove expense',
+        onPressed: () {
+          ref
+              .read(periodProvider(periodId).notifier)
+              .removeFactExpense(categoryId, fact.id);
+        },
+      ),
+    );
+  }
+
+  /// The amount, comment and + row that records a payment.
+  Widget _buildQuickAddRow(
+    WidgetRef ref,
+    ColorScheme colorScheme,
+    TextEditingController amountController,
+    TextEditingController commentController,
+    FocusNode amountFocusNode,
+    ScrollController factScrollController,
+    Key key,
+  ) {
+    return Container(
+      key: key,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+        ),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 1,
+            child: TextField(
+              controller: amountController,
+              focusNode: amountFocusNode,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
+              decoration: const InputDecoration(labelText: 'Amount'),
+              onSubmitted: (_) {
+                _submitExpense(
+                  ref,
+                  amountController,
+                  commentController,
+                  scrollController: factScrollController,
+                );
+                amountFocusNode.requestFocus();
+              },
             ),
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: amountController,
-                    focusNode: amountFocusNode,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(labelText: 'Amount'),
-                    onSubmitted: (_) {
-                      _submitExpense(
-                        ref,
-                        amountController,
-                        commentController,
-                        scrollController: factScrollController,
-                      );
-                      amountFocusNode.requestFocus();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: commentController,
-                    decoration: const InputDecoration(
-                      labelText: 'Comment / Merchant (Optional)',
-                    ),
-                    onSubmitted: (_) {
-                      _submitExpense(
-                        ref,
-                        amountController,
-                        commentController,
-                        scrollController: factScrollController,
-                      );
-                      amountFocusNode.requestFocus();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                FloatingActionButton.small(
-                  onPressed: () => _submitExpense(
-                    ref,
-                    amountController,
-                    commentController,
-                    scrollController: factScrollController,
-                  ),
-                  child: const Icon(Icons.add_rounded),
-                ),
-              ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: TextField(
+              controller: commentController,
+              decoration: const InputDecoration(
+                labelText: 'Comment / Merchant (Optional)',
+              ),
+              onSubmitted: (_) {
+                _submitExpense(
+                  ref,
+                  amountController,
+                  commentController,
+                  scrollController: factScrollController,
+                );
+                amountFocusNode.requestFocus();
+              },
             ),
+          ),
+          const SizedBox(width: 12),
+          FloatingActionButton.small(
+            onPressed: () => _submitExpense(
+              ref,
+              amountController,
+              commentController,
+              scrollController: factScrollController,
+            ),
+            child: const Icon(Icons.add_rounded),
           ),
         ],
       ),
@@ -911,15 +1186,33 @@ class CategoryDetailView extends HookConsumerWidget {
     amountCtrl.clear();
     commentCtrl.clear();
 
-    // Scroll to the bottom after the list rebuilds.
+    // Scroll to the new payment once the list has rebuilt.
     if (scrollController != null && scrollController.hasClients) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      });
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToEnd(scrollController),
+      );
+    }
+  }
+
+  /// Scrolls [controller] to the end of its list, and again if the end
+  /// moved meanwhile. A lazily built list learns that a row was appended
+  /// below the screen only once it lays out that far, so the end it reports
+  /// at first is a row short and the new payment stayed just out of view.
+  Future<void> _scrollToEnd(ScrollController controller) async {
+    for (var hop = 0; hop < 3 && controller.hasClients; hop++) {
+      final position = controller.position;
+      final target = position.maxScrollExtent;
+      if (position.pixels >= target) return;
+      await position.animateTo(
+        target,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+      // A resize that switched layouts swapped the list: go on in the new one.
+      if (!controller.hasClients || controller.position != position) continue;
+      // A drag or the wheel cut the hop short: the list stays where the user
+      // put it.
+      if ((position.pixels - target).abs() > 0.5) return;
     }
   }
 }
@@ -934,3 +1227,17 @@ String _cadenceSentence(double days) {
       : days.toStringAsFixed(1);
   return 'one every $text days';
 }
+
+String _plannedTitle(Category c) =>
+    c.type == CategoryType.income ? 'Planned Incomes' : 'Planned Expenses';
+
+String _actualTitle(Category c) =>
+    c.type == CategoryType.income ? 'Actual Income' : 'Actual Spending';
+
+String _noPlannedText(Category c) => c.type == CategoryType.income
+    ? 'No planned incomes.'
+    : 'No planned expenses.';
+
+String _noActualText(Category c) => c.type == CategoryType.income
+    ? 'No actual income yet.'
+    : 'No actual spending yet.';

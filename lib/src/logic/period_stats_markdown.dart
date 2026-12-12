@@ -1,8 +1,9 @@
 import 'package:intl/intl.dart';
 
 import '../models/models.dart';
-import '../providers/period_stats_provider.dart';
+import 'limit_breaches.dart';
 import 'period_extensions.dart';
+import 'period_stats.dart';
 
 /// How far ahead (in days) an unpaid planned expense counts as "upcoming".
 const int upcomingWindowDays = 14;
@@ -18,6 +19,10 @@ String formatCurrentPeriodStatsMarkdown({
   required DateTime endDate,
   required DateTime now,
   String? sourceFileName,
+
+  /// The periods before [period], newest first, for the "beyond limits"
+  /// history: how the overshoots moved over recent periods.
+  List<PastPeriodStats> previousPeriods = const [],
 }) {
   final money = NumberFormat('#,##0.##');
   final dateFmt = DateFormat('yyyy-MM-dd');
@@ -91,8 +96,45 @@ String formatCurrentPeriodStatsMarkdown({
       '| ${c.name} | ${_typeLabel(c.type)} | $dailyAllow '
       '| ${money.format(c.limit)} | ${money.format(c.totalSpent)} '
       '| ${money.format(c.remaining)} | ${(c.heatPercentage * 100).round()}% '
-      '| ${c.isOverBudget ? 'yes' : 'no'} |',
+      '| ${_overLabel(c)} |',
     );
+  }
+
+  buffer
+    ..writeln()
+    ..writeln('## Beyond limits');
+  _writeBreaches(buffer, limitBreachesOf(stats), level: '###', money: money);
+
+  buffer.writeln();
+  if (previousPeriods.isEmpty) {
+    buffer
+      ..writeln('## Beyond limits — previous periods')
+      ..writeln('None — no earlier periods.');
+  } else {
+    buffer.writeln(
+      previousPeriods.length == 1
+          ? '## Beyond limits — previous period'
+          : '## Beyond limits — previous ${previousPeriods.length} periods',
+    );
+    for (final past in previousPeriods) {
+      buffer.writeln(
+        '### ${past.period.name} '
+        '(${dateFmt.format(past.period.startDate)} '
+        '→ ${dateFmt.format(past.endDate)})',
+      );
+      // A period nobody tracked would otherwise print "None." twice and
+      // read as a month within its limits, faking an improving trend.
+      if (past.stats.totalSpent == 0 && past.stats.totalFactIncome == 0) {
+        buffer.writeln('Nothing recorded in this period.');
+        continue;
+      }
+      _writeBreaches(
+        buffer,
+        limitBreachesOf(past.stats),
+        level: '####',
+        money: money,
+      );
+    }
   }
 
   final withInsights = stats.categoryStats
@@ -225,6 +267,81 @@ String formatCurrentPeriodStatsMarkdown({
     ..writeln('- Over budget by: ${money.format(stats.totalOverspent)}');
 
   return buffer.toString();
+}
+
+/// The "Over?" column. An income category past its plan brought in more
+/// than expected, which is good news, not a "yes" to worry about.
+String _overLabel(CategoryStats c) => !c.isOverBudget
+    ? 'no'
+    : c.type == CategoryType.income
+    ? 'extra'
+    : 'yes';
+
+/// One period's overspent and extra-income lists, under headings of
+/// [level] (`###` for the current period, `####` inside a past one).
+void _writeBreaches(
+  StringBuffer buffer,
+  LimitBreaches breaches, {
+  required String level,
+  required NumberFormat money,
+}) {
+  final percent = NumberFormat('#,##0');
+
+  String share(LimitBreach b) {
+    final excessShare = b.excessShare;
+    return excessShare == null
+        ? ''
+        : ' (+${percent.format(excessShare * 100)}%)';
+  }
+
+  String heading(
+    String title,
+    List<LimitBreach> list,
+    double total,
+    String word,
+  ) {
+    if (list.isEmpty) return '$level $title';
+    final count = list.length == 1 ? '1 category' : '${list.length} categories';
+    return '$level $title — $count, ${money.format(total)} $word in total';
+  }
+
+  buffer.writeln(
+    heading(
+      'Overspent (negative)',
+      breaches.overspent,
+      breaches.overspentTotal,
+      'over',
+    ),
+  );
+  if (breaches.overspent.isEmpty) buffer.writeln('None.');
+  for (final b in breaches.overspent) {
+    final against = b.limit > 0
+        ? 'of ${money.format(b.limit)}'
+        : 'with no budget';
+    buffer.writeln(
+      '- ${b.name} (${_typeLabel(b.type)}): spent ${money.format(b.actual)} '
+      '$against — over by ${money.format(b.excess)}${share(b)}',
+    );
+  }
+
+  buffer.writeln(
+    heading(
+      'Income above plan (positive)',
+      breaches.extraIncome,
+      breaches.extraIncomeTotal,
+      'extra',
+    ),
+  );
+  if (breaches.extraIncome.isEmpty) buffer.writeln('None.');
+  for (final b in breaches.extraIncome) {
+    final against = b.limit > 0
+        ? 'of ${money.format(b.limit)} planned'
+        : 'with nothing planned';
+    buffer.writeln(
+      '- ${b.name}: received ${money.format(b.actual)} '
+      '$against — extra ${money.format(b.excess)}${share(b)}',
+    );
+  }
 }
 
 String _typeLabel(CategoryType type) => switch (type) {

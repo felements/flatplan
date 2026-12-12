@@ -47,6 +47,18 @@ DateTime effectiveEndDate(Period period, List<Period> allPeriods) {
   return sorted[index + 1].startDate.subtract(const Duration(days: 1));
 }
 
+/// Up to [count] of the periods starting before [period], newest first.
+List<Period> periodsBefore(
+  Period period,
+  List<Period> allPeriods, {
+  required int count,
+}) {
+  final earlier =
+      allPeriods.where((p) => p.startDate.isBefore(period.startDate)).toList()
+        ..sort((a, b) => b.startDate.compareTo(a.startDate));
+  return earlier.take(count).toList();
+}
+
 /// True when a period other than [period] starts on [day]'s calendar date.
 ///
 /// Two periods starting the same day would leave the first one ending the
