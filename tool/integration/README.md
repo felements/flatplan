@@ -144,20 +144,23 @@ a second one. Metadata: Read-only is added by GitHub on its own.
 ### The optional admin token
 
 The tests that make their own repositories need a classic token: a
-fine-grained token limited to the probe repository cannot see a new one. The
-quickest way is the GitHub CLI's own token:
+fine-grained token limited to the probe repository cannot see a new one. Make
+a dedicated, short-lived one for the run. Do not borrow the GitHub CLI's token
+(`gh auth refresh -s delete_repo` would widen the credential you use every day
+for good, and copying it to a file would leave it on disk).
 
-```sh
-gh auth refresh -h github.com -s delete_repo
-gh auth token
-```
-
-Put what `gh auth token` prints (it starts with `gho_`) in
-`FLATPLAN_GITHUB_ADMIN_TOKEN`; a classic personal access token with the same
-two scopes (`ghp_...`) works as well. It reaches every repository of your
-account, so treat it like a password. The tests use it to create, rename and
-delete private repositories named `it-...` under its user, and to push to
-those, and the harness refuses to change any other repository.
+Open
+`https://github.com/settings/tokens/new?scopes=repo,delete_repo&description=FlatPlan%20integration`,
+choose a short expiry (a day or a week), press **Generate token**, and put it
+in the env file as `FLATPLAN_GITHUB_ADMIN_TOKEN`; GitHub shows it only once.
+Only `repo` and `delete_repo` are ticked. Revoke the token at
+`https://github.com/settings/tokens` once the run is done, and delete the line
+from the env file. It reaches every repository of your account while it lives,
+so treat it like a password. The tests use it to create, rename and delete
+private repositories named `it-...` under its user, and to push to those. The
+harness refuses to change any other repository: it keeps the names of the
+repositories it created itself and checks every delete, rename and push
+against them before it sends a request.
 
 ### What runs on github.com
 
@@ -165,6 +168,9 @@ those, and the harness refuses to change any other repository.
   `it-<random>` of the probe repository, deleted when the test ends. The branch
   is a parentless commit on git's empty tree, so every test starts with no
   files whatever `main` holds. Nothing is ever written to `main`.
+- **The last file**: deleting the only file of the repository, which github.com
+  answers 404 when sent as a tree, so the store commits git's empty tree; and
+  deleting the last file of the folder while another file stays.
 - **Connect flow**, through the real controller: connect and list, a pasted
   `owner/repo`, a public repository by name, the read-only token caught by the
   write probe, a bad token, the token's expiry read from the response header,

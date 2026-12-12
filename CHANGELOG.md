@@ -20,7 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Gitea / Forgejo vaults: keep a vault in a folder of a Gitea or Forgejo repository, on a public server or an intranet one with a self-signed certificate, which is trusted once by its fingerprint. Sign in with an access token that has the write:repository permission; every sync is one commit.
 - GitHub vaults: keep a vault in a folder of a github.com repository, with a fine-grained token the app helps you create.
 - Ticking a planned payment on the category screen asks how much was actually paid (or received, for an income), with the planned amount filled in: press Enter to keep it or type the real figure. That figure counts as this period's spending; the plan, and the next period's copy of it, stay as they were. A paid row whose amount differed from the plan shows both, e.g. "€600.00 paid €615.40".
-- For developers: tool/integration/run.sh starts real Gitea, Forgejo and (on request) GitLab servers in Docker and runs the sync providers against them.
+- For developers: tool/integration/run.sh starts real Gitea, Forgejo and (on request) GitLab servers in Docker and runs the sync providers against them. Its opt-in `github` target runs the GitHub provider against real github.com with your own tokens; it is not part of the default run or of `all`.
 
 ### Changed
 - "Change Folder" and "Reset to default folder" moved into the vault's edit form.
