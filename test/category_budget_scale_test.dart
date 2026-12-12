@@ -3,6 +3,7 @@ import 'package:flatplan/src/components/category_budget_scale.dart';
 import 'package:flatplan/src/logic/basket_insight.dart';
 import 'package:flatplan/src/logic/period_stats.dart';
 import 'package:flatplan/src/logic/spending_trend.dart';
+import 'package:flatplan/src/logic/typical_purchase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,6 +115,30 @@ void main() {
       _rich('Remaining Kč2,550 ≈ 9 × Kč280 · from 34 past purchases'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('less than one typical purchase left is not called zero', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      scaleStats(
+        limit: 4000,
+        spent: 3900,
+        daily: 50,
+        typical: const TypicalPurchase(
+          amount: 280,
+          everyDays: 6,
+          purchasesUsed: 34,
+        ),
+      ),
+    );
+
+    expect(
+      _rich('Remaining Kč100 < 1 × Kč280 · from 34 past purchases'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('no history shows one figure and one bar', (tester) async {
