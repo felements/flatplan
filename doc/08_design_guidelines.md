@@ -76,9 +76,10 @@ Used on `SummaryCard` for visual differentiation:
 
 ### Budget Scale (`CategoryBudgetScale`)
 - Headline figures: first 26 px bold, second 20 px bold, each over a 12.5 px label and an optional 12 px line; a column at least 168 px wide with a 28 px gap to the card, or a `Wrap` above the card (28 × 12 px spacing) when stacked
-- Card: `surfaceContainer`, 0.5 px `outlineVariant` border, 16 px radius; padding 10 top, 18 sides, 14 bottom (10 / 14 / 12 stacked); row labels in a 62 px column (54 stacked) with a 12 px gap (8 stacked)
-- Bars: 14 px high, 6 px radius; the Budget bar has no track, the Forecast bar has a `surfaceContainerHigh` one; slices are cut with 2 px gaps in the card colour, only when there are 2–30 and each is at least 6 px wide; a non-zero segment is at least 3 px wide
+- Card: `surfaceContainer`, 0.5 px `outlineVariant` border, 16 px radius; padding 10 top, 18 sides, 14 bottom (10 / 14 / 12 stacked); row labels in a 62 px column (54 stacked), scaled with the text so a label never breaks mid-word, with a 12 px gap (8 stacked)
+- Bars: 14 px high, 6 px radius; the Budget bar has no track, the Forecast bar has an `outlineVariant` one, so the room left under the limit shows against the card; slices are cut with 2 px gaps in the card colour, only when there are 2–30 and each is at least 6 px wide; a non-zero segment is at least 3 px wide
 - Colours, all from the `ColorScheme`: spent `secondary`; over the limit `error`; small-purchase reserve `onSurfaceVariant` @ 45 %; shops and remaining `primary`; projected `secondary` @ 38 %; projected beyond the limit hatched at 135° (5 px `error`, 4 px `error` @ 50 %); limit mark `onSurface`, 2 px wide, 5 px past each edge of the bar; "under the limit" `onSecondaryContainer`
+- Amounts in whole units; an amount under one unit that a warning names ("over the limit", "over budget", "under the limit") keeps its cents
 - Legend: 12 px `onSurfaceVariant` with values in w600 `onSurface`, an 8 px dot (3 px radius) before each item, in a `Wrap` with 18 × 2 px spacing; warnings are said in words as well as in coral
 - Limit label: 12 px w600 `onSurface`, right of the mark when at least 120 px of the bar and the label's own width remain there, left of it otherwise, never outside the card
 

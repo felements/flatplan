@@ -285,7 +285,8 @@ mixin _$BudgetScale {
 /// spent and the projection.
  double get axisMax; double get limit;/// The Budget bar's segments, in drawing order.
  List<ScaleSegment> get budget;/// The Forecast bar's segments, in drawing order. Empty when there is no
-/// trend.
+/// trend, and also when a trend has nothing to draw: nothing spent and
+/// nothing projected.
  List<ScaleSegment> get forecast;/// Spent beyond the limit; zero when within it.
  double get overLimit;/// How far under the limit the projection lands; null when over or no
 /// trend.
@@ -506,10 +507,12 @@ class _BudgetScale extends BudgetScale {
 }
 
 /// The Forecast bar's segments, in drawing order. Empty when there is no
-/// trend.
+/// trend, and also when a trend has nothing to draw: nothing spent and
+/// nothing projected.
  final  List<ScaleSegment> _forecast;
 /// The Forecast bar's segments, in drawing order. Empty when there is no
-/// trend.
+/// trend, and also when a trend has nothing to draw: nothing spent and
+/// nothing projected.
 @override@JsonKey() List<ScaleSegment> get forecast {
   if (_forecast is EqualUnmodifiableListView) return _forecast;
   // ignore: implicit_dynamic_type

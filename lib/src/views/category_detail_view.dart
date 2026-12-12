@@ -137,6 +137,13 @@ class CategoryDetailView extends HookConsumerWidget {
                               amountFocusNode,
                               factScrollController,
                               quickAddKey,
+                              lead: _showsBudgetScale(catStats)
+                                  ? _buildScaleBand(
+                                      colorScheme,
+                                      period,
+                                      catStats,
+                                    )
+                                  : null,
                             )
                           : Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,17 +197,22 @@ class CategoryDetailView extends HookConsumerWidget {
     NumberFormat format, {
     required bool stacked,
   }) {
-    final showsScale =
-        catStats.isDailyAllowance &&
-        (catStats.dailyAllowanceAmount != null ||
-            catStats.averageDailySpent != null);
+    final showsScale = _showsBudgetScale(catStats);
+    // Stacked, the scale is the first thing in the scroll below (see
+    // [_buildScaleBand]), and the header runs on into it without a border.
+    final continuesBelow = stacked && showsScale;
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+      padding: EdgeInsets.fromLTRB(24, 20, 24, continuesBelow ? 16 : 20),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        border: Border(
-          bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
-        ),
+        border: continuesBelow
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: colorScheme.outlineVariant,
+                  width: 0.5,
+                ),
+              ),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -318,7 +330,7 @@ class CategoryDetailView extends HookConsumerWidget {
               ),
             ],
           );
-          if (!showsScale) return titleRow;
+          if (!showsScale || stacked) return titleRow;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -327,11 +339,42 @@ class CategoryDetailView extends HookConsumerWidget {
               CategoryBudgetScale(
                 stats: catStats,
                 currency: period.baseCurrency,
-                stacked: stacked,
+                stacked: false,
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// Whether the category gets the budget scale: a daily allowance with a
+  /// per-day figure to show, running or finished.
+  bool _showsBudgetScale(CategoryStats catStats) =>
+      catStats.isDailyAllowance &&
+      (catStats.dailyAllowanceAmount != null ||
+          catStats.averageDailySpent != null);
+
+  /// The budget scale on a stacked screen: the header's continuation, at the
+  /// top of the scroll, so on a short window or with large text it scrolls
+  /// away instead of leaving the lists and the quick-add row no room.
+  Widget _buildScaleBand(
+    ColorScheme colorScheme,
+    Period period,
+    CategoryStats catStats,
+  ) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        border: Border(
+          bottom: BorderSide(color: colorScheme.outlineVariant, width: 0.5),
+        ),
+      ),
+      child: CategoryBudgetScale(
+        stats: catStats,
+        currency: period.baseCurrency,
+        stacked: true,
       ),
     );
   }
@@ -723,8 +766,9 @@ class CategoryDetailView extends HookConsumerWidget {
     TextEditingController commentController,
     FocusNode amountFocusNode,
     ScrollController factScrollController,
-    GlobalKey quickAddKey,
-  ) {
+    GlobalKey quickAddKey, {
+    Widget? lead,
+  }) {
     Widget emptyText(String text) => SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -743,6 +787,7 @@ class CategoryDetailView extends HookConsumerWidget {
           child: CustomScrollView(
             controller: factScrollController,
             slivers: [
+              if (lead != null) SliverToBoxAdapter(child: lead),
               SliverMainAxisGroup(
                 slivers: [
                   PinnedHeaderSliver(

@@ -59,7 +59,8 @@ sealed class BudgetScale with _$BudgetScale {
     required List<ScaleSegment> budget,
 
     /// The Forecast bar's segments, in drawing order. Empty when there is no
-    /// trend.
+    /// trend, and also when a trend has nothing to draw: nothing spent and
+    /// nothing projected.
     @Default([]) List<ScaleSegment> forecast,
 
     /// Spent beyond the limit; zero when within it.
@@ -151,8 +152,10 @@ BudgetScale? budgetScaleFor(CategoryStats stats) {
   );
 }
 
-/// [segments] without the ones that have nothing to draw.
+/// [segments] without the ones that have nothing to draw: under a cent, as
+/// [exceedsByACent] counts, so a float remainder (0.3 against a limit of
+/// 0.1 + 0.2) is not drawn as a sliver named "Remaining 0".
 List<ScaleSegment> _drawn(List<ScaleSegment> segments) => [
   for (final s in segments)
-    if (s.amount > 0) s,
+    if ((s.amount * 100).round() > 0) s,
 ];

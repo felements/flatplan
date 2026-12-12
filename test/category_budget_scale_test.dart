@@ -4,6 +4,7 @@ import 'package:flatplan/src/logic/basket_insight.dart';
 import 'package:flatplan/src/logic/period_stats.dart';
 import 'package:flatplan/src/logic/spending_trend.dart';
 import 'package:flatplan/src/logic/typical_purchase.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,9 @@ Future<void> _pump(
   bool stacked = false,
   ThemeData? theme,
 }) async {
+  tester.view.physicalSize = Size(width < 800 ? 800 : width, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
       theme: theme ?? AppTheme.darkTheme,
@@ -124,7 +128,7 @@ void main() {
       tester,
       scaleStats(
         limit: 4000,
-        spent: 3900,
+        spent: 3800,
         daily: 50,
         typical: const TypicalPurchase(
           amount: 280,
@@ -135,7 +139,7 @@ void main() {
     );
 
     expect(
-      _rich('Remaining Kč100 < 1 × Kč280 · from 34 past purchases'),
+      _rich('Remaining Kč200 < 1 × Kč280 · from 34 past purchases'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -204,19 +208,44 @@ void main() {
     );
   });
 
-  testWidgets('the limit label stays inside the card', (tester) async {
-    for (final (name, stats) in [
-      ('over', stateBasketOver),
-      ('under', stateEarlyUnder),
+  testWidgets('the limit label sits beside the mark, whole, in the card', (
+    tester,
+  ) async {
+    for (final (name, stats, fraction, width, stacked, rightOfMark) in [
+      // 165 px of bar right of the mark: room for the label there.
+      ('over', stateBasketOver, 25000 / 32825, 1000.0, false, true),
+      // 62 px right of the mark: too little, so it goes left.
+      ('over', stateBasketOver, 25000 / 32825, 352.0, true, false),
+      // The mark is the bar's right end.
+      ('under', stateEarlyUnder, 1.0, 1000.0, false, false),
+      ('under', stateEarlyUnder, 1.0, 352.0, true, false),
     ]) {
-      for (final (width, stacked) in [(1000.0, false), (352.0, true)]) {
-        await _pump(tester, stats, width: width, stacked: stacked);
-        final label = tester.getRect(find.byKey(_limitLabel));
-        final card = tester.getRect(find.byKey(_card));
-        final reason = '$name at $width';
-        expect(label.left, greaterThanOrEqualTo(card.left), reason: reason);
-        expect(label.right, lessThanOrEqualTo(card.right), reason: reason);
+      await _pump(tester, stats, width: width, stacked: stacked);
+      final reason = '$name at $width';
+      final bar = tester.getRect(find.byKey(_forecast));
+      final mark = bar.left + bar.width * fraction;
+      final label = tester.getRect(find.byKey(_limitLabel));
+      final card = tester.getRect(find.byKey(_card));
+
+      if (rightOfMark) {
+        expect(label.left, greaterThanOrEqualTo(mark + 7.5), reason: reason);
+      } else {
+        expect(label.right, lessThanOrEqualTo(mark - 7.5), reason: reason);
       }
+      expect(label.left, greaterThanOrEqualTo(card.left), reason: reason);
+      expect(label.right, lessThanOrEqualTo(card.right), reason: reason);
+      expect(
+        tester
+            .renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.byKey(_limitLabel),
+                matching: find.byType(RichText),
+              ),
+            )
+            .didExceedMaxLines,
+        isFalse,
+        reason: reason,
+      );
     }
   });
 
@@ -256,7 +285,51 @@ void main() {
       final card = tester.getRect(find.byKey(_card));
       expect(label.left, greaterThanOrEqualTo(card.left));
       expect(label.right, lessThanOrEqualTo(card.right));
+      // One line of 18 px text, not a word broken over two.
+      for (final rowLabel in ['Budget', 'Forecast']) {
+        expect(
+          tester.getSize(find.text(rowLabel)).height,
+          lessThan(30),
+          reason: rowLabel,
+        );
+      }
     });
+  });
+
+  testWidgets('an overshoot under one unit keeps its cents', (tester) async {
+    await _pump(
+      tester,
+      scaleStats(limit: 300, spent: 300.3, over: true, daily: 0),
+    );
+
+    // Under the figure and in the legend; "Kč0 over the limit" would say
+    // nothing is over.
+    expect(_rich('Kč0.30 over the limit'), findsNWidgets(2));
+  });
+
+  testWidgets('a trend with nothing to draw still shows its row', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      scaleStats(
+        spent: 0,
+        trend: const SpendingTrend(
+          recentDailyRate: 0,
+          projectedTotal: 0,
+          overshoot: -25000,
+        ),
+      ),
+    );
+
+    expect(find.text('Forecast'), findsOneWidget);
+    expect(find.byKey(_forecast), findsOneWidget);
+    expect(
+      _rich(
+        "At last period's pace, Kč0 / day → Kč0 · Kč25,000 under the limit",
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('renders in the light theme', (tester) async {

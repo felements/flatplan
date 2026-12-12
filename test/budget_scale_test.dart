@@ -128,6 +128,14 @@ void main() {
     expect(scale.overLimit, 0);
   });
 
+  test('a float hair under the limit leaves nothing remaining', () {
+    // The limit 0.1 + 0.2 is 0.30000000000000004: spent 0.3 leaves 5.5e-17,
+    // which is not a cent to draw or name.
+    final scale = budgetScaleFor(scaleStats(limit: 0.1 + 0.2, spent: 0.3))!;
+
+    expect(kinds(scale.budget), [ScaleSegmentKind.spent]);
+  });
+
   test('nothing spent leaves no spent segment', () {
     final scale = budgetScaleFor(scaleStats(spent: 0))!;
 

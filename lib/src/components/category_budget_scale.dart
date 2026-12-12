@@ -33,11 +33,8 @@ class CategoryBudgetScale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = budgetScaleFor(stats);
-    final format = NumberFormat.simpleCurrency(
-      name: currency,
-      decimalDigits: 0,
-    );
-    final figures = _figures(context, scale, format);
+    final money = _Money(currency);
+    final figures = _figures(context, scale, money);
 
     final Widget figuresBlock = stacked
         ? Wrap(
@@ -65,7 +62,7 @@ class CategoryBudgetScale extends StatelessWidget {
     final card = _ScaleCard(
       scale: scale,
       stats: stats,
-      format: format,
+      money: money,
       stacked: stacked,
     );
     if (stacked) {
@@ -93,24 +90,22 @@ class CategoryBudgetScale extends StatelessWidget {
   List<Widget> _figures(
     BuildContext context,
     BudgetScale? scale,
-    NumberFormat format,
+    _Money money,
   ) {
     final error = Theme.of(context).colorScheme.error;
     final daily = stats.dailyAllowanceAmount;
     final perDayLeft = daily == null
         ? null
-        : _Figure(value: format.format(daily), label: 'per day left');
+        : _Figure(value: money(daily), label: 'per day left');
 
     final average = stats.averageDailySpent;
     if (average != null) {
       final planned = stats.plannedDailyPace;
       return [
         _Figure(
-          value: format.format(average),
+          value: money(average),
           label: 'averaged per day',
-          sub: planned == null
-              ? null
-              : '${format.format(planned)} / day planned',
+          sub: planned == null ? null : '${money(planned)} / day planned',
           tone: stats.isOverPace ? error : null,
         ),
       ];
@@ -120,9 +115,9 @@ class CategoryBudgetScale extends StatelessWidget {
       final over = scale?.overLimit;
       return [
         _Figure(
-          value: format.format(daily ?? 0),
+          value: money(daily ?? 0),
           label: 'per day left',
-          sub: over == null ? null : '${format.format(over)} over the limit',
+          sub: over == null ? null : '${money.exact(over)} over the limit',
           tone: error,
         ),
       ];
@@ -134,9 +129,9 @@ class CategoryBudgetScale extends StatelessWidget {
         Tooltip(
           message: 'Based on your last ${basket.stats.periodsUsed} periods.',
           child: _Figure(
-            value: format.format(basket.safeBasket),
+            value: money(basket.safeBasket),
             label: 'safe per shop',
-            sub: 'usual shop ${format.format(basket.stats.usualBasket)}',
+            sub: 'usual shop ${money(basket.stats.usualBasket)}',
           ),
         ),
         ?perDayLeft?.asSecond(),
@@ -148,7 +143,7 @@ class CategoryBudgetScale extends StatelessWidget {
       return [
         ?perDayLeft,
         _Figure(
-          value: format.format(typical.amount),
+          value: money(typical.amount),
           label: 'typical purchase',
           sub: _cadenceSentence(typical.everyDays.toDouble()),
           second: perDayLeft != null,
@@ -158,6 +153,25 @@ class CategoryBudgetScale extends StatelessWidget {
 
     return [?perDayLeft];
   }
+}
+
+/// Amounts in the period's currency: whole units, as across the screen,
+/// except that an amount under one unit keeps its cents where a warning
+/// names it, so a few cents over the limit do not read "Kč0 over the limit".
+class _Money {
+  _Money(String currency)
+    : _whole = NumberFormat.simpleCurrency(name: currency, decimalDigits: 0),
+      _cents = NumberFormat.simpleCurrency(name: currency, decimalDigits: 2);
+
+  final NumberFormat _whole;
+  final NumberFormat _cents;
+
+  String call(double amount) => _whole.format(amount);
+
+  /// [amount] with its cents when it is under one unit and not zero.
+  String exact(double amount) => amount != 0 && amount.abs() < 1
+      ? _cents.format(amount)
+      : _whole.format(amount);
 }
 
 /// One headline figure: a big value, what it is, and an optional line under.
@@ -229,20 +243,23 @@ class _ScaleCard extends StatelessWidget {
   const _ScaleCard({
     required this.scale,
     required this.stats,
-    required this.format,
+    required this.money,
     required this.stacked,
   });
 
   final BudgetScale scale;
   final CategoryStats stats;
-  final NumberFormat format;
+  final _Money money;
   final bool stacked;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final labelColumn = stacked ? 54.0 : 62.0;
+    // Sized for the text as scaled, so "Forecast" never breaks mid-word.
+    final labelColumn = MediaQuery.textScalerOf(
+      context,
+    ).scale(stacked ? 54.0 : 62.0);
     final gap = stacked ? 8.0 : 12.0;
     final paints = _SegmentPaints.of(colors);
 
@@ -285,7 +302,7 @@ class _ScaleCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _LimitLabel(
-            text: 'Limit ${format.format(scale.limit)}',
+            text: 'Limit ${money(scale.limit)}',
             style: limitStyle,
             barStart: labelColumn + gap,
             limitFraction: scale.limitFraction,
@@ -302,7 +319,7 @@ class _ScaleCard extends StatelessWidget {
           ),
           const SizedBox(height: 5),
           row(null, _Legend(items: _budgetLegend(context, paints, small))),
-          if (trend != null && scale.forecast.isNotEmpty) ...[
+          if (trend != null) ...[
             const SizedBox(height: 12),
             row(
               'Forecast',
@@ -312,7 +329,7 @@ class _ScaleCard extends StatelessWidget {
                 axisMax: scale.axisMax,
                 limitFraction: scale.limitFraction,
                 paints: paints,
-                track: colors.surfaceContainerHigh,
+                track: colors.outlineVariant,
               ),
             ),
             const SizedBox(height: 5),
@@ -323,21 +340,19 @@ class _ScaleCard extends StatelessWidget {
                   children: [
                     const TextSpan(text: "At last period's pace, "),
                     TextSpan(
-                      text: '${format.format(trend.recentDailyRate)} / day',
+                      text: '${money(trend.recentDailyRate)} / day',
                       style: _value(colors.onSurface),
                     ),
-                    TextSpan(
-                      text: ' → ${format.format(trend.projectedTotal)} · ',
-                    ),
+                    TextSpan(text: ' → ${money(trend.projectedTotal)} · '),
                     if (trend.isOverProjected)
                       TextSpan(
-                        text: '${format.format(trend.overshoot)} over budget',
+                        text: '${money.exact(trend.overshoot)} over budget',
                         style: _value(colors.error),
                       )
                     else
                       TextSpan(
                         text:
-                            '${format.format(scale.forecastUnderLimit ?? 0)} '
+                            '${money.exact(scale.forecastUnderLimit ?? 0)} '
                             'under the limit',
                         style: _value(colors.onSecondaryContainer),
                       ),
@@ -371,7 +386,7 @@ class _ScaleCard extends StatelessWidget {
     final items = <Widget>[
       item(paints.spent, [
         const TextSpan(text: 'Spent '),
-        TextSpan(text: format.format(stats.totalSpent), style: valueStyle),
+        TextSpan(text: money(stats.totalSpent), style: valueStyle),
       ]),
     ];
 
@@ -381,7 +396,7 @@ class _ScaleCard extends StatelessWidget {
           items.add(
             item(paints.overLimit, [
               TextSpan(
-                text: '${format.format(segment.amount)} over the limit',
+                text: '${money.exact(segment.amount)} over the limit',
                 style: _value(colors.error),
               ),
             ]),
@@ -395,10 +410,7 @@ class _ScaleCard extends StatelessWidget {
                   'last ${basket.stats.periodsUsed} periods.',
               child: item(paints.reserve, [
                 const TextSpan(text: 'Small purchases '),
-                TextSpan(
-                  text: format.format(segment.amount),
-                  style: valueStyle,
-                ),
+                TextSpan(text: money(segment.amount), style: valueStyle),
                 TextSpan(text: ' · $share% of limit'),
               ]),
             ),
@@ -410,11 +422,11 @@ class _ScaleCard extends StatelessWidget {
           items.add(
             item(paints.money, [
               const TextSpan(text: 'Shops '),
-              TextSpan(text: format.format(segment.amount), style: valueStyle),
+              TextSpan(text: money(segment.amount), style: valueStyle),
               TextSpan(
                 text:
                     ' = ${basket.tripsLeft.toStringAsFixed(1)} × '
-                    '${format.format(basket.safeBasket)} · '
+                    '${money(basket.safeBasket)} · '
                     '${_cadenceSentence(basket.stats.tripSpacingDays)}',
               ),
             ]),
@@ -424,13 +436,12 @@ class _ScaleCard extends StatelessWidget {
           items.add(
             item(paints.money, [
               const TextSpan(text: 'Remaining '),
-              TextSpan(text: format.format(segment.amount), style: valueStyle),
+              TextSpan(text: money(segment.amount), style: valueStyle),
               if (left != null && typical != null)
                 TextSpan(
                   text:
-                      ' ${left < 0.5 ? '<' : '≈'} '
-                      '${math.max(left.round(), 1)} × '
-                      '${format.format(typical.amount)} · '
+                      ' ${left < 1 ? '< 1' : '≈ ${left.round()}'} × '
+                      '${money(typical.amount)} · '
                       'from ${typical.purchasesUsed} past purchases',
                 ),
             ]),
@@ -571,12 +582,15 @@ class _LimitLabel extends StatelessWidget {
           padding: EdgeInsets.only(
             left: left.clamp(0.0, math.max(0.0, width - labelWidth)),
           ),
-          child: Text(
-            text,
-            key: const Key('budget-scale-limit-label'),
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              text,
+              key: const Key('budget-scale-limit-label'),
+              style: style,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         );
       },
