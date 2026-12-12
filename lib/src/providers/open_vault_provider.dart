@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../storage/vault_resolver.dart';
 import '../sync/gitea/gitea_provider.dart';
+import '../sync/github/github_provider.dart';
 import '../sync/gitlab/gitlab_provider.dart';
 import '../sync/remote_store.dart';
 import '../sync/sync_status.dart';
@@ -21,6 +22,7 @@ RemoteStoreRegistry remoteStoreRegistry(Ref ref) {
   final registry = RemoteStoreRegistry();
   registerGitLabProvider(registry);
   registerGiteaProvider(registry);
+  registerGitHubProvider(registry);
   return registry;
 }
 

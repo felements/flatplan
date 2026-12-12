@@ -1,3 +1,5 @@
+import '../git_host/token_expiry.dart';
+
 /// Typed view over a GitLab vault's non-secret settings map. The store, the
 /// form and the location line go through this and never read raw keys.
 class GitLabSettings {
@@ -38,13 +40,9 @@ class GitLabSettings {
       );
 
   /// A date-only value (`2026-12-31`) or a full timestamp; null otherwise.
-  static DateTime? parseExpiry(Object? value) =>
-      value is String ? DateTime.tryParse(value) : null;
+  static DateTime? parseExpiry(Object? value) => parseTokenExpiry(value);
 
-  static String formatDate(DateTime date) {
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${date.year}-${two(date.month)}-${two(date.day)}';
-  }
+  static String formatDate(DateTime date) => formatTokenDate(date);
 
   Map<String, dynamic> toSettings() => {
     'base_url': baseUrl,

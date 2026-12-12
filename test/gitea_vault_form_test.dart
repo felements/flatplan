@@ -687,6 +687,6 @@ void main() {
     expect(giteaVaultKind.icon, Icons.dns_rounded);
     expect(vaultKindFor(vault).locationLine(vault), 'git.test · alice/budget/budget');
     expect(giteaVaultKind.notice(vault, DateTime.utc(2026, 12, 9)), isNull);
-    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea']);
+    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea', 'github']);
   });
 }
