@@ -390,7 +390,7 @@ void main() {
 
         await expectLater(
           cut.writeBatch([RemoteDelete(name: 'a.yaml', expectedVersion: gitBlobSha('a'))]),
-          throwsApi(200, "GitHub listed 'budget' only in part, so FlatPlan will not sync it."),
+          throwsApi(200, "GitHub listed 'alice/budget' only in part, so FlatPlan will not sync it."),
         );
 
         expect(writes(), isEmpty);

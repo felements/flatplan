@@ -63,7 +63,7 @@ class GitHubRemoteStore implements RemoteStore {
       // also answers 404 for any path of a commit whose tree is empty.
       return _Snapshot(archived: repo.archived, head: head, files: const {});
     }
-    if (tree.truncated) throw _partialListing;
+    if (tree.truncated) throw _partialListing(settings.folder.isEmpty ? settings.fullName : settings.folder);
     return _Snapshot(
       archived: repo.archived,
       head: head,
@@ -112,12 +112,10 @@ class GitHubRemoteStore implements RemoteStore {
     }
   }
 
-  /// GitHub answered 200 but left entries out of a listing: they would look
-  /// deleted.
-  GitHubApiException get _partialListing {
-    final listed = settings.folder.isEmpty ? settings.fullName : settings.folder;
-    return GitHubApiException(200, "GitHub listed '$listed' only in part, so FlatPlan will not sync it.");
-  }
+  /// GitHub answered 200 but left entries out of a listing of [listed] (the
+  /// folder, or the whole repository): they would look deleted.
+  GitHubApiException _partialListing(String listed) =>
+      GitHubApiException(200, "GitHub listed '$listed' only in part, so FlatPlan will not sync it.");
 
   String get _branchMissing => "Branch '${settings.branch}' was not found in ${settings.fullName}.";
 
@@ -215,7 +213,8 @@ class GitHubRemoteStore implements RemoteStore {
     if (deleted.length != pending.length || !current.keys.every(deleted.contains)) return false;
 
     final tree = await api.fullTree(settings.owner, settings.repo, head);
-    if (tree.truncated) throw _partialListing;
+    // The whole repository was listed, not the folder.
+    if (tree.truncated) throw _partialListing(settings.fullName);
     final paths = {for (final name in deleted) settings.pathOf(name)};
     return tree.entries.every((e) => e.type == 'tree' || paths.contains(e.name));
   }
