@@ -20,8 +20,9 @@ FactExpense _fact(String id, double amount, int daysAgo) => FactExpense(
   timestamp: _midnightDaysAgo(daysAgo).add(const Duration(hours: 12)),
 );
 
-/// A daily allowance with enough history for every line the header can show
-/// under its Remaining badge: pace, shop basket and last period's trend.
+/// A daily allowance with enough history for every part of the budget scale
+/// under the header's title row: per-day pace, shop basket and last period's
+/// trend.
 Category _groceries(String id, List<FactExpense> facts) => Category(
   id: id,
   name: 'Groceries',

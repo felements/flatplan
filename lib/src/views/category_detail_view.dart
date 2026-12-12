@@ -6,6 +6,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../components/category_budget_scale.dart';
 import '../components/category_dialog.dart';
 import '../components/planned_expense_dialog.dart';
 import '../components/planned_payment_dialog.dart';
@@ -100,74 +101,77 @@ class CategoryDetailView extends HookConsumerWidget {
               name: period.baseCurrency,
             );
 
-            return Column(
-              children: [
-                // ─── Header ─────────────────────────────────────────
-                _buildHeader(
-                  context,
-                  ref,
-                  theme,
-                  colorScheme,
-                  period,
-                  category,
-                  catStats,
-                  format,
-                ),
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                // One switch for the whole screen: the lists stack and the
+                // budget scale's figures move above its card together.
+                final stacked = constraints.maxWidth < categoryStackBreakpoint;
+                return Column(
+                  children: [
+                    // ─── Header ─────────────────────────────────────
+                    _buildHeader(
+                      context,
+                      ref,
+                      theme,
+                      colorScheme,
+                      period,
+                      category,
+                      catStats,
+                      format,
+                      stacked: stacked,
+                    ),
 
-                // ─── Content ────────────────────────────────────────
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < categoryStackBreakpoint) {
-                        return _buildStackedBody(
-                          context,
-                          ref,
-                          theme,
-                          colorScheme,
-                          category,
-                          catStats.plannedExpenseStatuses,
-                          format,
-                          amountController,
-                          commentController,
-                          amountFocusNode,
-                          factScrollController,
-                          quickAddKey,
-                        );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Left: Planned Expenses
-                          _buildPlannedExpensesPanel(
-                            context,
-                            ref,
-                            theme,
-                            colorScheme,
-                            category,
-                            catStats.plannedExpenseStatuses,
-                            format,
-                          ),
+                    // ─── Content ────────────────────────────────────
+                    Expanded(
+                      child: stacked
+                          ? _buildStackedBody(
+                              context,
+                              ref,
+                              theme,
+                              colorScheme,
+                              category,
+                              catStats.plannedExpenseStatuses,
+                              format,
+                              amountController,
+                              commentController,
+                              amountFocusNode,
+                              factScrollController,
+                              quickAddKey,
+                            )
+                          : Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Left: Planned Expenses
+                                _buildPlannedExpensesPanel(
+                                  context,
+                                  ref,
+                                  theme,
+                                  colorScheme,
+                                  category,
+                                  catStats.plannedExpenseStatuses,
+                                  format,
+                                ),
 
-                          // Right: Fact Expenses & Input
-                          _buildFactExpensesPanel(
-                            context,
-                            ref,
-                            theme,
-                            colorScheme,
-                            category,
-                            format,
-                            amountController,
-                            commentController,
-                            amountFocusNode,
-                            factScrollController,
-                            quickAddKey,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
+                                // Right: Fact Expenses & Input
+                                _buildFactExpensesPanel(
+                                  context,
+                                  ref,
+                                  theme,
+                                  colorScheme,
+                                  category,
+                                  format,
+                                  amountController,
+                                  commentController,
+                                  amountFocusNode,
+                                  factScrollController,
+                                  quickAddKey,
+                                ),
+                              ],
+                            ),
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),
@@ -183,8 +187,13 @@ class CategoryDetailView extends HookConsumerWidget {
     Period period,
     Category category,
     CategoryStats catStats,
-    NumberFormat format,
-  ) {
+    NumberFormat format, {
+    required bool stacked,
+  }) {
+    final showsScale =
+        catStats.isDailyAllowance &&
+        (catStats.dailyAllowanceAmount != null ||
+            catStats.averageDailySpent != null);
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
       decoration: BoxDecoration(
@@ -196,7 +205,7 @@ class CategoryDetailView extends HookConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final headerWidth = constraints.maxWidth;
-          return Row(
+          final titleRow = Row(
             children: [
               // Back button
               Material(
@@ -260,9 +269,8 @@ class CategoryDetailView extends HookConsumerWidget {
                 ),
               ),
 
-              // Actions & Remaining badge. Capped at half the header: the lines
-              // under the badge can be long, and uncapped they took all the width
-              // they wanted, leaving the title too little on a narrow window.
+              // Actions & Remaining badge. Capped at half the header, so a
+              // long badge on a narrow window leaves the title its share.
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: headerWidth / 2),
                 child: Column(
@@ -305,19 +313,21 @@ class CategoryDetailView extends HookConsumerWidget {
                         ),
                       ],
                     ),
-                    if (catStats.isDailyAllowance &&
-                        (catStats.dailyAllowanceAmount != null ||
-                            catStats.averageDailySpent != null)) ...[
-                      const SizedBox(height: 8),
-                      _buildDailyAllowanceRow(
-                        theme,
-                        colorScheme,
-                        period,
-                        catStats,
-                      ),
-                    ],
                   ],
                 ),
+              ),
+            ],
+          );
+          if (!showsScale) return titleRow;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              titleRow,
+              const SizedBox(height: 16),
+              CategoryBudgetScale(
+                stats: catStats,
+                currency: period.baseCurrency,
+                stacked: stacked,
               ),
             ],
           );
@@ -366,110 +376,6 @@ class CategoryDetailView extends HookConsumerWidget {
           fontWeight: FontWeight.bold,
         ),
       ),
-    );
-  }
-
-  Widget _buildDailyAllowanceRow(
-    ThemeData theme,
-    ColorScheme colorScheme,
-    Period period,
-    CategoryStats catStats,
-  ) {
-    final roundedFormat = NumberFormat.simpleCurrency(
-      name: period.baseCurrency,
-      decimalDigits: 0,
-    );
-    final basket = catStats.basket;
-    final trend = catStats.trend;
-    final typical = catStats.typical;
-    final average = catStats.averageDailySpent;
-    final planned = catStats.plannedDailyPace;
-    final dailyColor = catStats.isOverPace
-        ? colorScheme.error
-        : colorScheme.onSurfaceVariant;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.today_rounded, size: 14, color: dailyColor),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                average != null
-                    ? 'Averaged ${roundedFormat.format(average)} / day'
-                          '${planned != null ? ' of ${roundedFormat.format(planned)} / day planned' : ''}'
-                    : basket != null
-                    ? '${roundedFormat.format(basket.safeBasket)} safe per shop · ${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left'
-                    : '${roundedFormat.format(catStats.dailyAllowanceAmount)} / day left',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: dailyColor,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (basket != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Reserved for small purchases: '
-            '${roundedFormat.format(basket.snackReserve)} '
-            '(${(basket.stats.snackShare * 100).round()}% historically)',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            // One decimal, not a rounded count: this screen exists so the
-            // safe-per-shop figure can be checked by hand, and the headline
-            // divides by the unrounded trips left. Rounding here made the
-            // two disagree by as much as 40%. A decimal count takes the
-            // plural, so "1.0 shops" is correct; the stray singular only
-            // ever came from the rounding.
-            'Left for shops: ${roundedFormat.format(basket.basketBudget)} '
-            'across ${basket.tripsLeft.toStringAsFixed(1)} shops, '
-            '${_cadenceSentence(basket.stats.tripSpacingDays)}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            'Usual shop ${roundedFormat.format(basket.stats.usualBasket)}, '
-            'from the last ${basket.stats.periodsUsed} periods',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        if (basket == null && typical != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            'A typical purchase is ${roundedFormat.format(typical.amount)}; '
-            'the budget left affords one every '
-            '${typical.everyDays == 1 ? 'day' : '${typical.everyDays} days'} '
-            '(from ${typical.purchasesUsed} past purchases)',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        if (trend != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Averaging ${roundedFormat.format(trend.recentDailyRate)} / day '
-            'last period — projected ${roundedFormat.format(trend.projectedTotal)}'
-            '${trend.isOverProjected ? ', ${roundedFormat.format(trend.overshoot)} over budget' : ', within budget'}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: trend.isOverProjected
-                  ? colorScheme.error
-                  : colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ],
     );
   }
 
@@ -1215,17 +1121,6 @@ class CategoryDetailView extends HookConsumerWidget {
       if ((position.pixels - target).abs() > 0.5) return;
     }
   }
-}
-
-/// "one every day", "one every 2 days", "one every 2.5 days" — a decimal
-/// only when the cadence is not a whole number of days, so a one-day
-/// cadence does not read as "one every 1.0 days".
-String _cadenceSentence(double days) {
-  if (days == 1) return 'one every day';
-  final text = days == days.roundToDouble()
-      ? days.toStringAsFixed(0)
-      : days.toStringAsFixed(1);
-  return 'one every $text days';
 }
 
 String _plannedTitle(Category c) =>

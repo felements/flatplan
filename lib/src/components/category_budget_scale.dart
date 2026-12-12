@@ -824,8 +824,9 @@ List<double> scaleSegmentWidths({
   return widths;
 }
 
-/// How often a shop comes: `one every day`, `one every 2 days`,
-/// `one every 1.8 days`.
+/// "one every day", "one every 2 days", "one every 2.5 days" — a decimal
+/// only when the cadence is not a whole number of days, so a one-day
+/// cadence does not read as "one every 1.0 days".
 String _cadenceSentence(double days) {
   if (days == 1) return 'one every day';
   final text = days == days.roundToDouble()
