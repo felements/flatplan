@@ -15,6 +15,7 @@ import 'package:flatplan/src/storage/vault_registry_service.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/github/github_provider.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -135,6 +136,14 @@ void main() {
 
     expect(registry.supports('gitlab'), isTrue);
     expect(registry.supports('gitea'), isTrue);
+  });
+
+  test('registry opens GitHub vaults', () {
+    container = ProviderContainer();
+    final registry = container.read(remoteStoreRegistryProvider);
+
+    expect(registry.supports('github'), isTrue);
+    expect(registry.factoryFor('github'), same(gitHubStoreFactory));
   });
 
   test('opens the selected vault and builds a repository over it', () async {

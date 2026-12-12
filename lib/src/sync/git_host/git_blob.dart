@@ -11,3 +11,7 @@ String gitBlobSha(String content) {
   final header = utf8.encode('blob ${bytes.length}\x00');
   return sha1.convert([...header, ...bytes]).toString();
 }
+
+/// The id of git's empty tree, the tree with no entries. A commit may name it
+/// without anyone having created it first.
+const gitEmptyTreeSha = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';

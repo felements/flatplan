@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Starts Gitea, Forgejo and, on request, GitLab CE in Docker over HTTPS with
 # a fresh self-signed certificate, gives each a user and tokens, and runs
-# test/integration/ against them. See tool/integration/README.md.
+# test/integration/ against them. The github target runs the GitHub tests
+# against real github.com instead, with the developer's own tokens, and
+# starts no container. See tool/integration/README.md.
 #
 #   tool/integration/run.sh [target...|all] [--keep]
 set -euo pipefail
@@ -15,11 +17,20 @@ SERVERS_JSON="$WORK/servers.json"
 # GitLab is opt-in: it needs several minutes and about 4 GB of RAM to start.
 DEFAULT_TARGETS="gitea forgejo gitea-min forgejo-min"
 ALL_TARGETS="$DEFAULT_TARGETS gitlab"
+# github is opt-in too, and never part of all: it needs the developer's
+# tokens and the network.
+KNOWN_TARGETS="$ALL_TARGETS github"
+# The repository and tokens of the github target. Only key names are ever
+# checked or printed, never a value.
+GITHUB_ENV_FILE=${FLATPLAN_GITHUB_ENV:-$HOME/.config/flatplan/integration-github.env}
+GITHUB_ENV_KEYS="FLATPLAN_GITHUB_REPO FLATPLAN_GITHUB_TOKEN FLATPLAN_GITHUB_READONLY_TOKEN"
 # The Gitea and Forgejo user; GitLab's tests run as root.
 USERNAME=flat
 EMAIL=flat@example.invalid
 
 targets=""
+# The chosen targets that run in Docker: all but github.
+docker_targets=""
 keep=false
 fingerprint=""
 started=false
@@ -31,9 +42,13 @@ usage() {
   cat <<EOF
 Usage: tool/integration/run.sh [target...|all] [--keep]
 
-Targets: $ALL_TARGETS
-         all: all five of them
+Targets: $KNOWN_TARGETS
+         all: $ALL_TARGETS
          none given: $DEFAULT_TARGETS
+         github runs against github.com with the tokens in
+         $GITHUB_ENV_FILE
+         (FLATPLAN_GITHUB_ENV names another file). It runs only when named:
+         it is part of neither all nor the default.
 --keep   leave the servers running and print how to sign in to them
 EOF
 }
@@ -125,7 +140,7 @@ parse_args() {
         add_targets $ALL_TARGETS
         ;;
       *)
-        case " $ALL_TARGETS " in
+        case " $KNOWN_TARGETS " in
           *" $arg "*) ;;
           *)
             echo "run.sh: unknown target '$arg'." >&2
@@ -138,6 +153,10 @@ parse_args() {
     esac
   done
   if [ -z "$targets" ]; then targets=$DEFAULT_TARGETS; fi
+  local t
+  for t in $targets; do
+    if [ "$t" != github ]; then docker_targets="${docker_targets:+$docker_targets }$t"; fi
+  done
 }
 
 # Adds each target not yet chosen, keeping the order.
@@ -159,18 +178,40 @@ has_target() {
 }
 
 check_prerequisites() {
-  local tool
+  local tool tools=flutter
   step="check the prerequisites"
-  for tool in docker openssl curl flutter; do
+  if [ -n "$docker_targets" ]; then tools="docker openssl curl flutter"; fi
+  for tool in $tools; do
     if ! command -v "$tool" >/dev/null; then
       echo "run.sh: $tool is not on the PATH." >&2
       return 1
     fi
   done
-  if ! docker compose version >/dev/null 2>&1; then
+  if [ -n "$docker_targets" ] && ! docker compose version >/dev/null 2>&1; then
     echo "run.sh: 'docker compose' is not available." >&2
     return 1
   fi
+}
+
+# The github target's env file must exist and name every required key. Only
+# the path and key names are printed: the values are tokens. The tests get
+# the file's absolute path, as they run from $ROOT.
+check_github_env() {
+  local key
+  step="check the GitHub env file"
+  if [ ! -f "$GITHUB_ENV_FILE" ]; then
+    echo "run.sh: the GitHub env file $GITHUB_ENV_FILE is missing." >&2
+    echo "Create it with the keys $GITHUB_ENV_KEYS (see tool/integration/README.md)," >&2
+    echo "or name another file with FLATPLAN_GITHUB_ENV." >&2
+    return 1
+  fi
+  for key in $GITHUB_ENV_KEYS; do
+    if ! grep -q "^$key=" "$GITHUB_ENV_FILE"; then
+      echo "run.sh: $GITHUB_ENV_FILE has no $key." >&2
+      return 1
+    fi
+  done
+  GITHUB_ENV_FILE="$(cd "$(dirname "$GITHUB_ENV_FILE")" && pwd)/$(basename "$GITHUB_ENV_FILE")"
 }
 
 # A self-signed certificate for git.flatplan.invalid only. The tests reach
@@ -213,7 +254,7 @@ start_servers() {
     put password gitlab "$root_password"
   fi
   # shellcheck disable=SC2086 # the targets are validated words
-  GITLAB_ROOT_PASSWORD=$root_password compose up -d --quiet-pull $targets
+  GITLAB_ROOT_PASSWORD=$root_password compose up -d --quiet-pull $docker_targets
 }
 
 wait_until_ready() {
@@ -325,7 +366,7 @@ write_servers_json() {
     umask 077
     {
       printf '{\n  "fingerprint": "%s",\n  "servers": [' "$fingerprint"
-      for t in $targets; do
+      for t in $docker_targets; do
         printf '%s\n    {"target": "%s", "kind": "%s", "base_url": "https://localhost:%s", "username": "%s", "password": "%s", "token": "%s"' \
           "$sep" "$t" "$(kind_of "$t")" "$(port_of "$t")" "$(user_of "$t")" \
           "$(get password "$t")" "$(get token "$t")"
@@ -341,10 +382,16 @@ write_servers_json() {
   )
 }
 
+# Each variable is set, empty when its targets were not chosen, so one left
+# in the developer's shell cannot add tests to the run.
 run_tests() {
+  local servers="" github_env=""
   step="run the integration tests"
   target=""
-  (cd "$ROOT" && FLATPLAN_INTEGRATION_SERVERS="$SERVERS_JSON" flutter test --tags integration test/integration)
+  if [ -n "$docker_targets" ]; then servers=$SERVERS_JSON; fi
+  if has_target github; then github_env=$GITHUB_ENV_FILE; fi
+  (cd "$ROOT" && FLATPLAN_INTEGRATION_SERVERS="$servers" FLATPLAN_GITHUB_ENV="$github_env" \
+    flutter test --tags integration test/integration)
 }
 
 print_kept_servers() {
@@ -352,7 +399,7 @@ print_kept_servers() {
   echo
   echo "The servers are still running (--keep). They present the certificate"
   echo "$TLS/cert.pem, SHA-256 $fingerprint"
-  for t in $targets; do
+  for t in $docker_targets; do
     echo
     echo "$t"
     echo "  URL:      https://localhost:$(port_of "$t")"
@@ -378,13 +425,19 @@ main() {
   parse_args "$@"
   trap on_exit EXIT
   check_prerequisites
-  make_certificate
-  start_servers
-  for t in $targets; do wait_until_ready "$t"; done
-  for t in $targets; do provision "$t"; done
-  write_servers_json
+  if has_target github; then check_github_env; fi
+  # github alone starts nothing: no certificate, servers or servers.json.
+  if [ -n "$docker_targets" ]; then
+    make_certificate
+    start_servers
+    for t in $docker_targets; do wait_until_ready "$t"; done
+    for t in $docker_targets; do provision "$t"; done
+    write_servers_json
+  fi
   run_tests
-  if $keep; then print_kept_servers; else stop_servers; fi
+  if [ -n "$docker_targets" ]; then
+    if $keep; then print_kept_servers; else stop_servers; fi
+  fi
 }
 
 main "$@"

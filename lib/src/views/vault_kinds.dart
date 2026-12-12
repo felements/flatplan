@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
+import '../sync/git_host/token_expiry.dart';
 import '../sync/gitea/gitea_settings.dart';
+import '../sync/github/github_settings.dart';
 import '../sync/gitlab/gitlab_settings.dart';
 import 'gitea_vault_form.dart';
+import 'github_vault_form.dart';
 import 'gitlab_vault_form.dart';
 import 'vault_form_view.dart';
 
@@ -85,15 +88,16 @@ Widget _gitLabForm(BuildContext context, Vault? existing) =>
     GitLabVaultForm(key: ValueKey(existing?.id), existing: existing);
 
 /// Warns about the token's expiry: urgent within two weeks or once past,
-/// informational otherwise, nothing when the expiry is unknown.
-VaultNotice? _gitLabNotice(Vault vault, DateTime now) {
+/// informational otherwise, nothing when the expiry is unknown. Any provider
+/// that keeps `token_expires_at` in its settings points its kind at this.
+VaultNotice? tokenExpiryNotice(Vault vault, DateTime now) {
   if (vault.location case RemoteVaultLocation(:final settings)) {
-    final expiresAt = GitLabSettings.parseExpiry(settings['token_expires_at']);
+    final expiresAt = parseTokenExpiry(settings['token_expires_at']);
     if (expiresAt == null) return null;
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(expiresAt.year, expiresAt.month, expiresAt.day);
     final days = day.difference(today).inDays;
-    final date = GitLabSettings.formatDate(day);
+    final date = formatTokenDate(day);
     if (days < 0) return VaultNotice('Token expired on $date', urgent: true);
     if (days == 0) return const VaultNotice('Token expires today', urgent: true);
     if (days == 1) return const VaultNotice('Token expires tomorrow', urgent: true);
@@ -109,7 +113,7 @@ const gitLabVaultKind = VaultKindDescriptor(
   icon: Icons.cloud_rounded,
   locationLine: _gitLabLocation,
   buildForm: _gitLabForm,
-  notice: _gitLabNotice,
+  notice: tokenExpiryNotice,
 );
 
 String _giteaLocation(Vault vault) => switch (vault.location) {
@@ -129,6 +133,24 @@ const giteaVaultKind = VaultKindDescriptor(
   buildForm: _giteaForm,
 );
 
+String _gitHubLocation(Vault vault) => switch (vault.location) {
+  RemoteVaultLocation(:final settings) =>
+    GitHubSettings.fromSettings(settings).locationLine,
+  LocalVaultLocation() => '',
+};
+
+Widget _gitHubForm(BuildContext context, Vault? existing) =>
+    GitHubVaultForm(key: ValueKey(existing?.id), existing: existing);
+
+const gitHubVaultKind = VaultKindDescriptor(
+  kind: GitHubSettings.kind,
+  label: 'GitHub',
+  icon: Icons.hub_rounded,
+  locationLine: _gitHubLocation,
+  buildForm: _gitHubForm,
+  notice: tokenExpiryNotice,
+);
+
 /// A remote kind this build does not know.
 VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
   kind: kind,
@@ -140,7 +162,7 @@ VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
 
 /// Kinds a user can create. Providers append to this list.
 List<VaultKindDescriptor> get vaultKinds =>
-    const [localVaultKind, gitLabVaultKind, giteaVaultKind];
+    const [localVaultKind, gitLabVaultKind, giteaVaultKind, gitHubVaultKind];
 
 VaultKindDescriptor vaultKindFor(Vault vault) => switch (vault.location) {
   LocalVaultLocation() => localVaultKind,

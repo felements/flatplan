@@ -84,6 +84,37 @@ void main() {
     expect(localVaultKind.notice(home, now), isNull);
   });
 
+  Vault gitHub(String? expiresAt) => Vault(
+    id: 'h',
+    name: 'Budget',
+    location: VaultLocation.remote(
+      kind: 'github',
+      settings: {
+        'owner': 'alice',
+        'repo': 'budget',
+        'repo_id': 42,
+        'branch': 'main',
+        'folder': '',
+        'token_expires_at': ?expiresAt,
+      },
+      secretNames: const ['token'],
+    ),
+    createdAt: created,
+  );
+
+  test('the GitHub kind reports the token expiry as a notice', () {
+    final now = DateTime(2026, 9, 17, 10);
+    VaultNotice? notice(String? at) => gitHubVaultKind.notice(gitHub(at), now);
+
+    expect(notice(null), isNull);
+    expect(notice('2026-09-22'), const VaultNotice('Token expires in 5 days', urgent: true));
+    expect(notice('2026-09-18'), const VaultNotice('Token expires tomorrow', urgent: true));
+    expect(notice('2026-09-17'), const VaultNotice('Token expires today', urgent: true));
+    expect(notice('2026-09-01'), const VaultNotice('Token expired on 2026-09-01', urgent: true));
+    expect(notice('2027-03-01'), const VaultNotice('Token expires on 2027-03-01', urgent: false));
+    expect(vaultKindFor(gitHub(null)), same(gitHubVaultKind));
+  });
+
   testWidgets('shows the token expiry notice on a GitLab vault card', (tester) async {
     await tester.pumpWidget(app([home, gitLab(DateTime.now().add(const Duration(days: 5)).toIso8601String().substring(0, 10))]));
     await tester.pumpAndSettle();

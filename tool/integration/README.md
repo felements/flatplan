@@ -1,15 +1,20 @@
-# Integration tests against real Gitea, Forgejo and GitLab servers
+# Integration tests against real Gitea, Forgejo, GitLab and GitHub servers
 
 `tool/integration/run.sh` starts Gitea and Forgejo servers, and on request
 GitLab CE, in Docker, serving HTTPS with a fresh self-signed certificate. It
 gives each server a user and tokens, then runs `test/integration/` against
 them. Everything runs locally, and none of it runs in CI.
 
+The opt-in `github` target is different: it starts nothing, and runs the
+GitHub tests against real github.com with your own tokens (see
+[The `github` target](#the-github-target)).
+
 A plain `flutter test` reports the integration tests as skipped, with the
 reason `Integration servers are not running. Run tool/integration/run.sh.`
 In a run without a server of some kind, that kind's tests are skipped with a
 reason that names the target to run, such as
-`No gitlab server in this run. Run tool/integration/run.sh gitlab.`
+`No gitlab server in this run. Run tool/integration/run.sh gitlab.` The GitHub
+tests say `GitHub is not configured. Run tool/integration/run.sh github.`
 
 ## Prerequisites
 
@@ -20,6 +25,8 @@ reason that names the target to run, such as
   servers listen there only, so they are never reachable from the network.
 - For `gitlab`, about 4 GB of free RAM and several minutes: GitLab CE takes
   that long to start (about 2.5 minutes on a fast machine).
+- For `github` alone, none of the above except Flutter: it needs network
+  access to github.com and the tokens described below, not Docker.
 
 ## Usage
 
@@ -27,7 +34,8 @@ reason that names the target to run, such as
 tool/integration/run.sh                  # the four Gitea and Forgejo targets
 tool/integration/run.sh gitea forgejo    # only these targets
 tool/integration/run.sh gitlab           # GitLab only: it is opt-in
-tool/integration/run.sh all              # all five targets
+tool/integration/run.sh github           # github.com only: opt-in, no Docker
+tool/integration/run.sh all              # the five Docker targets, never github
 tool/integration/run.sh gitea --keep     # leave the servers running afterwards
 ```
 
@@ -85,6 +93,94 @@ to on 2026-12-10. It runs only when asked for (`gitlab` or `all`). Its
 `compose.yaml` settings keep it small: one Puma process, five Sidekiq
 threads, and no Prometheus or Let's Encrypt.
 
+## The `github` target
+
+`tool/integration/run.sh github` runs the GitHub tests against github.com. It
+starts no container, makes no certificate and writes no `servers.json`. It is
+never part of the default run or of `all`: it needs network access and your
+own tokens, so you name it when you want it. `--keep` has nothing to keep
+for it.
+
+### The env file
+
+The script reads `~/.config/flatplan/integration-github.env`. To use another
+file, set `FLATPLAN_GITHUB_ENV` to its path. The tokens belong in this file
+and nowhere else: it sits outside the repository so one can never be
+committed, and it must be mode 600 (`chmod 600 ~/.config/flatplan/integration-github.env`).
+The script fails and names the file or the key when one is missing; it never
+prints a value.
+
+```sh
+FLATPLAN_GITHUB_REPO=alice/flatplan-sync-probe
+FLATPLAN_GITHUB_TOKEN=github_pat_...
+FLATPLAN_GITHUB_READONLY_TOKEN=github_pat_...
+FLATPLAN_GITHUB_ADMIN_TOKEN=ghp_...
+```
+
+| key | needed | what it is |
+|---|---|---|
+| `FLATPLAN_GITHUB_REPO` | yes | `owner/repo` of a private repository you can spare. The tests write only to `it-` branches of it. |
+| `FLATPLAN_GITHUB_TOKEN` | yes | A fine-grained token for that repository with Contents: Read and write. |
+| `FLATPLAN_GITHUB_READONLY_TOKEN` | yes | A fine-grained token for that repository with Contents: Read-only. The connect flow's write probe must catch it. |
+| `FLATPLAN_GITHUB_ADMIN_TOKEN` | no | A classic token with the `repo` and `delete_repo` scopes. Without it, the fresh-repository and repository-identity groups are skipped. |
+
+### Creating the two fine-grained tokens
+
+GitHub's token form takes its name, description, expiry and permission from
+the address. Open each link, choose **Only select repositories** under
+Repository access and pick the probe repository (the form opens on All
+repositories, and a link cannot preselect one), press **Generate token**, and
+copy the token into the env file at once: GitHub shows it only once. Spaces in
+the address are written `%20`.
+
+- Contents: Read and write, for `FLATPLAN_GITHUB_TOKEN`:
+  `https://github.com/settings/personal-access-tokens/new?name=FlatPlan%20integration%20write&description=FlatPlan%20integration%20tests&expires_in=30&contents=write`
+- Contents: Read-only, for `FLATPLAN_GITHUB_READONLY_TOKEN`:
+  `https://github.com/settings/personal-access-tokens/new?name=FlatPlan%20integration%20read-only&description=FlatPlan%20integration%20tests&expires_in=30&contents=read`
+
+GitHub wants a unique name for each token, so change the `name` when you make
+a second one. Metadata: Read-only is added by GitHub on its own.
+
+### The optional admin token
+
+The tests that make their own repositories need a classic token: a
+fine-grained token limited to the probe repository cannot see a new one. Make
+a dedicated, short-lived one for the run. Do not borrow the GitHub CLI's token
+(`gh auth refresh -s delete_repo` would widen the credential you use every day
+for good, and copying it to a file would leave it on disk).
+
+Open
+`https://github.com/settings/tokens/new?scopes=repo,delete_repo&description=FlatPlan%20integration`,
+choose a short expiry (a day or a week), press **Generate token**, and put it
+in the env file as `FLATPLAN_GITHUB_ADMIN_TOKEN`; GitHub shows it only once.
+Only `repo` and `delete_repo` are ticked. Revoke the token at
+`https://github.com/settings/tokens` once the run is done, and delete the line
+from the env file. It reaches every repository of your account while it lives,
+so treat it like a password. The tests use it to create, rename and delete
+private repositories named `it-...` under its user, and to push to those. The
+harness refuses to change any other repository: it keeps the names of the
+repositories it created itself and checks every delete, rename and push
+against them before it sends a request.
+
+### What runs on github.com
+
+- **Store contract and engine end to end**, each test on a new branch
+  `it-<random>` of the probe repository, deleted when the test ends. The branch
+  is a parentless commit on git's empty tree, so every test starts with no
+  files whatever `main` holds. Nothing is ever written to `main`.
+- **The last file**: deleting the only file of the repository, which github.com
+  answers 404 when sent as a tree, so the store commits git's empty tree; and
+  deleting the last file of the folder while another file stays.
+- **Connect flow**, through the real controller: connect and list, a pasted
+  `owner/repo`, a public repository by name, the read-only token caught by the
+  write probe, a bad token, the token's expiry read from the response header,
+  and the folder check.
+- **Fresh repositories and identity**, only with the admin token: the
+  contract's new-empty-repository cases, including the first push into an empty
+  repository, and a renamed repository, which is an error and never an empty
+  vault. Without the token these are skipped with the reason
+  `Needs FLATPLAN_GITHUB_ADMIN_TOKEN, a classic token with repo and delete_repo.`
+
 ## What the tests cover
 
 - `tls_test.dart`: certificate pinning, including a server reached by an
@@ -101,6 +197,11 @@ threads, and no Prometheus or Let's Encrypt.
   wizard's controller against the real server, from trusting the
   certificate to the folder check. On Gitea and Forgejo, also the write
   probe that catches a read-only token.
+- `github_store_test.dart`, `github_identity_test.dart`,
+  `github_connect_test.dart` and the `github` group of `engine_e2e_test.dart`:
+  the same checks for the GitHub provider, against github.com (see
+  [The `github` target](#the-github-target)). There is no certificate to pin,
+  so `tls_test.dart` has no GitHub case.
 
 ## Keeping the servers: `--keep`
 
