@@ -73,6 +73,7 @@ void main() {
             admin.storeOn(repo, folder: folder, branch: branch),
         putRemote: (path, content) => admin.putFile('main', path, content, repo: repo),
         head: () => admin.headCommit('main', repo: repo),
+        firstPushLandsOneFile: true,
         dispose: () async {
           try {
             await admin.deleteRepo(repo.name);
@@ -81,6 +82,43 @@ void main() {
           }
         },
       );
+    });
+
+    // The first push into an empty repository lands the first file by name
+    // and leaves the rest to the engine's retry (spec §4, step 6). The
+    // contract above writes its multi-file batches through that retry.
+    group('github fresh repository first push', skip: gitHubAdminSkipReason(gitHub), () {
+      late GitHubAdmin admin;
+      late GitHubRepo repo;
+
+      setUp(() async {
+        admin = GitHubAdmin(gitHub!);
+        addTearDown(admin.close);
+        repo = await admin.createRepo();
+        addTearDown(() => admin.deleteRepo(repo.name));
+      });
+
+      test('a multi-file push lands the first file in one commit and conflicts for the rest', () async {
+        final store = admin.storeOn(repo);
+
+        await expectLater(
+          store.writeBatch([
+            const RemotePut(name: 'c.yaml', content: 'c', expectedVersion: null),
+            const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null),
+            const RemotePut(name: 'b.yaml', content: 'b', expectedVersion: null),
+          ]),
+          throwsA(isA<RemoteConflict>().having((c) => c.names, 'names', ['b.yaml', 'c.yaml'])),
+        );
+
+        expect(await store.listTree(), {'a.yaml': gitBlobSha('a')});
+        final head = (await admin.headCommit('main', repo: repo))!;
+        expect(
+          (await admin.commitInfo(head, repo: repo)).parents,
+          isEmpty,
+          reason: 'one commit, the first of the branch',
+        );
+        expect(await admin.commitMessages('main', repo: repo), ['FlatPlan sync: 1 file']);
+      });
     });
 
     // GitHub refuses a tree with no entries (422 for an empty list, 404 when a

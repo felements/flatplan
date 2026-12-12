@@ -2,6 +2,7 @@
 library;
 
 import 'package:flatplan/src/sync/conflict_policy.dart';
+import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,6 +122,46 @@ void main() {
         final branch = await admin.createEmptyBranch();
         addTearDown(() => admin.deleteBranch(branch));
         return () => admin.store(branch: branch);
+      });
+    });
+
+    // A new, empty repository takes a first sync of several files in two
+    // commits: the first file by name through the contents API, the rest on
+    // the engine's retry.
+    group('github fresh repository', skip: gitHubAdminSkipReason(gitHub), () {
+      late GitHubAdmin admin;
+      late GitHubRepo repo;
+
+      setUp(() async {
+        admin = GitHubAdmin(gitHub!);
+        addTearDown(admin.close);
+        repo = await admin.createRepo();
+        addTearDown(() => admin.deleteRepo(repo.name));
+      });
+
+      test('a first sync of three files takes two commits and reaches another device', () async {
+        final a = SyncDevice(admin.storeOn(repo));
+        final b = SyncDevice(admin.storeOn(repo));
+        const names = ['2026-09-september.yaml', '2026-10-october.yaml', '2026-11-november.yaml'];
+        for (final name in names.reversed) {
+          await a.app.writeString(name, period('2026-09-01T00:00:00', note: name));
+        }
+
+        expect(await a.engine.push(), isNull);
+
+        expect(await admin.commitMessages('main', repo: repo), ['FlatPlan sync: 1 file', 'FlatPlan sync: 2 files']);
+        expect((await admin.storeOn(repo).listTree()).keys, unorderedEquals(names));
+        expect(await admin.storeOn(repo, folder: '').listTree(), isEmpty, reason: 'nothing outside the folder');
+        for (final (label, files) in [('remote', (await admin.storeOn(repo).listTree()).keys), ('A', a.files.keys)]) {
+          expect(files.where((name) => name.contains('.conflict-')), isEmpty, reason: label);
+        }
+        expect(a.journal.dirty, isEmpty);
+
+        expect(await b.engine.pull(), isNull);
+
+        expect(b.files, a.files);
+        expect(b.files.keys, unorderedEquals(names));
+        expect(b.journal.dirty, isEmpty);
       });
     });
   });

@@ -107,14 +107,33 @@ class GitHubAdmin {
     return ((json as Map<String, dynamic>)['object'] as Map<String, dynamic>)['sha'] as String;
   }
 
-  /// The tree and the parents of [commit] of the probe repository, to check
-  /// what a push committed.
-  Future<({String tree, List<String> parents})> commitInfo(String commit) async {
-    final json = await _send('GET', '$_probePath/git/commits/${Uri.encodeComponent(commit)}') as Map<String, dynamic>;
+  /// The tree and the parents of [commit] of the probe repository, or of
+  /// [repo], to check what a push committed.
+  Future<({String tree, List<String> parents})> commitInfo(String commit, {GitHubRepo? repo}) async {
+    final json =
+        await _send('GET', '${_repoPath(repo)}/git/commits/${Uri.encodeComponent(commit)}', token: _tokenFor(repo))
+            as Map<String, dynamic>;
     return (
       tree: (json['tree'] as Map<String, dynamic>)['sha'] as String,
       parents: [for (final p in json['parents'] as List) (p as Map<String, dynamic>)['sha'] as String],
     );
+  }
+
+  /// The messages of the commits reachable from [branch] of [repo], oldest
+  /// first (at most 100, which no test comes near).
+  Future<List<String>> commitMessages(String branch, {required GitHubRepo repo}) async {
+    final json =
+        await _send(
+              'GET',
+              '${_repoPath(repo)}/commits',
+              query: {'sha': branch, 'per_page': '100'},
+              token: _tokenFor(repo),
+            )
+            as List;
+    return [
+      for (final c in json.reversed)
+        ((c as Map<String, dynamic>)['commit'] as Map<String, dynamic>)['message'] as String,
+    ];
   }
 
   /// The store a vault on [folder] of [branch] in the probe repository syncs

@@ -25,6 +25,14 @@ class StoreHarness {
   /// repository that has commits: the branch already points at a commit.
   final bool startsWithoutCommits;
 
+  /// Whether the first push into an empty repository lands only the first
+  /// file by name and throws [RemoteConflict] for the rest, as GitHub's store
+  /// does by design (its contents API is the only write an empty repository
+  /// accepts). The contract then writes its multi-file batches the way the
+  /// engine does: it catches the conflict, lists the repository and sends
+  /// what is left. False for every provider that lands the batch whole.
+  final bool firstPushLandsOneFile;
+
   const StoreHarness({
     required this.store,
     required this.storeFor,
@@ -32,10 +40,42 @@ class StoreHarness {
     required this.head,
     required this.dispose,
     this.startsWithoutCommits = true,
+    this.firstPushLandsOneFile = false,
   });
 }
 
 RemotePut _create(String name, String content) => RemotePut(name: name, content: content, expectedVersion: null);
+
+/// Creates [files] in the harness's empty repository and returns their
+/// versions, however many requests the provider needs. A provider that
+/// lands a batch whole gets one `writeBatch`. One that lands the first file
+/// and throws [RemoteConflict] for the rest ([StoreHarness.firstPushLandsOneFile])
+/// gets what the engine does next: list the repository, take what has landed
+/// with its listed version, and send the rest again, against that listing.
+Future<Map<String, String>> _createAll(StoreHarness h, List<RemotePut> files) async {
+  if (!h.firstPushLandsOneFile) return h.store.writeBatch(files);
+  final versions = <String, String>{};
+  var batch = files;
+  // The engine gives a sync three rounds.
+  for (var round = 0; round < 3; round++) {
+    try {
+      return {...versions, ...await h.store.writeBatch(batch)};
+    } on RemoteConflict catch (conflict) {
+      final listed = await h.store.listTree();
+      final left = conflict.names.toSet();
+      for (final file in batch) {
+        final landed = listed[file.name];
+        if (!left.contains(file.name) && landed != null) versions[file.name] = landed;
+      }
+      batch = [
+        for (final file in batch)
+          if (left.contains(file.name))
+            RemotePut(name: file.name, content: file.content, expectedVersion: listed[file.name]),
+      ];
+    }
+  }
+  throw StateError('Still in conflict after three rounds: ${batch.map((f) => f.name).join(', ')}');
+}
 
 Matcher _throwsConflict(List<String> names) =>
     throwsA(isA<RemoteConflict>().having((c) => c.names, 'names', names));
@@ -78,7 +118,7 @@ void runStoreContract(String label, Future<StoreHarness> Function() create, {Str
     });
 
     test('returned versions equal the listed versions', () async {
-      final created = await h.store.writeBatch([_create('a.yaml', 'a'), _create('b.yaml', 'b'), _create('c.yaml', 'c')]);
+      final created = await _createAll(h, [_create('a.yaml', 'a'), _create('b.yaml', 'b'), _create('c.yaml', 'c')]);
       expect(created.keys, unorderedEquals(['a.yaml', 'b.yaml', 'c.yaml']));
       expect(await h.store.listTree(), created);
 
@@ -154,7 +194,7 @@ void runStoreContract(String label, Future<StoreHarness> Function() create, {Str
     });
 
     test('an identical push sends nothing and the head does not move', () async {
-      final versions = await h.store.writeBatch([_create('a.yaml', 'a'), _create('b.yaml', 'b')]);
+      final versions = await _createAll(h, [_create('a.yaml', 'a'), _create('b.yaml', 'b')]);
       final head = await h.head();
 
       final again = await h.store.writeBatch([
@@ -191,7 +231,7 @@ void runStoreContract(String label, Future<StoreHarness> Function() create, {Str
     });
 
     test('a 120-file folder lists completely', () async {
-      final versions = await h.store.writeBatch([
+      final versions = await _createAll(h, [
         for (var i = 0; i < 120; i++) _create('period-${i.toString().padLeft(3, '0')}.yaml', 'id: p$i\n'),
       ]);
 

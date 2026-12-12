@@ -425,8 +425,8 @@ class FakeGitHub {
         return _json(422, {'message': 'Invalid tree info'});
       }
     }
-    // github.com answers 404 `Not Found` for a tree with no entries, whether
-    // the list was empty (422) or a delete took the last file.
+    // github.com answers 404 `Not Found` when the deletes leave no entry at
+    // all. (An empty list of entries is 422, answered above.)
     if (tree.isEmpty) return _notFound();
     final sha = gitBlobSha(
       'tree ${jsonEncode([
