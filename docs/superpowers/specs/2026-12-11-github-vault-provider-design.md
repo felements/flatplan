@@ -516,8 +516,9 @@ What runs against the repository:
   is not null there; the contract's head assertions are parameterised for
   that.
 - **Fresh repositories**, only when `FLATPLAN_GITHUB_ADMIN_TOKEN` is set (a
-  classic token with `repo` and `delete_repo`; `gh auth refresh -s
-  delete_repo` adds the scope to the GitHub CLI's token). The harness
+  dedicated, short-lived classic token with only `repo` and `delete_repo`,
+  made for the run and revoked after it; not the GitHub CLI's own token,
+  which would be widened for good and copied to disk). The harness
   creates private `it-…` repositories under the token's user (`POST
   /user/repos`; `felements` is a user account) and deletes them at
   teardown. The store uses the admin token for these cases, because a
