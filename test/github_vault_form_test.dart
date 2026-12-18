@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/github/fake_github.dart';
 
@@ -69,8 +70,8 @@ void main() {
           },
         ),
       ],
-      child: MaterialApp(
-        home: Scaffold(body: SingleChildScrollView(child: child)),
+      child: localizedApp(
+        Scaffold(body: SingleChildScrollView(child: child)),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../sync/gitlab/gitlab_api.dart';
 import '../sync/gitlab/gitlab_http.dart';
 import '../sync/gitlab/gitlab_settings.dart';
 import '../sync/remote_store.dart';
+import 'connect_problem.dart';
 import 'remote_connect.dart';
 
 part 'gitlab_connect_controller.g.dart';
@@ -26,9 +27,6 @@ GitLabApiFactory gitLabApiFactory(Ref ref) =>
 /// folder. Owns the API client during setup so the form only renders.
 class GitLabConnectController extends ChangeNotifier {
   static const searchDebounce = Duration(milliseconds: 300);
-  static const legacyScopeError =
-      'This legacy token needs the "api" scope. Create a new token with '
-      'that scope, or a fine-grained token with the permissions listed below.';
 
   final GitLabApiFactory apiFactory;
 
@@ -40,7 +38,7 @@ class GitLabConnectController extends ChangeNotifier {
   /// settings so the vault list can warn before it runs out.
   DateTime? tokenExpiresAt;
   ConnectStep step = ConnectStep.token;
-  String? connectError;
+  ConnectProblem? connectError;
   CertificateRejected? pendingCertificate;
 
   /// Verified token, kept only until the form saves it to secure storage.
@@ -162,7 +160,7 @@ class GitLabConnectController extends ChangeNotifier {
     final api = apiFactory(settings: _probeSettings(), token: candidate);
     projects = await api.searchProjects('');
     if (!await _legacyScopeOk(api)) {
-      connectError = legacyScopeError;
+      connectError = const ConnectLegacyTokenWithoutApi();
       return;
     }
     _api = api;
@@ -352,11 +350,11 @@ class GitLabConnectController extends ChangeNotifier {
         if (step != ConnectStep.target) return;
         folderCheck = fresh.emptyRepo ? const FolderCheck.newRepository() : const FolderCheck.missing();
       } else {
-        folderCheck = FolderCheck.error(_requestFailedMessage(e));
+        folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
       }
     } on RemoteUnexpectedAnswer catch (e) {
       if (step != ConnectStep.target) return;
-      folderCheck = FolderCheck.error(_unexpectedAnswerMessage(e));
+      folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
     }
   }
 
@@ -369,7 +367,7 @@ class GitLabConnectController extends ChangeNotifier {
     final api = apiFactory(settings: _probeSettings(), token: candidate);
     await api.searchProjects('');
     if (!await _legacyScopeOk(api)) {
-      connectError = legacyScopeError;
+      connectError = const ConnectLegacyTokenWithoutApi();
       return;
     }
     await api.project(project!.id);
@@ -419,18 +417,14 @@ class GitLabConnectController extends ChangeNotifier {
     } on CertificateRejected catch (e) {
       pendingCertificate = e;
     } on RemoteAuthRejected {
-      connectError = 'GitLab rejected this token. Check it and try again.';
-    } on RemoteUnreachable catch (e) {
-      connectError = 'Could not reach $baseUrl. ${_unreachableMessage(e)}';
-    } on RemoteRequestFailed catch (e) {
-      connectError = _requestFailedMessage(e);
-    } on RemoteUnexpectedAnswer catch (e) {
-      connectError = _unexpectedAnswerMessage(e);
+      connectError = const ConnectTokenRejected(RemoteProvider.gitlab);
+    } on SyncProblem catch (e) {
+      connectError = ConnectRemoteFailed(e);
     } catch (e) {
       // Fire-and-forget callers (a debounced search, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      connectError = 'Unexpected error: $e';
+      connectError = ConnectUnexpected('$e');
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip
@@ -460,21 +454,3 @@ class GitLabConnectController extends ChangeNotifier {
     super.dispose();
   }
 }
-
-/// Interim, until the wizard names problems through the view (Task 6): the
-/// English sentence a [RemoteUnreachable] used to carry, rebuilt from its
-/// fields so the wizard's text stays as it was.
-String _unreachableMessage(RemoteUnreachable e) => switch (e.reason) {
-  UnreachableReason.tls => 'Secure connection to ${e.host} failed: ${e.detail}',
-  UnreachableReason.timeout => '${e.host} did not answer within ${e.seconds} s.',
-  UnreachableReason.network => 'Could not reach ${e.host}: ${e.detail}',
-  UnreachableReason.busy => '${e.host} answered ${e.status}; will retry later.',
-  UnreachableReason.rateLimited => 'GitHub asked FlatPlan to slow down; will retry later.',
-};
-
-/// Interim, until the wizard names problems through the view (Task 6): the
-/// English the GitLab client's own exception used to carry, rebuilt from the
-/// typed failure so the wizard's text stays as it was.
-String _requestFailedMessage(RemoteRequestFailed e) => e.detail ?? 'HTTP ${e.status}';
-
-String _unexpectedAnswerMessage(RemoteUnexpectedAnswer e) => 'Unexpected answer from GitLab: ${e.detail}';

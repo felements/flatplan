@@ -7,6 +7,7 @@ import '../sync/gitea/gitea_api.dart';
 import '../sync/gitea/gitea_provider.dart';
 import '../sync/gitea/gitea_settings.dart';
 import '../sync/remote_store.dart';
+import 'connect_problem.dart';
 import 'remote_connect.dart';
 
 part 'gitea_connect_controller.g.dart';
@@ -30,14 +31,6 @@ class GiteaConnectController extends ChangeNotifier {
   /// Oldest supported `1.N` release: 1.20 brought the multi-file commit
   /// endpoint every push uses.
   static const minimumMinor = 20;
-
-  static const _noAddress = 'Enter the server address first.';
-  static const _noToken = 'Enter an access token first.';
-  static const _tokenRejected = 'The server rejected this token. Check it and try again.';
-  static const _noPush = 'You can read this repository but not push to it.';
-  static const _archived = 'This repository is archived, so nothing can be pushed to it.';
-  static const _readOnlyToken =
-      'This token can read but not write. Create a token with Repository: Read and Write.';
 
   /// `Forgejo <v>` or `Gitea <v>`. Forgejo 7 and later report
   /// `<v>+gitea-<compat>`, Forgejo 1.x `<gitea version>-<build number>` or
@@ -64,7 +57,7 @@ class GiteaConnectController extends ChangeNotifier {
   String baseUrl = '';
   String? certFingerprint;
   ConnectStep step = ConnectStep.token;
-  String? connectError;
+  ConnectProblem? connectError;
   CertificateRejected? pendingCertificate;
 
   /// Verified token, kept only until the form saves it to secure storage.
@@ -195,11 +188,11 @@ class GiteaConnectController extends ChangeNotifier {
     token = null;
     serverLabel = null;
     if (!_hasAddress) {
-      connectError = _noAddress;
+      connectError = const ConnectAddressMissing();
       return;
     }
     if (candidate.trim().isEmpty) {
-      connectError = _noToken;
+      connectError = const ConnectTokenMissing();
       return;
     }
     final server = _serverSeq;
@@ -226,26 +219,21 @@ class GiteaConnectController extends ChangeNotifier {
       // Without a Location there is no address to suggest, and an answer
       // that is not the version is no Gitea / Forgejo API.
       final location = e.location;
-      connectError = location == null
-          ? _noApi
-          : 'The server redirects to ${_serverOf(location)}. Use that address instead.';
+      connectError = location == null ? ConnectNoGiteaApi(baseUrl) : ConnectServerRedirects(_serverOf(location));
       return null;
     } on RemoteRequestFailed {
-      connectError = _noApi;
+      connectError = ConnectNoGiteaApi(baseUrl);
       return null;
     } on RemoteUnexpectedAnswer {
-      connectError = _noApi;
+      connectError = ConnectNoGiteaApi(baseUrl);
       return null;
     }
     if (!isSupportedVersion(version)) {
-      connectError =
-          'This server runs version $version; FlatPlan needs Gitea or Forgejo 1.$minimumMinor or newer.';
+      connectError = ConnectServerTooOld(version, minimumMinor);
       return null;
     }
     return version;
   }
-
-  String get _noApi => 'No Gitea or Forgejo API found at $baseUrl. Check the address.';
 
   /// The address to type instead: a redirect's target without the
   /// endpoint that was asked for.
@@ -356,11 +344,11 @@ class GiteaConnectController extends ChangeNotifier {
   /// archived repository refuses every push, which the write probe would
   /// not catch, so it is checked first; then the push permission; then the
   /// probe on [branch].
-  Future<String?> _checkWritable(GiteaApi api, RepoSummary fresh, String branch) async {
-    if (fresh.archived) return _archived;
-    if (!fresh.canPush) return _noPush;
+  Future<ConnectProblem?> _checkWritable(GiteaApi api, RepoSummary fresh, String branch) async {
+    if (fresh.archived) return const ConnectRepositoryArchived();
+    if (!fresh.canPush) return const ConnectCannotPush();
     final access = await api.probeWriteAccess(fresh.owner, fresh.name, branch);
-    return access == WriteAccess.denied ? _readOnlyToken : null;
+    return access == WriteAccess.denied ? const ConnectTokenReadOnly(RemoteProvider.gitea) : null;
   }
 
   /// One step back. From the location step the repository stays chosen
@@ -450,7 +438,7 @@ class GiteaConnectController extends ChangeNotifier {
     pendingCertificate = null;
     token = null;
     if (candidate.trim().isEmpty) {
-      connectError = _noToken;
+      connectError = const ConnectTokenMissing();
       return;
     }
     final stored = repo!;
@@ -460,8 +448,13 @@ class GiteaConnectController extends ChangeNotifier {
     serverLabel = describeServer(version);
     final fresh = await api.repo(stored.owner, stored.name);
     if (fresh.id != stored.id) {
-      connectError =
-          '${stored.fullName} is no longer the repository this vault was created with. Create a new vault.';
+      connectError = ConnectRemoteFailed(
+        RemoteRepositoryChanged(
+          provider: RemoteProvider.gitea,
+          change: RepositoryChange.replaced,
+          repository: stored.fullName,
+        ),
+      );
       return;
     }
     final refusal = await _checkWritable(api, fresh, branch ?? fresh.defaultBranch);
@@ -540,17 +533,13 @@ class GiteaConnectController extends ChangeNotifier {
     }
   }
 
-  /// What a failure says to the user. Real servers answer a bad token with
+  /// What a failure is to the user. Real servers answer a bad token with
   /// 401 on every endpoint, `/version` included, so the token wording
   /// covers every step.
-  String _describe(Object error) => switch (error) {
-    RemoteAuthRejected() => _tokenRejected,
-    final RemoteUnreachable e => 'Could not reach $baseUrl. ${_unreachableMessage(e)}',
-    final RemoteRequestFailed e => _requestFailedMessage(e),
-    final RemoteRedirected e => _redirectedMessage(e),
-    final RemoteUnexpectedAnswer e => _unexpectedAnswerMessage(e),
-    final RemoteNotAFolder e => _notAFolderMessage(e),
-    _ => 'Unexpected error: $error',
+  ConnectProblem _describe(Object error) => switch (error) {
+    RemoteAuthRejected() => const ConnectTokenRejected(RemoteProvider.gitea),
+    final SyncProblem problem => ConnectRemoteFailed(problem),
+    _ => ConnectUnexpected('$error'),
   };
 
   /// [notifyListeners] guarded against firing once disposed: a debounced
@@ -573,27 +562,3 @@ class GiteaConnectController extends ChangeNotifier {
     super.dispose();
   }
 }
-
-/// Interim, until the wizard names problems through the view (Task 6): the
-/// English sentence a [RemoteUnreachable] used to carry, rebuilt from its
-/// fields so the wizard's text stays as it was.
-String _unreachableMessage(RemoteUnreachable e) => switch (e.reason) {
-  UnreachableReason.tls => 'Secure connection to ${e.host} failed: ${e.detail}',
-  UnreachableReason.timeout => '${e.host} did not answer within ${e.seconds} s.',
-  UnreachableReason.network => 'Could not reach ${e.host}: ${e.detail}',
-  UnreachableReason.busy => '${e.host} answered ${e.status}; will retry later.',
-  UnreachableReason.rateLimited => 'GitHub asked FlatPlan to slow down; will retry later.',
-};
-
-/// Interim, until the wizard names problems through the view (Task 6): the
-/// English the Gitea client's own exceptions used to carry, rebuilt from the
-/// typed failures so the wizard's text stays as it was.
-String _requestFailedMessage(RemoteRequestFailed e) => e.detail ?? 'HTTP ${e.status}';
-
-String _redirectedMessage(RemoteRedirected e) => e.location == null
-    ? 'The server answered HTTP ${e.status} without saying where to.'
-    : 'The server redirects to ${e.location}.';
-
-String _unexpectedAnswerMessage(RemoteUnexpectedAnswer e) => 'Unexpected answer from the server: ${e.detail}';
-
-String _notAFolderMessage(RemoteNotAFolder e) => "'${e.path}' is a file, not a folder.";

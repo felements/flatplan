@@ -7,10 +7,6 @@
 
 lib/src/components/remote_vault_form_parts.dart
 lib/src/components/wizard_steps.dart
-lib/src/providers/gitea_connect_controller.dart
-lib/src/providers/github_connect_controller.dart
-lib/src/providers/gitlab_connect_controller.dart
-lib/src/providers/remote_connect.dart
 lib/src/storage/period_repository.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart

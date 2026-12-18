@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../providers/remote_connect.dart';
 import '../sync/remote_store.dart';
+import 'connect_texts.dart';
 
 /// The folder check as the Folder field's helper: an icon per state so
 /// "checking", "found", "nothing there" and "failed" read at a glance.
@@ -48,7 +50,7 @@ class FolderStatus extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(check.describe(), style: style),
+              Text(folderCheckText(context.l10n, check), style: style),
               if (detail != null)
                 Text(
                   detail,

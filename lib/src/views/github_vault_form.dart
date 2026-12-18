@@ -5,6 +5,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/connect_texts.dart';
 import '../components/remote_vault_form_parts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
@@ -185,7 +187,7 @@ class GitHubVaultForm extends HookConsumerWidget {
           ),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) ErrorLine(controller.connectError!),
+        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -223,11 +225,11 @@ class GitHubVaultForm extends HookConsumerWidget {
       if (controller.listHint != null)
         Padding(
           padding: const EdgeInsets.only(left: 16, top: 4),
-          child: Text(controller.listHint!, style: hint),
+          child: Text(gitHubListHintText(context.l10n, controller.listHint!), style: hint),
         ),
       // A repository the token cannot write to is refused on this step, so
       // the reason has to show here rather than on the folded token step.
-      if (controller.connectError != null) ErrorLine(controller.connectError!),
+      if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
       const SizedBox(height: 20),
     ];
 
@@ -263,7 +265,7 @@ class GitHubVaultForm extends HookConsumerWidget {
           onSubmitted: controller.setFolder,
           onTapOutside: (_) => controller.setFolder(folder.text),
         ),
-        if (controller.connectError != null) ErrorLine(controller.connectError!),
+        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
       ],
       const SizedBox(height: 20),
       TextField(

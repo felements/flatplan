@@ -18,6 +18,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/gitea/fake_gitea.dart';
 
@@ -67,7 +68,7 @@ void main() {
           ),
         ),
       ],
-      child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child))),
+      child: localizedApp(Scaffold(body: SingleChildScrollView(child: child))),
     );
   }
 

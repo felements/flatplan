@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flatplan/src/providers/connect_problem.dart';
 import 'package:flatplan/src/providers/gitlab_connect_controller.dart';
 import 'package:flatplan/src/providers/remote_connect.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'helpers/connect_english.dart';
 import 'sync/gitlab/fake_gitlab.dart';
 
 /// Wraps [inner] so any request matched by [when] blocks until [gate]
@@ -120,14 +122,18 @@ void main() {
   test('a rejected token stops with a message', () async {
     await controller.connect('wrong');
     expect(controller.step, ConnectStep.token);
-    expect(controller.connectError, contains('rejected'));
+    expect(connectErrorText(controller.connectError), 'GitLab rejected this token. Check it and try again.');
   });
 
   test('a legacy read_api token is refused before any project is chosen', () async {
     gitlab.tokenScopes = ['read_api'];
     await controller.connect(gitlab.validToken);
     expect(controller.step, ConnectStep.token);
-    expect(controller.connectError, contains('api'));
+    expect(
+      connectErrorText(controller.connectError),
+      'This legacy token needs the "api" scope. Create a new token with '
+      'that scope, or a fine-grained token with the permissions listed below.',
+    );
   });
 
   test('a fine-grained token proceeds even when it cannot inspect itself', () async {
@@ -140,7 +146,7 @@ void main() {
   test('a fine-grained 403 on search surfaces GitLab message', () async {
     gitlab.failWith['/projects'] = 403;
     await controller.connect(gitlab.validToken);
-    expect(controller.connectError, 'forced 403');
+    expect(connectErrorText(controller.connectError), 'forced 403');
   });
 
   test('a malformed answer to the project search is reported as GitLab\'s unexpected answer', () async {
@@ -151,7 +157,7 @@ void main() {
     await controller.connect(gitlab.validToken);
 
     expect(controller.step, ConnectStep.token);
-    expect(controller.connectError, startsWith('Unexpected answer from GitLab: '));
+    expect(connectErrorText(controller.connectError), startsWith('Unexpected answer from GitLab: '));
   });
 
   test('a token whose scope answer is malformed still reaches the project step', () async {
@@ -167,10 +173,15 @@ void main() {
     expect(controller.step, ConnectStep.project);
   });
 
-  test('an unreachable host names the url', () async {
+  test('an unreachable host says which host and why', () async {
     gitlab.throwOnRequest = socketDropped();
     await controller.connect(gitlab.validToken);
-    expect(controller.connectError, contains('gitlab.test'));
+    // Fix 2: the problem's own sentence, without "Could not reach https://gitlab.test." before it.
+    expect(connectErrorText(controller.connectError), 'Could not reach gitlab.test: connection refused');
+    expect(
+      controller.connectError,
+      isA<ConnectRemoteFailed>().having((p) => p.problem, 'problem', isA<RemoteUnreachable>()),
+    );
   });
 
   test('an untrusted certificate is offered, then trusted, then connects', () async {
@@ -223,7 +234,7 @@ void main() {
     expect(controller.suggestedName, 'repo');
     expect(controller.folderCheck!.kind, FolderCheckKind.periodFiles);
     expect(controller.folderCheck!.count, 1);
-    expect(controller.folderCheck!.describe(), '1 period file found');
+    expect(folderCheckEnglish(controller.folderCheck), '1 period file found');
   });
 
   test('folder check names the first and last period files', () async {
@@ -234,7 +245,7 @@ void main() {
     await controller.selectProject(controller.projects.single);
 
     final check = controller.folderCheck!;
-    expect(check.describe(), '3 period files found');
+    expect(folderCheckEnglish(check), '3 period files found');
     expect(check.detail, '2026-01-january … 2026-11-november');
 
     gitlab.files.clear();
@@ -253,7 +264,7 @@ void main() {
     final pending = controller.setFolder('budget');
     await Future<void>.delayed(Duration.zero);
     expect(controller.folderCheck!.kind, FolderCheckKind.checking);
-    expect(controller.folderCheck!.describe(), 'Checking folder…');
+    expect(folderCheckEnglish(controller.folderCheck), 'Checking folder…');
 
     gate.complete();
     await pending;
@@ -264,12 +275,12 @@ void main() {
     await controller.connect(gitlab.validToken);
     await controller.selectProject(controller.projects.single);
     expect(controller.folderCheck!.kind, FolderCheckKind.missing);
-    expect(controller.folderCheck!.describe(), 'Folder not found, it will be created on first sync');
+    expect(folderCheckEnglish(controller.folderCheck), 'Folder not found, it will be created on first sync');
 
     gitlab.files['budget/notes.md'] = 'x';
     await controller.setFolder('budget');
     expect(controller.folderCheck!.kind, FolderCheckKind.empty);
-    expect(controller.folderCheck!.describe(), 'No period files here yet, they will be created on first sync');
+    expect(folderCheckEnglish(controller.folderCheck), 'No period files here yet, they will be created on first sync');
   });
 
   test('folder check reports new repository and errors', () async {
@@ -285,7 +296,7 @@ void main() {
     gitlab.failWith['/projects/42/repository/tree'] = 403;
     await controller.setFolder('other');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, 'forced 403');
+    expect(folderCheckEnglish(controller.folderCheck), 'forced 403');
   });
 
   test('a folder lookup answered 404 is a missing folder, not an error', () async {
@@ -307,7 +318,7 @@ void main() {
     await controller.selectProject(controller.projects.single);
 
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, startsWith('Unexpected answer from GitLab: '));
+    expect(folderCheckEnglish(controller.folderCheck), startsWith('Unexpected answer from GitLab: '));
     expect(controller.connectError, isNull);
   });
 
@@ -372,7 +383,7 @@ void main() {
     expect(controller.selfHosted, isTrue);
 
     await controller.verifyReplacementToken('wrong');
-    expect(controller.connectError, contains('rejected'));
+    expect(connectErrorText(controller.connectError), 'GitLab rejected this token. Check it and try again.');
     expect(controller.token, isNull);
 
     await controller.verifyReplacementToken(gitlab.validToken);
@@ -448,7 +459,7 @@ void main() {
 
     await controller.connect('t');
 
-    expect(controller.connectError, contains('Unexpected error'));
+    expect(connectErrorText(controller.connectError), contains('Unexpected error'));
     expect(controller.busy, isFalse);
     expect(busyHistory.last, isFalse);
   });

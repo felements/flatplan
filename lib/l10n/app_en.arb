@@ -2356,5 +2356,159 @@
         "example": "The last vault cannot be removed."
       }
     }
+  },
+
+  "connectAddressMissing": "Enter the server address first.",
+  "@connectAddressMissing": {
+    "description": "Error under the Gitea / Forgejo connect form when Connect is pressed with the server address field empty."
+  },
+
+  "connectTokenMissing": "Enter an access token first.",
+  "@connectTokenMissing": {
+    "description": "Error under a remote vault's connect form (Gitea / Forgejo, GitHub) when Connect is pressed with the access token field empty."
+  },
+
+  "connectTokenRejected": "{provider, select, gitlab{GitLab rejected this token. Check it and try again.} github{GitHub rejected this token. Check it and try again.} other{The server rejected this token. Check it and try again.}}",
+  "@connectTokenRejected": {
+    "description": "Error under a remote vault's connect form, or in the folder line, when the server refused the access token the user typed.",
+    "placeholders": {
+      "provider": {
+        "type": "String",
+        "description": "Which server: gitlab for GitLab, github for GitHub, and other for a Gitea or Forgejo server, which the texts call \"the server\". The cases are chosen by the app.",
+        "example": "gitlab"
+      }
+    }
+  },
+
+  "connectCannotPush": "You can read this repository but not push to it.",
+  "@connectCannotPush": {
+    "description": "Error under a remote vault's connect form after picking a repository the account may read but not write to. \"Push\" is the git word for sending changes to the server."
+  },
+
+  "connectRepositoryArchived": "This repository is archived, so nothing can be pushed to it.",
+  "@connectRepositoryArchived": {
+    "description": "Error under a remote vault's connect form after picking a repository that its owner archived, which a server never accepts changes to. \"Pushed\" is the git word for sending changes to the server."
+  },
+
+  "connectTokenReadOnly": "{provider, select, github{This token can read but not write. Create a token with Contents: Read and write.} other{This token can read but not write. Create a token with Repository: Read and Write.}}",
+  "@connectTokenReadOnly": {
+    "description": "Error under a remote vault's connect form when a test showed that the access token may read the repository but not write to it. The permission names (\"Contents\", \"Repository\", \"Read and write\") are the labels on the server's own token page: keep them as written.",
+    "placeholders": {
+      "provider": {
+        "type": "String",
+        "description": "Which server: github for GitHub, and other for a Gitea or Forgejo server. The cases are chosen by the app.",
+        "example": "github"
+      }
+    }
+  },
+
+  "connectClassicTokenWithoutRepo": "This classic token cannot reach private repositories. Create a fine-grained token with the button below.",
+  "@connectClassicTokenWithoutRepo": {
+    "description": "Error under the GitHub connect form when the token is a classic token without the \"repo\" scope. \"Classic\" and \"fine-grained\" are the names GitHub gives the two kinds of token. The button below it is the one that opens GitHub's token page."
+  },
+
+  "connectLegacyTokenWithoutApi": "This legacy token needs the \"api\" scope. Create a new token with that scope, or a fine-grained token with the permissions listed below.",
+  "@connectLegacyTokenWithoutApi": {
+    "description": "Error under the GitLab connect form when the token is a legacy token without the \"api\" scope. \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. The permissions are listed below the error."
+  },
+
+  "connectNoGiteaApi": "No Gitea or Forgejo API found at {address}. Check the address.",
+  "@connectNoGiteaApi": {
+    "description": "Error under the Gitea / Forgejo connect form when the address answers, but not as a Gitea or Forgejo server. Gitea and Forgejo are product names. API is the interface the app talks to.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "description": "The server address the user typed.",
+        "example": "https://git.example.org"
+      }
+    }
+  },
+
+  "connectServerRedirects": "The server redirects to {server}. Use that address instead.",
+  "@connectServerRedirects": {
+    "description": "Error under the Gitea / Forgejo connect form when the typed address redirects to another one, which is the one to type.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "description": "The address to type instead.",
+        "example": "https://git.example.org"
+      }
+    }
+  },
+
+  "connectServerTooOld": "This server runs version {version}; FlatPlan needs Gitea or Forgejo 1.{minimumMinor} or newer.",
+  "@connectServerTooOld": {
+    "description": "Error under the Gitea / Forgejo connect form when the server is too old. Gitea and Forgejo are product names; FlatPlan is the app's name: keep all three as written. The text reads \"1.20\" for the oldest release.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "description": "The version the server reported, as it reported it.",
+        "example": "1.19.4"
+      },
+      "minimumMinor": {
+        "type": "int",
+        "description": "The number after \"1.\" in the oldest supported release.",
+        "example": "20"
+      }
+    }
+  },
+
+  "connectUnexpected": "Unexpected error: {detail}",
+  "@connectUnexpected": {
+    "description": "Error under a remote vault's connect form for a failure the app has no wording for.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The error's own text; it is not translated.",
+        "example": "Bad state: boom"
+      }
+    }
+  },
+
+  "connectFolderChecking": "Checking folder…",
+  "@connectFolderChecking": {
+    "description": "Line under the Folder field of a remote vault's connect form while the app looks at the folder on the server."
+  },
+
+  "connectFolderPeriodFiles": "{count, plural, one{{count} period file found} other{{count} period files found}}",
+  "@connectFolderPeriodFiles": {
+    "description": "Line under the Folder field of a remote vault's connect form when the folder holds period files (one file per budget period). The number decides the plural: 1 file, 2 files.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of period files in the folder.",
+        "example": "2"
+      }
+    }
+  },
+
+  "connectFolderEmpty": "No period files here yet, they will be created on first sync",
+  "@connectFolderEmpty": {
+    "description": "Line under the Folder field of a remote vault's connect form when the folder exists but holds no period files. They are created the first time the vault syncs."
+  },
+
+  "connectFolderMissing": "Folder not found, it will be created on first sync",
+  "@connectFolderMissing": {
+    "description": "Line under the Folder field of a remote vault's connect form when the folder does not exist on the server. It is created the first time the vault syncs."
+  },
+
+  "connectFolderNewRepository": "New repository, the branch will be created on first sync",
+  "@connectFolderNewRepository": {
+    "description": "Line under the Folder field of a remote vault's connect form when the chosen repository has no commit yet. The branch is created the first time the vault syncs."
+  },
+
+  "connectFolderUnreadable": "Could not read the folder",
+  "@connectFolderUnreadable": {
+    "description": "Line under the Folder field of a remote vault's connect form when the folder could not be read and no reason is known."
+  },
+
+  "connectListHintPublicRepository": "Public repository? Paste owner/repo.",
+  "@connectListHintPublicRepository": {
+    "description": "Hint under the repository field of the GitHub connect form. A public repository is not in the list of the token's own repositories, so it is typed or pasted as owner/repo (for example alice/budget): keep \"owner/repo\" as written."
+  },
+
+  "connectListHintNoPrivateRepositories": "This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.",
+  "@connectListHintNoPrivateRepositories": {
+    "description": "Hint under the repository field of the GitHub connect form when the token was given no private repository, so the list is empty. \"Repository access\" is the label of that choice on GitHub's token page: keep it as written. owner/repo is how a repository is typed, for example alice/budget: keep it as written."
   }
 }

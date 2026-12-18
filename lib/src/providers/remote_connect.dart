@@ -1,3 +1,5 @@
+import 'connect_problem.dart';
+
 /// The step a remote vault provider's connect wizard is on.
 enum ConnectStep { server, token, project, target }
 
@@ -7,7 +9,10 @@ enum FolderCheckKind { checking, periodFiles, empty, missing, newRepository, err
 class FolderCheck {
   final FolderCheckKind kind;
   final int count;
-  final String? message;
+
+  /// Why the folder could not be read, for [FolderCheckKind.error]; null when
+  /// there is nothing to say beyond that. Named by `folderCheckText`.
+  final ConnectProblem? problem;
 
   /// First and last period file names (without `.yaml`), sorted; set for
   /// [FolderCheckKind.periodFiles] so a wrong path is caught before it is
@@ -18,31 +23,31 @@ class FolderCheck {
   const FolderCheck.checking()
     : kind = FolderCheckKind.checking,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
   const FolderCheck.periodFiles(this.count, {required this.first, required this.last})
     : kind = FolderCheckKind.periodFiles,
-      message = null;
+      problem = null;
   const FolderCheck.empty()
     : kind = FolderCheckKind.empty,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
   const FolderCheck.missing()
     : kind = FolderCheckKind.missing,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
   const FolderCheck.newRepository()
     : kind = FolderCheckKind.newRepository,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
-  const FolderCheck.error(this.message)
+  const FolderCheck.error([this.problem])
     : kind = FolderCheckKind.error,
       count = 0,
       first = null,
@@ -60,18 +65,6 @@ class FolderCheck {
     if (periods.isEmpty) return const FolderCheck.empty();
     return FolderCheck.periodFiles(periods.length, first: periods.first, last: periods.last);
   }
-
-  String describe() => switch (kind) {
-    FolderCheckKind.checking => 'Checking folder…',
-    FolderCheckKind.periodFiles =>
-      '$count period ${count == 1 ? 'file' : 'files'} found',
-    FolderCheckKind.empty =>
-      'No period files here yet, they will be created on first sync',
-    FolderCheckKind.missing => 'Folder not found, it will be created on first sync',
-    FolderCheckKind.newRepository =>
-      'New repository, the branch will be created on first sync',
-    FolderCheckKind.error => message ?? 'Could not read the folder',
-  };
 
   /// "first … last" for found period files, the one name when there is a
   /// single file, null otherwise.

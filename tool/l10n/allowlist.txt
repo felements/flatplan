@@ -160,3 +160,14 @@ lib/src/providers/open_vault_provider.dart:Vault open superseded by a newer sele
 # The FormatException that sends a vaults.json of the wrong shape down the
 # corrupt-registry path; it is only logged, never shown.
 lib/src/storage/vault_registry_service.dart:registry is not a JSON object
+
+# The Gitea / Forgejo wizard's server label ("Gitea 28.4.0", "Forgejo 16.0.7"):
+# a brand name and the version the server reported, shown as they came.
+lib/src/providers/gitea_connect_controller.dart:Forgejo ${version.substring(0, compat)}
+lib/src/providers/gitea_connect_controller.dart:Forgejo $version
+lib/src/providers/gitea_connect_controller.dart:Gitea $version
+
+# The branch name the connect wizards probe with before one is chosen: a git
+# word, not UI text.
+lib/src/providers/gitea_connect_controller.dart:main
+lib/src/providers/gitlab_connect_controller.dart:main

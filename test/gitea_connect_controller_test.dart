@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flatplan/src/providers/connect_problem.dart';
 import 'package:flatplan/src/providers/gitea_connect_controller.dart';
 import 'package:flatplan/src/providers/remote_connect.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
@@ -12,6 +13,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'helpers/connect_english.dart';
 import 'sync/gitea/fake_gitea.dart';
 
 /// Sends a fresh copy of [request] to [inner]: a request a `MockClient`
@@ -123,27 +125,27 @@ void main() {
   test('connect without an address asks for one', () async {
     final fresh = make();
     await fresh.connect(gitea.validToken);
-    expect(fresh.connectError, 'Enter the server address first.');
+    expect(connectErrorText(fresh.connectError), 'Enter the server address first.');
     expect(fresh.step, ConnectStep.token);
 
     // A blank field normalises to `https://`, which names no server either.
     fresh.setBaseUrl('   ');
     await fresh.connect(gitea.validToken);
-    expect(fresh.connectError, 'Enter the server address first.');
+    expect(connectErrorText(fresh.connectError), 'Enter the server address first.');
     expect(gitea.calls, isEmpty);
   });
 
   test('an empty token is refused without a request', () async {
     for (final blank in ['', '   ']) {
       await controller.connect(blank);
-      expect(controller.connectError, noToken, reason: "'$blank'");
+      expect(connectErrorText(controller.connectError), noToken, reason: "'$blank'");
       expect(controller.step, ConnectStep.token);
       expect(controller.token, isNull);
     }
 
     controller = make(existing: existing);
     await controller.verifyReplacementToken('');
-    expect(controller.connectError, noToken);
+    expect(connectErrorText(controller.connectError), noToken);
     expect(controller.token, isNull);
     expect(controller.canSave, isFalse);
 
@@ -192,7 +194,7 @@ void main() {
     await controller.connect(gitea.validToken);
 
     expect(
-      controller.connectError,
+      connectErrorText(controller.connectError),
       'This server runs version 1.19.4; FlatPlan needs Gitea or Forgejo 1.20 or newer.',
     );
     expect(controller.step, ConnectStep.token);
@@ -203,14 +205,14 @@ void main() {
   test('a server without the API is named as such', () async {
     gitea.failWith['/api/v1/version'] = 404;
     await controller.connect(gitea.validToken);
-    expect(controller.connectError, 'No Gitea or Forgejo API found at https://git.test. Check the address.');
+    expect(connectErrorText(controller.connectError), 'No Gitea or Forgejo API found at https://git.test. Check the address.');
     expect(controller.step, ConnectStep.token);
 
     // A web page answering where the API should be is no API either.
     controller = make(client: MockClient((_) async => http.Response('<html></html>', 200)))
       ..setBaseUrl(FakeGitea.baseUrl);
     await controller.connect(gitea.validToken);
-    expect(controller.connectError, 'No Gitea or Forgejo API found at https://git.test. Check the address.');
+    expect(connectErrorText(controller.connectError), 'No Gitea or Forgejo API found at https://git.test. Check the address.');
   });
 
   test('a redirecting address names the target', () async {
@@ -219,7 +221,7 @@ void main() {
 
     await controller.connect(gitea.validToken);
 
-    expect(controller.connectError, 'The server redirects to https://git.test. Use that address instead.');
+    expect(connectErrorText(controller.connectError), 'The server redirects to https://git.test. Use that address instead.');
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull);
   });
@@ -229,7 +231,7 @@ void main() {
 
     await controller.connect(gitea.validToken);
 
-    expect(controller.connectError, 'No Gitea or Forgejo API found at https://git.test. Check the address.');
+    expect(connectErrorText(controller.connectError), 'No Gitea or Forgejo API found at https://git.test. Check the address.');
     expect(controller.step, ConnectStep.token);
   });
 
@@ -239,7 +241,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, 'The server redirects to https://git.test/api/v1/repos/alice/money.');
+    expect(connectErrorText(controller.connectError), 'The server redirects to https://git.test/api/v1/repos/alice/money.');
     expect(controller.step, ConnectStep.project);
   });
 
@@ -256,15 +258,30 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, 'The server answered HTTP 302 without saying where to.');
+    expect(connectErrorText(controller.connectError), 'The server answered HTTP 302 without saying where to.');
     expect(controller.step, ConnectStep.project);
   });
 
-  test('an unreachable server names the address', () async {
+  test('an unreachable server says which host and why', () async {
     gitea.throwOnRequest = const SocketException('connection refused');
     await controller.connect(gitea.validToken);
-    expect(controller.connectError, startsWith('Could not reach https://git.test. '));
-    expect(controller.connectError, contains('connection refused'));
+    // Fix 2: the problem's own sentence, without "Could not reach https://git.test." before it.
+    expect(connectErrorText(controller.connectError), 'Could not reach git.test: connection refused');
+    expect(
+      controller.connectError,
+      isA<ConnectRemoteFailed>().having((p) => p.problem, 'problem', isA<RemoteUnreachable>()),
+    );
+  });
+
+  test('a certificate the version probe rejects is offered, not shown as an error', () async {
+    const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
+    controller = make(client: handshakeFailsOnce(gitea.client), offer: offer)..setBaseUrl(FakeGitea.baseUrl);
+
+    await controller.connect(gitea.validToken);
+
+    expect(controller.pendingCertificate, same(offer));
+    expect(controller.connectError, isNull);
+    expect(controller.step, ConnectStep.token);
   });
 
   test('a certificate offer, then trust, then success', () async {
@@ -288,7 +305,7 @@ void main() {
 
   test('a rejected token', () async {
     await controller.connect('wrong');
-    expect(controller.connectError, tokenRejected);
+    expect(connectErrorText(controller.connectError), tokenRejected);
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull);
   });
@@ -296,7 +313,7 @@ void main() {
   test("a 403 shows the server's message", () async {
     gitea.failWith['/api/v1/repos/search'] = 403;
     await controller.connect(gitea.validToken);
-    expect(controller.connectError, 'forced 403');
+    expect(connectErrorText(controller.connectError), 'forced 403');
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull);
   });
@@ -339,7 +356,7 @@ void main() {
 
     await controller.search('alice/nothing');
 
-    expect(controller.connectError, 'forced 403');
+    expect(connectErrorText(controller.connectError), 'forced 403');
   });
 
   test('a malformed answer to a repository read is shown as the server\'s unexpected answer', () async {
@@ -357,8 +374,8 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, startsWith('Unexpected answer from the server: '));
-    expect(controller.connectError, contains('Unexpected character'));
+    expect(connectErrorText(controller.connectError), startsWith('Unexpected answer from the server: '));
+    expect(connectErrorText(controller.connectError), contains('Unexpected character'));
     expect(controller.step, ConnectStep.project);
   });
 
@@ -387,7 +404,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, noPush);
+    expect(connectErrorText(controller.connectError), noPush);
     expect(controller.step, ConnectStep.project);
     expect(controller.canSave, isFalse);
     expect(gitea.calls.where((c) => c.startsWith('POST')), isEmpty);
@@ -399,7 +416,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, readOnly);
+    expect(connectErrorText(controller.connectError), readOnly);
     expect(controller.step, ConnectStep.project);
     expect(controller.canSave, isFalse);
 
@@ -419,7 +436,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, archived);
+    expect(connectErrorText(controller.connectError), archived);
     expect(controller.step, ConnectStep.project);
     expect(controller.repo, isNull);
     expect(controller.canSave, isFalse);
@@ -430,7 +447,7 @@ void main() {
     await controller.connect(gitea.validToken);
     gitea.canPush = false;
     await controller.selectRepo(controller.repos.single);
-    expect(controller.connectError, noPush);
+    expect(connectErrorText(controller.connectError), noPush);
 
     await controller.search('');
 
@@ -503,12 +520,12 @@ void main() {
 
     await controller.setFolder('budget/notes.md');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, "'budget/notes.md' is a file, not a folder.");
+    expect(folderCheckEnglish(controller.folderCheck), "'budget/notes.md' is a file, not a folder.");
 
     gitea.failWith['/api/v1/repos/alice/budget/contents'] = 403;
     await controller.setFolder('budget');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, 'forced 403');
+    expect(folderCheckEnglish(controller.folderCheck), 'forced 403');
     expect(controller.connectError, isNull);
   });
 
@@ -528,7 +545,7 @@ void main() {
     await controller.setFolder('budget');
 
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, startsWith('Unexpected answer from the server: '));
+    expect(folderCheckEnglish(controller.folderCheck), startsWith('Unexpected answer from the server: '));
     expect(controller.connectError, isNull);
   });
 
@@ -561,7 +578,7 @@ void main() {
     offline = true;
     await controller.setFolder('budget');
     expect(controller.folderCheck!.kind, FolderCheckKind.error, reason: 'no spinner outlives the check');
-    expect(controller.folderCheck!.message, startsWith('Could not reach https://git.test. '));
+    expect(folderCheckEnglish(controller.folderCheck), 'Could not reach git.test: network down');
     expect(controller.connectError, isNull);
 
     offline = false;
@@ -575,7 +592,7 @@ void main() {
     controller.selectBranch('main');
     await pumpEventQueue();
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, tokenRejected);
+    expect(folderCheckEnglish(controller.folderCheck), tokenRejected);
     expect(controller.connectError, isNull);
     expect(controller.busy, isFalse);
   });
@@ -683,7 +700,7 @@ void main() {
     await controller.verifyReplacementToken(gitea.validToken);
 
     expect(
-      controller.connectError,
+      connectErrorText(controller.connectError),
       'alice/budget is no longer the repository this vault was created with. Create a new vault.',
     );
     expect(controller.token, isNull);
@@ -693,19 +710,19 @@ void main() {
     controller = make(existing: existing);
 
     await controller.verifyReplacementToken('wrong');
-    expect(controller.connectError, tokenRejected);
+    expect(connectErrorText(controller.connectError), tokenRejected);
     expect(controller.token, isNull);
 
     gitea.canPush = false;
     await controller.verifyReplacementToken(gitea.validToken);
-    expect(controller.connectError, noPush);
+    expect(connectErrorText(controller.connectError), noPush);
     expect(controller.token, isNull);
 
     gitea
       ..canPush = true
       ..writeScope = false;
     await controller.verifyReplacementToken(gitea.validToken);
-    expect(controller.connectError, readOnly);
+    expect(connectErrorText(controller.connectError), readOnly);
     expect(controller.token, isNull);
 
     gitea
@@ -731,7 +748,7 @@ void main() {
 
     await controller.verifyReplacementToken(gitea.validToken);
 
-    expect(controller.connectError, archived);
+    expect(connectErrorText(controller.connectError), archived);
     expect(controller.token, isNull);
     expect(controller.canSave, isFalse);
     expect(gitea.calls.where((c) => c.startsWith('POST')), isEmpty, reason: 'refused before the write probe');
@@ -934,7 +951,7 @@ void main() {
 
     await controller.connect('t');
 
-    expect(controller.connectError, contains('Unexpected error'));
+    expect(connectErrorText(controller.connectError), contains('Unexpected error'));
     expect(controller.busy, isFalse);
     expect(busyHistory.last, isFalse);
   });
@@ -998,7 +1015,7 @@ void main() {
     gitea.canPush = false;
     await controller.trustCertificate();
     expect(controller.step, ConnectStep.target);
-    expect(controller.connectError, noPush);
+    expect(connectErrorText(controller.connectError), noPush);
 
     controller.back();
 

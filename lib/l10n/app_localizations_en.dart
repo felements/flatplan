@@ -1330,4 +1330,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String vaultRemoveFailed({required String name, required String detail}) {
     return 'Could not remove \"$name\": $detail';
   }
+
+  @override
+  String get connectAddressMissing => 'Enter the server address first.';
+
+  @override
+  String get connectTokenMissing => 'Enter an access token first.';
+
+  @override
+  String connectTokenRejected({required String provider}) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab': 'GitLab rejected this token. Check it and try again.',
+      'github': 'GitHub rejected this token. Check it and try again.',
+      'other': 'The server rejected this token. Check it and try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get connectCannotPush =>
+      'You can read this repository but not push to it.';
+
+  @override
+  String get connectRepositoryArchived =>
+      'This repository is archived, so nothing can be pushed to it.';
+
+  @override
+  String connectTokenReadOnly({required String provider}) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github':
+          'This token can read but not write. Create a token with Contents: Read and write.',
+      'other':
+          'This token can read but not write. Create a token with Repository: Read and Write.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get connectClassicTokenWithoutRepo =>
+      'This classic token cannot reach private repositories. Create a fine-grained token with the button below.';
+
+  @override
+  String get connectLegacyTokenWithoutApi =>
+      'This legacy token needs the \"api\" scope. Create a new token with that scope, or a fine-grained token with the permissions listed below.';
+
+  @override
+  String connectNoGiteaApi({required String address}) {
+    return 'No Gitea or Forgejo API found at $address. Check the address.';
+  }
+
+  @override
+  String connectServerRedirects({required String server}) {
+    return 'The server redirects to $server. Use that address instead.';
+  }
+
+  @override
+  String connectServerTooOld({
+    required String version,
+    required int minimumMinor,
+  }) {
+    return 'This server runs version $version; FlatPlan needs Gitea or Forgejo 1.$minimumMinor or newer.';
+  }
+
+  @override
+  String connectUnexpected({required String detail}) {
+    return 'Unexpected error: $detail';
+  }
+
+  @override
+  String get connectFolderChecking => 'Checking folder…';
+
+  @override
+  String connectFolderPeriodFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count period files found',
+      one: '$count period file found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectFolderEmpty =>
+      'No period files here yet, they will be created on first sync';
+
+  @override
+  String get connectFolderMissing =>
+      'Folder not found, it will be created on first sync';
+
+  @override
+  String get connectFolderNewRepository =>
+      'New repository, the branch will be created on first sync';
+
+  @override
+  String get connectFolderUnreadable => 'Could not read the folder';
+
+  @override
+  String get connectListHintPublicRepository =>
+      'Public repository? Paste owner/repo.';
+
+  @override
+  String get connectListHintNoPrivateRepositories =>
+      'This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.';
 }

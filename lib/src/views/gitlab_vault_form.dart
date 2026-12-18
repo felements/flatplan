@@ -5,6 +5,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/connect_texts.dart';
 import '../components/remote_vault_form_parts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
@@ -229,7 +231,7 @@ class GitLabVaultForm extends HookConsumerWidget {
               : controller.connect(token.text.trim()),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) ErrorLine(controller.connectError!),
+        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -294,7 +296,8 @@ class GitLabVaultForm extends HookConsumerWidget {
                 : () => controller.fetchCurrentCertificate(storedToken.value!),
             child: const Text('Trust again'),
           ),
-          if (!showTokenField && controller.connectError != null) ErrorLine(controller.connectError!),
+          if (!showTokenField && controller.connectError != null)
+            ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
         ],
       ] else ...[
         DropdownButtonFormField<String>(

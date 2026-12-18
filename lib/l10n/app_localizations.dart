@@ -1858,6 +1858,129 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not remove \"{name}\": {detail}'**
   String vaultRemoveFailed({required String name, required String detail});
+
+  /// Error under the Gitea / Forgejo connect form when Connect is pressed with the server address field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server address first.'**
+  String get connectAddressMissing;
+
+  /// Error under a remote vault's connect form (Gitea / Forgejo, GitHub) when Connect is pressed with the access token field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an access token first.'**
+  String get connectTokenMissing;
+
+  /// Error under a remote vault's connect form, or in the folder line, when the server refused the access token the user typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, gitlab{GitLab rejected this token. Check it and try again.} github{GitHub rejected this token. Check it and try again.} other{The server rejected this token. Check it and try again.}}'**
+  String connectTokenRejected({required String provider});
+
+  /// Error under a remote vault's connect form after picking a repository the account may read but not write to. "Push" is the git word for sending changes to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'You can read this repository but not push to it.'**
+  String get connectCannotPush;
+
+  /// Error under a remote vault's connect form after picking a repository that its owner archived, which a server never accepts changes to. "Pushed" is the git word for sending changes to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'This repository is archived, so nothing can be pushed to it.'**
+  String get connectRepositoryArchived;
+
+  /// Error under a remote vault's connect form when a test showed that the access token may read the repository but not write to it. The permission names ("Contents", "Repository", "Read and write") are the labels on the server's own token page: keep them as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, github{This token can read but not write. Create a token with Contents: Read and write.} other{This token can read but not write. Create a token with Repository: Read and Write.}}'**
+  String connectTokenReadOnly({required String provider});
+
+  /// Error under the GitHub connect form when the token is a classic token without the "repo" scope. "Classic" and "fine-grained" are the names GitHub gives the two kinds of token. The button below it is the one that opens GitHub's token page.
+  ///
+  /// In en, this message translates to:
+  /// **'This classic token cannot reach private repositories. Create a fine-grained token with the button below.'**
+  String get connectClassicTokenWithoutRepo;
+
+  /// Error under the GitLab connect form when the token is a legacy token without the "api" scope. "api" is the scope's name on GitLab's token page: keep it as written, in quotes. The permissions are listed below the error.
+  ///
+  /// In en, this message translates to:
+  /// **'This legacy token needs the \"api\" scope. Create a new token with that scope, or a fine-grained token with the permissions listed below.'**
+  String get connectLegacyTokenWithoutApi;
+
+  /// Error under the Gitea / Forgejo connect form when the address answers, but not as a Gitea or Forgejo server. Gitea and Forgejo are product names. API is the interface the app talks to.
+  ///
+  /// In en, this message translates to:
+  /// **'No Gitea or Forgejo API found at {address}. Check the address.'**
+  String connectNoGiteaApi({required String address});
+
+  /// Error under the Gitea / Forgejo connect form when the typed address redirects to another one, which is the one to type.
+  ///
+  /// In en, this message translates to:
+  /// **'The server redirects to {server}. Use that address instead.'**
+  String connectServerRedirects({required String server});
+
+  /// Error under the Gitea / Forgejo connect form when the server is too old. Gitea and Forgejo are product names; FlatPlan is the app's name: keep all three as written. The text reads "1.20" for the oldest release.
+  ///
+  /// In en, this message translates to:
+  /// **'This server runs version {version}; FlatPlan needs Gitea or Forgejo 1.{minimumMinor} or newer.'**
+  String connectServerTooOld({
+    required String version,
+    required int minimumMinor,
+  });
+
+  /// Error under a remote vault's connect form for a failure the app has no wording for.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected error: {detail}'**
+  String connectUnexpected({required String detail});
+
+  /// Line under the Folder field of a remote vault's connect form while the app looks at the folder on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking folder…'**
+  String get connectFolderChecking;
+
+  /// Line under the Folder field of a remote vault's connect form when the folder holds period files (one file per budget period). The number decides the plural: 1 file, 2 files.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} period file found} other{{count} period files found}}'**
+  String connectFolderPeriodFiles({required int count});
+
+  /// Line under the Folder field of a remote vault's connect form when the folder exists but holds no period files. They are created the first time the vault syncs.
+  ///
+  /// In en, this message translates to:
+  /// **'No period files here yet, they will be created on first sync'**
+  String get connectFolderEmpty;
+
+  /// Line under the Folder field of a remote vault's connect form when the folder does not exist on the server. It is created the first time the vault syncs.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder not found, it will be created on first sync'**
+  String get connectFolderMissing;
+
+  /// Line under the Folder field of a remote vault's connect form when the chosen repository has no commit yet. The branch is created the first time the vault syncs.
+  ///
+  /// In en, this message translates to:
+  /// **'New repository, the branch will be created on first sync'**
+  String get connectFolderNewRepository;
+
+  /// Line under the Folder field of a remote vault's connect form when the folder could not be read and no reason is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the folder'**
+  String get connectFolderUnreadable;
+
+  /// Hint under the repository field of the GitHub connect form. A public repository is not in the list of the token's own repositories, so it is typed or pasted as owner/repo (for example alice/budget): keep "owner/repo" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Public repository? Paste owner/repo.'**
+  String get connectListHintPublicRepository;
+
+  /// Hint under the repository field of the GitHub connect form when the token was given no private repository, so the list is empty. "Repository access" is the label of that choice on GitHub's token page: keep it as written. owner/repo is how a repository is typed, for example alice/budget: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.'**
+  String get connectListHintNoPrivateRepositories;
 }
 
 class _AppLocalizationsDelegate
