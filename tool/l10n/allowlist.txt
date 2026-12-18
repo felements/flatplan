@@ -127,6 +127,11 @@ lib/src/sync/github/github_remote_store.dart:HTTP ${e.status}
 lib/src/views/gitea_vault_form.dart:https://git.example.com
 lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com
 
+# The token field's label is the name GitLab's own token page gives the token
+# ("Personal access tokens"); a provider's page names stay as its page shows
+# them, in every language (lib/l10n/GLOSSARY.md, "Vaults and sync").
+lib/src/views/gitlab_vault_form.dart:Personal access token
+
 # Debug forms and a developer's error, never shown: a conflict's toString, and
 # the error logged when sync.json is not a JSON object (the journal then
 # rescans).

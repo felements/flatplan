@@ -5,12 +5,9 @@
 # check names listed files that have no hits left). Never add a file to it:
 # new UI text goes into app_en.arb in the same PR.
 
-lib/src/components/remote_vault_form_parts.dart
-lib/src/components/wizard_steps.dart
 lib/src/storage/period_repository.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart
-lib/src/views/gitlab_vault_form.dart
 lib/src/views/vault_form_view.dart
 lib/src/views/vault_kinds.dart
 lib/src/views/vault_list_view.dart

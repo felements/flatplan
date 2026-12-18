@@ -1433,4 +1433,143 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get connectListHintNoPrivateRepositories =>
       'This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.';
+
+  @override
+  String get remoteFormConnect => 'Connect';
+
+  @override
+  String get remoteFormTokenStored => 'Token stored';
+
+  @override
+  String get remoteFormReplaceToken => 'Replace token';
+
+  @override
+  String get remoteFormConnected => 'Connected';
+
+  @override
+  String get remoteFormTokenVerified => 'Token verified';
+
+  @override
+  String get remoteFormHttpAllowed =>
+      'http:// is allowed for internal servers.';
+
+  @override
+  String get remoteFormTokenHelpTitle => 'How to create a token';
+
+  @override
+  String get remoteFormStepToken => 'Token';
+
+  @override
+  String get remoteFormStepRepository => 'Repository';
+
+  @override
+  String get remoteFormStepLocation => 'Location';
+
+  @override
+  String get remoteFormLocation => 'Location';
+
+  @override
+  String get remoteFormChangeLocationHint =>
+      'To use a different repository or folder, create a new vault.';
+
+  @override
+  String get remoteFormTrustedCertificate => 'Trusted certificate';
+
+  @override
+  String get remoteFormTrustAgain => 'Trust again';
+
+  @override
+  String get remoteFormBranch => 'Branch';
+
+  @override
+  String get remoteFormFolder => 'Folder';
+
+  @override
+  String get remoteFormFolderHelper => 'Empty means the repository root.';
+
+  @override
+  String get remoteFormName => 'Name';
+
+  @override
+  String get remoteFormNameRequired => 'Give the vault a name.';
+
+  @override
+  String get remoteFormCreateVault => 'Create vault';
+
+  @override
+  String get remoteFormBack => 'Back';
+
+  @override
+  String remoteFormSaveFailed({required String detail}) {
+    return 'Could not save the vault: $detail';
+  }
+
+  @override
+  String remoteFormStoredTokenUnreadable({required String detail}) {
+    return 'Could not read the stored token: $detail';
+  }
+
+  @override
+  String get remoteFormTrustTitle => 'Trust this certificate?';
+
+  @override
+  String remoteFormTrustIntro({required String host}) {
+    return '$host presented a certificate your system does not trust.';
+  }
+
+  @override
+  String remoteFormTrustSubject({required String subject}) {
+    return 'Subject: $subject';
+  }
+
+  @override
+  String remoteFormTrustFingerprint({required String fingerprint}) {
+    return 'SHA-256: $fingerprint';
+  }
+
+  @override
+  String get remoteFormTrustWarning =>
+      'Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.';
+
+  @override
+  String get remoteFormTrustConfirm => 'Trust';
+
+  @override
+  String get gitlabFormSelfHosted => 'Self-hosted instance';
+
+  @override
+  String get gitlabFormInstanceUrl => 'Instance URL';
+
+  @override
+  String get gitlabFormProject => 'Project';
+
+  @override
+  String get gitlabFormProjectHint => 'Type to search, or paste group/repo';
+
+  @override
+  String get gitlabFormAvatarsForbidden =>
+      'Project logos need the Avatar: Read permission on the token; initials are shown instead.';
+
+  @override
+  String get gitlabFormFineGrainedTitle => 'Fine-grained token (recommended)';
+
+  @override
+  String get gitlabFormFineGrainedHelp =>
+      'User settings → Access → Personal access tokens → Generate token → Fine-grained. Under \"Group and project access\" pick the vault repository, then grant Project: Read, Branch: Read, Repository: Read and Commit: Create; add Avatar: Read to see project logos. Under the User tab grant Project: Read. Available on every tier from GitLab 19.2.';
+
+  @override
+  String get gitlabFormLegacyTitle => 'Legacy token';
+
+  @override
+  String get gitlabFormLegacyHelp =>
+      'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.';
+
+  @override
+  String wizardStepOf({
+    required int number,
+    required int count,
+    required String label,
+  }) {
+    return 'Step $number of $count: $label';
+  }
 }

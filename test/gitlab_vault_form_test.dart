@@ -215,6 +215,71 @@ void main() {
     expect(find.text('gitlab.test · Token verified'), findsOneWidget);
   });
 
+  testWidgets('the trust dialog says whose certificate it is and Cancel declines it', (tester) async {
+    gitlab.throwOnRequest = const HandshakeException('untrusted');
+    final offer = CertificateRejected(host: 'gitlab.test', subject: 'CN=gitlab.test', fingerprint: 'AA:BB:CC');
+    await tester.pumpWidget(app(const GitLabVaultForm(), offer: offer));
+    await connect(tester, url: FakeGitLab.baseUrl);
+
+    expect(find.text('gitlab.test presented a certificate your system does not trust.'), findsOneWidget);
+    expect(find.text('Subject: CN=gitlab.test'), findsOneWidget);
+    expect(find.text('SHA-256: AA:BB:CC'), findsOneWidget);
+    expect(
+      find.text(
+        'Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Trust this certificate?'), findsNothing);
+    expect(find.text('gitlab.test · Token verified'), findsNothing);
+  });
+
+  testWidgets('the token help keeps its wording', (tester) async {
+    await tester.pumpWidget(app(const GitLabVaultForm()));
+    await tester.tap(find.text('How to create a token'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fine-grained token (recommended)'), findsOneWidget);
+    expect(
+      find.text(
+        'User settings → Access → Personal access tokens → Generate token → '
+        'Fine-grained. Under "Group and project access" pick the vault '
+        'repository, then grant Project: Read, Branch: Read, Repository: Read '
+        'and Commit: Create; add Avatar: Read to see project logos. Under '
+        'the User tab grant Project: Read. Available on every tier from '
+        'GitLab 19.2.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Legacy token'), findsOneWidget);
+    expect(
+      find.text(
+        'Scope "api". Needed on instances older than GitLab 18.10. Admins can '
+        'block legacy tokens after a date they set; GitLab then answers with '
+        'the fine-grained permissions to use instead.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('saving without a name asks for one', (tester) async {
+    await tester.pumpWidget(app(const GitLabVaultForm()));
+    await connect(tester, url: FakeGitLab.baseUrl);
+    await tester.tap(find.text('group/repo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('gitlab-name')), '');
+    await tester.ensureVisible(find.text('Create vault'));
+    await tester.tap(find.text('Create vault'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Give the vault a name.'), findsOneWidget);
+    expect(fakeVaults.added, isEmpty);
+  });
+
   testWidgets('creating writes the secret first and then adds the vault', (tester) async {
     await tester.pumpWidget(app(const GitLabVaultForm()));
     await connect(tester, url: FakeGitLab.baseUrl);
@@ -507,6 +572,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);
+    expect(find.text('Could not read the stored token: Bad state: keychain locked'), findsOneWidget);
     expect(find.byKey(const Key('gitlab-token')), findsOneWidget);
   });
 

@@ -571,12 +571,12 @@
 
   "commonCancel": "Cancel",
   "@commonCancel": {
-    "description": "Label of the button that closes a dialog without making its change."
+    "description": "Label of the button that closes a dialog without making its change, such as the dialogs that edit a category or a period and the dialog that asks whether to trust a server's certificate."
   },
 
   "commonSave": "Save",
   "@commonSave": {
-    "description": "Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period)."
+    "description": "Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period) and of the button that saves the edit form of a remote vault."
   },
 
   "commonAdd": "Add",
@@ -2510,5 +2510,252 @@
   "connectListHintNoPrivateRepositories": "This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.",
   "@connectListHintNoPrivateRepositories": {
     "description": "Hint under the repository field of the GitHub connect form when the token was given no private repository, so the list is empty. \"Repository access\" is the label of that choice on GitHub's token page: keep it as written. owner/repo is how a repository is typed, for example alice/budget: keep it as written."
+  },
+
+  "remoteFormConnect": "Connect",
+  "@remoteFormConnect": {
+    "description": "Label of the button next to the access token field in the GitLab, Gitea / Forgejo and GitHub vault forms. It checks the token against the server and moves the form to the next step."
+  },
+
+  "remoteFormTokenStored": "Token stored",
+  "@remoteFormTokenStored": {
+    "description": "Line in the edit form of a remote vault (GitLab, Gitea / Forgejo, GitHub) saying that its access token is already saved on this device. The \"Replace token\" button sits next to it."
+  },
+
+  "remoteFormReplaceToken": "Replace token",
+  "@remoteFormReplaceToken": {
+    "description": "Label of the button next to \"Token stored\" in the edit form of a remote vault. It shows the access token field, so the user can enter a new token."
+  },
+
+  "remoteFormConnected": "Connected",
+  "@remoteFormConnected": {
+    "description": "Line under the access token field of the GitLab and Gitea / Forgejo vault forms once the server accepted the token."
+  },
+
+  "remoteFormTokenVerified": "Token verified",
+  "@remoteFormTokenVerified": {
+    "description": "The last part of the one-line summary the wizard shows for its finished first step. The app puts the server's host name and a \" · \" separator in front of it, for example \"gitlab.com · Token verified\"."
+  },
+
+  "remoteFormHttpAllowed": "http:// is allowed for internal servers.",
+  "@remoteFormHttpAllowed": {
+    "description": "Helper text under the server address field of the GitLab (self-hosted) and Gitea / Forgejo vault forms. An address starting with http:// instead of https:// is accepted for a server on the user's own network. Keep \"http://\" as written."
+  },
+
+  "remoteFormTokenHelpTitle": "How to create a token",
+  "@remoteFormTokenHelpTitle": {
+    "description": "Title of the help that opens under the access token field of the GitLab and Gitea / Forgejo vault forms. The help explains where the server's token page is and what the token needs."
+  },
+
+  "remoteFormStepToken": "Token",
+  "@remoteFormStepToken": {
+    "description": "Label of the first of the three steps shown above the wizard of a remote vault (GitLab, Gitea / Forgejo, GitHub): the user enters an access token. Short, because the three labels share one row."
+  },
+
+  "remoteFormStepRepository": "Repository",
+  "@remoteFormStepRepository": {
+    "description": "Label of the second of the three steps shown above the wizard of a remote vault: the user picks the git repository that holds the vault. Short, because the three labels share one row."
+  },
+
+  "remoteFormStepLocation": "Location",
+  "@remoteFormStepLocation": {
+    "description": "Label of the third of the three steps shown above the wizard of a remote vault: the user picks the branch and the folder inside the repository, and names the vault. Short, because the three labels share one row."
+  },
+
+  "remoteFormLocation": "Location",
+  "@remoteFormLocation": {
+    "description": "Heading in the edit form of a remote vault, above the line that says where the vault lives (the server, the repository and the folder)."
+  },
+
+  "remoteFormChangeLocationHint": "To use a different repository or folder, create a new vault.",
+  "@remoteFormChangeLocationHint": {
+    "description": "Hint under the location line in the edit form of a remote vault. The repository and folder of an existing vault cannot be changed."
+  },
+
+  "remoteFormTrustedCertificate": "Trusted certificate",
+  "@remoteFormTrustedCertificate": {
+    "description": "Heading in the edit form of a self-hosted remote vault, above the fingerprint of the server certificate the user chose to trust."
+  },
+
+  "remoteFormTrustAgain": "Trust again",
+  "@remoteFormTrustAgain": {
+    "description": "Label of the button under the trusted certificate in the edit form of a remote vault. It fetches the certificate the server presents now and asks whether to trust it, for a server whose certificate has changed."
+  },
+
+  "remoteFormBranch": "Branch",
+  "@remoteFormBranch": {
+    "description": "Label of the dropdown that picks the git branch of the repository, in the wizard of a remote vault. A branch is a line of work inside a git repository."
+  },
+
+  "remoteFormFolder": "Folder",
+  "@remoteFormFolder": {
+    "description": "Label of the field that names the folder inside the repository that holds the vault's period files, in the wizard of a remote vault."
+  },
+
+  "remoteFormFolderHelper": "Empty means the repository root.",
+  "@remoteFormFolderHelper": {
+    "description": "Helper text under the Folder field of a remote vault's wizard until the app has looked at the folder; the result of that look then replaces it. Leaving the field empty means the vault's files sit at the top level of the repository."
+  },
+
+  "remoteFormName": "Name",
+  "@remoteFormName": {
+    "description": "Label of the field that holds the vault's name, in the remote vault forms (GitLab, Gitea / Forgejo, GitHub)."
+  },
+
+  "remoteFormNameRequired": "Give the vault a name.",
+  "@remoteFormNameRequired": {
+    "description": "Error under the Name field of a remote vault form when the user saves with the name left empty."
+  },
+
+  "remoteFormCreateVault": "Create vault",
+  "@remoteFormCreateVault": {
+    "description": "Label of the button that saves a new remote vault, at the end of its wizard. In the edit form the same button reads \"Save\"."
+  },
+
+  "remoteFormBack": "Back",
+  "@remoteFormBack": {
+    "description": "Label of the button that returns the wizard of a remote vault to its previous step."
+  },
+
+  "remoteFormSaveFailed": "Could not save the vault: {detail}",
+  "@remoteFormSaveFailed": {
+    "description": "Message in the snack bar at the bottom of the screen when saving a remote vault (GitLab, Gitea / Forgejo, GitHub) failed.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "Why saving failed, as the error reports it; it is not translated.",
+        "example": "Bad state: no vault selected"
+      }
+    }
+  },
+
+  "remoteFormStoredTokenUnreadable": "Could not read the stored token: {detail}",
+  "@remoteFormStoredTokenUnreadable": {
+    "description": "Error above the access token field in the edit form of a remote vault (GitLab, Gitea / Forgejo, GitHub) when the token saved on this device could not be read from the system's keychain. The field then accepts a new token.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "Why reading failed, as the error reports it; it is not translated.",
+        "example": "PlatformException(Libsecret error)"
+      }
+    }
+  },
+
+  "remoteFormTrustTitle": "Trust this certificate?",
+  "@remoteFormTrustTitle": {
+    "description": "Title of the dialog that asks whether to trust a server's TLS certificate, which the system does not accept. A certificate proves a server's identity. The dialog opens in the GitLab and Gitea / Forgejo vault forms."
+  },
+
+  "remoteFormTrustIntro": "{host} presented a certificate your system does not trust.",
+  "@remoteFormTrustIntro": {
+    "description": "First line of the dialog that asks whether to trust a server's TLS certificate. It says which server presented the certificate that the system does not accept, for example because a self-hosted server signed it itself.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The host name of the server.",
+        "example": "git.example.org"
+      }
+    }
+  },
+
+  "remoteFormTrustSubject": "Subject: {subject}",
+  "@remoteFormTrustSubject": {
+    "description": "Line in the certificate dialog that names the party the certificate was issued to, as the certificate states it. \"Subject\" is the certificate's own field name.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "description": "The certificate's subject, as the certificate states it; it is not translated.",
+        "example": "CN=git.example.org"
+      }
+    }
+  },
+
+  "remoteFormTrustFingerprint": "SHA-256: {fingerprint}",
+  "@remoteFormTrustFingerprint": {
+    "description": "Line in the certificate dialog that shows the certificate's fingerprint, a hash that identifies it, in monospace type. Keep \"SHA-256\", the name of the hash, as written.",
+    "placeholders": {
+      "fingerprint": {
+        "type": "String",
+        "description": "The fingerprint, as colon-separated hexadecimal pairs; it is not translated.",
+        "example": "AA:BB:CC:DD:EE:FF:00:11"
+      }
+    }
+  },
+
+  "remoteFormTrustWarning": "Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.",
+  "@remoteFormTrustWarning": {
+    "description": "Last paragraph of the certificate dialog. If the user trusts the certificate, the app accepts exactly this one for the vault and no other, and asks the user to check the fingerprint above against the server's own."
+  },
+
+  "remoteFormTrustConfirm": "Trust",
+  "@remoteFormTrustConfirm": {
+    "description": "Label of the button in the certificate dialog that accepts the server's certificate for the vault. The other button, \"Cancel\", closes the dialog without trusting it."
+  },
+
+  "gitlabFormSelfHosted": "Self-hosted instance",
+  "@gitlabFormSelfHosted": {
+    "description": "Label of the checkbox in the GitLab vault form that switches from gitlab.com to a GitLab server the user runs themselves. Checking it shows the Instance URL field."
+  },
+
+  "gitlabFormInstanceUrl": "Instance URL",
+  "@gitlabFormInstanceUrl": {
+    "description": "Label of the field in the GitLab vault form that takes the web address of the user's own GitLab server. The instance is the GitLab installation."
+  },
+
+  "gitlabFormProject": "Project",
+  "@gitlabFormProject": {
+    "description": "Label of the search field in the GitLab vault wizard that picks the project, GitLab's name for a git repository, that holds the vault."
+  },
+
+  "gitlabFormProjectHint": "Type to search, or paste group/repo",
+  "@gitlabFormProjectHint": {
+    "description": "Hint inside the Project search field of the GitLab vault wizard. A project is also found by pasting its path, as group/repo (for example alice/budget): keep \"group/repo\" as written."
+  },
+
+  "gitlabFormAvatarsForbidden": "Project logos need the Avatar: Read permission on the token; initials are shown instead.",
+  "@gitlabFormAvatarsForbidden": {
+    "description": "Hint under the project list of the GitLab vault wizard when the token may not fetch project logos. \"Avatar: Read\" is the permission's name on GitLab's token page: keep it as written. The initials are the first letter of each project's name, shown in place of its logo."
+  },
+
+  "gitlabFormFineGrainedTitle": "Fine-grained token (recommended)",
+  "@gitlabFormFineGrainedTitle": {
+    "description": "Heading in the token help of the GitLab vault form, above the steps for the newer kind of token. \"Fine-grained token\" is the name GitLab gives it: keep it as written and translate only \"recommended\"."
+  },
+
+  "gitlabFormFineGrainedHelp": "User settings → Access → Personal access tokens → Generate token → Fine-grained. Under \"Group and project access\" pick the vault repository, then grant Project: Read, Branch: Read, Repository: Read and Commit: Create; add Avatar: Read to see project logos. Under the User tab grant Project: Read. Available on every tier from GitLab 19.2.",
+  "@gitlabFormFineGrainedHelp": {
+    "description": "Steps in the token help of the GitLab vault form for creating a fine-grained token. The menu names (\"User settings\", \"Access\", \"Personal access tokens\", \"Generate token\", \"Fine-grained\", \"Group and project access\", \"User\") and the permission names (\"Project: Read\", \"Branch: Read\", \"Repository: Read\", \"Commit: Create\", \"Avatar: Read\") are the labels on GitLab's own pages: keep them as written. A tier is a GitLab plan (Free, Premium, Ultimate)."
+  },
+
+  "gitlabFormLegacyTitle": "Legacy token",
+  "@gitlabFormLegacyTitle": {
+    "description": "Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts."
+  },
+
+  "gitlabFormLegacyHelp": "Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.",
+  "@gitlabFormLegacyHelp": {
+    "description": "Notes in the token help of the GitLab vault form on the legacy token. \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator."
+  },
+
+  "wizardStepOf": "Step {number} of {count}: {label}",
+  "@wizardStepOf": {
+    "description": "Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.",
+    "placeholders": {
+      "number": {
+        "type": "int",
+        "description": "The number of the step, starting at 1.",
+        "example": "2"
+      },
+      "count": {
+        "type": "int",
+        "description": "The number of steps in the wizard.",
+        "example": "3"
+      },
+      "label": {
+        "type": "String",
+        "description": "The step's name, as shown beside its number.",
+        "example": "Repository"
+      }
+    }
   }
 }

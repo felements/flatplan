@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// A horizontal row of numbered steps: done ones show a check, the
 /// current one is filled, later ones are outlined. Purely presentational;
 /// the owner decides which step is current.
@@ -76,7 +78,7 @@ class _Step extends StatelessWidget {
     };
 
     return Semantics(
-      label: 'Step $number of $count: $label',
+      label: context.l10n.wizardStepOf(number: number, count: count, label: label),
       selected: state == _StepState.current,
       excludeSemantics: true,
       child: Row(

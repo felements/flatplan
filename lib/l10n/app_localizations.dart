@@ -556,13 +556,13 @@ abstract class AppLocalizations {
   /// **'total'**
   String get topTagsTotalColumn;
 
-  /// Label of the button that closes a dialog without making its change.
+  /// Label of the button that closes a dialog without making its change, such as the dialogs that edit a category or a period and the dialog that asks whether to trust a server's certificate.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get commonCancel;
 
-  /// Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period).
+  /// Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period) and of the button that saves the edit form of a remote vault.
   ///
   /// In en, this message translates to:
   /// **'Save'**
@@ -1981,6 +1981,244 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.'**
   String get connectListHintNoPrivateRepositories;
+
+  /// Label of the button next to the access token field in the GitLab, Gitea / Forgejo and GitHub vault forms. It checks the token against the server and moves the form to the next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get remoteFormConnect;
+
+  /// Line in the edit form of a remote vault (GitLab, Gitea / Forgejo, GitHub) saying that its access token is already saved on this device. The "Replace token" button sits next to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Token stored'**
+  String get remoteFormTokenStored;
+
+  /// Label of the button next to "Token stored" in the edit form of a remote vault. It shows the access token field, so the user can enter a new token.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace token'**
+  String get remoteFormReplaceToken;
+
+  /// Line under the access token field of the GitLab and Gitea / Forgejo vault forms once the server accepted the token.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get remoteFormConnected;
+
+  /// The last part of the one-line summary the wizard shows for its finished first step. The app puts the server's host name and a " · " separator in front of it, for example "gitlab.com · Token verified".
+  ///
+  /// In en, this message translates to:
+  /// **'Token verified'**
+  String get remoteFormTokenVerified;
+
+  /// Helper text under the server address field of the GitLab (self-hosted) and Gitea / Forgejo vault forms. An address starting with http:// instead of https:// is accepted for a server on the user's own network. Keep "http://" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'http:// is allowed for internal servers.'**
+  String get remoteFormHttpAllowed;
+
+  /// Title of the help that opens under the access token field of the GitLab and Gitea / Forgejo vault forms. The help explains where the server's token page is and what the token needs.
+  ///
+  /// In en, this message translates to:
+  /// **'How to create a token'**
+  String get remoteFormTokenHelpTitle;
+
+  /// Label of the first of the three steps shown above the wizard of a remote vault (GitLab, Gitea / Forgejo, GitHub): the user enters an access token. Short, because the three labels share one row.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get remoteFormStepToken;
+
+  /// Label of the second of the three steps shown above the wizard of a remote vault: the user picks the git repository that holds the vault. Short, because the three labels share one row.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository'**
+  String get remoteFormStepRepository;
+
+  /// Label of the third of the three steps shown above the wizard of a remote vault: the user picks the branch and the folder inside the repository, and names the vault. Short, because the three labels share one row.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get remoteFormStepLocation;
+
+  /// Heading in the edit form of a remote vault, above the line that says where the vault lives (the server, the repository and the folder).
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get remoteFormLocation;
+
+  /// Hint under the location line in the edit form of a remote vault. The repository and folder of an existing vault cannot be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a different repository or folder, create a new vault.'**
+  String get remoteFormChangeLocationHint;
+
+  /// Heading in the edit form of a self-hosted remote vault, above the fingerprint of the server certificate the user chose to trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted certificate'**
+  String get remoteFormTrustedCertificate;
+
+  /// Label of the button under the trusted certificate in the edit form of a remote vault. It fetches the certificate the server presents now and asks whether to trust it, for a server whose certificate has changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust again'**
+  String get remoteFormTrustAgain;
+
+  /// Label of the dropdown that picks the git branch of the repository, in the wizard of a remote vault. A branch is a line of work inside a git repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get remoteFormBranch;
+
+  /// Label of the field that names the folder inside the repository that holds the vault's period files, in the wizard of a remote vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get remoteFormFolder;
+
+  /// Helper text under the Folder field of a remote vault's wizard until the app has looked at the folder; the result of that look then replaces it. Leaving the field empty means the vault's files sit at the top level of the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means the repository root.'**
+  String get remoteFormFolderHelper;
+
+  /// Label of the field that holds the vault's name, in the remote vault forms (GitLab, Gitea / Forgejo, GitHub).
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get remoteFormName;
+
+  /// Error under the Name field of a remote vault form when the user saves with the name left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the vault a name.'**
+  String get remoteFormNameRequired;
+
+  /// Label of the button that saves a new remote vault, at the end of its wizard. In the edit form the same button reads "Save".
+  ///
+  /// In en, this message translates to:
+  /// **'Create vault'**
+  String get remoteFormCreateVault;
+
+  /// Label of the button that returns the wizard of a remote vault to its previous step.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get remoteFormBack;
+
+  /// Message in the snack bar at the bottom of the screen when saving a remote vault (GitLab, Gitea / Forgejo, GitHub) failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the vault: {detail}'**
+  String remoteFormSaveFailed({required String detail});
+
+  /// Error above the access token field in the edit form of a remote vault (GitLab, Gitea / Forgejo, GitHub) when the token saved on this device could not be read from the system's keychain. The field then accepts a new token.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the stored token: {detail}'**
+  String remoteFormStoredTokenUnreadable({required String detail});
+
+  /// Title of the dialog that asks whether to trust a server's TLS certificate, which the system does not accept. A certificate proves a server's identity. The dialog opens in the GitLab and Gitea / Forgejo vault forms.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust this certificate?'**
+  String get remoteFormTrustTitle;
+
+  /// First line of the dialog that asks whether to trust a server's TLS certificate. It says which server presented the certificate that the system does not accept, for example because a self-hosted server signed it itself.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} presented a certificate your system does not trust.'**
+  String remoteFormTrustIntro({required String host});
+
+  /// Line in the certificate dialog that names the party the certificate was issued to, as the certificate states it. "Subject" is the certificate's own field name.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject: {subject}'**
+  String remoteFormTrustSubject({required String subject});
+
+  /// Line in the certificate dialog that shows the certificate's fingerprint, a hash that identifies it, in monospace type. Keep "SHA-256", the name of the hash, as written.
+  ///
+  /// In en, this message translates to:
+  /// **'SHA-256: {fingerprint}'**
+  String remoteFormTrustFingerprint({required String fingerprint});
+
+  /// Last paragraph of the certificate dialog. If the user trusts the certificate, the app accepts exactly this one for the vault and no other, and asks the user to check the fingerprint above against the server's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.'**
+  String get remoteFormTrustWarning;
+
+  /// Label of the button in the certificate dialog that accepts the server's certificate for the vault. The other button, "Cancel", closes the dialog without trusting it.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get remoteFormTrustConfirm;
+
+  /// Label of the checkbox in the GitLab vault form that switches from gitlab.com to a GitLab server the user runs themselves. Checking it shows the Instance URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-hosted instance'**
+  String get gitlabFormSelfHosted;
+
+  /// Label of the field in the GitLab vault form that takes the web address of the user's own GitLab server. The instance is the GitLab installation.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance URL'**
+  String get gitlabFormInstanceUrl;
+
+  /// Label of the search field in the GitLab vault wizard that picks the project, GitLab's name for a git repository, that holds the vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get gitlabFormProject;
+
+  /// Hint inside the Project search field of the GitLab vault wizard. A project is also found by pasting its path, as group/repo (for example alice/budget): keep "group/repo" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search, or paste group/repo'**
+  String get gitlabFormProjectHint;
+
+  /// Hint under the project list of the GitLab vault wizard when the token may not fetch project logos. "Avatar: Read" is the permission's name on GitLab's token page: keep it as written. The initials are the first letter of each project's name, shown in place of its logo.
+  ///
+  /// In en, this message translates to:
+  /// **'Project logos need the Avatar: Read permission on the token; initials are shown instead.'**
+  String get gitlabFormAvatarsForbidden;
+
+  /// Heading in the token help of the GitLab vault form, above the steps for the newer kind of token. "Fine-grained token" is the name GitLab gives it: keep it as written and translate only "recommended".
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-grained token (recommended)'**
+  String get gitlabFormFineGrainedTitle;
+
+  /// Steps in the token help of the GitLab vault form for creating a fine-grained token. The menu names ("User settings", "Access", "Personal access tokens", "Generate token", "Fine-grained", "Group and project access", "User") and the permission names ("Project: Read", "Branch: Read", "Repository: Read", "Commit: Create", "Avatar: Read") are the labels on GitLab's own pages: keep them as written. A tier is a GitLab plan (Free, Premium, Ultimate).
+  ///
+  /// In en, this message translates to:
+  /// **'User settings → Access → Personal access tokens → Generate token → Fine-grained. Under \"Group and project access\" pick the vault repository, then grant Project: Read, Branch: Read, Repository: Read and Commit: Create; add Avatar: Read to see project logos. Under the User tab grant Project: Read. Available on every tier from GitLab 19.2.'**
+  String get gitlabFormFineGrainedHelp;
+
+  /// Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy token'**
+  String get gitlabFormLegacyTitle;
+
+  /// Notes in the token help of the GitLab vault form on the legacy token. "api" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.'**
+  String get gitlabFormLegacyHelp;
+
+  /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number} of {count}: {label}'**
+  String wizardStepOf({
+    required int number,
+    required int count,
+    required String label,
+  });
 }
 
 class _AppLocalizationsDelegate
