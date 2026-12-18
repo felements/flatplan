@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageTitle => 'Language';
 
   @override
-  String settingsLanguageSystem(String language) {
+  String settingsLanguageSystem({required String language}) {
     return 'System ($language)';
   }
 

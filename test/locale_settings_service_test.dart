@@ -10,50 +10,42 @@ void main() {
 
   group('LocaleSettingsService', () {
     test('defaults to system when nothing is stored', () async {
-      expect(await LocaleSettingsService().read(), isNull);
+      expect(await LocaleSettingsService(supportedTags: ['en']).read(), isNull);
     });
 
-    test('stores and reads back a supported locale', () async {
-      final service = LocaleSettingsService(
-        supported: const [Locale('en'), Locale('ru')],
-      );
-      await service.write(const Locale('ru'));
-      expect(await service.read(), const Locale('ru'));
+    test('stores and reads back a supported tag', () async {
+      final service = LocaleSettingsService(supportedTags: ['en', 'ru']);
+      await service.write('ru');
+      expect(await service.read(), 'ru');
     });
 
     test('unknown stored tag reads as system', () async {
       SharedPreferences.setMockInitialValues({'app_locale': 'xx-YY'});
-      expect(await LocaleSettingsService().read(), isNull);
+      expect(await LocaleSettingsService(supportedTags: ['en']).read(), isNull);
 
       SharedPreferences.setMockInitialValues({'app_locale': 'ru'});
+      expect(await LocaleSettingsService(supportedTags: ['en']).read(), isNull);
+    });
+
+    test('a malformed stored tag reads as system', () async {
+      const supported = ['en', 'pt-BR'];
+
+      SharedPreferences.setMockInitialValues({'app_locale': ''});
       expect(
-        await LocaleSettingsService(supported: const [Locale('en')]).read(),
+        await LocaleSettingsService(supportedTags: supported).read(),
+        isNull,
+      );
+
+      SharedPreferences.setMockInitialValues({'app_locale': 'pt_BR'});
+      expect(
+        await LocaleSettingsService(supportedTags: supported).read(),
         isNull,
       );
     });
 
-    test('a malformed stored tag reads as system', () async {
-      const supported = [Locale('en'), Locale('pt', 'BR')];
-
-      SharedPreferences.setMockInitialValues({'app_locale': ''});
-      expect(await LocaleSettingsService(supported: supported).read(), isNull);
-
-      SharedPreferences.setMockInitialValues({'app_locale': 'pt_BR'});
-      expect(await LocaleSettingsService(supported: supported).read(), isNull);
-    });
-
-    test('a locale only toLanguageTag can spell round-trips', () async {
-      const supported = [Locale('en'), Locale('es', '419')];
-      final service = LocaleSettingsService(supported: supported);
-      await service.write(const Locale('es', '419'));
-      expect(await service.read(), const Locale('es', '419'));
-    });
-
     test('choosing system clears the stored tag', () async {
-      final service = LocaleSettingsService(
-        supported: const [Locale('en'), Locale('ru')],
-      );
-      await service.write(const Locale('ru'));
+      final service = LocaleSettingsService(supportedTags: ['en', 'ru']);
+      await service.write('ru');
       await service.write(null);
 
       final prefs = await SharedPreferences.getInstance();
@@ -62,14 +54,12 @@ void main() {
     });
 
     test('pt-BR round-trips', () async {
-      final service = LocaleSettingsService(
-        supported: const [Locale('pt', 'BR')],
-      );
-      await service.write(const Locale('pt', 'BR'));
+      final service = LocaleSettingsService(supportedTags: ['pt-BR']);
+      await service.write('pt-BR');
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('app_locale'), 'pt-BR');
-      expect(await service.read(), const Locale('pt', 'BR'));
+      expect(await service.read(), 'pt-BR');
     });
   });
 

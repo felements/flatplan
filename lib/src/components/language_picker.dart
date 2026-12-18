@@ -35,7 +35,9 @@ class LanguagePicker extends ConsumerWidget {
       items: [
         DropdownMenuItem<Locale?>(
           value: null,
-          child: Text(l10n.settingsLanguageSystem(_endonym(systemLocale))),
+          child: Text(
+            l10n.settingsLanguageSystem(language: _endonym(systemLocale)),
+          ),
         ),
         for (final locale in _byEndonym(supported))
           DropdownMenuItem<Locale?>(

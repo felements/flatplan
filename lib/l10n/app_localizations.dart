@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'System ({language})'**
-  String settingsLanguageSystem(String language);
+  String settingsLanguageSystem({required String language});
 
   /// Hint under the Language setting explaining what the System option does.
   ///

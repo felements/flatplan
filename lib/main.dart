@@ -7,13 +7,12 @@ import 'src/app_theme.dart';
 import 'src/components/sync_lifecycle_bridge.dart';
 import 'src/providers/locale_setting_provider.dart';
 import 'src/routing/app_router.dart';
-import 'src/storage/locale_settings_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Read the stored language before the first frame, so a chosen language
   // shows from the start instead of the system one for a frame.
-  final initialLocale = await readInitialLocale(LocaleSettingsService());
+  final initialLocale = await readInitialLocale(appLocaleSettingsService());
   runApp(ProviderScope(child: MyApp(initialLocale: initialLocale)));
 }
 

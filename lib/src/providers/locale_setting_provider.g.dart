@@ -8,6 +8,59 @@ part of 'locale_setting_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The store the language setting reads and writes; tests override it.
+
+@ProviderFor(localeSettingsService)
+final localeSettingsServiceProvider = LocaleSettingsServiceProvider._();
+
+/// The store the language setting reads and writes; tests override it.
+
+final class LocaleSettingsServiceProvider
+    extends
+        $FunctionalProvider<
+          LocaleSettingsService,
+          LocaleSettingsService,
+          LocaleSettingsService
+        >
+    with $Provider<LocaleSettingsService> {
+  /// The store the language setting reads and writes; tests override it.
+  LocaleSettingsServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'localeSettingsServiceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$localeSettingsServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<LocaleSettingsService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  LocaleSettingsService create(Ref ref) {
+    return localeSettingsService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LocaleSettingsService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LocaleSettingsService>(value),
+    );
+  }
+}
+
+String _$localeSettingsServiceHash() =>
+    r'b4ebe83401217333fd516b5e143a87daf3b5bcf0';
+
 /// Exposes and manages the app language the user picked.
 ///
 /// The state is `null` while the app follows the system language ("System").
@@ -42,7 +95,7 @@ final class LocaleSettingProvider
   LocaleSetting create() => LocaleSetting();
 }
 
-String _$localeSettingHash() => r'40739726e0845aa1edc1760d2f93271bf4cfce2f';
+String _$localeSettingHash() => r'a49b38e60b79c1ed8bee4394d9938fcc204f0fc7';
 
 /// Exposes and manages the app language the user picked.
 ///

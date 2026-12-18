@@ -34,14 +34,40 @@ void main() {
       container.read(localeSettingProvider),
       const AsyncData<Locale?>(Locale('en')),
     );
-    expect(await LocaleSettingsService().read(), const Locale('en'));
+    expect(await appLocaleSettingsService().read(), 'en');
+  });
+
+  test('the app service knows every shipped locale by its tag', () async {
+    SharedPreferences.setMockInitialValues({'app_locale': 'en'});
+    expect(await appLocaleSettingsService().read(), 'en');
+  });
+
+  group('localeForTag', () {
+    test('finds the supported locale a stored tag names', () {
+      const supported = [Locale('en'), Locale('pt', 'BR')];
+      expect(localeForTag('pt-BR', supported), const Locale('pt', 'BR'));
+      expect(localeForTag('en', supported), const Locale('en'));
+    });
+
+    test('a locale only toLanguageTag can spell round-trips', () {
+      const supported = [Locale('en'), Locale('es', '419')];
+      expect(
+        localeForTag(const Locale('es', '419').toLanguageTag(), supported),
+        const Locale('es', '419'),
+      );
+    });
+
+    test('no tag, or one not shipped, is system', () {
+      expect(localeForTag(null, const [Locale('en')]), isNull);
+      expect(localeForTag('ru', const [Locale('en')]), isNull);
+    });
   });
 
   group('readInitialLocale', () {
     test('returns the stored locale', () async {
       SharedPreferences.setMockInitialValues({'app_locale': 'en'});
       expect(
-        await readInitialLocale(LocaleSettingsService()),
+        await readInitialLocale(appLocaleSettingsService()),
         const Locale('en'),
       );
     });
@@ -79,10 +105,9 @@ void main() {
   });
 }
 
-class _ThrowingService implements LocaleSettingsService {
-  @override
-  Future<Locale?> read() async => throw const FormatException('truncated');
+class _ThrowingService extends LocaleSettingsService {
+  _ThrowingService() : super(supportedTags: const ['en']);
 
   @override
-  Future<void> write(Locale? locale) async {}
+  Future<String?> read() async => throw const FormatException('truncated');
 }
