@@ -81,7 +81,8 @@
     "placeholders": {
       "language": {
         "type": "String",
-        "description": "The endonym of the language the system setting currently resolves to (for example Русский or English)."
+        "description": "The endonym of the language the system setting currently resolves to (for example Русский or English).",
+        "example": "English"
       }
     }
   },

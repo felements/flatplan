@@ -96,6 +96,24 @@ const _cases = <_Case>[
     ['Token is expired'],
   ),
   _Case(
+    'token rejected: with a reason, GitHub',
+    RemoteAuthRejected(
+      provider: RemoteProvider.github,
+      reason: 'Bad credentials',
+    ),
+    'GitHub rejected the token: Bad credentials. Replace it in the vault settings.',
+    ['Bad credentials'],
+  ),
+  _Case(
+    'token rejected: with a reason, Gitea / Forgejo',
+    RemoteAuthRejected(
+      provider: RemoteProvider.gitea,
+      reason: 'token does not exist',
+    ),
+    'The server rejected the token: token does not exist. Replace it in the vault settings.',
+    ['token does not exist'],
+  ),
+  _Case(
     'certificate rejected',
     CertificateRejected(
       host: _host,
