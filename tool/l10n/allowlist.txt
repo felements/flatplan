@@ -132,6 +132,12 @@ lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com
 # them, in every language (lib/l10n/GLOSSARY.md, "Vaults and sync").
 lib/src/views/gitlab_vault_form.dart:Personal access token
 
+# The GitHub token field's label is the name GitHub's own token page gives the
+# token ("Fine-grained personal access tokens"); a provider's page names stay as
+# its page shows them, in every language (lib/l10n/GLOSSARY.md, "Vaults and
+# sync").
+lib/src/views/github_vault_form.dart:Fine-grained personal access token
+
 # Debug forms and a developer's error, never shown: a conflict's toString, and
 # the error logged when sync.json is not a JSON object (the journal then
 # rescans).

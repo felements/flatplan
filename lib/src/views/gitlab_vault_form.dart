@@ -114,7 +114,7 @@ class GitLabVaultForm extends HookConsumerWidget {
     Future<void> save() async {
       final trimmed = name.text.trim();
       if (trimmed.isEmpty) {
-        nameError.value = l10n.remoteFormNameRequired;
+        nameError.value = l10n.vaultFormNameRequired;
         return;
       }
       saving.value = true;
@@ -155,7 +155,7 @@ class GitLabVaultForm extends HookConsumerWidget {
       } catch (e) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.remoteFormSaveFailed(detail: errorText(l10n, e)))),
+          SnackBar(content: Text(l10n.vaultFormSaveFailed(detail: errorText(l10n, e)))),
         );
       } finally {
         if (context.mounted) saving.value = false;
@@ -235,7 +235,7 @@ class GitLabVaultForm extends HookConsumerWidget {
               : controller.connect(token.text.trim()),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+        if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -297,7 +297,7 @@ class GitLabVaultForm extends HookConsumerWidget {
             child: Text(l10n.remoteFormTrustAgain),
           ),
           if (!showTokenField && controller.connectError != null)
-            ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+            ErrorLine(connectProblemText(l10n, controller.connectError!)),
         ],
       ] else ...[
         DropdownButtonFormField<String>(
@@ -328,7 +328,7 @@ class GitLabVaultForm extends HookConsumerWidget {
       TextField(
         key: const Key('gitlab-name'),
         controller: name,
-        decoration: InputDecoration(labelText: l10n.remoteFormName, errorText: nameError.value),
+        decoration: InputDecoration(labelText: l10n.vaultFormName, errorText: nameError.value),
         onChanged: (_) {
           nameTouched.value = true;
           nameError.value = null;
@@ -338,7 +338,7 @@ class GitLabVaultForm extends HookConsumerWidget {
 
     final submit = FilledButton(
       onPressed: canSubmit ? save : null,
-      child: Text(isEdit ? l10n.commonSave : l10n.remoteFormCreateVault),
+      child: Text(isEdit ? l10n.commonSave : l10n.vaultFormCreateVault),
     );
 
     return Material(

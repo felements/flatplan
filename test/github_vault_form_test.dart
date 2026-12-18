@@ -271,6 +271,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not save the vault'), findsOneWidget);
+    expect(find.text('Could not save the vault: Bad state: registry on a read-only disk'), findsOneWidget);
     expect(failing.added, isEmpty);
     expect(secrets.values.values, [
       gitHub.validToken,
@@ -597,7 +598,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);
+    expect(find.text('Could not read the stored token: Bad state: keychain locked'), findsOneWidget);
     expect(find.byKey(const Key('github-token')), findsOneWidget);
+  });
+
+  testWidgets('the repository and location steps carry the agreed labels', (tester) async {
+    await tester.pumpWidget(app(const GitHubVaultForm()));
+    await connect(tester);
+
+    expect(tester.widget<TextField>(find.byKey(const Key('github-search'))).decoration!.labelText, 'Repository');
+
+    await chooseRepo(tester);
+
+    expect(find.text('Branch'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('github-folder'))).decoration!.labelText, 'Folder');
+    expect(tester.widget<TextField>(find.byKey(const Key('github-name'))).decoration!.labelText, 'Name');
+    // The folder field's helper shows only until the first check has begun,
+    // so its wording is pinned on the message itself.
+    expect(enL10n.remoteFormFolderHelper, 'Empty means the repository root.');
   });
 
   test('the kind chooser lists GitHub', () {

@@ -1482,25 +1482,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get remoteFormBranch => 'Branch';
 
   @override
+  String get remoteFormBranchWillBeCreated => 'Will be created on first sync';
+
+  @override
+  String get remoteFormRepository => 'Repository';
+
+  @override
   String get remoteFormFolder => 'Folder';
 
   @override
   String get remoteFormFolderHelper => 'Empty means the repository root.';
 
   @override
-  String get remoteFormName => 'Name';
+  String get vaultFormName => 'Name';
 
   @override
-  String get remoteFormNameRequired => 'Give the vault a name.';
+  String get vaultFormNameRequired => 'Give the vault a name.';
 
   @override
-  String get remoteFormCreateVault => 'Create vault';
+  String get vaultFormCreateVault => 'Create vault';
 
   @override
   String get remoteFormBack => 'Back';
 
   @override
-  String remoteFormSaveFailed({required String detail}) {
+  String vaultFormSaveFailed({required String detail}) {
     return 'Could not save the vault: $detail';
   }
 
@@ -1563,6 +1569,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gitlabFormLegacyHelp =>
       'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.';
+
+  @override
+  String get giteaFormServerUrl => 'Server URL';
+
+  @override
+  String get giteaFormToken => 'Access token';
+
+  @override
+  String giteaFormConnectedTo({required String server}) {
+    return 'Connected to $server';
+  }
+
+  @override
+  String get giteaFormRepositoryHint => 'Type to search, or paste owner/repo';
+
+  @override
+  String get giteaFormPublicRepositoryHint =>
+      'Public repository? Type its name or paste owner/repo.';
+
+  @override
+  String get giteaFormTokenHelp =>
+      'In User settings → Applications, generate a new token. Give it a name, set \"Repository and organization access\" to \"All\" (or, where the server offers it, the repositories the vault needs), and set the \"repository\" permission to read and write. Nothing else is needed. The token is shown once; copy it before leaving the page.';
+
+  @override
+  String get githubFormCreateToken => 'Create a token on GitHub';
+
+  @override
+  String get githubFormConnected => 'Connected to GitHub';
+
+  @override
+  String get githubFormRepositoryHint => 'Filter, or paste owner/repo';
+
+  @override
+  String get githubFormTokenHelpTitle => 'What the token needs';
+
+  @override
+  String get githubFormTokenHelp =>
+      'Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.';
 
   @override
   String wizardStepOf({

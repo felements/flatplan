@@ -35,6 +35,19 @@ class _ThrowingVaultSecrets implements VaultSecrets {
   Future<void> deleteAll(String vaultId, List<String> names) async {}
 }
 
+/// A [VaultSecrets] that refuses every write, to prove a failed save is
+/// reported with the reason and leaves the form open.
+class _RefusingVaultSecrets implements VaultSecrets {
+  @override
+  Future<String?> read(String vaultId, String name) async => null;
+
+  @override
+  Future<void> write(String vaultId, String name, String value) => throw StateError('keychain refused the write');
+
+  @override
+  Future<void> deleteAll(String vaultId, List<String> names) async {}
+}
+
 void main() {
   late FakeGitea gitea;
   late FakeVaults fakeVaults;
@@ -586,7 +599,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);
+    expect(find.text('Could not read the stored token: Bad state: keychain locked'), findsOneWidget);
     expect(find.byKey(const Key('gitea-token')), findsOneWidget);
+  });
+
+  testWidgets('a failed save says why and leaves the form open', (tester) async {
+    await tester.pumpWidget(app(const GiteaVaultForm(), secretsOverride: _RefusingVaultSecrets()));
+    await connect(tester);
+    await chooseRepo(tester);
+    await tester.ensureVisible(find.text('Create vault'));
+    await tester.tap(find.text('Create vault'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save the vault: Bad state: keychain refused the write'), findsOneWidget);
+    expect(fakeVaults.added, isEmpty);
+    expect(find.text('Create vault'), findsOneWidget);
+  });
+
+  testWidgets('the repository and location steps carry the agreed labels', (tester) async {
+    await tester.pumpWidget(app(const GiteaVaultForm()));
+    await connect(tester);
+
+    expect(tester.widget<TextField>(find.byKey(const Key('gitea-search'))).decoration!.labelText, 'Repository');
+
+    await chooseRepo(tester);
+
+    expect(find.text('Branch'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('gitea-folder'))).decoration!.labelText, 'Folder');
+    expect(tester.widget<TextField>(find.byKey(const Key('gitea-name'))).decoration!.labelText, 'Name');
+    // The folder field's helper shows only until the first check has begun,
+    // so its wording is pinned on the message itself.
+    expect(enL10n.remoteFormFolderHelper, 'Empty means the repository root.');
   });
 
   testWidgets('the edit form of a pinned vault shows the fingerprint and Trust again', (tester) async {

@@ -2000,13 +2000,13 @@ abstract class AppLocalizations {
   /// **'Replace token'**
   String get remoteFormReplaceToken;
 
-  /// Line under the access token field of the GitLab and Gitea / Forgejo vault forms once the server accepted the token.
+  /// Line under the access token field of the GitLab vault form once the server accepted the token. The Gitea / Forgejo form shows it only when it could not tell which server answered; otherwise it shows "Connected to {server}" instead.
   ///
   /// In en, this message translates to:
   /// **'Connected'**
   String get remoteFormConnected;
 
-  /// The last part of the one-line summary the wizard shows for its finished first step. The app puts the server's host name and a " · " separator in front of it, for example "gitlab.com · Token verified".
+  /// The last part of the one-line summary the wizard shows for its finished first step. The app puts the server's host name and a " · " separator in front of it, for example "gitlab.com · Token verified"; the Gitea / Forgejo form also puts the server's name and version first, for example "Forgejo 7.0 · git.example.org · Token verified".
   ///
   /// In en, this message translates to:
   /// **'Token verified'**
@@ -2072,6 +2072,18 @@ abstract class AppLocalizations {
   /// **'Branch'**
   String get remoteFormBranch;
 
+  /// Helper text under the Branch dropdown in the wizards of the Gitea / Forgejo and GitHub vaults when the repository is still empty, so the branch shown does not exist yet. The branch is created the first time the vault syncs.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be created on first sync'**
+  String get remoteFormBranchWillBeCreated;
+
+  /// Label of the field that picks the git repository that holds the vault, in the wizards of the Gitea / Forgejo and GitHub vaults (the GitLab wizard calls it Project). The user types in it to search or filter the list under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Repository'**
+  String get remoteFormRepository;
+
   /// Label of the field that names the folder inside the repository that holds the vault's period files, in the wizard of a remote vault.
   ///
   /// In en, this message translates to:
@@ -2084,23 +2096,23 @@ abstract class AppLocalizations {
   /// **'Empty means the repository root.'**
   String get remoteFormFolderHelper;
 
-  /// Label of the field that holds the vault's name, in the remote vault forms (GitLab, Gitea / Forgejo, GitHub).
+  /// Label of the field that holds the vault's name, in every vault form: the form of a vault in a folder on this device and the forms of the remote vaults (GitLab, Gitea / Forgejo, GitHub).
   ///
   /// In en, this message translates to:
   /// **'Name'**
-  String get remoteFormName;
+  String get vaultFormName;
 
-  /// Error under the Name field of a remote vault form when the user saves with the name left empty.
+  /// Error under the Name field of every vault form, local and remote, when the user saves with the name left empty.
   ///
   /// In en, this message translates to:
   /// **'Give the vault a name.'**
-  String get remoteFormNameRequired;
+  String get vaultFormNameRequired;
 
-  /// Label of the button that saves a new remote vault, at the end of its wizard. In the edit form the same button reads "Save".
+  /// Label of the button that saves a new vault: at the bottom of the form of a vault in a folder on this device and at the end of the wizard of a remote vault. In the edit form of a vault the same button reads "Save".
   ///
   /// In en, this message translates to:
   /// **'Create vault'**
-  String get remoteFormCreateVault;
+  String get vaultFormCreateVault;
 
   /// Label of the button that returns the wizard of a remote vault to its previous step.
   ///
@@ -2108,11 +2120,11 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get remoteFormBack;
 
-  /// Message in the snack bar at the bottom of the screen when saving a remote vault (GitLab, Gitea / Forgejo, GitHub) failed.
+  /// Message in the snack bar at the bottom of the screen when saving a vault failed, in every vault form: the form of a vault in a folder on this device and the forms of the remote vaults (GitLab, Gitea / Forgejo, GitHub).
   ///
   /// In en, this message translates to:
   /// **'Could not save the vault: {detail}'**
-  String remoteFormSaveFailed({required String detail});
+  String vaultFormSaveFailed({required String detail});
 
   /// Error above the access token field in the edit form of a remote vault (GitLab, Gitea / Forgejo, GitHub) when the token saved on this device could not be read from the system's keychain. The field then accepts a new token.
   ///
@@ -2209,6 +2221,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.'**
   String get gitlabFormLegacyHelp;
+
+  /// Label of the field in the Gitea / Forgejo vault form that takes the web address of the user's own Gitea or Forgejo server.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get giteaFormServerUrl;
+
+  /// Label of the field in the Gitea / Forgejo vault form that takes the access token the user created on their server. The token is hidden as it is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token'**
+  String get giteaFormToken;
+
+  /// Line under the access token field of the Gitea / Forgejo vault form once the server accepted the token. It names the server by the product and version it reported. When the form could not tell which server answered, it shows "Connected" instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {server}'**
+  String giteaFormConnectedTo({required String server});
+
+  /// Hint inside the Repository search field of the Gitea / Forgejo vault wizard. A repository is also found by pasting its path, as owner/repo (for example alice/budget): keep "owner/repo" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Type to search, or paste owner/repo'**
+  String get giteaFormRepositoryHint;
+
+  /// Hint under the repository list of the Gitea / Forgejo vault wizard, for a repository that belongs to someone else and is public, so it is not in the list. Keep "owner/repo" as written: it is the repository's path, for example alice/budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Public repository? Type its name or paste owner/repo.'**
+  String get giteaFormPublicRepositoryHint;
+
+  /// Steps in the token help of the Gitea / Forgejo vault form for creating the access token on the user's server. The page and setting names ("User settings", "Applications", "Repository and organization access", "All", "repository") are the labels on the server's own pages: keep them as written, in quotes. The labels of the token page's buttons differ between Gitea and Forgejo and between versions, so the text does not quote them.
+  ///
+  /// In en, this message translates to:
+  /// **'In User settings → Applications, generate a new token. Give it a name, set \"Repository and organization access\" to \"All\" (or, where the server offers it, the repositories the vault needs), and set the \"repository\" permission to read and write. Nothing else is needed. The token is shown once; copy it before leaving the page.'**
+  String get giteaFormTokenHelp;
+
+  /// Label of the button under the access token field of the GitHub vault form. It opens GitHub's page for creating a fine-grained token in the browser, with the permissions the vault needs filled in. "GitHub" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a token on GitHub'**
+  String get githubFormCreateToken;
+
+  /// Line under the access token field of the GitHub vault form once GitHub accepted the token, and the one-line summary that replaces the token step once the wizard has moved on. "GitHub" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to GitHub'**
+  String get githubFormConnected;
+
+  /// Hint inside the Repository field of the GitHub vault wizard. Typing narrows the list of the user's repositories under it. A repository is also found by pasting its path, as owner/repo (for example alice/budget): keep "owner/repo" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter, or paste owner/repo'**
+  String get githubFormRepositoryHint;
+
+  /// Title of the help that opens under the access token field of the GitHub vault form. The help explains which choices to make on GitHub's page for creating the token.
+  ///
+  /// In en, this message translates to:
+  /// **'What the token needs'**
+  String get githubFormTokenHelpTitle;
+
+  /// Steps in the token help of the GitHub vault form for finishing the token on GitHub's page, which the "Create a token on GitHub" button opens. The names of the page's sections, choices and buttons ("Repository access", "Only select repositories", "Contents: Read and write", "No expiration", "Generate token") are the labels on GitHub's own page: keep them as written, in quotes. "GitHub" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.'**
+  String get githubFormTokenHelp;
 
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///

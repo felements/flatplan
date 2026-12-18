@@ -33,6 +33,19 @@ class ThrowingVaultSecrets implements VaultSecrets {
   Future<void> deleteAll(String vaultId, List<String> names) async {}
 }
 
+/// A [VaultSecrets] that refuses every write, to prove a failed save is
+/// reported with the reason and leaves the form open.
+class _RefusingVaultSecrets implements VaultSecrets {
+  @override
+  Future<String?> read(String vaultId, String name) async => null;
+
+  @override
+  Future<void> write(String vaultId, String name, String value) => throw StateError('keychain refused the write');
+
+  @override
+  Future<void> deleteAll(String vaultId, List<String> names) async {}
+}
+
 void main() {
   late FakeGitLab gitlab;
   late FakeVaults fakeVaults;
@@ -278,6 +291,20 @@ void main() {
 
     expect(find.text('Give the vault a name.'), findsOneWidget);
     expect(fakeVaults.added, isEmpty);
+  });
+
+  testWidgets('a failed save says why and leaves the form open', (tester) async {
+    await tester.pumpWidget(app(const GitLabVaultForm(), secretsOverride: _RefusingVaultSecrets()));
+    await connect(tester, url: FakeGitLab.baseUrl);
+    await tester.tap(find.text('group/repo'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create vault'));
+    await tester.tap(find.text('Create vault'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save the vault: Bad state: keychain refused the write'), findsOneWidget);
+    expect(fakeVaults.added, isEmpty);
+    expect(find.text('Create vault'), findsOneWidget);
   });
 
   testWidgets('creating writes the secret first and then adds the vault', (tester) async {

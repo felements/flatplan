@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../l10n/l10n.dart';
 import '../components/connect_texts.dart';
 import '../components/remote_vault_form_parts.dart';
+import '../components/vault_texts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
 import '../providers/github_connect_controller.dart';
@@ -29,6 +30,9 @@ class GitHubVaultForm extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    // Read once here: the async callbacks below run after an await, where
+    // the context may no longer be looked up.
+    final l10n = context.l10n;
     final storedSettings = switch (existing?.location) {
       RemoteVaultLocation(:final settings) => settings,
       _ => null,
@@ -74,7 +78,7 @@ class GitHubVaultForm extends HookConsumerWidget {
         } catch (e) {
           if (!context.mounted) return;
           storedToken.value = null;
-          secretError.value = 'Could not read the stored token: $e';
+          secretError.value = l10n.remoteFormStoredTokenUnreadable(detail: errorText(l10n, e));
           tokenLoaded.value = true;
         }
       }();
@@ -93,7 +97,7 @@ class GitHubVaultForm extends HookConsumerWidget {
     Future<void> save() async {
       final trimmed = name.text.trim();
       if (trimmed.isEmpty) {
-        nameError.value = 'Give the vault a name.';
+        nameError.value = l10n.vaultFormNameRequired;
         return;
       }
       saving.value = true;
@@ -139,7 +143,8 @@ class GitHubVaultForm extends HookConsumerWidget {
         if (navigator.canPop()) navigator.pop();
       } catch (e) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the vault: $e')));
+        final message = l10n.vaultFormSaveFailed(detail: errorText(l10n, e));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       } finally {
         if (context.mounted) saving.value = false;
       }
@@ -183,22 +188,25 @@ class GitHubVaultForm extends HookConsumerWidget {
             key: const Key('github-create-token'),
             onPressed: () => unawaited(ref.read(linkOpenerProvider)(GitHubSettings.tokenFormUrl(DateTime.now()))),
             icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: const Text('Create a token on GitHub'),
+            label: Text(l10n.githubFormCreateToken),
           ),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+        if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('Connected to GitHub', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+            child: Text(
+              l10n.githubFormConnected,
+              style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
+            ),
           ),
         const SizedBox(height: 20),
       ] else if (isEdit && tokenLoaded.value) ...[
         Row(
           children: [
-            Expanded(child: Text('Token stored', style: theme.textTheme.bodyMedium)),
-            TextButton(onPressed: () => replacing.value = true, child: const Text('Replace token')),
+            Expanded(child: Text(l10n.remoteFormTokenStored, style: theme.textTheme.bodyMedium)),
+            TextButton(onPressed: () => replacing.value = true, child: Text(l10n.remoteFormReplaceToken)),
           ],
         ),
         const SizedBox(height: 20),
@@ -209,7 +217,7 @@ class GitHubVaultForm extends HookConsumerWidget {
       TextField(
         key: const Key('github-search'),
         controller: search,
-        decoration: const InputDecoration(labelText: 'Repository', hintText: 'Filter, or paste owner/repo'),
+        decoration: InputDecoration(labelText: l10n.remoteFormRepository, hintText: l10n.githubFormRepositoryHint),
         onChanged: controller.filter,
       ),
       for (final r in controller.visibleRepos)
@@ -225,26 +233,26 @@ class GitHubVaultForm extends HookConsumerWidget {
       if (controller.listHint != null)
         Padding(
           padding: const EdgeInsets.only(left: 16, top: 4),
-          child: Text(gitHubListHintText(context.l10n, controller.listHint!), style: hint),
+          child: Text(gitHubListHintText(l10n, controller.listHint!), style: hint),
         ),
       // A repository the token cannot write to is refused on this step, so
       // the reason has to show here rather than on the folded token step.
-      if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+      if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
       const SizedBox(height: 20),
     ];
 
     final locationSection = <Widget>[
       if (isEdit) ...[
-        Text('Location', style: theme.textTheme.labelLarge),
+        Text(l10n.remoteFormLocation, style: theme.textTheme.labelLarge),
         Text(existingSettings!.locationLine, style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace')),
-        Text('To use a different repository or folder, create a new vault.', style: hint),
+        Text(l10n.remoteFormChangeLocationHint, style: hint),
       ] else ...[
         DropdownButtonFormField<String>(
           key: const Key('github-branch'),
           initialValue: controller.branch,
           decoration: InputDecoration(
-            labelText: 'Branch',
-            helperText: controller.branchIsNew ? 'Will be created on first sync' : null,
+            labelText: l10n.remoteFormBranch,
+            helperText: controller.branchIsNew ? l10n.remoteFormBranchWillBeCreated : null,
           ),
           items: [for (final b in controller.branches) DropdownMenuItem(value: b, child: Text(b))],
           onChanged: (b) => b == null ? null : controller.selectBranch(b),
@@ -257,21 +265,21 @@ class GitHubVaultForm extends HookConsumerWidget {
           // The check result replaces the helper text, so it sits exactly
           // where the helper does and inherits its inset.
           decoration: InputDecoration(
-            labelText: 'Folder',
-            helperText: controller.folderCheck == null ? 'Empty means the repository root.' : null,
+            labelText: l10n.remoteFormFolder,
+            helperText: controller.folderCheck == null ? l10n.remoteFormFolderHelper : null,
             helper: controller.folderCheck == null ? null : FolderStatus(controller.folderCheck!),
           ),
           onChanged: controller.updateFolder,
           onSubmitted: controller.setFolder,
           onTapOutside: (_) => controller.setFolder(folder.text),
         ),
-        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+        if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
       ],
       const SizedBox(height: 20),
       TextField(
         key: const Key('github-name'),
         controller: name,
-        decoration: InputDecoration(labelText: 'Name', errorText: nameError.value),
+        decoration: InputDecoration(labelText: l10n.vaultFormName, errorText: nameError.value),
         onChanged: (_) {
           nameTouched.value = true;
           nameError.value = null;
@@ -279,7 +287,10 @@ class GitHubVaultForm extends HookConsumerWidget {
       ),
     ];
 
-    final submit = FilledButton(onPressed: canSubmit ? save : null, child: Text(isEdit ? 'Save' : 'Create vault'));
+    final submit = FilledButton(
+      onPressed: canSubmit ? save : null,
+      child: Text(isEdit ? l10n.commonSave : l10n.vaultFormCreateVault),
+    );
 
     return Material(
       type: MaterialType.transparency,
@@ -294,11 +305,11 @@ class GitHubVaultForm extends HookConsumerWidget {
               ]
             : [
                 WizardSteps(
-                  labels: const ['Token', 'Repository', 'Location'],
+                  labels: [l10n.remoteFormStepToken, l10n.remoteFormStepRepository, l10n.remoteFormStepLocation],
                   current: atToken ? 0 : (atProject ? 1 : 2),
                 ),
                 const SizedBox(height: 24),
-                if (atToken) ...tokenSection else const DoneLine('Connected to GitHub'),
+                if (atToken) ...tokenSection else DoneLine(l10n.githubFormConnected),
                 if (atProject) ...repoSection else if (atTarget) DoneLine(controller.repo!.fullName),
                 if (atTarget) ...[const SizedBox(height: 12), ...locationSection],
                 if (!atToken) ...[
@@ -311,7 +322,7 @@ class GitHubVaultForm extends HookConsumerWidget {
                       TextButton.icon(
                         onPressed: controller.back,
                         icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Back'),
+                        label: Text(l10n.remoteFormBack),
                       ),
                       const Spacer(),
                       if (atTarget) submit,
@@ -329,20 +340,15 @@ class _TokenHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: Text('What the token needs', style: theme.textTheme.bodyMedium),
+      title: Text(l10n.githubFormTokenHelpTitle, style: theme.textTheme.bodyMedium),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            'Under "Repository access", choose "Only select repositories" and pick the '
-            'repository for your budget. "Contents: Read and write" is already set. You '
-            'may change the expiry, up to "No expiration". Press "Generate token" and '
-            'paste the token here: GitHub shows it only once.',
-            style: theme.textTheme.bodySmall,
-          ),
+          child: Text(l10n.githubFormTokenHelp, style: theme.textTheme.bodySmall),
         ),
       ],
     );

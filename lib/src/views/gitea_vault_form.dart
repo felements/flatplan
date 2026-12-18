@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../l10n/l10n.dart';
 import '../components/connect_texts.dart';
 import '../components/remote_vault_form_parts.dart';
+import '../components/vault_texts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
 import '../providers/gitea_connect_controller.dart';
@@ -25,6 +26,9 @@ class GiteaVaultForm extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    // Read once here: the async callbacks below run after an await, where
+    // the context may no longer be looked up.
+    final l10n = context.l10n;
     final existingSettings = switch (existing?.location) {
       RemoteVaultLocation(:final settings) => GiteaSettings.fromSettings(settings),
       _ => null,
@@ -72,7 +76,7 @@ class GiteaVaultForm extends HookConsumerWidget {
         } catch (e) {
           if (!context.mounted) return;
           storedToken.value = null;
-          secretError.value = 'Could not read the stored token: $e';
+          secretError.value = l10n.remoteFormStoredTokenUnreadable(detail: errorText(l10n, e));
           tokenLoaded.value = true;
         }
       }();
@@ -107,7 +111,7 @@ class GiteaVaultForm extends HookConsumerWidget {
     Future<void> save() async {
       final trimmed = name.text.trim();
       if (trimmed.isEmpty) {
-        nameError.value = 'Give the vault a name.';
+        nameError.value = l10n.vaultFormNameRequired;
         return;
       }
       saving.value = true;
@@ -145,7 +149,7 @@ class GiteaVaultForm extends HookConsumerWidget {
       } catch (e) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save the vault: $e')),
+          SnackBar(content: Text(l10n.vaultFormSaveFailed(detail: errorText(l10n, e)))),
         );
       } finally {
         if (context.mounted) saving.value = false;
@@ -186,10 +190,10 @@ class GiteaVaultForm extends HookConsumerWidget {
         enabled: !isEdit,
         keyboardType: TextInputType.url,
         autocorrect: false,
-        decoration: const InputDecoration(
-          labelText: 'Server URL',
+        decoration: InputDecoration(
+          labelText: l10n.giteaFormServerUrl,
           hintText: 'https://git.example.com',
-          helperText: 'http:// is allowed for internal servers.',
+          helperText: l10n.remoteFormHttpAllowed,
         ),
         onChanged: controller.setBaseUrl,
       ),
@@ -203,18 +207,18 @@ class GiteaVaultForm extends HookConsumerWidget {
           controller: token,
           busy: controller.busy,
           fieldKey: const Key('gitea-token'),
-          label: 'Access token',
+          label: l10n.giteaFormToken,
           onConnect: () => isEdit
               ? controller.verifyReplacementToken(token.text.trim())
               : controller.connect(token.text.trim()),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+        if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              serverLabel == null ? 'Connected' : 'Connected to $serverLabel',
+              serverLabel == null ? l10n.remoteFormConnected : l10n.giteaFormConnectedTo(server: serverLabel),
               style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.primary),
             ),
           ),
@@ -222,8 +226,8 @@ class GiteaVaultForm extends HookConsumerWidget {
       ] else if (isEdit && tokenLoaded.value) ...[
         Row(
           children: [
-            Expanded(child: Text('Token stored', style: theme.textTheme.bodyMedium)),
-            TextButton(onPressed: () => replacing.value = true, child: const Text('Replace token')),
+            Expanded(child: Text(l10n.remoteFormTokenStored, style: theme.textTheme.bodyMedium)),
+            TextButton(onPressed: () => replacing.value = true, child: Text(l10n.remoteFormReplaceToken)),
           ],
         ),
         const SizedBox(height: 20),
@@ -234,9 +238,9 @@ class GiteaVaultForm extends HookConsumerWidget {
       TextField(
         key: const Key('gitea-search'),
         controller: search,
-        decoration: const InputDecoration(
-          labelText: 'Repository',
-          hintText: 'Type to search, or paste owner/repo',
+        decoration: InputDecoration(
+          labelText: l10n.remoteFormRepository,
+          hintText: l10n.giteaFormRepositoryHint,
         ),
         onChanged: controller.search,
       ),
@@ -252,39 +256,39 @@ class GiteaVaultForm extends HookConsumerWidget {
         ),
       Padding(
         padding: const EdgeInsets.only(left: 16, top: 4),
-        child: Text('Public repository? Type its name or paste owner/repo.', style: hint),
+        child: Text(l10n.giteaFormPublicRepositoryHint, style: hint),
       ),
       // A repository the token cannot write to is refused on this step, so
       // the reason has to show here rather than on the folded token step.
-      if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+      if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
       const SizedBox(height: 20),
     ];
 
     final locationSection = <Widget>[
       if (isEdit) ...[
-        Text('Location', style: theme.textTheme.labelLarge),
+        Text(l10n.remoteFormLocation, style: theme.textTheme.labelLarge),
         Text(existingSettings!.locationLine, style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace')),
-        Text('To use a different repository or folder, create a new vault.', style: hint),
+        Text(l10n.remoteFormChangeLocationHint, style: hint),
         if (existingSettings.certFingerprint != null || controller.certFingerprint != null) ...[
           const SizedBox(height: 12),
-          Text('Trusted certificate', style: theme.textTheme.labelLarge),
+          Text(l10n.remoteFormTrustedCertificate, style: theme.textTheme.labelLarge),
           Text(controller.certFingerprint ?? existingSettings.certFingerprint!, style: const TextStyle(fontFamily: 'monospace')),
           TextButton(
             onPressed: storedToken.value == null || controller.busy
                 ? null
                 : () => controller.fetchCurrentCertificate(storedToken.value!),
-            child: const Text('Trust again'),
+            child: Text(l10n.remoteFormTrustAgain),
           ),
           if (!showTokenField && controller.connectError != null)
-            ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+            ErrorLine(connectProblemText(l10n, controller.connectError!)),
         ],
       ] else ...[
         DropdownButtonFormField<String>(
           key: const Key('gitea-branch'),
           initialValue: controller.branch,
           decoration: InputDecoration(
-            labelText: 'Branch',
-            helperText: controller.branchIsNew ? 'Will be created on first sync' : null,
+            labelText: l10n.remoteFormBranch,
+            helperText: controller.branchIsNew ? l10n.remoteFormBranchWillBeCreated : null,
           ),
           items: [for (final b in controller.branches) DropdownMenuItem(value: b, child: Text(b))],
           onChanged: (b) => b == null ? null : controller.selectBranch(b),
@@ -297,21 +301,21 @@ class GiteaVaultForm extends HookConsumerWidget {
           // The check result replaces the helper text, so it sits exactly
           // where the helper does and inherits its inset.
           decoration: InputDecoration(
-            labelText: 'Folder',
-            helperText: controller.folderCheck == null ? 'Empty means the repository root.' : null,
+            labelText: l10n.remoteFormFolder,
+            helperText: controller.folderCheck == null ? l10n.remoteFormFolderHelper : null,
             helper: controller.folderCheck == null ? null : FolderStatus(controller.folderCheck!),
           ),
           onChanged: controller.updateFolder,
           onSubmitted: controller.setFolder,
           onTapOutside: (_) => controller.setFolder(folder.text),
         ),
-        if (controller.connectError != null) ErrorLine(connectProblemText(context.l10n, controller.connectError!)),
+        if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
       ],
       const SizedBox(height: 20),
       TextField(
         key: const Key('gitea-name'),
         controller: name,
-        decoration: InputDecoration(labelText: 'Name', errorText: nameError.value),
+        decoration: InputDecoration(labelText: l10n.vaultFormName, errorText: nameError.value),
         onChanged: (_) {
           nameTouched.value = true;
           nameError.value = null;
@@ -321,7 +325,7 @@ class GiteaVaultForm extends HookConsumerWidget {
 
     final submit = FilledButton(
       onPressed: canSubmit ? save : null,
-      child: Text(isEdit ? 'Save' : 'Create vault'),
+      child: Text(isEdit ? l10n.commonSave : l10n.vaultFormCreateVault),
     );
 
     return Material(
@@ -338,7 +342,11 @@ class GiteaVaultForm extends HookConsumerWidget {
               ]
             : [
                 WizardSteps(
-                  labels: const ['Token', 'Repository', 'Location'],
+                  labels: [
+                    l10n.remoteFormStepToken,
+                    l10n.remoteFormStepRepository,
+                    l10n.remoteFormStepLocation,
+                  ],
                   current: atToken ? 0 : (atProject ? 1 : 2),
                 ),
                 const SizedBox(height: 24),
@@ -346,7 +354,7 @@ class GiteaVaultForm extends HookConsumerWidget {
                   ...serverSection,
                   ...tokenSection,
                 ] else
-                  DoneLine('${serverLabel == null ? '' : '$serverLabel · '}$host · Token verified'),
+                  DoneLine('${serverLabel == null ? '' : '$serverLabel · '}$host · ${l10n.remoteFormTokenVerified}'),
                 if (atProject)
                   ...repoSection
                 else if (atTarget)
@@ -365,7 +373,7 @@ class GiteaVaultForm extends HookConsumerWidget {
                       TextButton.icon(
                         onPressed: controller.back,
                         icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Back'),
+                        label: Text(l10n.remoteFormBack),
                       ),
                       const Spacer(),
                       if (atTarget) submit,
@@ -383,10 +391,11 @@ class _TokenHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: Text('How to create a token', style: theme.textTheme.bodyMedium),
+      title: Text(l10n.remoteFormTokenHelpTitle, style: theme.textTheme.bodyMedium),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -394,11 +403,7 @@ class _TokenHelp extends StatelessWidget {
             // Gitea 28 and both 1.20 releases say "Generate New Token" and
             // "Read and Write", Forgejo 16 "Generate new token" and "Read
             // and write", so neither label is quoted.
-            'In User settings → Applications, generate a new token. Give it a name, '
-            'set "Repository and organization access" to "All" (or, where the server '
-            'offers it, the repositories the vault needs), and set the "repository" '
-            'permission to read and write. Nothing else is needed. The token is '
-            'shown once; copy it before leaving the page.',
+            l10n.giteaFormTokenHelp,
             style: theme.textTheme.bodySmall,
           ),
         ),

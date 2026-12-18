@@ -2529,12 +2529,12 @@
 
   "remoteFormConnected": "Connected",
   "@remoteFormConnected": {
-    "description": "Line under the access token field of the GitLab and Gitea / Forgejo vault forms once the server accepted the token."
+    "description": "Line under the access token field of the GitLab vault form once the server accepted the token. The Gitea / Forgejo form shows it only when it could not tell which server answered; otherwise it shows \"Connected to {server}\" instead."
   },
 
   "remoteFormTokenVerified": "Token verified",
   "@remoteFormTokenVerified": {
-    "description": "The last part of the one-line summary the wizard shows for its finished first step. The app puts the server's host name and a \" · \" separator in front of it, for example \"gitlab.com · Token verified\"."
+    "description": "The last part of the one-line summary the wizard shows for its finished first step. The app puts the server's host name and a \" · \" separator in front of it, for example \"gitlab.com · Token verified\"; the Gitea / Forgejo form also puts the server's name and version first, for example \"Forgejo 7.0 · git.example.org · Token verified\"."
   },
 
   "remoteFormHttpAllowed": "http:// is allowed for internal servers.",
@@ -2587,6 +2587,16 @@
     "description": "Label of the dropdown that picks the git branch of the repository, in the wizard of a remote vault. A branch is a line of work inside a git repository."
   },
 
+  "remoteFormBranchWillBeCreated": "Will be created on first sync",
+  "@remoteFormBranchWillBeCreated": {
+    "description": "Helper text under the Branch dropdown in the wizards of the Gitea / Forgejo and GitHub vaults when the repository is still empty, so the branch shown does not exist yet. The branch is created the first time the vault syncs."
+  },
+
+  "remoteFormRepository": "Repository",
+  "@remoteFormRepository": {
+    "description": "Label of the field that picks the git repository that holds the vault, in the wizards of the Gitea / Forgejo and GitHub vaults (the GitLab wizard calls it Project). The user types in it to search or filter the list under it."
+  },
+
   "remoteFormFolder": "Folder",
   "@remoteFormFolder": {
     "description": "Label of the field that names the folder inside the repository that holds the vault's period files, in the wizard of a remote vault."
@@ -2597,19 +2607,19 @@
     "description": "Helper text under the Folder field of a remote vault's wizard until the app has looked at the folder; the result of that look then replaces it. Leaving the field empty means the vault's files sit at the top level of the repository."
   },
 
-  "remoteFormName": "Name",
-  "@remoteFormName": {
-    "description": "Label of the field that holds the vault's name, in the remote vault forms (GitLab, Gitea / Forgejo, GitHub)."
+  "vaultFormName": "Name",
+  "@vaultFormName": {
+    "description": "Label of the field that holds the vault's name, in every vault form: the form of a vault in a folder on this device and the forms of the remote vaults (GitLab, Gitea / Forgejo, GitHub)."
   },
 
-  "remoteFormNameRequired": "Give the vault a name.",
-  "@remoteFormNameRequired": {
-    "description": "Error under the Name field of a remote vault form when the user saves with the name left empty."
+  "vaultFormNameRequired": "Give the vault a name.",
+  "@vaultFormNameRequired": {
+    "description": "Error under the Name field of every vault form, local and remote, when the user saves with the name left empty."
   },
 
-  "remoteFormCreateVault": "Create vault",
-  "@remoteFormCreateVault": {
-    "description": "Label of the button that saves a new remote vault, at the end of its wizard. In the edit form the same button reads \"Save\"."
+  "vaultFormCreateVault": "Create vault",
+  "@vaultFormCreateVault": {
+    "description": "Label of the button that saves a new vault: at the bottom of the form of a vault in a folder on this device and at the end of the wizard of a remote vault. In the edit form of a vault the same button reads \"Save\"."
   },
 
   "remoteFormBack": "Back",
@@ -2617,9 +2627,9 @@
     "description": "Label of the button that returns the wizard of a remote vault to its previous step."
   },
 
-  "remoteFormSaveFailed": "Could not save the vault: {detail}",
-  "@remoteFormSaveFailed": {
-    "description": "Message in the snack bar at the bottom of the screen when saving a remote vault (GitLab, Gitea / Forgejo, GitHub) failed.",
+  "vaultFormSaveFailed": "Could not save the vault: {detail}",
+  "@vaultFormSaveFailed": {
+    "description": "Message in the snack bar at the bottom of the screen when saving a vault failed, in every vault form: the form of a vault in a folder on this device and the forms of the remote vaults (GitLab, Gitea / Forgejo, GitHub).",
     "placeholders": {
       "detail": {
         "type": "String",
@@ -2735,6 +2745,68 @@
   "gitlabFormLegacyHelp": "Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.",
   "@gitlabFormLegacyHelp": {
     "description": "Notes in the token help of the GitLab vault form on the legacy token. \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator."
+  },
+
+  "giteaFormServerUrl": "Server URL",
+  "@giteaFormServerUrl": {
+    "description": "Label of the field in the Gitea / Forgejo vault form that takes the web address of the user's own Gitea or Forgejo server."
+  },
+
+  "giteaFormToken": "Access token",
+  "@giteaFormToken": {
+    "description": "Label of the field in the Gitea / Forgejo vault form that takes the access token the user created on their server. The token is hidden as it is typed."
+  },
+
+  "giteaFormConnectedTo": "Connected to {server}",
+  "@giteaFormConnectedTo": {
+    "description": "Line under the access token field of the Gitea / Forgejo vault form once the server accepted the token. It names the server by the product and version it reported. When the form could not tell which server answered, it shows \"Connected\" instead.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "description": "The server's product name and version as the app shows them, \"Gitea\" or \"Forgejo\" followed by the version number; it is not translated.",
+        "example": "Forgejo 7.0"
+      }
+    }
+  },
+
+  "giteaFormRepositoryHint": "Type to search, or paste owner/repo",
+  "@giteaFormRepositoryHint": {
+    "description": "Hint inside the Repository search field of the Gitea / Forgejo vault wizard. A repository is also found by pasting its path, as owner/repo (for example alice/budget): keep \"owner/repo\" as written."
+  },
+
+  "giteaFormPublicRepositoryHint": "Public repository? Type its name or paste owner/repo.",
+  "@giteaFormPublicRepositoryHint": {
+    "description": "Hint under the repository list of the Gitea / Forgejo vault wizard, for a repository that belongs to someone else and is public, so it is not in the list. Keep \"owner/repo\" as written: it is the repository's path, for example alice/budget."
+  },
+
+  "giteaFormTokenHelp": "In User settings → Applications, generate a new token. Give it a name, set \"Repository and organization access\" to \"All\" (or, where the server offers it, the repositories the vault needs), and set the \"repository\" permission to read and write. Nothing else is needed. The token is shown once; copy it before leaving the page.",
+  "@giteaFormTokenHelp": {
+    "description": "Steps in the token help of the Gitea / Forgejo vault form for creating the access token on the user's server. The page and setting names (\"User settings\", \"Applications\", \"Repository and organization access\", \"All\", \"repository\") are the labels on the server's own pages: keep them as written, in quotes. The labels of the token page's buttons differ between Gitea and Forgejo and between versions, so the text does not quote them."
+  },
+
+  "githubFormCreateToken": "Create a token on GitHub",
+  "@githubFormCreateToken": {
+    "description": "Label of the button under the access token field of the GitHub vault form. It opens GitHub's page for creating a fine-grained token in the browser, with the permissions the vault needs filled in. \"GitHub\" is a brand name."
+  },
+
+  "githubFormConnected": "Connected to GitHub",
+  "@githubFormConnected": {
+    "description": "Line under the access token field of the GitHub vault form once GitHub accepted the token, and the one-line summary that replaces the token step once the wizard has moved on. \"GitHub\" is a brand name."
+  },
+
+  "githubFormRepositoryHint": "Filter, or paste owner/repo",
+  "@githubFormRepositoryHint": {
+    "description": "Hint inside the Repository field of the GitHub vault wizard. Typing narrows the list of the user's repositories under it. A repository is also found by pasting its path, as owner/repo (for example alice/budget): keep \"owner/repo\" as written."
+  },
+
+  "githubFormTokenHelpTitle": "What the token needs",
+  "@githubFormTokenHelpTitle": {
+    "description": "Title of the help that opens under the access token field of the GitHub vault form. The help explains which choices to make on GitHub's page for creating the token."
+  },
+
+  "githubFormTokenHelp": "Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.",
+  "@githubFormTokenHelp": {
+    "description": "Steps in the token help of the GitHub vault form for finishing the token on GitHub's page, which the \"Create a token on GitHub\" button opens. The names of the page's sections, choices and buttons (\"Repository access\", \"Only select repositories\", \"Contents: Read and write\", \"No expiration\", \"Generate token\") are the labels on GitHub's own page: keep them as written, in quotes. \"GitHub\" is a brand name."
   },
 
   "wizardStepOf": "Step {number} of {count}: {label}",
