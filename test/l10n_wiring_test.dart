@@ -32,6 +32,10 @@ void main() {
       ),
     );
 
+    // MaterialApp falls back to DefaultMaterialLocalizations, which also says
+    // 'OK', so the label alone would pass without the delegates; the type shows
+    // they are registered.
+    expect(localizations, isA<GlobalMaterialLocalizations>());
     expect(localizations.okButtonLabel, 'OK');
   });
 }
