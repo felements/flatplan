@@ -615,7 +615,8 @@ void main() {
     expect(tester.widget<TextField>(find.byKey(const Key('github-folder'))).decoration!.labelText, 'Folder');
     expect(tester.widget<TextField>(find.byKey(const Key('github-name'))).decoration!.labelText, 'Name');
     // The folder field's helper shows only until the first check has begun,
-    // so its wording is pinned on the message itself.
+    // so its wording is pinned on the message itself. The form hands that
+    // message to `helperText` unchanged, so pinning it pins what the form shows.
     expect(enL10n.remoteFormFolderHelper, 'Empty means the repository root.');
   });
 

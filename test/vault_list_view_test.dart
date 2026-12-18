@@ -8,7 +8,9 @@ import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/conflict_policy.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flatplan/src/sync/sync_journal.dart';
+import 'package:flatplan/src/sync/sync_problem.dart';
 import 'package:flatplan/src/sync/sync_scheduler.dart';
+import 'package:flatplan/src/sync/sync_status.dart';
 import 'package:flatplan/src/views/vault_kinds.dart';
 import 'package:flatplan/src/views/vault_list_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,7 +42,11 @@ void main() {
 
   late FakeVaults fakeVaults;
 
-  Widget app(List<Vault> vaults, {VaultAccessProblem? accessError}) {
+  Widget app(
+    List<Vault> vaults, {
+    VaultAccessProblem? accessError,
+    SyncStatus? status,
+  }) {
     fakeVaults = FakeVaults(
       VaultRegistry(lastSelectedVaultId: vaults.first.id, vaults: vaults),
     );
@@ -54,6 +60,7 @@ void main() {
             accessError: accessError,
           ),
         ),
+        currentSyncStatusProvider.overrideWith(() => _FixedStatus(status)),
       ],
       child: localizedApp(const VaultListView()),
     );
@@ -226,6 +233,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Token expires on Dec 24, 2099'), findsOneWidget);
+  });
+
+  testWidgets('a remote vault shows its sync status, with the problem in words', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(
+        [gitLab(null), home],
+        status: const SyncStatus(
+          state: SyncState.error,
+          dirtyCount: 0,
+          lastProblem: RemoteBranchMissing(
+            branch: 'main',
+            repository: 'me/budget',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text("Sync failed: Branch 'main' was not found in me/budget."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a local vault shows no sync status', (tester) async {
+    await tester.pumpWidget(
+      app(
+        [home, gitLab(null)],
+        status: const SyncStatus(state: SyncState.error, dirtyCount: 0),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Sync failed'), findsNothing);
   });
 
   testWidgets('lists vaults with location, current chip and kind', (tester) async {
@@ -417,4 +460,13 @@ class _ThrowingVaults extends FakeVaults {
   @override
   Future<void> remove(String id) async =>
       throw StateError('disk is read-only');
+}
+
+/// A sync status that stays as given, whatever the open vault does.
+class _FixedStatus extends CurrentSyncStatus {
+  _FixedStatus(this.fixed);
+  final SyncStatus? fixed;
+
+  @override
+  SyncStatus? build() => fixed;
 }

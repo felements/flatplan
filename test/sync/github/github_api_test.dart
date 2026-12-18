@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../helpers/localized_app.dart';
+import '../../helpers/unexpected_answer.dart';
 import 'fake_github.dart';
 
 /// A client that records every request and answers each with [status] and
@@ -42,20 +43,6 @@ Matcher throwsApi(int status, [Object? message]) => throwsA(
       .having((e) => e.provider, 'provider', RemoteProvider.github)
       .having((e) => e.status, 'status', status)
       .having((e) => syncProblemText(enL10n, e), 'text', message ?? anything),
-);
-
-/// A [RemoteUnexpectedAnswer] of GitHub: it carries what the parser reported
-/// (not asserted word for word, which the Dart SDK words as it likes), and
-/// the view's sentence is "Unexpected answer from GitHub: " plus that.
-Matcher throwsUnexpectedAnswer() => throwsA(
-  isA<RemoteUnexpectedAnswer>()
-      .having((e) => e.provider, 'provider', RemoteProvider.github)
-      .having((e) => e.detail, 'detail', isNotEmpty)
-      .having(
-        (e) => syncProblemText(enL10n, e) == 'Unexpected answer from GitHub: ${e.detail}',
-        'sentence is the prefix and the detail',
-        isTrue,
-      ),
 );
 
 Matcher throwsUnreachable([Object? message]) => throwsA(
@@ -913,7 +900,7 @@ void main() {
       ];
       for (final (status, body, call) in cases) {
         final r = recording(status: status, body: body);
-        await expectLater(call(bare(r.client)), throwsUnexpectedAnswer(), reason: '$status $body');
+        await expectLater(call(bare(r.client)), throwsUnexpectedAnswer(RemoteProvider.github), reason: '$status $body');
       }
     });
 

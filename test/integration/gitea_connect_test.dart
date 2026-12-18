@@ -61,7 +61,7 @@ void main() {
         Future<GiteaConnectController> connect(String token) async {
           final controller = newController();
           await controller.connect(token);
-          expect(controller.pendingCertificate, isNotNull, reason: connectErrorText(controller.connectError));
+          expect(controller.pendingCertificate, isNotNull, reason: connectErrorEnglish(controller.connectError));
           await controller.trustCertificate();
           return controller;
         }
@@ -150,7 +150,7 @@ void main() {
         test('a bad token is rejected', () async {
           final controller = await connect('0' * 40);
 
-          expect(connectErrorText(controller.connectError), _tokenRejected);
+          expect(connectErrorEnglish(controller.connectError), _tokenRejected);
           expect(controller.step, ConnectStep.token);
           expect(controller.token, isNull);
           expect(controller.serverLabel, isNull);
@@ -166,7 +166,7 @@ void main() {
           expect(controller.step, ConnectStep.project);
           await controller.selectRepo(listed(controller, repo));
 
-          expect(connectErrorText(controller.connectError), _readOnlyToken);
+          expect(connectErrorEnglish(controller.connectError), _readOnlyToken);
           expect(controller.step, ConnectStep.project);
           expect(controller.repo, isNull);
           expect(controller.canSave, isFalse);

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../helpers/localized_app.dart';
+import '../../helpers/unexpected_answer.dart';
 import 'fake_gitlab.dart';
 
 void main() {
@@ -232,9 +233,7 @@ void main() {
     api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
     await expectLater(
       api.project(42),
-      throwsA(isA<RemoteUnexpectedAnswer>()
-          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
-          .having((e) => syncProblemText(enL10n, e), 'text', startsWith('Unexpected answer from GitLab: '))),
+      throwsUnexpectedAnswer(RemoteProvider.gitlab),
     );
   });
 
@@ -245,9 +244,7 @@ void main() {
     api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
     await expectLater(
       api.branches(42),
-      throwsA(isA<RemoteUnexpectedAnswer>()
-          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
-          .having((e) => syncProblemText(enL10n, e), 'text', startsWith('Unexpected answer from GitLab: '))),
+      throwsUnexpectedAnswer(RemoteProvider.gitlab),
     );
   });
 

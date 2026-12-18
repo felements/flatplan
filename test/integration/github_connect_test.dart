@@ -130,7 +130,7 @@ void main() {
       // The token reads: the repository is listed and can be picked.
       await controller.selectRepo(listed(controller));
 
-      expect(connectErrorText(controller.connectError), _readOnlyToken);
+      expect(connectErrorEnglish(controller.connectError), _readOnlyToken);
       expect(controller.step, ConnectStep.project);
       expect(controller.repo, isNull);
       expect(controller.canSave, isFalse);
@@ -141,7 +141,7 @@ void main() {
 
       await controller.connect(_badToken);
 
-      expect(connectErrorText(controller.connectError), _tokenRejected);
+      expect(connectErrorEnglish(controller.connectError), _tokenRejected);
       expect(controller.step, ConnectStep.token);
       expect(controller.token, isNull);
       expect(controller.tokenExpiresAt, isNull);

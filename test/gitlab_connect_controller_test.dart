@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'helpers/connect_english.dart';
+import 'helpers/unexpected_answer.dart';
 import 'sync/gitlab/fake_gitlab.dart';
 
 /// Wraps [inner] so any request matched by [when] blocks until [gate]
@@ -122,7 +123,7 @@ void main() {
   test('a rejected token stops with a message', () async {
     await controller.connect('wrong');
     expect(controller.step, ConnectStep.token);
-    expect(connectErrorText(controller.connectError), 'GitLab rejected this token. Check it and try again.');
+    expect(connectErrorEnglish(controller.connectError), 'GitLab rejected this token. Check it and try again.');
   });
 
   test('a legacy read_api token is refused before any project is chosen', () async {
@@ -130,7 +131,7 @@ void main() {
     await controller.connect(gitlab.validToken);
     expect(controller.step, ConnectStep.token);
     expect(
-      connectErrorText(controller.connectError),
+      connectErrorEnglish(controller.connectError),
       'This legacy token needs the "api" scope. Create a new token with '
       'that scope, or a fine-grained token with the permissions listed below.',
     );
@@ -146,7 +147,21 @@ void main() {
   test('a fine-grained 403 on search surfaces GitLab message', () async {
     gitlab.failWith['/projects'] = 403;
     await controller.connect(gitlab.validToken);
-    expect(connectErrorText(controller.connectError), 'forced 403');
+    expect(connectErrorEnglish(controller.connectError), 'forced 403');
+  });
+
+  test('a server error with an empty message is reported by its HTTP status', () async {
+    final client = MockClient(
+      (_) async => http.Response('{"message": ""}', 500, headers: {'content-type': 'application/json'}),
+    );
+    controller = make(client: client)
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+
+    await controller.connect(gitlab.validToken);
+
+    expect(controller.step, ConnectStep.token);
+    expect(connectErrorEnglish(controller.connectError), 'HTTP 500');
   });
 
   test('a malformed answer to the project search is reported as GitLab\'s unexpected answer', () async {
@@ -157,7 +172,7 @@ void main() {
     await controller.connect(gitlab.validToken);
 
     expect(controller.step, ConnectStep.token);
-    expect(connectErrorText(controller.connectError), startsWith('Unexpected answer from GitLab: '));
+    expectUnexpectedAnswer(controller.connectError, RemoteProvider.gitlab);
   });
 
   test('a token whose scope answer is malformed still reaches the project step', () async {
@@ -177,7 +192,7 @@ void main() {
     gitlab.throwOnRequest = socketDropped();
     await controller.connect(gitlab.validToken);
     // Fix 2: the problem's own sentence, without "Could not reach https://gitlab.test." before it.
-    expect(connectErrorText(controller.connectError), 'Could not reach gitlab.test: connection refused');
+    expect(connectErrorEnglish(controller.connectError), 'Could not reach gitlab.test: connection refused');
     expect(
       controller.connectError,
       isA<ConnectRemoteFailed>().having((p) => p.problem, 'problem', isA<RemoteUnreachable>()),
@@ -318,7 +333,7 @@ void main() {
     await controller.selectProject(controller.projects.single);
 
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(folderCheckEnglish(controller.folderCheck), startsWith('Unexpected answer from GitLab: '));
+    expectUnexpectedAnswer(controller.folderCheck!.problem, RemoteProvider.gitlab);
     expect(controller.connectError, isNull);
   });
 
@@ -383,7 +398,7 @@ void main() {
     expect(controller.selfHosted, isTrue);
 
     await controller.verifyReplacementToken('wrong');
-    expect(connectErrorText(controller.connectError), 'GitLab rejected this token. Check it and try again.');
+    expect(connectErrorEnglish(controller.connectError), 'GitLab rejected this token. Check it and try again.');
     expect(controller.token, isNull);
 
     await controller.verifyReplacementToken(gitlab.validToken);
@@ -459,7 +474,7 @@ void main() {
 
     await controller.connect('t');
 
-    expect(connectErrorText(controller.connectError), contains('Unexpected error'));
+    expect(connectErrorEnglish(controller.connectError), contains('Unexpected error'));
     expect(controller.busy, isFalse);
     expect(busyHistory.last, isFalse);
   });

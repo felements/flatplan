@@ -1,8 +1,5 @@
-import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../helpers/localized_app.dart';
 
 /// One store under test on a repository of its own, and what the contract
 /// needs to look at and change that repository behind the store's back.
@@ -83,15 +80,10 @@ Future<Map<String, String>> _createAll(StoreHarness h, List<RemotePut> files) as
 Matcher _throwsConflict(List<String> names) =>
     throwsA(isA<RemoteConflict>().having((c) => c.names, 'names', names));
 
-/// The error a store gives for a branch the repository does not have, as
-/// the view words it for every provider.
-Matcher _throwsBranchMissing(String branch) => throwsA(
-  isA<SyncProblem>().having(
-    (e) => syncProblemText(enL10n, e),
-    'message',
-    contains("Branch '$branch' was not found"),
-  ),
-);
+/// The error a store gives for a branch the repository does not have, the
+/// same typed problem for every provider.
+Matcher _throwsBranchMissing(String branch) =>
+    throwsA(isA<RemoteBranchMissing>().having((e) => e.branch, 'branch', branch));
 
 /// What every [RemoteStore] must do against a real server, whatever the
 /// provider: the engine's safety rests on these answers. [create] makes a

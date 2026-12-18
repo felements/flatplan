@@ -12,7 +12,10 @@ class _Case {
   final String english;
   final List<String> shown;
 
-  const _Case(this.problem, this.english, this.shown);
+  /// Tells two cases of one type apart in a test name.
+  final String note;
+
+  const _Case(this.problem, this.english, this.shown, {this.note = ''});
 }
 
 const _cases = <_Case>[
@@ -51,6 +54,14 @@ const _cases = <_Case>[
     'Choose the folder again in the vault settings.',
     ['/Users/me/budget'],
   ),
+  // An empty detail reads like no detail at all.
+  _Case(
+    VaultFolderDenied('/Users/me/budget', detail: ''),
+    'FlatPlan could not open "/Users/me/budget": access was denied. '
+    'Choose the folder again in the vault settings.',
+    ['/Users/me/budget'],
+    note: ' with an empty detail',
+  ),
   _Case(
     VaultOpenFailed(detail: 'Bad state: bad endpoint'),
     'This vault could not be opened: Bad state: bad endpoint',
@@ -58,12 +69,18 @@ const _cases = <_Case>[
   ),
   // Fix 6: the unreachable fallback reads like its sibling.
   _Case(VaultOpenFailed(), 'This vault could not be opened.', []),
+  _Case(
+    VaultOpenFailed(detail: ''),
+    'This vault could not be opened.',
+    [],
+    note: ' with an empty detail',
+  ),
 ];
 
 void main() {
   group('vaultAccessProblemText in English', () {
     for (final c in _cases) {
-      test('${c.problem.runtimeType}: ${c.english}', () {
+      test('${c.problem.runtimeType}${c.note}: ${c.english}', () {
         expect(vaultAccessProblemText(enL10n, c.problem), c.english);
       });
     }
@@ -73,7 +90,7 @@ void main() {
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = lookupAppLocalizations(locale);
       for (final c in _cases) {
-        test('$locale: ${c.problem.runtimeType} shows ${c.shown}', () {
+        test('$locale: ${c.problem.runtimeType}${c.note} shows ${c.shown}', () {
           final text = vaultAccessProblemText(l10n, c.problem);
 
           expect(text, isNotEmpty);

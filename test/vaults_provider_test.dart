@@ -50,6 +50,25 @@ void main() {
     );
   });
 
+  /// A container like the one in [setUp], reading the language from
+  /// [language].
+  ProviderContainer containerWith(LocaleSettingsService language) =>
+      ProviderContainer(
+        overrides: [
+          appPathsProvider.overrideWith((ref) async => paths),
+          vaultSecretsProvider.overrideWith((ref) => secrets),
+          localeSettingsServiceProvider.overrideWith((ref) => language),
+          vaultRegistryServiceProvider.overrideWith(
+            (ref) async => VaultRegistryService(
+              paths: paths,
+              readLegacy: () async => null,
+              clearLegacy: () async {},
+              newId: () => 'id-${++ids}',
+            ),
+          ),
+        ],
+      );
+
   tearDown(() {
     container.dispose();
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
@@ -63,10 +82,16 @@ void main() {
   });
 
   test('the first vault is named in the language the app shows', () async {
-    SharedPreferences.setMockInitialValues({'app_locale': 'en'});
+    final language = _SpyLanguage('en');
+    container.dispose();
+    ids = 0;
+    container = containerWith(language);
 
     final registry = await container.read(vaultsProvider.future);
 
+    // The name is "My budget" in English whatever was read, so the read
+    // itself is what shows the stored language decides it.
+    expect(language.reads, greaterThan(0));
     expect(registry.vaults.single.name, 'My budget');
   });
 
@@ -74,21 +99,7 @@ void main() {
       () async {
     container.dispose();
     ids = 0;
-    container = ProviderContainer(
-      overrides: [
-        appPathsProvider.overrideWith((ref) async => paths),
-        vaultSecretsProvider.overrideWith((ref) => secrets),
-        localeSettingsServiceProvider.overrideWith((ref) => _BrokenLanguage()),
-        vaultRegistryServiceProvider.overrideWith(
-          (ref) async => VaultRegistryService(
-            paths: paths,
-            readLegacy: () async => null,
-            clearLegacy: () async {},
-            newId: () => 'id-${++ids}',
-          ),
-        ),
-      ],
-    );
+    container = containerWith(_BrokenLanguage());
     // A listener keeps the language provider alive, as the app's root does.
     container.listen(localeSettingProvider, (_, _) {});
 
@@ -240,4 +251,18 @@ class _BrokenLanguage extends LocaleSettingsService {
 
   @override
   Future<String?> read() async => throw Exception('preferences are unreadable');
+}
+
+/// A language store holding [tag] that counts how often it is read.
+class _SpyLanguage extends LocaleSettingsService {
+  _SpyLanguage(this.tag) : super(supportedTags: const ['en']);
+
+  final String? tag;
+  var reads = 0;
+
+  @override
+  Future<String?> read() async {
+    reads++;
+    return tag;
+  }
 }

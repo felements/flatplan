@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../helpers/localized_app.dart';
+import '../../helpers/unexpected_answer.dart';
 import 'fake_gitea.dart';
 
 /// A client that records every request and answers each with [status] and
@@ -47,20 +48,6 @@ Matcher throwsRedirect(int status, Object? location, [Object? text]) => throwsA(
       .having((e) => e.status, 'status', status)
       .having((e) => e.location, 'location', location)
       .having((e) => syncProblemText(enL10n, e), 'text', text ?? anything),
-);
-
-/// A [RemoteUnexpectedAnswer] of Gitea / Forgejo whose carried detail (what
-/// the parser reported) satisfies [detail] and is put into the sentence as it
-/// came.
-Matcher throwsUnexpectedAnswer(Object? detail) => throwsA(
-  isA<RemoteUnexpectedAnswer>()
-      .having((e) => e.provider, 'provider', RemoteProvider.gitea)
-      .having((e) => e.detail, 'detail', allOf(isNotEmpty, detail))
-      .having(
-        (e) => syncProblemText(enL10n, e) == 'Unexpected answer from the server: ${e.detail}',
-        'reads as the sentence with its detail in it',
-        isTrue,
-      ),
 );
 
 void main() {
@@ -455,20 +442,20 @@ void main() {
     });
 
     test('a malformed 2xx becomes RemoteUnexpectedAnswer carrying what the parser reported', () async {
-      final cases = <(String, Future<Object?> Function(GiteaApi), Matcher)>[
+      final cases = <(String, Future<Object?> Function(GiteaApi))>[
         // Not JSON: a FormatException.
-        ('<html>Sign in</html>', (a) => a.version(), contains('Unexpected character')),
+        ('<html>Sign in</html>', (a) => a.version()),
         // The wrong shape: a TypeError.
-        ('{"ok": true, "data": "nope"}', (a) => a.searchRepos(''), contains('is not a subtype of type')),
+        ('{"ok": true, "data": "nope"}', (a) => a.searchRepos('')),
         // Bad base64: a FormatException.
-        ('{"content": "%%%", "sha": "a"}', (a) => a.readFile('alice', 'budget', 'main', 'a'), contains('Invalid')),
-        ('[{"name": 1}]', (a) => a.branches('alice', 'budget'), contains('is not a subtype of type')),
+        ('{"content": "%%%", "sha": "a"}', (a) => a.readFile('alice', 'budget', 'main', 'a')),
+        ('[{"name": 1}]', (a) => a.branches('alice', 'budget')),
       ];
-      for (final (body, call, detail) in cases) {
+      for (final (body, call) in cases) {
         final r = recording(body: body);
         await expectLater(
           call(GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't')),
-          throwsUnexpectedAnswer(detail),
+          throwsUnexpectedAnswer(RemoteProvider.gitea),
           reason: body,
         );
       }

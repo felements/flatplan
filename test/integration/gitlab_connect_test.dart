@@ -60,7 +60,7 @@ void main() {
         Future<GitLabConnectController> connect(String token) async {
           final controller = newController();
           await controller.connect(token);
-          expect(controller.pendingCertificate, isNotNull, reason: connectErrorText(controller.connectError));
+          expect(controller.pendingCertificate, isNotNull, reason: connectErrorEnglish(controller.connectError));
           await controller.trustCertificate();
           return controller;
         }
@@ -153,7 +153,7 @@ void main() {
         test('a bad token is rejected', () async {
           final controller = await connect('glpat-${'0' * 20}');
 
-          expect(connectErrorText(controller.connectError), _tokenRejected);
+          expect(connectErrorEnglish(controller.connectError), _tokenRejected);
           expect(controller.step, ConnectStep.token);
           expect(controller.token, isNull);
           expect(controller.canSave, isFalse);

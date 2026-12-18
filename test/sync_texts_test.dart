@@ -9,11 +9,13 @@ import 'helpers/localized_app.dart';
 /// A problem, its English sentence and the values the sentence shows (every
 /// one of them must survive translation).
 class _Case {
+  /// Tells the case apart in a test name; no two cases share one.
+  final String name;
   final SyncProblem problem;
   final String english;
   final List<String> shown;
 
-  const _Case(this.problem, this.english, this.shown);
+  const _Case(this.name, this.problem, this.english, this.shown);
 }
 
 const _host = 'git.example.org';
@@ -21,6 +23,7 @@ const _host = 'git.example.org';
 const _cases = <_Case>[
   // Unreachable, by reason.
   _Case(
+    'unreachable: TLS',
     RemoteUnreachable(
       reason: UnreachableReason.tls,
       host: _host,
@@ -30,6 +33,7 @@ const _cases = <_Case>[
     [_host, 'Connection refused'],
   ),
   _Case(
+    'unreachable: timeout',
     RemoteUnreachable(
       reason: UnreachableReason.timeout,
       host: _host,
@@ -39,6 +43,7 @@ const _cases = <_Case>[
     [_host, '30'],
   ),
   _Case(
+    'unreachable: network',
     RemoteUnreachable(
       reason: UnreachableReason.network,
       host: _host,
@@ -48,11 +53,13 @@ const _cases = <_Case>[
     [_host, 'Connection refused'],
   ),
   _Case(
+    'unreachable: busy',
     RemoteUnreachable(reason: UnreachableReason.busy, host: _host, status: 503),
     'git.example.org answered 503; will retry later.',
     [_host, '503'],
   ),
   _Case(
+    'unreachable: rate limited',
     RemoteUnreachable(
       reason: UnreachableReason.rateLimited,
       host: 'api.github.com',
@@ -62,21 +69,25 @@ const _cases = <_Case>[
   ),
   // A rejected token, by provider and with a reason.
   _Case(
+    'token rejected: GitLab',
     RemoteAuthRejected(provider: RemoteProvider.gitlab),
     'GitLab rejected the token. Replace it in the vault settings.',
     [],
   ),
   _Case(
+    'token rejected: GitHub',
     RemoteAuthRejected(provider: RemoteProvider.github),
     'GitHub rejected the token. Replace it in the vault settings.',
     [],
   ),
   _Case(
+    'token rejected: Gitea',
     RemoteAuthRejected(provider: RemoteProvider.gitea),
     'The server rejected the token. Replace it in the vault settings.',
     [],
   ),
   _Case(
+    'token rejected: with a reason',
     RemoteAuthRejected(
       provider: RemoteProvider.gitlab,
       reason: 'Token is expired',
@@ -85,6 +96,7 @@ const _cases = <_Case>[
     ['Token is expired'],
   ),
   _Case(
+    'certificate rejected',
     CertificateRejected(
       host: _host,
       subject: 'CN=git.example.org',
@@ -95,6 +107,7 @@ const _cases = <_Case>[
   ),
   // A request that failed, with and without the server's message.
   _Case(
+    'request failed: with a message',
     RemoteRequestFailed(
       provider: RemoteProvider.gitlab,
       status: 400,
@@ -104,12 +117,24 @@ const _cases = <_Case>[
     ['Connection refused'],
   ),
   _Case(
+    'request failed: without a message',
     RemoteRequestFailed(provider: RemoteProvider.gitea, status: 503),
     'HTTP 503',
     ['503'],
   ),
+  _Case(
+    'request failed: with an empty message',
+    RemoteRequestFailed(
+      provider: RemoteProvider.gitlab,
+      status: 500,
+      detail: '',
+    ),
+    'HTTP 500',
+    ['500'],
+  ),
   // An answer that could not be read, by provider.
   _Case(
+    'unexpected answer: GitLab',
     RemoteUnexpectedAnswer(
       provider: RemoteProvider.gitlab,
       detail: 'Connection refused',
@@ -118,6 +143,7 @@ const _cases = <_Case>[
     ['Connection refused'],
   ),
   _Case(
+    'unexpected answer: GitHub',
     RemoteUnexpectedAnswer(
       provider: RemoteProvider.github,
       detail: 'Connection refused',
@@ -126,6 +152,7 @@ const _cases = <_Case>[
     ['Connection refused'],
   ),
   _Case(
+    'unexpected answer: Gitea',
     RemoteUnexpectedAnswer(
       provider: RemoteProvider.gitea,
       detail: 'Connection refused',
@@ -134,12 +161,14 @@ const _cases = <_Case>[
     ['Connection refused'],
   ),
   _Case(
+    'blob id missing',
     RemoteBlobIdMissing(path: '2026-05.yaml'),
     'GitLab did not return a blob id for 2026-05.yaml',
     ['2026-05.yaml'],
   ),
   // A redirect, by provider, with and without where to.
   _Case(
+    'redirect: GitHub, with a target',
     RemoteRedirected(
       provider: RemoteProvider.github,
       status: 301,
@@ -149,6 +178,7 @@ const _cases = <_Case>[
     ['https://git.example.org/new/budget'],
   ),
   _Case(
+    'redirect: Gitea, with a target',
     RemoteRedirected(
       provider: RemoteProvider.gitea,
       status: 301,
@@ -158,17 +188,36 @@ const _cases = <_Case>[
     ['https://git.example.org/new/budget'],
   ),
   _Case(
+    'redirect: GitLab, with a target',
+    RemoteRedirected(
+      provider: RemoteProvider.gitlab,
+      status: 301,
+      location: 'https://git.example.org/new/budget',
+    ),
+    'The server redirects to https://git.example.org/new/budget.',
+    ['https://git.example.org/new/budget'],
+  ),
+  _Case(
+    'redirect: GitHub, without a target',
     RemoteRedirected(provider: RemoteProvider.github, status: 503),
     'GitHub answered HTTP 503 without saying where to.',
     ['503'],
   ),
   _Case(
+    'redirect: Gitea, without a target',
     RemoteRedirected(provider: RemoteProvider.gitea, status: 503),
+    'The server answered HTTP 503 without saying where to.',
+    ['503'],
+  ),
+  _Case(
+    'redirect: GitLab, without a target',
+    RemoteRedirected(provider: RemoteProvider.gitlab, status: 503),
     'The server answered HTTP 503 without saying where to.',
     ['503'],
   ),
   // The repository changed, by change and provider.
   _Case(
+    'repository: renamed',
     RemoteRepositoryChanged(
       provider: RemoteProvider.gitea,
       change: RepositoryChange.renamed,
@@ -179,6 +228,7 @@ const _cases = <_Case>[
     ['me/budget', 'me/budget-2'],
   ),
   _Case(
+    'repository: moved',
     RemoteRepositoryChanged(
       provider: RemoteProvider.github,
       change: RepositoryChange.moved,
@@ -188,6 +238,7 @@ const _cases = <_Case>[
     ['me/budget'],
   ),
   _Case(
+    'repository: missing, Gitea',
     RemoteRepositoryChanged(
       provider: RemoteProvider.gitea,
       change: RepositoryChange.missing,
@@ -197,6 +248,7 @@ const _cases = <_Case>[
     ['me/budget'],
   ),
   _Case(
+    'repository: missing, GitLab',
     RemoteRepositoryChanged(
       provider: RemoteProvider.gitlab,
       change: RepositoryChange.missing,
@@ -206,6 +258,7 @@ const _cases = <_Case>[
     ['me/budget'],
   ),
   _Case(
+    'repository: missing, GitHub',
     RemoteRepositoryChanged(
       provider: RemoteProvider.github,
       change: RepositoryChange.missing,
@@ -215,6 +268,7 @@ const _cases = <_Case>[
     ['me/budget'],
   ),
   _Case(
+    'repository: replaced',
     RemoteRepositoryChanged(
       provider: RemoteProvider.gitea,
       change: RepositoryChange.replaced,
@@ -224,25 +278,32 @@ const _cases = <_Case>[
     ['me/budget'],
   ),
   _Case(
+    'repository: archived',
     RemoteRepositoryArchived(repository: 'me/budget'),
     'me/budget is archived on GitHub, so nothing can be pushed to it.',
     ['me/budget'],
   ),
   _Case(
+    'branch missing',
     RemoteBranchMissing(branch: 'main', repository: 'me/budget'),
     "Branch 'main' was not found in me/budget.",
     ['main', 'me/budget'],
   ),
-  _Case(RemoteNotAFolder(path: 'budget'), "'budget' is a file, not a folder.", [
-    'budget',
-  ]),
   _Case(
+    'not a folder',
+    RemoteNotAFolder(path: 'budget'),
+    "'budget' is a file, not a folder.",
+    ['budget'],
+  ),
+  _Case(
+    'partial listing',
     RemotePartialListing(folder: 'budget'),
     "GitHub listed 'budget' only in part, so FlatPlan will not sync it.",
     ['budget'],
   ),
   // A refused push, by provider.
   _Case(
+    'push refused: GitLab',
     RemotePushRefused(
       provider: RemoteProvider.gitlab,
       branch: 'main',
@@ -252,6 +313,7 @@ const _cases = <_Case>[
     ['main', 'Token is expired'],
   ),
   _Case(
+    'push refused: GitHub',
     RemotePushRefused(
       provider: RemoteProvider.github,
       branch: 'main',
@@ -261,6 +323,7 @@ const _cases = <_Case>[
     ['main', 'Token is expired'],
   ),
   _Case(
+    'push refused: Gitea',
     RemotePushRefused(
       provider: RemoteProvider.gitea,
       branch: 'main',
@@ -270,19 +333,35 @@ const _cases = <_Case>[
     ['main', 'Token is expired'],
   ),
   _Case(
+    'kept changing',
     SyncKeptChanging(),
     'The remote kept changing during sync; will retry later.',
     [],
   ),
-  _Case(UnknownSyncProblem(detail: 'disk full'), 'disk full', ['disk full']),
-  _Case(UnknownSyncProblem(), 'Something went wrong.', []),
-  _Case(UnknownSyncProblem(detail: ''), 'Something went wrong.', []),
+  _Case(
+    'unknown: with a detail',
+    UnknownSyncProblem(detail: 'disk full'),
+    'disk full',
+    ['disk full'],
+  ),
+  _Case(
+    'unknown: without a detail',
+    UnknownSyncProblem(),
+    'Something went wrong.',
+    [],
+  ),
+  _Case(
+    'unknown: with an empty detail',
+    UnknownSyncProblem(detail: ''),
+    'Something went wrong.',
+    [],
+  ),
 ];
 
 void main() {
   group('syncProblemText in English', () {
     for (final c in _cases) {
-      test('${c.problem.runtimeType}: ${c.english}', () {
+      test('${c.name}: ${c.english}', () {
         expect(syncProblemText(enL10n, c.problem), c.english);
       });
     }
@@ -292,7 +371,7 @@ void main() {
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = lookupAppLocalizations(locale);
       for (final c in _cases) {
-        test('$locale: ${c.problem.runtimeType} shows ${c.shown}', () {
+        test('$locale: ${c.name} shows ${c.shown}', () {
           final text = syncProblemText(l10n, c.problem);
 
           expect(text, isNotEmpty);
@@ -302,6 +381,12 @@ void main() {
         });
       }
     }
+
+    test('no two cases share a name', () {
+      final names = [for (final c in _cases) c.name];
+
+      expect(names.toSet().length, names.length);
+    });
 
     test('every variant, reason, change and provider is in the cases', () {
       final types = {for (final c in _cases) c.problem.runtimeType};
@@ -317,6 +402,35 @@ void main() {
       expect(types.length, 15);
       expect(reasons, UnreachableReason.values.toSet());
       expect(changes, RepositoryChange.values.toSet());
+    });
+
+    test('every variant whose sentence depends on the provider has a case '
+        'per provider', () {
+      final providersOf = <Type, Set<RemoteProvider>>{};
+      for (final c in _cases) {
+        final provider = switch (c.problem) {
+          RemoteAuthRejected(:final provider) ||
+          RemoteUnexpectedAnswer(:final provider) ||
+          RemoteRedirected(:final provider) ||
+          RemoteRepositoryChanged(:final provider) ||
+          RemotePushRefused(:final provider) => provider,
+          _ => null,
+        };
+        if (provider != null) {
+          (providersOf[c.problem.runtimeType] ??= {}).add(provider);
+        }
+      }
+
+      expect(providersOf.keys.toSet(), {
+        RemoteAuthRejected,
+        RemoteUnexpectedAnswer,
+        RemoteRedirected,
+        RemoteRepositoryChanged,
+        RemotePushRefused,
+      });
+      for (final MapEntry(key: type, value: providers) in providersOf.entries) {
+        expect(providers, RemoteProvider.values.toSet(), reason: '$type');
+      }
     });
   });
 
@@ -382,6 +496,23 @@ void main() {
           ),
         ),
         'Sync failed: disk full',
+      );
+    });
+
+    test('a server error without a message shows its HTTP status', () {
+      expect(
+        text(
+          const SyncStatus(
+            state: SyncState.error,
+            dirtyCount: 0,
+            lastProblem: RemoteRequestFailed(
+              provider: RemoteProvider.gitlab,
+              status: 500,
+              detail: '',
+            ),
+          ),
+        ),
+        'Sync failed: HTTP 500',
       );
     });
 

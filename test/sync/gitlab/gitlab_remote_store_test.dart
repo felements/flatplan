@@ -202,7 +202,6 @@ void main() {
     });
 
     test('a rejected commit that is not a refusal is rethrown as it came', () async {
-      gitlab.files['budget/a.yaml'] = 'there';
       // The store's view of the tree is stale: the file appears between the
       // listing and the commit, and GitLab answers 400 for the create.
       final racing = GitLabRemoteStore(
