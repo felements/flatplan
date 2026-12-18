@@ -15,22 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/failing_vault_secrets.dart';
 import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/github/fake_github.dart';
-
-/// A [VaultSecrets] whose [read] always fails, to prove the form surfaces
-/// the failure instead of hanging on a blank token section forever.
-class _ThrowingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) => throw StateError('keychain locked');
-
-  @override
-  Future<void> write(String vaultId, String name, String value) async {}
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
 
 /// A registry that refuses to add a vault, to prove what is already saved
 /// when the registry write fails.
@@ -595,7 +583,7 @@ void main() {
   });
 
   testWidgets('a secret read failure shows an error and still requires a token', (tester) async {
-    await tester.pumpWidget(app(GitHubVaultForm(existing: gitHubVault()), secretsOverride: _ThrowingVaultSecrets()));
+    await tester.pumpWidget(app(GitHubVaultForm(existing: gitHubVault()), secretsOverride: ThrowingVaultSecrets()));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);

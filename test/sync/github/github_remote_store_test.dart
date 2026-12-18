@@ -8,9 +8,9 @@ import 'package:flatplan/src/sync/github/github_settings.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/forward_request.dart';
 import '../../helpers/localized_app.dart';
 import 'fake_github.dart';
 
@@ -440,11 +440,7 @@ void main() {
         // Only the recursive listing is cut short: the folder's own is whole.
         final client = MockClient((request) async {
           github.truncateTrees = request.url.queryParameters['recursive'] == '1';
-          final copy = http.Request(request.method, request.url)
-            ..followRedirects = request.followRedirects
-            ..headers.addAll(request.headers)
-            ..bodyBytes = request.bodyBytes;
-          return http.Response.fromStream(await inner.send(copy));
+          return forward(inner, request);
         });
         final cut = GitHubRemoteStore(
           api: GitHubApi(client: client, baseUrl: FakeGitHub.baseUrl, token: github.validToken),

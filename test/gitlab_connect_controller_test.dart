@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'helpers/connect_english.dart';
+import 'helpers/forward_request.dart';
 import 'helpers/unexpected_answer.dart';
 import 'sync/gitlab/fake_gitlab.dart';
 
@@ -24,10 +25,7 @@ http.Client pausing(
 }) {
   return MockClient((request) async {
     if (when(request)) await gate.future;
-    final forwarded = http.Request(request.method, request.url)
-      ..headers.addAll(request.headers)
-      ..bodyBytes = request.bodyBytes;
-    return inner.send(forwarded).then(http.Response.fromStream);
+    return forward(inner, request);
   });
 }
 
@@ -37,10 +35,7 @@ http.Client pausing(
 http.Client answeringHtml(http.Client inner, {required bool Function(http.Request) when}) {
   return MockClient((request) async {
     if (when(request)) return http.Response('<html>Log in to GitLab</html>', 200);
-    final forwarded = http.Request(request.method, request.url)
-      ..headers.addAll(request.headers)
-      ..bodyBytes = request.bodyBytes;
-    return inner.send(forwarded).then(http.Response.fromStream);
+    return forward(inner, request);
   });
 }
 
@@ -205,12 +200,7 @@ void main() {
     final client = MockClient((request) async {
       calls++;
       if (calls == 1) throw const HandshakeException('untrusted');
-      // `request` is already finalized by this MockClient; forward a fresh
-      // copy since http.Request can only be finalized once.
-      final forwarded = http.Request(request.method, request.url)
-        ..headers.addAll(request.headers)
-        ..bodyBytes = request.bodyBytes;
-      return gitlab.client.send(forwarded).then(http.Response.fromStream);
+      return forward(gitlab.client, request);
     });
     controller = make(client: client, offer: offer)
       ..setSelfHosted(true)
@@ -501,10 +491,7 @@ void main() {
     final client = MockClient((request) async {
       calls++;
       if (calls == 1) throw const HandshakeException('untrusted');
-      final forwarded = http.Request(request.method, request.url)
-        ..headers.addAll(request.headers)
-        ..bodyBytes = request.bodyBytes;
-      return gitlab.client.send(forwarded).then(http.Response.fromStream);
+      return forward(gitlab.client, request);
     });
     controller = make(client: client, offer: offer)
       ..setSelfHosted(true)
@@ -552,12 +539,7 @@ void main() {
     final client = MockClient((request) async {
       calls++;
       if (calls == 1) throw const HandshakeException('changed');
-      // `request` is already finalized by this MockClient; forward a fresh
-      // copy since http.Request can only be finalized once.
-      final forwarded = http.Request(request.method, request.url)
-        ..headers.addAll(request.headers)
-        ..bodyBytes = request.bodyBytes;
-      return gitlab.client.send(forwarded).then(http.Response.fromStream);
+      return forward(gitlab.client, request);
     });
     controller = make(client: client, offer: offer, existing: existing);
 

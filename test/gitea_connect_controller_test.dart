@@ -14,18 +14,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'helpers/connect_english.dart';
+import 'helpers/forward_request.dart';
 import 'helpers/unexpected_answer.dart';
 import 'sync/gitea/fake_gitea.dart';
-
-/// Sends a fresh copy of [request] to [inner]: a request a `MockClient`
-/// handed over is already finalized, and can only be finalized once.
-Future<http.Response> forward(http.Client inner, http.Request request) {
-  final copy = http.Request(request.method, request.url)
-    ..followRedirects = request.followRedirects
-    ..headers.addAll(request.headers)
-    ..bodyBytes = request.bodyBytes;
-  return inner.send(copy).then(http.Response.fromStream);
-}
 
 /// Wraps [inner] so any request matched by [when] waits for [gate].
 http.Client pausing(
@@ -47,6 +38,9 @@ http.Client handshakeFailsOnce(http.Client inner) {
     return forward(inner, request);
   });
 }
+
+/// What a failed handshake offers the user to trust.
+const untrustedOffer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
 
 /// A [GiteaApi] whose `version` throws an exception type `_run` does not
 /// handle specifically, to prove `busy` still falls back to false.
@@ -97,6 +91,11 @@ void main() {
       ),
     );
   }
+
+  /// A controller whose first request fails its handshake, so the version
+  /// probe meets [untrustedOffer].
+  GiteaConnectController makeBehindUntrustedCertificate() =>
+      make(client: handshakeFailsOnce(gitea.client), offer: untrustedOffer)..setBaseUrl(FakeGitea.baseUrl);
 
   setUp(() {
     gitea = FakeGitea();
@@ -275,22 +274,20 @@ void main() {
   });
 
   test('a certificate the version probe rejects is offered, not shown as an error', () async {
-    const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
-    controller = make(client: handshakeFailsOnce(gitea.client), offer: offer)..setBaseUrl(FakeGitea.baseUrl);
+    controller = makeBehindUntrustedCertificate();
 
     await controller.connect(gitea.validToken);
 
-    expect(controller.pendingCertificate, same(offer));
+    expect(controller.pendingCertificate, same(untrustedOffer));
     expect(controller.connectError, isNull);
     expect(controller.step, ConnectStep.token);
   });
 
   test('a certificate offer, then trust, then success', () async {
-    const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
-    controller = make(client: handshakeFailsOnce(gitea.client), offer: offer)..setBaseUrl(FakeGitea.baseUrl);
+    controller = makeBehindUntrustedCertificate();
 
     await controller.connect(gitea.validToken);
-    expect(controller.pendingCertificate, same(offer));
+    expect(controller.pendingCertificate, same(untrustedOffer));
     expect(controller.step, ConnectStep.token);
     expect(controller.certFingerprint, isNull);
 
@@ -636,8 +633,7 @@ void main() {
   });
 
   test('changing the address drops the pin and the connection', () async {
-    const offer = CertificateRejected(host: 'git.test', subject: 'CN=git.test', fingerprint: 'AA:BB');
-    controller = make(client: handshakeFailsOnce(gitea.client), offer: offer)..setBaseUrl(FakeGitea.baseUrl);
+    controller = makeBehindUntrustedCertificate();
     await controller.connect(gitea.validToken);
     await controller.trustCertificate();
     await controller.selectRepo(controller.repos.single);

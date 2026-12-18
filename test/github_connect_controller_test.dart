@@ -14,18 +14,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'helpers/connect_english.dart';
+import 'helpers/forward_request.dart';
 import 'helpers/unexpected_answer.dart';
 import 'sync/github/fake_github.dart';
-
-/// Sends a fresh copy of [request] to [inner]: a request a `MockClient`
-/// handed over is already finalized, and can only be finalized once.
-Future<http.Response> forward(http.Client inner, http.Request request) {
-  final copy = http.Request(request.method, request.url)
-    ..followRedirects = request.followRedirects
-    ..headers.addAll(request.headers)
-    ..bodyBytes = request.bodyBytes;
-  return inner.send(copy).then(http.Response.fromStream);
-}
 
 /// Wraps [inner] so any request matched by [when] waits for [gate].
 http.Client pausing(http.Client inner, {required bool Function(http.Request) when, required Completer<void> gate}) {

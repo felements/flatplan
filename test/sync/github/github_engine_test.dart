@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/forward_request.dart';
 import '../../helpers/localized_app.dart';
 import 'fake_github.dart';
 
@@ -253,10 +254,7 @@ void main() {
     var dropped = false;
     engine = engineOver(
       MockClient((request) async {
-        final copy = http.Request(request.method, request.url)
-          ..headers.addAll(request.headers)
-          ..bodyBytes = request.bodyBytes;
-        final answer = await http.Response.fromStream(await github.client.send(copy));
+        final answer = await forward(github.client, request);
         if (request.method == 'PUT' && !dropped) {
           dropped = true;
           throw http.ClientException('Connection closed while receiving data', request.url);

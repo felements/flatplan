@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/forward_request.dart';
 import '../../helpers/localized_app.dart';
 import 'fake_gitea.dart';
 
@@ -399,10 +400,7 @@ void main() {
             api: GiteaApi(
               client: MockClient((request) async {
                 if (request.method == 'POST') return http.Response('', 403);
-                final copy = http.Request(request.method, request.url)
-                  ..headers.addAll(request.headers)
-                  ..bodyBytes = request.bodyBytes;
-                return http.Response.fromStream(await gitea.client.send(copy));
+                return forward(gitea.client, request);
               }),
               baseUrl: FakeGitea.baseUrl,
               token: gitea.validToken,

@@ -838,33 +838,27 @@ void main() {
       await expectLater(api.repo('alice', 'nope'), throwsApi(404, 'Not Found'));
     });
 
-    test('the message is the JSON message, or the status line', () async {
-      for (final (status, body, message) in [
+    test('the message is the JSON message, or the status line without one', () async {
+      // The detail an answer carries (none without a message), and the text
+      // the view shows for it.
+      for (final (status, body, detail) in [
         (409, '{"message": "Git Repository is empty."}', 'Git Repository is empty.'),
-        (422, '{"message": ""}', 'HTTP 422'),
-        (404, '{"errors": ["x"]}', 'HTTP 404'),
-        (422, '{"message": {"nested": true}}', 'HTTP 422'),
-        (500, 'Internal Server Error', 'HTTP 500'),
-        (500, '', 'HTTP 500'),
+        (422, '{"message": ""}', null),
+        (404, '{"errors": ["x"]}', null),
+        (422, '{"message": {"nested": true}}', null),
+        (500, 'Internal Server Error', null),
+        (500, '', null),
       ]) {
         final r = recording(status: status, body: body);
-        await expectLater(bare(r.client).repo('alice', 'budget'), throwsApi(status, message), reason: body);
-      }
-    });
-
-    test('an error without a message carries no detail, one with a message carries it as it came', () async {
-      for (final (body, detail) in [
-        ('{"message": "Git Repository is empty."}', 'Git Repository is empty.'),
-        ('{"message": ""}', null),
-        ('{"errors": ["x"]}', null),
-        ('{"message": {"nested": true}}', null),
-        ('Internal Server Error', null),
-        ('', null),
-      ]) {
-        final r = recording(status: 409, body: body);
         await expectLater(
           bare(r.client).repo('alice', 'budget'),
-          throwsA(isA<RemoteRequestFailed>().having((e) => e.detail, 'detail', detail)),
+          throwsA(
+            isA<RemoteRequestFailed>()
+                .having((e) => e.provider, 'provider', RemoteProvider.github)
+                .having((e) => e.status, 'status', status)
+                .having((e) => e.detail, 'detail', detail)
+                .having((e) => syncProblemText(enL10n, e), 'text', detail ?? 'HTTP $status'),
+          ),
           reason: body,
         );
       }

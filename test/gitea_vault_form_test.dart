@@ -19,35 +19,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/failing_vault_secrets.dart';
+import 'helpers/forward_request.dart';
 import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/gitea/fake_gitea.dart';
-
-/// A [VaultSecrets] whose [read] always fails, to prove the form surfaces
-/// the failure instead of hanging on a blank token section forever.
-class _ThrowingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) => throw StateError('keychain locked');
-
-  @override
-  Future<void> write(String vaultId, String name, String value) async {}
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
-
-/// A [VaultSecrets] that refuses every write, to prove a failed save is
-/// reported with the reason and leaves the form open.
-class _RefusingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) async => null;
-
-  @override
-  Future<void> write(String vaultId, String name, String value) => throw StateError('keychain refused the write');
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
 
 void main() {
   late FakeGitea gitea;
@@ -596,7 +572,7 @@ void main() {
   });
 
   testWidgets('a secret read failure shows an error and still requires a token', (tester) async {
-    await tester.pumpWidget(app(GiteaVaultForm(existing: giteaVault()), secretsOverride: _ThrowingVaultSecrets()));
+    await tester.pumpWidget(app(GiteaVaultForm(existing: giteaVault()), secretsOverride: ThrowingVaultSecrets()));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);
@@ -605,7 +581,7 @@ void main() {
   });
 
   testWidgets('a failed save says why and leaves the form open', (tester) async {
-    await tester.pumpWidget(app(const GiteaVaultForm(), secretsOverride: _RefusingVaultSecrets()));
+    await tester.pumpWidget(app(const GiteaVaultForm(), secretsOverride: RefusingVaultSecrets()));
     await connect(tester);
     await chooseRepo(tester);
     await tester.ensureVisible(find.text('Create vault'));
@@ -680,8 +656,7 @@ void main() {
     // Holds every request until the gate opens, then lets the fake answer it.
     final held = MockClient((request) async {
       await gate.future;
-      final copy = http.Request(request.method, request.url)..headers.addAll(request.headers);
-      return http.Response.fromStream(await gitea.client.send(copy));
+      return forward(gitea.client, request);
     });
     await tester.pumpWidget(app(GiteaVaultForm(existing: giteaVault(fingerprint: 'AA:BB')), client: held));
     await tester.pumpAndSettle();

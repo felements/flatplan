@@ -16,35 +16,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/failing_vault_secrets.dart';
 import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/gitlab/fake_gitlab.dart';
-
-/// A [VaultSecrets] whose [read] always fails, to prove the form surfaces
-/// the failure instead of hanging on a blank token section forever.
-class ThrowingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) => throw StateError('keychain locked');
-
-  @override
-  Future<void> write(String vaultId, String name, String value) async {}
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
-
-/// A [VaultSecrets] that refuses every write, to prove a failed save is
-/// reported with the reason and leaves the form open.
-class _RefusingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) async => null;
-
-  @override
-  Future<void> write(String vaultId, String name, String value) => throw StateError('keychain refused the write');
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
 
 void main() {
   late FakeGitLab gitlab;
@@ -294,7 +269,7 @@ void main() {
   });
 
   testWidgets('a failed save says why and leaves the form open', (tester) async {
-    await tester.pumpWidget(app(const GitLabVaultForm(), secretsOverride: _RefusingVaultSecrets()));
+    await tester.pumpWidget(app(const GitLabVaultForm(), secretsOverride: RefusingVaultSecrets()));
     await connect(tester, url: FakeGitLab.baseUrl);
     await tester.tap(find.text('group/repo'));
     await tester.pumpAndSettle();
