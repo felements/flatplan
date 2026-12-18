@@ -182,7 +182,9 @@ class GitLabConnectController extends ChangeNotifier {
       final info = await api.tokenInfo();
       tokenExpiresAt = info.expiresAt;
       return info.isFineGrained || info.scopes.contains('api');
-    } on GitLabApiException {
+    } on RemoteRequestFailed {
+      return true;
+    } on RemoteUnexpectedAnswer {
       return true;
     } on RemoteUnreachable {
       return true;
@@ -240,7 +242,7 @@ class GitLabConnectController extends ChangeNotifier {
             final byPath = await api.projectByPath(query.trim());
             if (seq != _searchSeq) return;
             projects = [byPath];
-          } on GitLabApiException catch (e) {
+          } on RemoteRequestFailed catch (e) {
             if (e.status != 404) rethrow;
           }
         }
@@ -259,7 +261,7 @@ class GitLabConnectController extends ChangeNotifier {
       project.id,
       () => api.projectAvatar(project.id).catchError((Object e) {
         log('Avatar of ${project.pathWithNamespace} not loaded: $e', name: 'flatplan.gitlab');
-        if (e is GitLabApiException && e.status == 403 && !avatarsForbidden) {
+        if (e is RemoteRequestFailed && e.status == 403 && !avatarsForbidden) {
           avatarsForbidden = true;
           _notify();
         }
@@ -343,15 +345,18 @@ class GitLabConnectController extends ChangeNotifier {
       folderCheck = periods.isEmpty
           ? const FolderCheck.empty()
           : FolderCheck.periodFiles(periods.length, first: periods.first, last: periods.last);
-    } on GitLabApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (step != ConnectStep.target) return;
       if (e.status == 404) {
         final fresh = await api.project(chosen.id);
         if (step != ConnectStep.target) return;
         folderCheck = fresh.emptyRepo ? const FolderCheck.newRepository() : const FolderCheck.missing();
       } else {
-        folderCheck = FolderCheck.error(e.message);
+        folderCheck = FolderCheck.error(_requestFailedMessage(e));
       }
+    } on RemoteUnexpectedAnswer catch (e) {
+      if (step != ConnectStep.target) return;
+      folderCheck = FolderCheck.error(_unexpectedAnswerMessage(e));
     }
   }
 
@@ -417,8 +422,10 @@ class GitLabConnectController extends ChangeNotifier {
       connectError = 'GitLab rejected this token. Check it and try again.';
     } on RemoteUnreachable catch (e) {
       connectError = 'Could not reach $baseUrl. ${_unreachableMessage(e)}';
-    } on GitLabApiException catch (e) {
-      connectError = e.message;
+    } on RemoteRequestFailed catch (e) {
+      connectError = _requestFailedMessage(e);
+    } on RemoteUnexpectedAnswer catch (e) {
+      connectError = _unexpectedAnswerMessage(e);
     } catch (e) {
       // Fire-and-forget callers (a debounced search, a branch selection)
       // never await this future, so an untyped failure would otherwise
@@ -464,3 +471,10 @@ String _unreachableMessage(RemoteUnreachable e) => switch (e.reason) {
   UnreachableReason.busy => '${e.host} answered ${e.status}; will retry later.',
   UnreachableReason.rateLimited => 'GitHub asked FlatPlan to slow down; will retry later.',
 };
+
+/// Interim, until the wizard names problems through the view (Task 6): the
+/// English the GitLab client's own exception used to carry, rebuilt from the
+/// typed failure so the wizard's text stays as it was.
+String _requestFailedMessage(RemoteRequestFailed e) => e.detail ?? 'HTTP ${e.status}';
+
+String _unexpectedAnswerMessage(RemoteUnexpectedAnswer e) => 'Unexpected answer from GitLab: ${e.detail}';

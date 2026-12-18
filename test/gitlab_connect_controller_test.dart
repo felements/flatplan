@@ -28,6 +28,19 @@ http.Client pausing(
   });
 }
 
+/// Wraps [inner] so any request matched by [when] is answered 200 with a body
+/// that is not JSON (a login page in front of the API); every other request
+/// is forwarded.
+http.Client answeringHtml(http.Client inner, {required bool Function(http.Request) when}) {
+  return MockClient((request) async {
+    if (when(request)) return http.Response('<html>Log in to GitLab</html>', 200);
+    final forwarded = http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..bodyBytes = request.bodyBytes;
+    return inner.send(forwarded).then(http.Response.fromStream);
+  });
+}
+
 /// A [GitLabApi] whose `searchProjects` always throws an exception type
 /// `_run` does not specifically handle, to prove `busy` still falls back
 /// to false when that happens.
@@ -128,6 +141,30 @@ void main() {
     gitlab.failWith['/projects'] = 403;
     await controller.connect(gitlab.validToken);
     expect(controller.connectError, 'forced 403');
+  });
+
+  test('a malformed answer to the project search is reported as GitLab\'s unexpected answer', () async {
+    controller = make(client: answeringHtml(gitlab.client, when: (r) => r.url.path == '/api/v4/projects'))
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+
+    await controller.connect(gitlab.validToken);
+
+    expect(controller.step, ConnectStep.token);
+    expect(controller.connectError, startsWith('Unexpected answer from GitLab: '));
+  });
+
+  test('a token whose scope answer is malformed still reaches the project step', () async {
+    controller = make(
+      client: answeringHtml(gitlab.client, when: (r) => r.url.path == '/api/v4/personal_access_tokens/self'),
+    )
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+
+    await controller.connect(gitlab.validToken);
+
+    expect(controller.connectError, isNull);
+    expect(controller.step, ConnectStep.project);
   });
 
   test('an unreachable host names the url', () async {
@@ -249,6 +286,29 @@ void main() {
     await controller.setFolder('other');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
     expect(controller.folderCheck!.message, 'forced 403');
+  });
+
+  test('a folder lookup answered 404 is a missing folder, not an error', () async {
+    await controller.connect(gitlab.validToken);
+    gitlab.failWith['/projects/42/repository/tree'] = 404;
+    await controller.selectProject(controller.projects.single);
+
+    expect(controller.folderCheck!.kind, FolderCheckKind.missing);
+    expect(controller.connectError, isNull);
+  });
+
+  test('a malformed folder answer is shown as the check\'s error', () async {
+    controller = make(
+      client: answeringHtml(gitlab.client, when: (r) => r.url.path.endsWith('/repository/tree')),
+    )
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+    await controller.connect(gitlab.validToken);
+    await controller.selectProject(controller.projects.single);
+
+    expect(controller.folderCheck!.kind, FolderCheckKind.error);
+    expect(controller.folderCheck!.message, startsWith('Unexpected answer from GitLab: '));
+    expect(controller.connectError, isNull);
   });
 
   test('canSave and toSettings after the full flow', () async {
@@ -399,7 +459,7 @@ void main() {
     expect(controller.connectError, isNull);
     expect(controller.step, ConnectStep.project);
 
-    // 429 arrives as RemoteUnreachable rather than GitLabApiException.
+    // 429 arrives as RemoteUnreachable rather than RemoteRequestFailed.
     controller = make()
       ..setSelfHosted(true)
       ..setBaseUrl(FakeGitLab.baseUrl);

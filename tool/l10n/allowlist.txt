@@ -50,6 +50,21 @@ lib/src/sync/gitlab/gitlab_remote_store.dart:files
 lib/src/sync/gitlab/gitlab_remote_store.dart:create
 lib/src/sync/gitlab/gitlab_remote_store.dart:update
 
+# The GitLab client's protocol words: the HTTP methods, the header names, and
+# the branch a project reports when GitLab names none.
+lib/src/sync/gitlab/gitlab_api.dart:GET
+lib/src/sync/gitlab/gitlab_api.dart:POST
+lib/src/sync/gitlab/gitlab_api.dart:PRIVATE-TOKEN
+lib/src/sync/gitlab/gitlab_api.dart:Accept
+lib/src/sync/gitlab/gitlab_api.dart:Content-Type
+lib/src/sync/gitlab/gitlab_api.dart:main
+
+# The commit message prefix the GitLab store leaves on the server, and the
+# phrase it looks for in GitLab's own error message to tell a refused push
+# (a protected branch, a token that may not write) from another failed commit.
+lib/src/sync/gitlab/gitlab_remote_store.dart:FlatPlan sync
+lib/src/sync/gitlab/gitlab_remote_store.dart:not allowed
+
 # Example server addresses in the connect forms' address fields.
 lib/src/views/gitea_vault_form.dart:https://git.example.com
 lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com

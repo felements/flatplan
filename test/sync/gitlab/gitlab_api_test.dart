@@ -109,11 +109,11 @@ void main() {
     expect(await api.branchExists(42, 'missing'), isFalse);
   });
 
-  test('branchExists rethrows other errors as GitLabApiException', () async {
+  test('branchExists rethrows other errors as RemoteRequestFailed', () async {
     gitlab.failWith['/projects/42/repository/branches/'] = 403;
     await expectLater(
       api.branchExists(42, 'main'),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 403)),
+      throwsA(isA<RemoteRequestFailed>().having((e) => e.status, 'status', 403)),
     );
   });
 
@@ -203,31 +203,62 @@ void main() {
     expect(rejected, isA<RemoteNeedsAttention>());
   });
 
-  test('403 keeps GitLab message in GitLabApiException', () async {
+  test('403 keeps GitLab message in RemoteRequestFailed', () async {
     gitlab.failWith['/projects/42/repository/tree'] = 403;
     await expectLater(
       api.tree(42, 'main', ''),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 403).having((e) => e.message, 'message', 'forced 403')),
+      throwsA(isA<RemoteRequestFailed>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => e.status, 'status', 403)
+          .having((e) => e.detail, 'detail', 'forced 403')
+          .having((e) => syncProblemText(enL10n, e), 'text', 'forced 403')),
     );
   });
 
-  test('a 2xx non-JSON body becomes GitLabApiException', () async {
+  test('an error answer without a message carries no detail and reads as its status', () async {
+    final client = MockClient((_) async => http.Response('<html>oops</html>', 500));
+    api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
+    await expectLater(
+      api.project(42),
+      throwsA(isA<RemoteRequestFailed>()
+          .having((e) => e.status, 'status', 500)
+          .having((e) => e.detail, 'detail', isNull)
+          .having((e) => syncProblemText(enL10n, e), 'text', 'HTTP 500')),
+    );
+  });
+
+  test('a 2xx non-JSON body becomes RemoteUnexpectedAnswer', () async {
     final client = MockClient((_) async => http.Response('<html>Log in to GitLab</html>', 200));
     api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
     await expectLater(
       api.project(42),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 200)),
+      throwsA(isA<RemoteUnexpectedAnswer>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => syncProblemText(enL10n, e), 'text', startsWith('Unexpected answer from GitLab: '))),
     );
   });
 
-  test('a 2xx JSON body of the wrong shape becomes GitLabApiException', () async {
+  test('a 2xx JSON body of the wrong shape becomes RemoteUnexpectedAnswer', () async {
     final client = MockClient(
       (_) async => http.Response('{}', 200, headers: {'content-type': 'application/json'}),
     );
     api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
     await expectLater(
       api.branches(42),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 200)),
+      throwsA(isA<RemoteUnexpectedAnswer>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => syncProblemText(enL10n, e), 'text', startsWith('Unexpected answer from GitLab: '))),
+    );
+  });
+
+  test('a file answered without a blob id header is RemoteBlobIdMissing', () async {
+    final client = MockClient((_) async => http.Response('id: p1\n', 200));
+    api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
+    await expectLater(
+      api.rawFile(42, 'main', 'budget/a.yaml'),
+      throwsA(isA<RemoteBlobIdMissing>()
+          .having((e) => e.path, 'path', 'budget/a.yaml')
+          .having((e) => syncProblemText(enL10n, e), 'text', 'GitLab did not return a blob id for budget/a.yaml')),
     );
   });
 
