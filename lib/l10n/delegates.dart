@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/widgets.dart' show LocalizationsDelegate;
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 
@@ -16,3 +18,23 @@ const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates =
       AppLocalizations.delegate,
       ...GlobalMaterialLocalizations.delegates,
     ];
+
+/// The locale the app shows when it follows the system language.
+///
+/// The first of the [system] locales whose language is supported wins, and
+/// when a [supported] entry names a country (`pt-BR`) the system locale must
+/// share it. Without a match, or without any system locale, the app shows
+/// English. This is what `MaterialApp.localeListResolutionCallback` runs, and
+/// what the Settings picker uses to name what "System" means today.
+Locale resolveAppLocale(List<Locale>? system, Iterable<Locale> supported) {
+  for (final locale in system ?? const <Locale>[]) {
+    for (final candidate in supported) {
+      if (candidate.languageCode != locale.languageCode) continue;
+      final country = candidate.countryCode;
+      if (country == null || country.isEmpty || country == locale.countryCode) {
+        return candidate;
+      }
+    }
+  }
+  return const Locale('en');
+}

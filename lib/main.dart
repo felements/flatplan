@@ -5,6 +5,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/delegates.dart';
 import 'src/app_theme.dart';
 import 'src/components/sync_lifecycle_bridge.dart';
+import 'src/providers/locale_setting_provider.dart';
 import 'src/routing/app_router.dart';
 
 void main() {
@@ -17,6 +18,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final locale = ref.watch(localeSettingProvider).value;
 
     return MaterialApp.router(
       title: 'FlatPlan',
@@ -27,6 +29,9 @@ class MyApp extends ConsumerWidget {
       routerConfig: router,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      localeListResolutionCallback: (system, supported) =>
+          resolveAppLocale(system, supported),
       builder: (context, child) => SyncLifecycleBridge(child: child!),
     );
   }
