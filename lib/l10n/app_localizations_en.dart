@@ -878,15 +878,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String plannedExpenseDueExact({
-    required int day,
-    required String month,
-    required int year,
-  }) {
-    return '$day $month $year';
-  }
-
-  @override
   String get plannedExpenseTitleEdit => 'Edit Planned Expense';
 
   @override

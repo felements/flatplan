@@ -8,20 +8,16 @@ import '../providers/period_notifier_provider.dart';
 
 /// Helper to format a [DueDate] for display.
 ///
-/// A date reads day, short month, year; the month is the locale's own name
-/// for it on its own. A day of the month reads as an ordinal where the
-/// language has them.
+/// An exact date is the locale's own day, short month and year
+/// ([AppFormats.dayMonthYear]), so a language orders and inflects it itself.
+/// A day of the month reads as an ordinal where the language has them.
 String formatDueDate(
   DueDate dueDate,
   AppLocalizations l10n,
   AppFormats formats,
 ) {
   return dueDate.when(
-    exact: (date) => l10n.plannedExpenseDueExact(
-      day: date.day,
-      month: formats.standaloneShortMonths()[date.month - 1],
-      year: date.year,
-    ),
+    exact: formats.dayMonthYear().format,
     dayOfMonth: (day) => l10n.plannedExpenseDueDayOfMonth(
       day: day,
       ordinal: _ordinalEnding(day).name,

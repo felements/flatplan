@@ -68,14 +68,15 @@ void main() {
       }
     });
 
-    test('takes the month from the locale, standalone', () {
-      // Only English ships, so the message stays English; the month is the
-      // formats' own standalone short name.
-      final ru = AppFormats('ru');
-      expect(
-        formatDueDate(DueDate.exact(date: DateTime(2026, 5, 26)), l10n, ru),
-        '26 ${ru.standaloneShortMonths()[4]} 2026',
-      );
-    });
+    test(
+      'is the locale\'s own date, so a language can order and inflect it',
+      () {
+        final ru = AppFormats('ru');
+        expect(
+          formatDueDate(DueDate.exact(date: DateTime(2026, 5, 26)), l10n, ru),
+          '26 мая 2026\u202fг.',
+        );
+      },
+    );
   });
 }

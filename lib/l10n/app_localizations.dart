@@ -1309,16 +1309,6 @@ abstract class AppLocalizations {
     required String ordinal,
   });
 
-  /// Due date of a planned expense with one exact date, in the category screen's list. The order of the three parts may change.
-  ///
-  /// In en, this message translates to:
-  /// **'{day} {month} {year}'**
-  String plannedExpenseDueExact({
-    required int day,
-    required String month,
-    required int year,
-  });
-
   /// Title of the dialog that edits an existing planned expense.
   ///
   /// In en, this message translates to:

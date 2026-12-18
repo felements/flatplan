@@ -38,18 +38,16 @@ void main() {
       expect(formats.dateTime().format(december), 'December 26, 3:45 PM');
     });
 
-    test('standaloneShortMonths', () {
-      final months = formats.standaloneShortMonths();
-      expect(months, hasLength(12));
-      expect(months.first, 'Jan');
-      expect(months[4], 'May');
-      expect(months.last, 'Dec');
+    test('dayMonthYear reads day first, as the app always showed it', () {
+      expect(formats.dayMonthYear().format(may), '26 May 2026');
+      expect(formats.dayMonthYear().format(DateTime(2026, 9, 3)), '3 Sep 2026');
     });
 
     test('a regional English keeps the English patterns', () {
       final british = AppFormats('en_GB');
       expect(british.dayMonth().format(december), '26 Dec');
       expect(british.dateTime().format(december), 'December 26, 3:45 PM');
+      expect(british.dayMonthYear().format(may), '26 May 2026');
     });
   });
 
@@ -73,8 +71,9 @@ void main() {
       expect(formats.dateTime().format(december), '26 декабря 15:45');
     });
 
-    test('standaloneShortMonths', () {
-      expect(formats.standaloneShortMonths()[4], 'май');
+    test('dayMonthYear follows the language, the month in its date form', () {
+      // intl writes "г." after a narrow no-break space (U+202F).
+      expect(formats.dayMonthYear().format(may), '26 мая 2026\u202fг.');
     });
   });
 
@@ -82,6 +81,7 @@ void main() {
     final formats = AppFormats('de');
     expect(formats.currency('EUR').format(1234.5), '1.234,50\u00a0€');
     expect(formats.monthDay().format(may), '26. Mai');
+    expect(formats.dayMonthYear().format(may), '26. Mai 2026');
     expect(formats.oneDecimal().format(1234.5), '1.234,5');
   });
 

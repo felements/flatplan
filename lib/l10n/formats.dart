@@ -64,8 +64,9 @@ class AppFormats {
       ? DateFormat('MMMM d, h:mm a', 'en')
       : DateFormat.MMMMd(locale).add_jm();
 
-  /// The twelve short month names, January first, each in its standalone
-  /// form (the name of the month on its own, not inside a date).
-  List<String> standaloneShortMonths() =>
-      DateFormat.MMM(locale).dateSymbols.STANDALONESHORTMONTHS;
+  /// Day, short month and year, the day first as English always wrote an
+  /// exact due date (`26 May 2026`); another language takes its own order
+  /// and inflection (`26 мая 2026 г.`, `26. Mai 2026`).
+  DateFormat dayMonthYear() =>
+      _english ? DateFormat('d MMM y', 'en') : DateFormat.yMMMd(locale);
 }

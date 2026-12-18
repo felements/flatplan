@@ -1576,28 +1576,6 @@
     }
   },
 
-  "plannedExpenseDueExact": "{day} {month} {year}",
-  "@plannedExpenseDueExact": {
-    "description": "Due date of a planned expense with one exact date, in the category screen's list. The order of the three parts may change.",
-    "placeholders": {
-      "day": {
-        "type": "int",
-        "description": "The day of the month.",
-        "example": "26"
-      },
-      "month": {
-        "type": "String",
-        "description": "The short name of the month, in the form used on its own.",
-        "example": "May"
-      },
-      "year": {
-        "type": "int",
-        "description": "The year, without a thousands separator.",
-        "example": "2026"
-      }
-    }
-  },
-
   "plannedExpenseTitleEdit": "Edit Planned Expense",
   "@plannedExpenseTitleEdit": {
     "description": "Title of the dialog that edits an existing planned expense."
