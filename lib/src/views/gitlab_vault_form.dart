@@ -5,6 +5,9 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/connect_texts.dart';
+import '../components/error_texts.dart';
 import '../components/remote_vault_form_parts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
@@ -26,6 +29,9 @@ class GitLabVaultForm extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    // Read once here: the async callbacks below run after an await, where
+    // the context may no longer be looked up.
+    final l10n = context.l10n;
     final existingSettings = switch (existing?.location) {
       RemoteVaultLocation(:final settings) => GitLabSettings.fromSettings(settings),
       _ => null,
@@ -73,7 +79,7 @@ class GitLabVaultForm extends HookConsumerWidget {
         } catch (e) {
           if (!context.mounted) return;
           storedToken.value = null;
-          secretError.value = 'Could not read the stored token: $e';
+          secretError.value = l10n.remoteFormStoredTokenUnreadable(detail: errorText(l10n, e));
           tokenLoaded.value = true;
         }
       }();
@@ -108,7 +114,7 @@ class GitLabVaultForm extends HookConsumerWidget {
     Future<void> save() async {
       final trimmed = name.text.trim();
       if (trimmed.isEmpty) {
-        nameError.value = 'Give the vault a name.';
+        nameError.value = l10n.vaultFormNameRequired;
         return;
       }
       saving.value = true;
@@ -149,7 +155,7 @@ class GitLabVaultForm extends HookConsumerWidget {
       } catch (e) {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save the vault: $e')),
+          SnackBar(content: Text(l10n.vaultFormSaveFailed(detail: errorText(l10n, e)))),
         );
       } finally {
         if (context.mounted) saving.value = false;
@@ -187,7 +193,7 @@ class GitLabVaultForm extends HookConsumerWidget {
         key: const Key('gitlab-self-hosted'),
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
-        title: const Text('Self-hosted instance'),
+        title: Text(l10n.gitlabFormSelfHosted),
         value: controller.selfHosted,
         onChanged: isEdit
             ? null
@@ -205,10 +211,10 @@ class GitLabVaultForm extends HookConsumerWidget {
           key: const Key('gitlab-url'),
           controller: url,
           enabled: !isEdit,
-          decoration: const InputDecoration(
-            labelText: 'Instance URL',
+          decoration: InputDecoration(
+            labelText: l10n.gitlabFormInstanceUrl,
             hintText: 'https://gitlab.example.com',
-            helperText: 'http:// is allowed for internal servers.',
+            helperText: l10n.remoteFormHttpAllowed,
           ),
           onChanged: controller.setBaseUrl,
         ),
@@ -229,18 +235,18 @@ class GitLabVaultForm extends HookConsumerWidget {
               : controller.connect(token.text.trim()),
         ),
         const _TokenHelp(),
-        if (controller.connectError != null) ErrorLine(controller.connectError!),
+        if (controller.connectError != null) ErrorLine(connectProblemText(l10n, controller.connectError!)),
         if (controller.token != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('Connected', style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
+            child: Text(l10n.remoteFormConnected, style: theme.textTheme.bodyMedium?.copyWith(color: colorScheme.primary)),
           ),
         const SizedBox(height: 20),
       ] else if (isEdit && tokenLoaded.value) ...[
         Row(
           children: [
-            Expanded(child: Text('Token stored', style: theme.textTheme.bodyMedium)),
-            TextButton(onPressed: () => replacing.value = true, child: const Text('Replace token')),
+            Expanded(child: Text(l10n.remoteFormTokenStored, style: theme.textTheme.bodyMedium)),
+            TextButton(onPressed: () => replacing.value = true, child: Text(l10n.remoteFormReplaceToken)),
           ],
         ),
         const SizedBox(height: 20),
@@ -251,9 +257,9 @@ class GitLabVaultForm extends HookConsumerWidget {
       TextField(
         key: const Key('gitlab-search'),
         controller: search,
-        decoration: const InputDecoration(
-          labelText: 'Project',
-          hintText: 'Type to search, or paste group/repo',
+        decoration: InputDecoration(
+          labelText: l10n.gitlabFormProject,
+          hintText: l10n.gitlabFormProjectHint,
         ),
         onChanged: controller.search,
       ),
@@ -270,37 +276,34 @@ class GitLabVaultForm extends HookConsumerWidget {
       if (controller.avatarsForbidden)
         Padding(
           padding: const EdgeInsets.only(left: 16, top: 4),
-          child: Text(
-            'Project logos need the Avatar: Read permission on the token; '
-            'initials are shown instead.',
-            style: hint,
-          ),
+          child: Text(l10n.gitlabFormAvatarsForbidden, style: hint),
         ),
       const SizedBox(height: 20),
     ];
 
     final locationSection = <Widget>[
       if (isEdit) ...[
-        Text('Location', style: theme.textTheme.labelLarge),
+        Text(l10n.remoteFormLocation, style: theme.textTheme.labelLarge),
         Text(existingSettings!.locationLine, style: theme.textTheme.bodyMedium?.copyWith(fontFamily: 'monospace')),
-        Text('To use a different repository or folder, create a new vault.', style: hint),
+        Text(l10n.remoteFormChangeLocationHint, style: hint),
         if (existingSettings.certFingerprint != null || controller.certFingerprint != null) ...[
           const SizedBox(height: 12),
-          Text('Trusted certificate', style: theme.textTheme.labelLarge),
+          Text(l10n.remoteFormTrustedCertificate, style: theme.textTheme.labelLarge),
           Text(controller.certFingerprint ?? existingSettings.certFingerprint!, style: const TextStyle(fontFamily: 'monospace')),
           TextButton(
             onPressed: storedToken.value == null || controller.busy
                 ? null
                 : () => controller.fetchCurrentCertificate(storedToken.value!),
-            child: const Text('Trust again'),
+            child: Text(l10n.remoteFormTrustAgain),
           ),
-          if (!showTokenField && controller.connectError != null) ErrorLine(controller.connectError!),
+          if (!showTokenField && controller.connectError != null)
+            ErrorLine(connectProblemText(l10n, controller.connectError!)),
         ],
       ] else ...[
         DropdownButtonFormField<String>(
           key: const Key('gitlab-branch'),
           initialValue: controller.branch,
-          decoration: const InputDecoration(labelText: 'Branch'),
+          decoration: InputDecoration(labelText: l10n.remoteFormBranch),
           items: [for (final b in controller.branches) DropdownMenuItem(value: b, child: Text(b))],
           onChanged: (b) => b == null ? null : controller.selectBranch(b),
         ),
@@ -312,8 +315,8 @@ class GitLabVaultForm extends HookConsumerWidget {
           // The check result replaces the helper text, so it sits exactly
           // where the helper does and inherits its inset.
           decoration: InputDecoration(
-            labelText: 'Folder',
-            helperText: controller.folderCheck == null ? 'Empty means the repository root.' : null,
+            labelText: l10n.remoteFormFolder,
+            helperText: controller.folderCheck == null ? l10n.remoteFormFolderHelper : null,
             helper: controller.folderCheck == null ? null : FolderStatus(controller.folderCheck!),
           ),
           onChanged: controller.updateFolder,
@@ -325,7 +328,7 @@ class GitLabVaultForm extends HookConsumerWidget {
       TextField(
         key: const Key('gitlab-name'),
         controller: name,
-        decoration: InputDecoration(labelText: 'Name', errorText: nameError.value),
+        decoration: InputDecoration(labelText: l10n.vaultFormName, errorText: nameError.value),
         onChanged: (_) {
           nameTouched.value = true;
           nameError.value = null;
@@ -335,7 +338,7 @@ class GitLabVaultForm extends HookConsumerWidget {
 
     final submit = FilledButton(
       onPressed: canSubmit ? save : null,
-      child: Text(isEdit ? 'Save' : 'Create vault'),
+      child: Text(isEdit ? l10n.commonSave : l10n.vaultFormCreateVault),
     );
 
     return Material(
@@ -352,7 +355,11 @@ class GitLabVaultForm extends HookConsumerWidget {
               ]
             : [
                 WizardSteps(
-                  labels: const ['Token', 'Repository', 'Location'],
+                  labels: [
+                    l10n.remoteFormStepToken,
+                    l10n.remoteFormStepRepository,
+                    l10n.remoteFormStepLocation,
+                  ],
                   current: atToken ? 0 : (atProject ? 1 : 2),
                 ),
                 const SizedBox(height: 24),
@@ -360,7 +367,7 @@ class GitLabVaultForm extends HookConsumerWidget {
                   ...serverSection,
                   ...tokenSection,
                 ] else
-                  DoneLine('$host · Token verified'),
+                  DoneLine('$host · ${l10n.remoteFormTokenVerified}'),
                 if (atProject)
                   ...projectSection
                 else if (atTarget)
@@ -379,7 +386,7 @@ class GitLabVaultForm extends HookConsumerWidget {
                       TextButton.icon(
                         onPressed: controller.back,
                         icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('Back'),
+                        label: Text(l10n.remoteFormBack),
                       ),
                       const Spacer(),
                       if (atTarget) submit,
@@ -431,34 +438,22 @@ class _TokenHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final style = Theme.of(context).textTheme.bodySmall;
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: Text('How to create a token', style: Theme.of(context).textTheme.bodyMedium),
+      title: Text(l10n.remoteFormTokenHelpTitle, style: Theme.of(context).textTheme.bodyMedium),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Fine-grained token (recommended)', style: style?.copyWith(fontWeight: FontWeight.bold)),
-              Text(
-                'User settings → Access → Personal access tokens → Generate token → '
-                'Fine-grained. Under "Group and project access" pick the vault '
-                'repository, then grant Project: Read, Branch: Read, Repository: Read '
-                'and Commit: Create; add Avatar: Read to see project logos. Under '
-                'the User tab grant Project: Read. Available on every tier from '
-                'GitLab 19.2.',
-                style: style,
-              ),
+              Text(l10n.gitlabFormFineGrainedTitle, style: style?.copyWith(fontWeight: FontWeight.bold)),
+              Text(l10n.gitlabFormFineGrainedHelp, style: style),
               const SizedBox(height: 8),
-              Text('Legacy token', style: style?.copyWith(fontWeight: FontWeight.bold)),
-              Text(
-                'Scope "api". Needed on instances older than GitLab 18.10. Admins can '
-                'block legacy tokens after a date they set; GitLab then answers with '
-                'the fine-grained permissions to use instead.',
-                style: style,
-              ),
+              Text(l10n.gitlabFormLegacyTitle, style: style?.copyWith(fontWeight: FontWeight.bold)),
+              Text(l10n.gitlabFormLegacyHelp, style: style),
             ],
           ),
         ),

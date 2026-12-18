@@ -6,16 +6,19 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../l10n/l10n.dart';
+import '../components/error_texts.dart';
 import '../components/language_picker.dart';
 import '../components/period_load_warning.dart';
 import '../components/styled_message.dart';
 import '../components/vault_banners.dart';
+import '../components/vault_texts.dart';
 import '../models/models.dart';
 import '../providers/ai_stats_settings_provider.dart';
 import '../providers/all_periods_provider.dart';
 import '../providers/current_period_provider.dart';
 import '../providers/open_vault_provider.dart';
 import '../storage/period_repository.dart';
+import 'vault_kinds.dart';
 
 /// Settings page for period management and app configuration.
 class SettingsView extends HookConsumerWidget {
@@ -76,7 +79,7 @@ class SettingsView extends HookConsumerWidget {
                 openVaultAsync.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Text(
-                    l10n.settingsVaultOpenError(detail: '$e'),
+                    l10n.settingsVaultOpenError(detail: errorText(l10n, e)),
                     style: TextStyle(color: colorScheme.error),
                   ),
                   data: (open) => Column(
@@ -102,8 +105,10 @@ class SettingsView extends HookConsumerWidget {
                         child: Text(
                           switch (open.vault.location) {
                             LocalVaultLocation(:final path) => path,
-                            RemoteVaultLocation(:final kind) =>
-                              l10n.settingsRemoteVaultLocation(kind: kind),
+                            RemoteVaultLocation() =>
+                              l10n.settingsRemoteVaultLocation(
+                                kind: vaultKindFor(open.vault).label(l10n),
+                              ),
                           },
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
@@ -114,7 +119,12 @@ class SettingsView extends HookConsumerWidget {
                       ),
                       if (open.accessError != null) ...[
                         const SizedBox(height: 12),
-                        VaultAccessBanner(message: open.accessError!),
+                        VaultAccessBanner(
+                          message: vaultAccessProblemText(
+                            l10n,
+                            open.accessError!,
+                          ),
+                        ),
                       ],
                     ],
                   ),

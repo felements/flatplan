@@ -44,7 +44,7 @@ void main() {
 
   group('loadOrCreate', () {
     test('creates a default local vault at the old periods folder', () async {
-      final registry = await service().loadOrCreate();
+      final registry = await service().loadOrCreate(defaultVaultName: 'My budget');
 
       expect(registry.vaults.length, 1);
       final vault = registry.vaults.single;
@@ -56,6 +56,26 @@ void main() {
       expect(legacyCleared, 1);
     });
 
+    test('names the first vault as it is told to', () async {
+      final first = await service().loadOrCreate(defaultVaultName: 'Mein Budget');
+
+      expect(first.vaults.single.name, 'Mein Budget');
+
+      // The name is for a vault the call creates; the stored one stays.
+      final second = await service().loadOrCreate(defaultVaultName: 'Other');
+
+      expect(second.vaults.single.name, 'Mein Budget');
+    });
+
+    test('a folder migrated from the old settings keeps the folder name',
+        () async {
+      legacy = const LegacyStorageSettings(path: '/Users/me/Documents/budget');
+
+      final registry = await service().loadOrCreate(defaultVaultName: 'Mein Budget');
+
+      expect(registry.vaults.single.name, 'budget');
+    });
+
     test('migrates a configured folder and bookmark from the old settings',
         () async {
       legacy = const LegacyStorageSettings(
@@ -63,7 +83,7 @@ void main() {
         bookmark: 'bm',
       );
 
-      final registry = await service().loadOrCreate();
+      final registry = await service().loadOrCreate(defaultVaultName: 'My budget');
 
       final vault = registry.vaults.single;
       expect(vault.name, 'budget');
@@ -76,10 +96,10 @@ void main() {
 
     test('reads an existing registry without touching legacy settings',
         () async {
-      final first = await service().loadOrCreate();
+      final first = await service().loadOrCreate(defaultVaultName: 'My budget');
       legacy = const LegacyStorageSettings(path: '/elsewhere');
 
-      final second = await service().loadOrCreate();
+      final second = await service().loadOrCreate(defaultVaultName: 'My budget');
 
       expect(second, first);
       expect(legacyCleared, 1);
@@ -88,7 +108,7 @@ void main() {
     test('moves a corrupt registry aside and reports it', () async {
       File(paths.registryFile).writeAsStringSync('{ not json');
 
-      final registry = await service().loadOrCreate();
+      final registry = await service().loadOrCreate(defaultVaultName: 'My budget');
 
       expect(registry.vaults.single.name, 'My budget');
       // Stamped, so a second corruption never overwrites the first copy.
@@ -106,7 +126,7 @@ void main() {
     test('a registry with the wrong shape counts as corrupt', () async {
       File(paths.registryFile).writeAsStringSync('[1, 2, 3]');
 
-      final registry = await service().loadOrCreate();
+      final registry = await service().loadOrCreate(defaultVaultName: 'My budget');
 
       expect(registry.brokenRegistryFile, isNotNull);
     });
@@ -132,7 +152,7 @@ void main() {
       expect(json['last_selected_vault_id'], 'a');
       expect(json['vaults'][0]['location']['type'], 'local');
       expect(File('${paths.registryFile}.tmp').existsSync(), isFalse);
-      expect(await service().loadOrCreate(), registry);
+      expect(await service().loadOrCreate(defaultVaultName: 'My budget'), registry);
     });
   });
 }

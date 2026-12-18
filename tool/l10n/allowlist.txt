@@ -50,9 +50,111 @@ lib/src/sync/gitlab/gitlab_remote_store.dart:files
 lib/src/sync/gitlab/gitlab_remote_store.dart:create
 lib/src/sync/gitlab/gitlab_remote_store.dart:update
 
+# The GitLab client's protocol words: the HTTP methods, the header names, and
+# the branch a project reports when GitLab names none.
+lib/src/sync/gitlab/gitlab_api.dart:GET
+lib/src/sync/gitlab/gitlab_api.dart:POST
+lib/src/sync/gitlab/gitlab_api.dart:PRIVATE-TOKEN
+lib/src/sync/gitlab/gitlab_api.dart:Accept
+lib/src/sync/gitlab/gitlab_api.dart:Content-Type
+lib/src/sync/gitlab/gitlab_api.dart:main
+
+# The commit message prefix the GitLab store leaves on the server, and the
+# phrase it looks for in GitLab's own error message to tell a refused push
+# (a protected branch, a token that may not write) from another failed commit.
+# The other two words it looks for ("protected", "permission") need no entry:
+# the scan flags only multi-word literals.
+lib/src/sync/gitlab/gitlab_remote_store.dart:FlatPlan sync
+lib/src/sync/gitlab/gitlab_remote_store.dart:not allowed
+
+# The Gitea / Forgejo client's protocol words: the HTTP methods, the header
+# names and value, the branch a repository reports when the server names none,
+# the message of the commit that probes write access (it never commits), and
+# the developer's error for an empty commit.
+lib/src/sync/gitea/gitea_api.dart:GET
+lib/src/sync/gitea/gitea_api.dart:POST
+lib/src/sync/gitea/gitea_api.dart:Authorization
+lib/src/sync/gitea/gitea_api.dart:token $token
+lib/src/sync/gitea/gitea_api.dart:Accept
+lib/src/sync/gitea/gitea_api.dart:Content-Type
+lib/src/sync/gitea/gitea_api.dart:main
+lib/src/sync/gitea/gitea_api.dart:FlatPlan write check
+lib/src/sync/gitea/gitea_api.dart:must not be empty: the server would make an empty commit
+
+# The commit message prefix the Gitea / Forgejo store leaves on the server, the
+# phrases it looks for in the server's own error message to tell a stale or
+# existing file, or a missing branch, from another failed commit, and the
+# status line it gives as the reason of a refused push when the server sent no
+# message (the view puts the reason into its sentence as it came).
+lib/src/sync/gitea/gitea_remote_store.dart:FlatPlan sync
+lib/src/sync/gitea/gitea_remote_store.dart:sha does not match
+lib/src/sync/gitea/gitea_remote_store.dart:already exists
+lib/src/sync/gitea/gitea_remote_store.dart:branch does not exist
+lib/src/sync/gitea/gitea_remote_store.dart:HTTP ${e.status}
+
+# The GitHub client's protocol words: the HTTP methods, the header names and
+# values (GitHub refuses a request without a User-Agent), the branch a
+# repository reports when GitHub names none, the phrase it looks for in
+# GitHub's own error message to tell the rate limit from another refusal, the
+# text for a content encoding it cannot read (a detail that "Unexpected answer
+# from GitHub: …" quotes, not a sentence of its own), and the developer's error
+# for an empty tree.
+lib/src/sync/github/github_api.dart:GET
+lib/src/sync/github/github_api.dart:POST
+lib/src/sync/github/github_api.dart:PATCH
+lib/src/sync/github/github_api.dart:PUT
+lib/src/sync/github/github_api.dart:Authorization
+lib/src/sync/github/github_api.dart:Bearer $token
+lib/src/sync/github/github_api.dart:Accept
+lib/src/sync/github/github_api.dart:X-GitHub-Api-Version
+lib/src/sync/github/github_api.dart:User-Agent
+lib/src/sync/github/github_api.dart:FlatPlan
+lib/src/sync/github/github_api.dart:Content-Type
+lib/src/sync/github/github_api.dart:main
+lib/src/sync/github/github_api.dart:rate limit
+lib/src/sync/github/github_api.dart:unsupported content encoding "$encoding"
+lib/src/sync/github/github_api.dart:must not be empty: a push with nothing to change sends nothing
+
+# The commit message prefix the GitHub store leaves on the server, the phrases
+# it looks for in GitHub's own error message to tell a head that moved or a
+# missing branch from another failed move, and the status line it gives as the
+# reason of a refused push when GitHub sent no message (the view puts the
+# reason into its sentence as it came).
+lib/src/sync/github/github_remote_store.dart:FlatPlan sync
+lib/src/sync/github/github_remote_store.dart:not a fast forward
+lib/src/sync/github/github_remote_store.dart:reference does not exist
+lib/src/sync/github/github_remote_store.dart:HTTP ${e.status}
+
 # Example server addresses in the connect forms' address fields.
 lib/src/views/gitea_vault_form.dart:https://git.example.com
 lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com
+
+# The token field's label is the name GitLab's own token page gives the token
+# ("Personal access tokens"); a provider's page names stay as its page shows
+# them, in every language (lib/l10n/GLOSSARY.md, "Vaults and sync").
+lib/src/views/gitlab_vault_form.dart:Personal access token
+
+# The GitHub token field's label is the name GitHub's own token page gives the
+# token ("Fine-grained personal access tokens"); a provider's page names stay as
+# its page shows them, in every language (lib/l10n/GLOSSARY.md, "Vaults and
+# sync").
+lib/src/views/github_vault_form.dart:Fine-grained personal access token
+
+# Debug forms and a developer's error, never shown: a conflict's toString, and
+# the error logged when sync.json is not a JSON object (the journal then
+# rescans).
+lib/src/sync/remote_store.dart:RemoteConflict(${names.join(', ')})
+lib/src/sync/sync_journal.dart:journal is not a JSON object
+
+# The provider brand names the kind chooser and Settings show as a vault kind's
+# label ("GitLab", "Gitea / Forgejo", "GitHub"): a brand name is the same in
+# every language (lib/l10n/GLOSSARY.md, "Vaults and sync").
+lib/src/views/vault_kinds.dart:GitLab
+lib/src/views/vault_kinds.dart:Gitea / Forgejo
+lib/src/views/vault_kinds.dart:GitHub
+
+# A vault notice's toString, debug form, never shown.
+lib/src/views/vault_kinds.dart:VaultNotice($text, urgent: $urgent)
 
 # Programming errors: the resolver reports a missing token before a provider
 # is asked to open the vault.
@@ -72,3 +174,23 @@ lib/src/sync/github/github_settings.dart:FlatPlan budget sync
 # The token-expiry header's format and its ISO rewrite.
 lib/src/sync/github/github_settings.dart:^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) UTC$
 lib/src/sync/github/github_settings.dart:${match[1]}T${match[2]}Z
+
+# invariant guard, never shown: the open-vault provider's own StateErrors (no
+# vault selected, a build superseded by a newer selection).
+lib/src/providers/open_vault_provider.dart:No vault is configured.
+lib/src/providers/open_vault_provider.dart:Vault open superseded by a newer selection.
+
+# The FormatException that sends a vaults.json of the wrong shape down the
+# corrupt-registry path; it is only logged, never shown.
+lib/src/storage/vault_registry_service.dart:registry is not a JSON object
+
+# The Gitea / Forgejo wizard's server label ("Gitea 28.4.0", "Forgejo 16.0.7"):
+# a brand name and the version the server reported, shown as they came.
+lib/src/providers/gitea_connect_controller.dart:Forgejo ${version.substring(0, compat)}
+lib/src/providers/gitea_connect_controller.dart:Forgejo $version
+lib/src/providers/gitea_connect_controller.dart:Gitea $version
+
+# The branch name the connect wizards probe with before one is chosen: a git
+# word, not UI text.
+lib/src/providers/gitea_connect_controller.dart:main
+lib/src/providers/gitlab_connect_controller.dart:main

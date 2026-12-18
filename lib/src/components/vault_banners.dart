@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Explains why the selected vault cannot be opened. Rendered by Settings
 /// and by the dashboard's unavailable view.
 class VaultAccessBanner extends StatelessWidget {
@@ -54,6 +56,7 @@ class BrokenRegistryBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     return Container(
@@ -73,9 +76,7 @@ class BrokenRegistryBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Your vault list could not be read. It was moved to '
-              '$brokenFile and a fresh list was created. Your period files '
-              'are untouched.',
+              l10n.vaultBannerBrokenRegistry(file: brokenFile),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onErrorContainer,
               ),
@@ -87,7 +88,7 @@ class BrokenRegistryBanner extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: colorScheme.onErrorContainer,
             ),
-            child: const Text('Dismiss'),
+            child: Text(l10n.vaultBannerDismiss),
           ),
         ],
       ),
@@ -112,13 +113,12 @@ class SyncAttentionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final pending = pendingChanges == 0
         ? null
-        : pendingChanges == 1
-            ? '1 change is waiting to sync.'
-            : '$pendingChanges changes are waiting to sync.';
+        : l10n.vaultBannerPending(count: pendingChanges);
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -146,7 +146,7 @@ class SyncAttentionBanner extends StatelessWidget {
           FilledButton.tonalIcon(
             onPressed: onOpenSettings,
             icon: const Icon(Icons.settings_rounded, size: 18),
-            label: const Text('Open vault settings'),
+            label: Text(l10n.vaultBannerOpenSettings),
           ),
         ],
       ),

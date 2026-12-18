@@ -104,7 +104,7 @@ class SyncScheduler {
       dirtyCount: journal.dirty.length,
       lastPullAt: journal.lastPullAt,
       lastPushAt: journal.lastPushAt,
-      lastError: journal.lastError,
+      lastProblem: journal.lastProblem,
       needsAttention: _needsAttention,
     );
     onStatus(_status);

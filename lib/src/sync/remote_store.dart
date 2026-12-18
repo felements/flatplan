@@ -1,5 +1,7 @@
 import '../models/models.dart';
 
+export 'sync_problem.dart';
+
 /// A file as the provider holds it, with the provider's version token.
 class RemoteFile {
   final String content;
@@ -47,56 +49,6 @@ class RemoteConflict implements Exception {
 
   @override
   String toString() => 'RemoteConflict(${names.join(', ')})';
-}
-
-/// The provider could not be reached: no network, a timeout, a handshake
-/// failure, or the server asking to come back later (429, 502, 503, 504).
-/// The engine shows this as "Offline" and retries on the next trigger.
-class RemoteUnreachable implements Exception {
-  final String message;
-
-  const RemoteUnreachable(this.message);
-
-  @override
-  String toString() => message;
-}
-
-/// A failure the next retry cannot fix on its own: the user has to act in
-/// the vault's settings (replace the token, trust a certificate). The UI
-/// shows these prominently instead of as a quiet "Sync failed".
-abstract interface class RemoteNeedsAttention implements Exception {}
-
-/// The provider refused the stored credentials (HTTP 401).
-class RemoteAuthRejected implements RemoteNeedsAttention {
-  final String message;
-
-  const RemoteAuthRejected([
-    this.message =
-        'The provider rejected the token. Replace it in the vault settings.',
-  ]);
-
-  @override
-  String toString() => message;
-}
-
-/// The server presented a certificate the system does not trust and that
-/// does not match the vault's pinned fingerprint. Carries what the user
-/// needs to decide whether to trust it.
-class CertificateRejected implements RemoteNeedsAttention {
-  final String host;
-  final String subject;
-  final String fingerprint;
-
-  const CertificateRejected({
-    required this.host,
-    required this.subject,
-    required this.fingerprint,
-  });
-
-  @override
-  String toString() =>
-      'The certificate of $host is not trusted or has changed. '
-      'Trust it in the vault settings.';
 }
 
 /// The whole surface a provider implements. Only the sync engine calls it.

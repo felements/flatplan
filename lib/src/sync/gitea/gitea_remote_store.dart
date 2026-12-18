@@ -29,12 +29,12 @@ class GiteaRemoteStore implements RemoteStore {
     final List<ContentEntry> entries;
     try {
       entries = await api.list(settings.owner, settings.repo, settings.branch, settings.folder);
-    } on GiteaApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       if (await api.branchExists(settings.owner, settings.repo, settings.branch)) {
         return const {}; // the folder does not exist yet
       }
-      throw GiteaApiException(404, _branchMissing);
+      throw _branchMissing();
     }
     return {
       for (final e in entries)
@@ -42,42 +42,41 @@ class GiteaRemoteStore implements RemoteStore {
     };
   }
 
-  /// The vault's repository, or a [RepositoryChanged] saying why it is not
-  /// there any more.
+  /// The vault's repository, or a [RemoteRepositoryChanged] saying why it is
+  /// not there any more.
   Future<RepoSummary> _checkedRepository() async {
     final RepoSummary repo;
     try {
       repo = await api.repo(settings.owner, settings.repo);
-    } on RepositoryMoved {
-      throw RepositoryChanged(301, await _movedMessage());
-    } on GiteaApiException catch (e) {
+    } on RemoteRedirected {
+      throw await _moved();
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
-      throw RepositoryChanged(
-        404,
-        'Repository ${settings.fullName} was not found. It may have been renamed or deleted.',
-      );
+      throw _changed(RepositoryChange.missing);
     }
-    if (repo.id != settings.repoId) {
-      throw RepositoryChanged(
-        409,
-        '${settings.fullName} is no longer the repository this vault was created with. '
-        'Create a new vault.',
-      );
-    }
+    if (repo.id != settings.repoId) throw _changed(RepositoryChange.replaced);
     return repo;
   }
 
   /// Names the repository's new path when the server still knows it by id.
-  Future<String> _movedMessage() async {
+  Future<RemoteRepositoryChanged> _moved() async {
     try {
       final moved = await api.repoById(settings.repoId);
-      return '${settings.fullName} was renamed to ${moved.fullName}. Create a new vault for it.';
+      return _changed(RepositoryChange.renamed, newName: moved.fullName);
     } on Exception {
-      return '${settings.fullName} has moved. Create a new vault for it.';
+      return _changed(RepositoryChange.moved);
     }
   }
 
-  String get _branchMissing => "Branch '${settings.branch}' was not found in ${settings.fullName}.";
+  RemoteRepositoryChanged _changed(RepositoryChange change, {String? newName}) => RemoteRepositoryChanged(
+    provider: RemoteProvider.gitea,
+    change: change,
+    repository: settings.fullName,
+    newName: newName,
+  );
+
+  RemoteBranchMissing _branchMissing() =>
+      RemoteBranchMissing(branch: settings.branch, repository: settings.fullName);
 
   @override
   Future<RemoteFile> read(String name) async {
@@ -143,22 +142,20 @@ class GiteaRemoteStore implements RemoteStore {
         commitMessage(files.length),
         files,
       );
-    } on GiteaApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       // The servers check every sha themselves and refuse the whole batch,
       // which covers a push that landed between the listing and the commit.
-      final message = e.message.toLowerCase();
+      final message = (e.detail ?? '').toLowerCase();
       if ((e.status == 409 || e.status == 422) && message.contains('sha does not match')) {
         throw RemoteConflict(changed);
       }
       if (e.status == 422 && message.contains('already exists')) throw RemoteConflict(created);
-      if (e.status == 404 && message.contains('branch does not exist')) {
-        throw GiteaApiException(404, _branchMissing);
-      }
+      if (e.status == 404 && message.contains('branch does not exist')) throw _branchMissing();
       if (e.status == 403) {
-        throw GiteaApiException(
-          403,
-          "The server refused the push to '${settings.branch}': ${e.message}. "
-          'Check that the token has write:repository and the branch is not protected.',
+        throw RemotePushRefused(
+          provider: RemoteProvider.gitea,
+          branch: settings.branch,
+          detail: e.detail ?? 'HTTP ${e.status}',
         );
       }
       rethrow;

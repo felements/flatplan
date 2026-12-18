@@ -1,18 +1,21 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../storage/period_repository.dart';
+import '../storage/vault_access_problem.dart';
 import 'open_vault_provider.dart';
 
 part 'repository_provider.g.dart';
 
-/// The selected vault cannot be worked in. Carries the resolver's message.
+/// The selected vault cannot be worked in. Carries the resolver's problem;
+/// the views name it (`vaultAccessProblemText`).
 class VaultUnavailable implements Exception {
-  final String message;
+  final VaultAccessProblem problem;
 
-  const VaultUnavailable(this.message);
+  const VaultUnavailable(this.problem);
 
+  /// A debug form, never shown to a person.
   @override
-  String toString() => message;
+  String toString() => '$runtimeType($problem)';
 }
 
 /// Riverpod retries a failed provider by default, which would leave the
@@ -29,7 +32,7 @@ Future<PeriodRepository> periodRepository(Ref ref) async {
   final open = await ref.watch(openVaultProvider.future);
   final workspace = open.workspace;
   if (workspace == null) {
-    throw VaultUnavailable(open.accessError ?? 'The vault could not be opened.');
+    throw VaultUnavailable(open.accessError ?? const VaultOpenFailed());
   }
   return PeriodRepository(workspace: workspace);
 }

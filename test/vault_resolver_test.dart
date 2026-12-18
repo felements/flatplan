@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/components/vault_texts.dart';
 import 'package:flatplan/src/storage/app_paths.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
@@ -9,6 +11,7 @@ import 'package:flatplan/src/sync/sync_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import 'helpers/localized_app.dart';
 import 'storage/fake_bookmarks.dart';
 import 'sync/in_memory_remote_store.dart';
 
@@ -83,7 +86,15 @@ void main() {
       final open = await resolver().open(local(missing));
 
       expect(open.workspace, isNull);
-      expect(open.accessError, VaultResolver.missingFolderError(missing));
+      expect(
+        open.accessError,
+        isA<VaultFolderMissing>().having((p) => p.path, 'path', missing),
+      );
+      expect(
+        vaultAccessProblemText(enL10n, open.accessError!),
+        'The folder "$missing" could not be found. '
+        'Choose it again in the vault settings.',
+      );
     });
 
     test('on macOS a bookmark is resolved and access started', () async {
@@ -106,17 +117,53 @@ void main() {
           .open(local('/Users/me/budget', bookmark: 'old'));
 
       expect(open.workspace, isNull);
-      expect(open.accessError, contains('/Users/me/budget'));
-      expect(open.accessError, contains('Choose the folder again'));
+      expect(
+        open.accessError,
+        isA<VaultFolderDenied>()
+            .having((p) => p.path, 'path', '/Users/me/budget')
+            .having((p) => p.detail, 'detail', 'FormatException: stale bookmark'),
+      );
+      expect(
+        vaultAccessProblemText(enL10n, open.accessError!),
+        'FlatPlan could not open "/Users/me/budget" '
+        '(FormatException: stale bookmark). '
+        'Choose the folder again in the vault settings.',
+      );
     });
 
-    test('denied access is an access error', () async {
+    test('denied access is an access error without a platform detail', () async {
       final bookmarks = FakeBookmarks(startAccessingResult: false);
 
       final open = await resolver(bookmarks: bookmarks)
           .open(local('/x', bookmark: 'bookmark::/x'));
 
-      expect(open.accessError, isNotNull);
+      expect(open.workspace, isNull);
+      expect(
+        open.accessError,
+        isA<VaultFolderDenied>()
+            .having((p) => p.path, 'path', '/x')
+            .having((p) => p.detail, 'detail', isNull),
+      );
+      // Fix 5: it used to read '("/x" (FileSystemException: Access to the
+      // folder was denied))'.
+      expect(
+        vaultAccessProblemText(enL10n, open.accessError!),
+        'FlatPlan could not open "/x": access was denied. '
+        'Choose the folder again in the vault settings.',
+      );
+    });
+
+    test('a bookmark that throws while access starts carries its text', () async {
+      final bookmarks = _ThrowingAccess();
+
+      final open = await resolver(bookmarks: bookmarks)
+          .open(local('/x', bookmark: 'bookmark::/x'));
+
+      expect(
+        open.accessError,
+        isA<VaultFolderDenied>()
+            .having((p) => p.detail, 'detail', 'FormatException: no sandbox'),
+      );
     });
 
     test('bookmarkFor returns a bookmark only where bookmarks are used',
@@ -133,7 +180,14 @@ void main() {
       final open = await resolver().open(remote(kind: 'teleport'));
 
       expect(open.workspace, isNull);
-      expect(open.accessError, VaultResolver.unsupportedKindError);
+      expect(
+        open.accessError,
+        isA<VaultKindUnsupported>().having((p) => p.kind, 'kind', 'teleport'),
+      );
+      expect(
+        vaultAccessProblemText(enL10n, open.accessError!),
+        'This vault type is not supported in this version.',
+      );
     });
 
     test('a missing secret asks the user to sign in again', () async {
@@ -142,7 +196,11 @@ void main() {
       final open = await resolver().open(remote(secretNames: ['token']));
 
       expect(open.workspace, isNull);
-      expect(open.accessError, VaultResolver.missingSecretError);
+      expect(open.accessError, isA<VaultSecretMissing>());
+      expect(
+        vaultAccessProblemText(enL10n, open.accessError!),
+        'Sign in to this vault again in its settings.',
+      );
     });
 
     test('a factory that throws becomes an access error', () async {
@@ -154,8 +212,15 @@ void main() {
       final open = await resolver().open(remote());
 
       expect(open.workspace, isNull);
-      expect(open.accessError, contains('could not be opened'));
-      expect(open.accessError, contains('bad endpoint'));
+      expect(
+        open.accessError,
+        isA<VaultOpenFailed>()
+            .having((p) => p.detail, 'detail', 'Bad state: bad endpoint'),
+      );
+      expect(
+        vaultAccessProblemText(enL10n, open.accessError!),
+        'This vault could not be opened: Bad state: bad endpoint',
+      );
     });
 
     test('opens a mirror with a journal and a scheduler', () async {
@@ -189,4 +254,11 @@ void main() {
       open.dispose();
     });
   });
+}
+
+/// A bookmark store whose `startAccessing` throws, as a platform channel may.
+class _ThrowingAccess extends FakeBookmarks {
+  @override
+  Future<bool> startAccessing(String path) async =>
+      throw const FormatException('no sandbox');
 }

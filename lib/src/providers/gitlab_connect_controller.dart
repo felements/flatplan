@@ -8,6 +8,7 @@ import '../sync/gitlab/gitlab_api.dart';
 import '../sync/gitlab/gitlab_http.dart';
 import '../sync/gitlab/gitlab_settings.dart';
 import '../sync/remote_store.dart';
+import 'connect_problem.dart';
 import 'remote_connect.dart';
 
 part 'gitlab_connect_controller.g.dart';
@@ -26,9 +27,6 @@ GitLabApiFactory gitLabApiFactory(Ref ref) =>
 /// folder. Owns the API client during setup so the form only renders.
 class GitLabConnectController extends ChangeNotifier {
   static const searchDebounce = Duration(milliseconds: 300);
-  static const legacyScopeError =
-      'This legacy token needs the "api" scope. Create a new token with '
-      'that scope, or a fine-grained token with the permissions listed below.';
 
   final GitLabApiFactory apiFactory;
 
@@ -40,7 +38,7 @@ class GitLabConnectController extends ChangeNotifier {
   /// settings so the vault list can warn before it runs out.
   DateTime? tokenExpiresAt;
   ConnectStep step = ConnectStep.token;
-  String? connectError;
+  ConnectProblem? connectError;
   CertificateRejected? pendingCertificate;
 
   /// Verified token, kept only until the form saves it to secure storage.
@@ -162,7 +160,7 @@ class GitLabConnectController extends ChangeNotifier {
     final api = apiFactory(settings: _probeSettings(), token: candidate);
     projects = await api.searchProjects('');
     if (!await _legacyScopeOk(api)) {
-      connectError = legacyScopeError;
+      connectError = const ConnectLegacyTokenWithoutApi();
       return;
     }
     _api = api;
@@ -182,7 +180,9 @@ class GitLabConnectController extends ChangeNotifier {
       final info = await api.tokenInfo();
       tokenExpiresAt = info.expiresAt;
       return info.isFineGrained || info.scopes.contains('api');
-    } on GitLabApiException {
+    } on RemoteRequestFailed {
+      return true;
+    } on RemoteUnexpectedAnswer {
       return true;
     } on RemoteUnreachable {
       return true;
@@ -240,7 +240,7 @@ class GitLabConnectController extends ChangeNotifier {
             final byPath = await api.projectByPath(query.trim());
             if (seq != _searchSeq) return;
             projects = [byPath];
-          } on GitLabApiException catch (e) {
+          } on RemoteRequestFailed catch (e) {
             if (e.status != 404) rethrow;
           }
         }
@@ -259,7 +259,7 @@ class GitLabConnectController extends ChangeNotifier {
       project.id,
       () => api.projectAvatar(project.id).catchError((Object e) {
         log('Avatar of ${project.pathWithNamespace} not loaded: $e', name: 'flatplan.gitlab');
-        if (e is GitLabApiException && e.status == 403 && !avatarsForbidden) {
+        if (e is RemoteRequestFailed && e.status == 403 && !avatarsForbidden) {
           avatarsForbidden = true;
           _notify();
         }
@@ -343,15 +343,18 @@ class GitLabConnectController extends ChangeNotifier {
       folderCheck = periods.isEmpty
           ? const FolderCheck.empty()
           : FolderCheck.periodFiles(periods.length, first: periods.first, last: periods.last);
-    } on GitLabApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (step != ConnectStep.target) return;
       if (e.status == 404) {
         final fresh = await api.project(chosen.id);
         if (step != ConnectStep.target) return;
         folderCheck = fresh.emptyRepo ? const FolderCheck.newRepository() : const FolderCheck.missing();
       } else {
-        folderCheck = FolderCheck.error(e.message);
+        folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
       }
+    } on RemoteUnexpectedAnswer catch (e) {
+      if (step != ConnectStep.target) return;
+      folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
     }
   }
 
@@ -364,7 +367,7 @@ class GitLabConnectController extends ChangeNotifier {
     final api = apiFactory(settings: _probeSettings(), token: candidate);
     await api.searchProjects('');
     if (!await _legacyScopeOk(api)) {
-      connectError = legacyScopeError;
+      connectError = const ConnectLegacyTokenWithoutApi();
       return;
     }
     await api.project(project!.id);
@@ -413,17 +416,11 @@ class GitLabConnectController extends ChangeNotifier {
       await action();
     } on CertificateRejected catch (e) {
       pendingCertificate = e;
-    } on RemoteAuthRejected {
-      connectError = 'GitLab rejected this token. Check it and try again.';
-    } on RemoteUnreachable catch (e) {
-      connectError = 'Could not reach $baseUrl. ${e.message}';
-    } on GitLabApiException catch (e) {
-      connectError = e.message;
     } catch (e) {
       // Fire-and-forget callers (a debounced search, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      connectError = 'Unexpected error: $e';
+      connectError = connectProblemOf(e, RemoteProvider.gitlab);
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip

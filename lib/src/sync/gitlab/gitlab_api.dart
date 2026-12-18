@@ -7,17 +7,6 @@ import 'package:http/http.dart' as http;
 
 import '../remote_store.dart';
 
-/// A non-2xx answer other than 401 and the "come back later" statuses.
-class GitLabApiException implements Exception {
-  final int status;
-  final String message;
-
-  const GitLabApiException(this.status, this.message);
-
-  @override
-  String toString() => message;
-}
-
 class ProjectSummary {
   final int id;
   final String name;
@@ -107,8 +96,10 @@ class TokenInfo {
 }
 
 /// Thin typed client over the GitLab REST API v4. Every method throws
-/// [RemoteUnreachable], [RemoteAuthRejected], [CertificateRejected] or
-/// [GitLabApiException]; nothing else escapes.
+/// [RemoteUnreachable], [RemoteAuthRejected], [CertificateRejected],
+/// [RemoteRequestFailed] (a non-2xx answer other than 401 and the "come back
+/// later" statuses), [RemoteUnexpectedAnswer] (a body that cannot be read) or
+/// [RemoteBlobIdMissing]; nothing else escapes.
 class GitLabApi {
   final http.Client client;
   final String baseUrl;
@@ -154,7 +145,7 @@ class GitLabApi {
     try {
       final response = await _send('GET', '/projects/$id/avatar', accept: 'image/*');
       return response.bodyBytes;
-    } on GitLabApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status == 404) return null;
       rethrow;
     }
@@ -170,7 +161,7 @@ class GitLabApi {
     try {
       await _send('GET', '/projects/$id/repository/branches/${Uri.encodeComponent(name)}');
       return true;
-    } on GitLabApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status == 404) return false;
       rethrow;
     }
@@ -209,9 +200,7 @@ class GitLabApi {
       query: {'ref': ref},
     );
     final blobId = response.headers['x-gitlab-blob-id'];
-    if (blobId == null) {
-      throw GitLabApiException(response.statusCode, 'GitLab did not return a blob id for $path');
-    }
+    if (blobId == null) throw RemoteBlobIdMissing(path: path);
     return RawFile(content: utf8.decode(response.bodyBytes), blobId: blobId);
   }
 
@@ -243,15 +232,15 @@ class GitLabApi {
       _parseJson(await _send('POST', path, jsonBody: body), parse);
 
   /// Decodes and parses a 2xx response's body, mapping a malformed body
-  /// (not JSON, or JSON of the wrong shape) to [GitLabApiException] instead
-  /// of letting [FormatException]/[TypeError] escape [GitLabApi].
+  /// (not JSON, or JSON of the wrong shape) to [RemoteUnexpectedAnswer]
+  /// instead of letting [FormatException]/[TypeError] escape [GitLabApi].
   static T _parseJson<T>(http.Response response, T Function(Object? json) parse) {
     try {
       return parse(jsonDecode(response.body));
     } on FormatException catch (e) {
-      throw GitLabApiException(response.statusCode, 'Unexpected answer from GitLab: ${e.message}');
+      throw RemoteUnexpectedAnswer(provider: RemoteProvider.gitlab, detail: e.message);
     } on TypeError catch (e) {
-      throw GitLabApiException(response.statusCode, 'Unexpected answer from GitLab: $e');
+      throw RemoteUnexpectedAnswer(provider: RemoteProvider.gitlab, detail: '$e');
     }
   }
 
@@ -285,31 +274,27 @@ class GitLabApi {
     } on HandshakeException catch (e) {
       final rejected = takeRejectedCertificate?.call();
       if (rejected != null) throw rejected;
-      throw RemoteUnreachable('Secure connection to ${uri.host} failed: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
     } on TimeoutException {
-      throw RemoteUnreachable('${uri.host} did not answer within ${timeout.inSeconds} s.');
+      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
     } on http.ClientException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on SocketException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on HttpException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     }
 
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;
     if (status == 401) {
       final reason = _authReasonOf(response);
-      throw RemoteAuthRejected(
-        reason == null
-            ? 'GitLab rejected the token. Replace it in the vault settings.'
-            : 'GitLab rejected the token: $reason. Replace it in the vault settings.',
-      );
+      throw RemoteAuthRejected(provider: RemoteProvider.gitlab, reason: reason);
     }
     if (status == 429 || status == 502 || status == 503 || status == 504) {
-      throw RemoteUnreachable('${uri.host} answered $status; will retry later.');
+      throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
-    throw GitLabApiException(status, _messageOf(response));
+    throw RemoteRequestFailed(provider: RemoteProvider.gitlab, status: status, detail: _messageOf(response));
   }
 
   /// The first sentence of GitLab's `error_description` on a 401, e.g.
@@ -326,7 +311,9 @@ class GitLabApi {
     }
   }
 
-  static String _messageOf(http.Response response) {
+  /// GitLab's own message for an error answer, or null when the body says
+  /// none (the view then shows the status).
+  static String? _messageOf(http.Response response) {
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
@@ -335,8 +322,8 @@ class GitLabApi {
         if (message != null) return message.toString();
       }
     } on FormatException {
-      // Not JSON; fall through to the status line.
+      // Not JSON; no message.
     }
-    return 'HTTP ${response.statusCode}';
+    return null;
   }
 }

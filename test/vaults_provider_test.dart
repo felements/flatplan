@@ -1,14 +1,18 @@
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/app_paths_provider.dart';
+import 'package:flatplan/src/providers/locale_setting_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/app_paths.dart';
+import 'package:flatplan/src/storage/locale_settings_service.dart';
 import 'package:flatplan/src/storage/vault_registry_service.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late Directory tempDir;
@@ -25,6 +29,7 @@ void main() {
   );
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     tempDir = Directory.systemTemp.createTempSync('flatplan_vaults_');
     paths = AppPaths(appSupportDir: tempDir.path);
     secrets = MemoryVaultSecrets();
@@ -45,6 +50,25 @@ void main() {
     );
   });
 
+  /// A container like the one in [setUp], reading the language from
+  /// [language].
+  ProviderContainer containerWith(LocaleSettingsService language) =>
+      ProviderContainer(
+        overrides: [
+          appPathsProvider.overrideWith((ref) async => paths),
+          vaultSecretsProvider.overrideWith((ref) => secrets),
+          localeSettingsServiceProvider.overrideWith((ref) => language),
+          vaultRegistryServiceProvider.overrideWith(
+            (ref) async => VaultRegistryService(
+              paths: paths,
+              readLegacy: () async => null,
+              clearLegacy: () async {},
+              newId: () => 'id-${++ids}',
+            ),
+          ),
+        ],
+      );
+
   tearDown(() {
     container.dispose();
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
@@ -55,6 +79,50 @@ void main() {
 
     expect(registry.vaults.single.name, 'My budget');
     expect(registry.selected!.id, 'id-1');
+  });
+
+  test('the first vault is named in the language the app shows', () async {
+    final language = _SpyLanguage('en');
+    container.dispose();
+    ids = 0;
+    container = containerWith(language);
+
+    final registry = await container.read(vaultsProvider.future);
+
+    // The name is "My budget" in English whatever was read, so the read
+    // itself is what shows the stored language decides it.
+    expect(language.reads, greaterThan(0));
+    expect(registry.vaults.single.name, 'My budget');
+  });
+
+  test('a language store that fails does not hold the vault list back',
+      () async {
+    container.dispose();
+    ids = 0;
+    container = containerWith(_BrokenLanguage());
+    // A listener keeps the language provider alive, as the app's root does.
+    container.listen(localeSettingProvider, (_, _) {});
+
+    final registry = await container
+        .read(vaultsProvider.future)
+        .timeout(const Duration(seconds: 5));
+
+    expect(registry.vaults.single.name, 'My budget');
+  });
+
+  test('changing the language rebuilds nothing in the vault list', () async {
+    var changes = 0;
+    container.listen(vaultsProvider, (_, _) => changes++);
+    final registry = await container.read(vaultsProvider.future);
+    final seen = changes;
+
+    await container
+        .read(localeSettingProvider.notifier)
+        .select(const Locale('en'));
+    await container.read(vaultsProvider.future);
+
+    expect(changes, seen);
+    expect(await container.read(vaultsProvider.future), same(registry));
   });
 
   test('add appends, selects, and persists', () async {
@@ -151,7 +219,7 @@ void main() {
 
     expect(
       () => container.read(vaultsProvider.notifier).remove('id-1'),
-      throwsStateError,
+      throwsA(isA<LastVaultNotRemovable>()),
     );
   });
 
@@ -175,4 +243,26 @@ void main() {
 
     expect((await container.read(vaultsProvider.future)).brokenRegistryFile, isNull);
   });
+}
+
+/// A language store whose preferences cannot be read.
+class _BrokenLanguage extends LocaleSettingsService {
+  _BrokenLanguage() : super(supportedTags: const ['en']);
+
+  @override
+  Future<String?> read() async => throw Exception('preferences are unreadable');
+}
+
+/// A language store holding [tag] that counts how often it is read.
+class _SpyLanguage extends LocaleSettingsService {
+  _SpyLanguage(this.tag) : super(supportedTags: const ['en']);
+
+  final String? tag;
+  var reads = 0;
+
+  @override
+  Future<String?> read() async {
+    reads++;
+    return tag;
+  }
 }

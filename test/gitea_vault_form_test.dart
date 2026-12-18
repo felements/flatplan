@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show HandshakeException, SocketException;
 
+import 'package:flatplan/l10n/formats.dart';
 import 'package:flatplan/src/components/wizard_steps.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/gitea_connect_controller.dart';
@@ -18,21 +19,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/failing_vault_secrets.dart';
+import 'helpers/forward_request.dart';
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/gitea/fake_gitea.dart';
-
-/// A [VaultSecrets] whose [read] always fails, to prove the form surfaces
-/// the failure instead of hanging on a blank token section forever.
-class _ThrowingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) => throw StateError('keychain locked');
-
-  @override
-  Future<void> write(String vaultId, String name, String value) async {}
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
 
 void main() {
   late FakeGitea gitea;
@@ -67,7 +58,7 @@ void main() {
           ),
         ),
       ],
-      child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child))),
+      child: localizedApp(Scaffold(body: SingleChildScrollView(child: child))),
     );
   }
 
@@ -581,11 +572,42 @@ void main() {
   });
 
   testWidgets('a secret read failure shows an error and still requires a token', (tester) async {
-    await tester.pumpWidget(app(GiteaVaultForm(existing: giteaVault()), secretsOverride: _ThrowingVaultSecrets()));
+    await tester.pumpWidget(app(GiteaVaultForm(existing: giteaVault()), secretsOverride: ThrowingVaultSecrets()));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);
+    expect(find.text('Could not read the stored token: Bad state: keychain locked'), findsOneWidget);
     expect(find.byKey(const Key('gitea-token')), findsOneWidget);
+  });
+
+  testWidgets('a failed save says why and leaves the form open', (tester) async {
+    await tester.pumpWidget(app(const GiteaVaultForm(), secretsOverride: RefusingVaultSecrets()));
+    await connect(tester);
+    await chooseRepo(tester);
+    await tester.ensureVisible(find.text('Create vault'));
+    await tester.tap(find.text('Create vault'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save the vault: Bad state: keychain refused the write'), findsOneWidget);
+    expect(fakeVaults.added, isEmpty);
+    expect(find.text('Create vault'), findsOneWidget);
+  });
+
+  testWidgets('the repository and location steps carry the agreed labels', (tester) async {
+    await tester.pumpWidget(app(const GiteaVaultForm()));
+    await connect(tester);
+
+    expect(tester.widget<TextField>(find.byKey(const Key('gitea-search'))).decoration!.labelText, 'Repository');
+
+    await chooseRepo(tester);
+
+    expect(find.text('Branch'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('gitea-folder'))).decoration!.labelText, 'Folder');
+    expect(tester.widget<TextField>(find.byKey(const Key('gitea-name'))).decoration!.labelText, 'Name');
+    // The folder field's helper shows only until the first check has begun,
+    // so its wording is pinned on the message itself. The form hands that
+    // message to `helperText` unchanged, so pinning it pins what the form shows.
+    expect(enL10n.remoteFormFolderHelper, 'Empty means the repository root.');
   });
 
   testWidgets('the edit form of a pinned vault shows the fingerprint and Trust again', (tester) async {
@@ -634,8 +656,7 @@ void main() {
     // Holds every request until the gate opens, then lets the fake answer it.
     final held = MockClient((request) async {
       await gate.future;
-      final copy = http.Request(request.method, request.url)..headers.addAll(request.headers);
-      return http.Response.fromStream(await gitea.client.send(copy));
+      return forward(gitea.client, request);
     });
     await tester.pumpWidget(app(GiteaVaultForm(existing: giteaVault(fingerprint: 'AA:BB')), client: held));
     await tester.pumpAndSettle();
@@ -683,10 +704,13 @@ void main() {
       createdAt: created,
     );
     expect(vaultKindFor(vault), same(giteaVaultKind));
-    expect(giteaVaultKind.label, 'Gitea / Forgejo');
+    expect(giteaVaultKind.label(enL10n), 'Gitea / Forgejo');
     expect(giteaVaultKind.icon, Icons.dns_rounded);
-    expect(vaultKindFor(vault).locationLine(vault), 'git.test · alice/budget/budget');
-    expect(giteaVaultKind.notice(vault, DateTime.utc(2026, 12, 9)), isNull);
+    expect(vaultKindFor(vault).locationLine(vault, enL10n), 'git.test · alice/budget/budget');
+    expect(
+      giteaVaultKind.notice(vault, DateTime.utc(2026, 12, 9), enL10n, AppFormats('en')),
+      isNull,
+    );
     expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea', 'github']);
   });
 }

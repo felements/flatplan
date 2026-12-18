@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../providers/remote_connect.dart';
 import '../sync/remote_store.dart';
+import 'connect_texts.dart';
 
 /// The folder check as the Folder field's helper: an icon per state so
 /// "checking", "found", "nothing there" and "failed" read at a glance.
@@ -48,7 +50,7 @@ class FolderStatus extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(check.describe(), style: style),
+              Text(folderCheckText(context.l10n, check), style: style),
               if (detail != null)
                 Text(
                   detail,
@@ -131,7 +133,7 @@ class TokenField extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: ElevatedButton(
             onPressed: busy ? null : onConnect,
-            child: const Text('Connect'),
+            child: Text(context.l10n.remoteFormConnect),
           ),
         ),
       ],
@@ -158,26 +160,32 @@ class ErrorLine extends StatelessWidget {
 Future<bool> showTrustCertificateDialog(BuildContext context, CertificateRejected offer) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Trust this certificate?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${offer.host} presented a certificate your system does not trust.'),
-          const SizedBox(height: 12),
-          Text('Subject: ${offer.subject}'),
-          const SizedBox(height: 4),
-          SelectableText('SHA-256: ${offer.fingerprint}', style: const TextStyle(fontFamily: 'monospace')),
-          const SizedBox(height: 12),
-          const Text('Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.'),
+    builder: (context) {
+      final l10n = context.l10n;
+      return AlertDialog(
+        title: Text(l10n.remoteFormTrustTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.remoteFormTrustIntro(host: offer.host)),
+            const SizedBox(height: 12),
+            Text(l10n.remoteFormTrustSubject(subject: offer.subject)),
+            const SizedBox(height: 4),
+            SelectableText(
+              l10n.remoteFormTrustFingerprint(fingerprint: offer.fingerprint),
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.remoteFormTrustWarning),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.remoteFormTrustConfirm)),
         ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Trust')),
-      ],
-    ),
+      );
+    },
   );
   return result ?? false;
 }
