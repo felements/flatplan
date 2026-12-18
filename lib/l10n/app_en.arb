@@ -585,6 +585,16 @@
     "description": "Label of the button that closes a dialog without making its change."
   },
 
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period)."
+  },
+
+  "commonAdd": "Add",
+  "@commonAdd": {
+    "description": "Label of the button that confirms a dialog that creates an item, such as a category or a planned expense."
+  },
+
   "categoryDetailLoadError": "Error: {detail}",
   "@categoryDetailLoadError": {
     "description": "Shown in place of a category's own screen when its period could not be loaded.",
@@ -1116,5 +1126,559 @@
   "plannedPaymentConfirmReceived": "Mark received",
   "@plannedPaymentConfirmReceived": {
     "description": "Label of the confirming button of the Mark as received dialog; it records the income."
+  },
+
+  "categoryEditorLoadError": "Error: {detail}",
+  "@categoryEditorLoadError": {
+    "description": "Shown in place of the Manage Categories page when its period could not be loaded.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no period"
+      }
+    }
+  },
+
+  "categoryEditorPeriodNotFound": "Period not found.",
+  "@categoryEditorPeriodNotFound": {
+    "description": "Shown in place of the Manage Categories page when the period it was opened for does not exist (any more)."
+  },
+
+  "categoryEditorBackTooltip": "Back to Period",
+  "@categoryEditorBackTooltip": {
+    "description": "Tooltip of the arrow button at the top left of the Manage Categories page; it returns to the period's dashboard."
+  },
+
+  "categoryEditorTitle": "Manage Categories",
+  "@categoryEditorTitle": {
+    "description": "Headline of the page that lists a period's categories for editing; the period's name sits under it."
+  },
+
+  "categoryEditorAddCategory": "Add Category",
+  "@categoryEditorAddCategory": {
+    "description": "Label of the button, beside a plus icon, at the top right of the Manage Categories page that opens the dialog creating a category."
+  },
+
+  "categoryEditorCount": "{count, plural, one{{count} category configured} other{{count} categories configured}}",
+  "@categoryEditorCount": {
+    "description": "Line under the headline of the Manage Categories page: how many categories the period has. The number decides the plural: 1 category, 2 categories.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of categories in the period.",
+        "example": "5"
+      }
+    }
+  },
+
+  "categoryEditorEmptyTitle": "No categories yet",
+  "@categoryEditorEmptyTitle": {
+    "description": "Heading in the middle of the Manage Categories page when the period has no category."
+  },
+
+  "categoryEditorEmptyHint": "Tap \"Add Category\" to get started.",
+  "@categoryEditorEmptyHint": {
+    "description": "Hint under the No categories yet heading. It names the Add Category button, so it must use the same words as that button's label."
+  },
+
+  "categoryEditorDeleteTitle": "Delete Category",
+  "@categoryEditorDeleteTitle": {
+    "description": "Title of the dialog that asks for confirmation before a category is deleted."
+  },
+
+  "categoryEditorDeleteBodyExpense": "Are you sure you want to delete \"{name}\"? All planned and recorded expenses in this category will be lost.",
+  "@categoryEditorDeleteBodyExpense": {
+    "description": "Text of the dialog that asks for confirmation before an expense category (mandatory or optional) is deleted: its planned and recorded payments go with it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "categoryEditorDeleteBodyIncome": "Are you sure you want to delete \"{name}\"? All planned and recorded incomes in this category will be lost.",
+  "@categoryEditorDeleteBodyIncome": {
+    "description": "Text of the dialog that asks for confirmation before an income category is deleted: its planned and recorded incomes go with it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Salary"
+      }
+    }
+  },
+
+  "categoryEditorDeleteConfirm": "Delete",
+  "@categoryEditorDeleteConfirm": {
+    "description": "Label of the red button of the delete-category dialog that deletes the category."
+  },
+
+  "categoryEditorDeleted": "Category \"{name}\" deleted",
+  "@categoryEditorDeleted": {
+    "description": "Snackbar shown after a category was deleted on the Manage Categories page.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The deleted category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "categoryEditorBadgeMandatory": "Mandatory",
+  "@categoryEditorBadgeMandatory": {
+    "description": "Small red badge at the left of a category's row on the Manage Categories page: the category is a mandatory expense."
+  },
+
+  "categoryEditorBadgeOptional": "Optional",
+  "@categoryEditorBadgeOptional": {
+    "description": "Small badge at the left of a category's row on the Manage Categories page: the category is an optional expense."
+  },
+
+  "categoryEditorBadgeIncome": "Income",
+  "@categoryEditorBadgeIncome": {
+    "description": "Small green badge at the left of a category's row on the Manage Categories page: the category is an income."
+  },
+
+  "categoryEditorLimitBadge": "{amount} limit",
+  "@categoryEditorLimitBadge": {
+    "description": "Badge at the right of an expense category's row on the Manage Categories page: the spending limit set for the category.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The limit as a whole number, without a currency.",
+        "example": "500"
+      }
+    }
+  },
+
+  "categoryEditorExpectedBadge": "{amount} expected",
+  "@categoryEditorExpectedBadge": {
+    "description": "Badge at the right of an income category's row on the Manage Categories page: the income expected for the category.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The expected income as a whole number, without a currency.",
+        "example": "2500"
+      }
+    }
+  },
+
+  "categoryEditorDailyAllowanceTooltip": "Daily allowance enabled",
+  "@categoryEditorDailyAllowanceTooltip": {
+    "description": "Tooltip of the small calendar icon on a category's row on the Manage Categories page: the category shows a per-day budget."
+  },
+
+  "categoryEditorPlannedExpensesTooltip": "{count, plural, one{{count} planned expense} other{{count} planned expenses}}",
+  "@categoryEditorPlannedExpensesTooltip": {
+    "description": "Tooltip of the checklist icon and number on an expense category's row on the Manage Categories page: how many planned expenses the category has. The number decides the plural: 1 planned expense, 2 planned expenses.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of planned expenses in the category.",
+        "example": "3"
+      }
+    }
+  },
+
+  "categoryEditorPlannedIncomesTooltip": "{count, plural, one{{count} planned income} other{{count} planned incomes}}",
+  "@categoryEditorPlannedIncomesTooltip": {
+    "description": "Tooltip of the checklist icon and number on an income category's row on the Manage Categories page: how many planned incomes the category has. The number decides the plural: 1 planned income, 2 planned incomes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of planned incomes in the category.",
+        "example": "3"
+      }
+    }
+  },
+
+  "categoryEditorDeleteTooltip": "Delete category",
+  "@categoryEditorDeleteTooltip": {
+    "description": "Tooltip of the trash button at the right of a category's row on the Manage Categories page; it opens the delete confirmation."
+  },
+
+  "categoryDialogTitleEdit": "Edit Category",
+  "@categoryDialogTitleEdit": {
+    "description": "Title of the dialog that edits an existing category."
+  },
+
+  "categoryDialogTitleNew": "New Category",
+  "@categoryDialogTitleNew": {
+    "description": "Title of the dialog that creates a category."
+  },
+
+  "categoryDialogNameLabel": "Category Name",
+  "@categoryDialogNameLabel": {
+    "description": "Label of the name field of the category dialog."
+  },
+
+  "categoryDialogNameHint": "e.g. Groceries, Rent",
+  "@categoryDialogNameHint": {
+    "description": "Hint inside the empty name field of the category dialog: two examples of category names."
+  },
+
+  "categoryDialogDescriptionLabel": "Description (optional)",
+  "@categoryDialogDescriptionLabel": {
+    "description": "Label of the description field of the category dialog; the field may stay empty."
+  },
+
+  "categoryDialogLimitLabel": "Spending Limit (optional)",
+  "@categoryDialogLimitLabel": {
+    "description": "Label of the amount field of the category dialog for an expense category: the most the category should spend in a period; the field may stay empty."
+  },
+
+  "categoryDialogExpectedLabel": "Expected Amount (optional)",
+  "@categoryDialogExpectedLabel": {
+    "description": "Label of the amount field of the category dialog for an income category: the income the category should bring in a period; the field may stay empty."
+  },
+
+  "categoryDialogLimitHint": "e.g. 500.00",
+  "@categoryDialogLimitHint": {
+    "description": "Hint inside the empty amount field of the category dialog: an example amount, written the way the language writes decimals."
+  },
+
+  "categoryDialogTypeLabel": "Category Type",
+  "@categoryDialogTypeLabel": {
+    "description": "Label above the drop-down list in the category dialog that picks what kind of category it is."
+  },
+
+  "categoryDialogTypeMandatory": "Mandatory Expense",
+  "@categoryDialogTypeMandatory": {
+    "description": "Entry of the category type drop-down: spending that cannot be skipped (rent, bills)."
+  },
+
+  "categoryDialogTypeOptional": "Optional Expense",
+  "@categoryDialogTypeOptional": {
+    "description": "Entry of the category type drop-down: spending that is a choice (groceries, fun)."
+  },
+
+  "categoryDialogTypeIncome": "Income",
+  "@categoryDialogTypeIncome": {
+    "description": "Entry of the category type drop-down: money coming in."
+  },
+
+  "categoryDialogDailyAllowance": "Daily Allowance",
+  "@categoryDialogDailyAllowance": {
+    "description": "Title of the switch in the category dialog that turns the per-day budget of the category on."
+  },
+
+  "categoryDialogDailyAllowanceHint": "Show per-day remaining budget for this category.",
+  "@categoryDialogDailyAllowanceHint": {
+    "description": "Line under the Daily Allowance switch of the category dialog."
+  },
+
+  "categoryDialogThresholdLabel": "Big-purchase threshold",
+  "@categoryDialogThresholdLabel": {
+    "description": "Label of the field, shown once Daily Allowance is on, that sets the amount from which a payment counts as a shop (a big purchase)."
+  },
+
+  "categoryDialogThresholdHelper": "Amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.",
+  "@categoryDialogThresholdHelper": {
+    "description": "Helper text under the big-purchase threshold field when there is no suggestion: what the threshold does."
+  },
+
+  "categoryDialogThresholdHelperSuggested": "Suggested from your history: {amount} — amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.",
+  "@categoryDialogThresholdHelperSuggested": {
+    "description": "Helper text under the big-purchase threshold field when the app can suggest a value from the period's history: the suggestion first, then what the threshold does.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The suggested threshold as a whole number, without a currency.",
+        "example": "300"
+      }
+    }
+  },
+
+  "categoryDialogUpdated": "Category \"{name}\" updated",
+  "@categoryDialogUpdated": {
+    "description": "Snackbar shown after an existing category was saved from the category dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "categoryDialogAdded": "Category \"{name}\" added",
+  "@categoryDialogAdded": {
+    "description": "Snackbar shown after a new category was created from the category dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "periodDialogCreated": "Period \"{name}\" created!",
+  "@periodDialogCreated": {
+    "description": "Snackbar shown after the first period of a vault was created.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The period's name, as the user typed it; it is quoted in the message.",
+        "example": "March 2026"
+      }
+    }
+  },
+
+  "periodDialogRolledOver": "Successfully rolled over to {name}!",
+  "@periodDialogRolledOver": {
+    "description": "Snackbar shown after the next period was generated from the current one.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The new period's name, as the user typed it.",
+        "example": "March 2026"
+      }
+    }
+  },
+
+  "periodDialogUpdated": "Period \"{name}\" updated.",
+  "@periodDialogUpdated": {
+    "description": "Snackbar shown after the Edit Period dialog saved a change to a period's name or start date.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The period's name, as the user typed it; it is quoted in the message.",
+        "example": "March 2026"
+      }
+    }
+  },
+
+  "periodDialogStartDate": "Start Date:",
+  "@periodDialogStartDate": {
+    "description": "Label, followed by a button showing the date, in the three period dialogs (create first, generate next, edit): the day the period starts."
+  },
+
+  "periodDialogEditTitle": "Edit Period",
+  "@periodDialogEditTitle": {
+    "description": "Title of the dialog that renames a period and moves its start date."
+  },
+
+  "periodDialogNameLabel": "Period Name",
+  "@periodDialogNameLabel": {
+    "description": "Label of the name field of the Edit Period dialog."
+  },
+
+  "periodDialogEditPreviousEnds": "The previous period will end the day before this start date.",
+  "@periodDialogEditPreviousEnds": {
+    "description": "Note with an info icon in the Edit Period dialog: where the period before this one ends."
+  },
+
+  "periodDialogEditMovesPast": "This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.",
+  "@periodDialogEditMovesPast": {
+    "description": "Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "description": "The names of the periods the move passes, each in quotes, joined as a list ending in the conjunction (see periodDialogNamesAnd).",
+        "example": "\"February\", \"March\" and \"April\""
+      }
+    }
+  },
+
+  "periodDialogNamesAnd": "{rest} and {last}",
+  "@periodDialogNamesAnd": {
+    "description": "Joins the last two items of a list of period names, which are already quoted: the items before them are separated by commas in the code, this message supplies the conjunction.",
+    "placeholders": {
+      "rest": {
+        "type": "String",
+        "description": "The items before the last one, separated by commas.",
+        "example": "\"February\", \"March\""
+      },
+      "last": {
+        "type": "String",
+        "description": "The last item.",
+        "example": "\"April\""
+      }
+    }
+  },
+
+  "periodDialogCreateFirstTitle": "Create First Period",
+  "@periodDialogCreateFirstTitle": {
+    "description": "Title of the dialog that creates the first period of an empty vault."
+  },
+
+  "periodDialogCreateFirstNameLabel": "Period Name (e.g. February 2026)",
+  "@periodDialogCreateFirstNameLabel": {
+    "description": "Label of the name field of the Create First Period dialog; the example in brackets names a month and a year, so use a month of your language."
+  },
+
+  "periodDialogCurrencyLabel": "Base Currency (e.g. EUR, USD)",
+  "@periodDialogCurrencyLabel": {
+    "description": "Label of the currency field of the Create First Period dialog; the examples are ISO currency codes."
+  },
+
+  "periodDialogCreateFirstEndDate": "End date is computed automatically: 30 days from start, or until the next period begins.",
+  "@periodDialogCreateFirstEndDate": {
+    "description": "Note with an info icon in the Create First Period dialog: how the period's end date is worked out."
+  },
+
+  "periodDialogCreateConfirm": "Create",
+  "@periodDialogCreateConfirm": {
+    "description": "Label of the confirming button of the Create First Period dialog."
+  },
+
+  "periodDialogGenerateTitle": "Generate Next Period",
+  "@periodDialogGenerateTitle": {
+    "description": "Title of the dialog that creates the next period from the current one."
+  },
+
+  "periodDialogGenerateNameLabel": "New Period Name (e.g. March 2026)",
+  "@periodDialogGenerateNameLabel": {
+    "description": "Label of the name field of the Generate Next Period dialog; the example in brackets names a month and a year, so use a month of your language."
+  },
+
+  "periodDialogGenerateCarriedOver": "Categories and recurring planned payments are carried over from \"{template}\". One-off payments and spending are not.",
+  "@periodDialogGenerateCarriedOver": {
+    "description": "Note with a copy icon in the Generate Next Period dialog: what the new period takes over from the current one.",
+    "placeholders": {
+      "template": {
+        "type": "String",
+        "description": "The name of the current period, the one the new period is made from; it is quoted in the message.",
+        "example": "February 2026"
+      }
+    }
+  },
+
+  "periodDialogGeneratePreviousEnds": "The previous period will automatically end the day before this start date.",
+  "@periodDialogGeneratePreviousEnds": {
+    "description": "Note with an info icon in the Generate Next Period dialog: where the current period ends once the new one starts."
+  },
+
+  "periodDialogGenerateConfirm": "Generate",
+  "@periodDialogGenerateConfirm": {
+    "description": "Label of the confirming button of the Generate Next Period dialog."
+  },
+
+  "plannedExpenseDueDayOfMonth": "{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}",
+  "@plannedExpenseDueDayOfMonth": {
+    "description": "Due date of a planned expense that falls on the same day every month, in the planned-expense editor and in the category screen's list. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st); the ordinal placeholder names which ending the day takes, so a language without such endings writes the same text in all four cases.",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "description": "The day of the month, 1 to 31.",
+        "example": "21"
+      },
+      "ordinal": {
+        "type": "String",
+        "description": "How English ends the day's ordinal: one for 1st, 21st and 31st, two for 2nd and 22nd, few for 3rd and 23rd, other for every other day (4th, 11th, 12th, 13th).",
+        "example": "one"
+      }
+    }
+  },
+
+  "plannedExpenseDueExact": "{day} {month} {year}",
+  "@plannedExpenseDueExact": {
+    "description": "Due date of a planned expense with one exact date, in the category screen's list. The order of the three parts may change.",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "description": "The day of the month.",
+        "example": "26"
+      },
+      "month": {
+        "type": "String",
+        "description": "The short name of the month, in the form used on its own.",
+        "example": "May"
+      },
+      "year": {
+        "type": "int",
+        "description": "The year, without a thousands separator.",
+        "example": "2026"
+      }
+    }
+  },
+
+  "plannedExpenseTitleEdit": "Edit Planned Expense",
+  "@plannedExpenseTitleEdit": {
+    "description": "Title of the dialog that edits an existing planned expense."
+  },
+
+  "plannedExpenseTitleNew": "New Planned Expense",
+  "@plannedExpenseTitleNew": {
+    "description": "Title of the dialog that creates a planned expense."
+  },
+
+  "plannedExpenseDescriptionLabel": "Description",
+  "@plannedExpenseDescriptionLabel": {
+    "description": "Label of the description field of the planned expense dialog."
+  },
+
+  "plannedExpenseDescriptionHint": "e.g. Rent, Insurance",
+  "@plannedExpenseDescriptionHint": {
+    "description": "Hint inside the empty description field of the planned expense dialog: two examples of planned payments."
+  },
+
+  "plannedExpenseAmountLabel": "Amount",
+  "@plannedExpenseAmountLabel": {
+    "description": "Label of the amount field of the planned expense dialog."
+  },
+
+  "plannedExpenseAmountHint": "e.g. 150.00",
+  "@plannedExpenseAmountHint": {
+    "description": "Hint inside the empty amount field of the planned expense dialog: an example amount, written the way the language writes decimals."
+  },
+
+  "plannedExpenseDueDateTitle": "Due Date",
+  "@plannedExpenseDueDateTitle": {
+    "description": "Label above the two-way switch of the planned expense dialog that chooses how the due date is given."
+  },
+
+  "plannedExpenseDueTypeDayOfMonth": "Day of Month",
+  "@plannedExpenseDueTypeDayOfMonth": {
+    "description": "Left segment of the switch in the planned expense dialog: the payment is due on the same day every month."
+  },
+
+  "plannedExpenseDueTypeExact": "Exact Date",
+  "@plannedExpenseDueTypeExact": {
+    "description": "Right segment of the switch in the planned expense dialog: the payment is due on one calendar date."
+  },
+
+  "plannedExpenseDayLabel": "Day (1-31)",
+  "@plannedExpenseDayLabel": {
+    "description": "Label of the day field of the planned expense dialog, shown when the due date is a day of the month."
+  },
+
+  "plannedExpenseDateLabel": "Date",
+  "@plannedExpenseDateLabel": {
+    "description": "Label of the date field of the planned expense dialog, shown when the due date is one exact date."
+  },
+
+  "plannedExpenseDatePlaceholder": "Select a date",
+  "@plannedExpenseDatePlaceholder": {
+    "description": "Shown in the date field of the planned expense dialog until a date has been picked."
+  },
+
+  "plannedExpenseUpdated": "Planned expense \"{description}\" updated",
+  "@plannedExpenseUpdated": {
+    "description": "Snackbar shown after an existing planned expense was saved from its dialog.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
+        "example": "Rent"
+      }
+    }
+  },
+
+  "plannedExpenseAdded": "Planned expense \"{description}\" added",
+  "@plannedExpenseAdded": {
+    "description": "Snackbar shown after a new planned expense was created from its dialog.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
+        "example": "Rent"
+      }
+    }
   }
 }

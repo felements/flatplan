@@ -9,6 +9,8 @@ import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 
+import 'helpers/localized_app.dart';
+
 void main() {
   testWidgets('offers a big-purchase threshold once daily allowance is on', (
     tester,
@@ -18,8 +20,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-        child: MaterialApp(
-          home: Consumer(
+        child: localizedApp(
+          Consumer(
             builder: (context, ref, _) => Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
@@ -56,8 +58,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: MaterialApp(
-            home: Consumer(
+          child: localizedApp(
+            Consumer(
               builder: (context, ref, _) => Scaffold(
                 body: Builder(
                   builder: (context) => TextButton(
@@ -127,8 +129,8 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-            child: MaterialApp(
-              home: Consumer(
+            child: localizedApp(
+              Consumer(
                 builder: (context, ref, _) {
                   capturedRef = ref;
                   // Warm up the real (file-backed) provider before
@@ -244,8 +246,8 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-            child: MaterialApp(
-              home: Consumer(
+            child: localizedApp(
+              Consumer(
                 builder: (context, ref, _) {
                   capturedRef = ref;
                   // Both providers the dialog reads have to be warm, or the

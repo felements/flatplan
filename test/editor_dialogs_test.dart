@@ -1,0 +1,534 @@
+import 'package:flatplan/l10n/l10n.dart';
+import 'package:flatplan/src/components/category_dialog.dart';
+import 'package:flatplan/src/components/period_dialogs.dart';
+import 'package:flatplan/src/components/planned_expense_dialog.dart';
+import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/providers/current_period_provider.dart';
+import 'package:flatplan/src/providers/period_notifier_provider.dart';
+import 'package:flatplan/src/providers/repository_provider.dart';
+import 'package:flatplan/src/storage/period_repository.dart';
+import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'helpers/localized_app.dart';
+
+/// The English wording of the dialogs that edit a category, a planned expense
+/// and a period, which read their texts through `context.l10n`.
+void main() {
+  late WidgetRef capturedRef;
+
+  /// Pumps a button that runs [open], over a vault holding [periods].
+  Future<void> pumpOpener(
+    WidgetTester tester,
+    void Function(BuildContext context, WidgetRef ref) open, {
+    List<Period> periods = const [],
+  }) async {
+    tester.view.physicalSize = const Size(1200, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = PeriodRepository(workspace: MemoryWorkspace());
+
+    // The providers load through the repository asynchronously, so the
+    // whole load runs on the real clock rather than the test's fake one.
+    await tester.runAsync(() async {
+      for (final period in periods) {
+        await repo.savePeriod(period);
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
+          child: localizedApp(
+            Consumer(
+              builder: (context, ref, _) {
+                capturedRef = ref;
+                // Warm up the providers the dialogs read.
+                ref.watch(currentPeriodProvider);
+                for (final period in periods) {
+                  ref.watch(periodProvider(period.id));
+                }
+                return Scaffold(
+                  body: Builder(
+                    builder: (context) => TextButton(
+                      onPressed: () => open(context, ref),
+                      child: const Text('open'),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await tester.pump();
+    });
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Lets the notifiers' debounced saves fire before the test ends.
+  Future<void> settleSaves(WidgetTester tester) =>
+      tester.pump(const Duration(milliseconds: 600));
+
+  Period period(
+    String id,
+    String name,
+    DateTime start, {
+    List<Category> categories = const [],
+  }) => Period(
+    id: id,
+    name: name,
+    startDate: start,
+    baseCurrency: 'EUR',
+    lastModified: DateTime(2026, 1, 1),
+    categories: categories,
+  );
+
+  Finder fieldLabelled(String label) => find.byWidgetPredicate(
+    (w) => w is TextField && w.decoration?.labelText == label,
+  );
+
+  group('the category dialog', () {
+    final p1 = period(
+      'p1',
+      'P1',
+      DateTime(2026, 1, 1),
+      categories: const [
+        Category(id: 'rent', name: 'Rent', type: CategoryType.mandatoryExpense),
+        Category(id: 'pay', name: 'Salary', type: CategoryType.income),
+        Category(id: 'food', name: 'Food', isDailyAllowance: true),
+      ],
+    );
+
+    testWidgets('a new category reads as before', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, null, periodId: 'p1'),
+        periods: [p1],
+      );
+
+      expect(find.text('New Category'), findsOneWidget);
+      expect(fieldLabelled('Category Name'), findsOneWidget);
+      expect(find.text('e.g. Groceries, Rent'), findsOneWidget);
+      expect(fieldLabelled('Description (optional)'), findsOneWidget);
+      expect(fieldLabelled('Spending Limit (optional)'), findsOneWidget);
+      expect(find.text('e.g. 500.00'), findsOneWidget);
+      expect(find.text('Category Type'), findsOneWidget);
+      // The kind it opens on, in the field (and in its menu, built unseen).
+      expect(find.text('Optional Expense'), findsWidgets);
+      expect(find.text('Daily Allowance'), findsOneWidget);
+      expect(
+        find.text('Show per-day remaining budget for this category.'),
+        findsOneWidget,
+      );
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Add'), findsOneWidget);
+    });
+
+    testWidgets('the type menu offers the three kinds', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, null, periodId: 'p1'),
+        periods: [p1],
+      );
+
+      await tester.tap(find.byType(DropdownMenu<CategoryType>));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mandatory Expense'), findsWidgets);
+      expect(find.text('Optional Expense'), findsWidgets);
+      expect(find.text('Income'), findsWidgets);
+    });
+
+    testWidgets('adding says "added"', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, null, periodId: 'p1'),
+        periods: [p1],
+      );
+
+      await tester.enterText(fieldLabelled('Category Name'), 'Groceries');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Category "Groceries" added'), findsOneWidget);
+      await settleSaves(tester);
+    });
+
+    testWidgets('an income is edited with an expected amount', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, p1.categories[1], periodId: 'p1'),
+        periods: [p1],
+      );
+
+      expect(find.text('Edit Category'), findsOneWidget);
+      expect(fieldLabelled('Expected Amount (optional)'), findsOneWidget);
+      expect(fieldLabelled('Spending Limit (optional)'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Category "Salary" updated'), findsOneWidget);
+      await settleSaves(tester);
+    });
+
+    testWidgets('the threshold explains itself without a suggestion', (
+      tester,
+    ) async {
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, p1.categories[2], periodId: 'p1'),
+        periods: [p1],
+      );
+
+      expect(fieldLabelled('Big-purchase threshold'), findsOneWidget);
+      expect(
+        find.text(
+          'Amounts at or above this count as a shop; below it as small '
+          'incidental spending. Leave empty to skip the per-shop advice.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    test('the suggested threshold reads in full', () {
+      expect(
+        lookupAppLocalizations(
+          const Locale('en'),
+        ).categoryDialogThresholdHelperSuggested(amount: '550'),
+        'Suggested from your history: 550 — amounts at or above this count '
+        'as a shop; below it as small incidental spending. Leave empty to '
+        'skip the per-shop advice.',
+      );
+    });
+  });
+
+  group('the planned expense dialog', () {
+    final p1 = period(
+      'p1',
+      'P1',
+      DateTime(2026, 1, 1),
+      categories: const [Category(id: 'rent', name: 'Rent')],
+    );
+
+    testWidgets('a new planned expense reads as before', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          null,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+      );
+
+      expect(find.text('New Planned Expense'), findsOneWidget);
+      expect(fieldLabelled('Description'), findsOneWidget);
+      expect(find.text('e.g. Rent, Insurance'), findsOneWidget);
+      expect(fieldLabelled('Amount'), findsOneWidget);
+      expect(find.text('e.g. 150.00'), findsOneWidget);
+      expect(find.text('Due Date'), findsOneWidget);
+      expect(find.text('Day of Month'), findsOneWidget);
+      expect(find.text('Exact Date'), findsOneWidget);
+      expect(fieldLabelled('Day (1-31)'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Add'), findsOneWidget);
+    });
+
+    testWidgets('an exact date asks to be picked', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          null,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+      );
+
+      await tester.tap(find.text('Exact Date'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Date'), findsOneWidget);
+      expect(find.text('Select a date'), findsOneWidget);
+      expect(fieldLabelled('Day (1-31)'), findsNothing);
+    });
+
+    testWidgets('adding says "added"', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          null,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+      );
+
+      await tester.enterText(fieldLabelled('Description'), 'Flat');
+      await tester.enterText(fieldLabelled('Amount'), '600');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Planned expense "Flat" added'), findsOneWidget);
+      await settleSaves(tester);
+    });
+
+    testWidgets('editing says "updated" and shows the chosen date', (
+      tester,
+    ) async {
+      final existing = PlannedExpense(
+        id: 'flat',
+        description: 'Flat',
+        amount: 600,
+        dueDate: DueDate.exact(date: DateTime(2026, 5, 26)),
+      );
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          existing,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+      );
+
+      expect(find.text('Edit Planned Expense'), findsOneWidget);
+      expect(find.text('26/5/2026'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Planned expense "Flat" updated'), findsOneWidget);
+      await settleSaves(tester);
+    });
+  });
+
+  group('the period dialogs', () {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final todayLabel = '${today.year}-${today.month}-${today.day}';
+
+    testWidgets('the first period dialog reads as before', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showNewPeriodDialog(context, ref),
+      );
+
+      expect(find.text('Create First Period'), findsOneWidget);
+      expect(fieldLabelled('Period Name (e.g. February 2026)'), findsOneWidget);
+      expect(fieldLabelled('Base Currency (e.g. EUR, USD)'), findsOneWidget);
+      expect(find.text('EUR'), findsOneWidget);
+      expect(find.text('Start Date:'), findsOneWidget);
+      expect(find.text(todayLabel), findsOneWidget);
+      expect(
+        find.text(
+          'End date is computed automatically: 30 days from start, '
+          'or until the next period begins.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Create'), findsOneWidget);
+    });
+
+    testWidgets(
+      'creating the first period says "created" and defaults to EUR',
+      (tester) async {
+        await pumpOpener(
+          tester,
+          (context, ref) => showNewPeriodDialog(context, ref),
+        );
+
+        await tester.enterText(
+          fieldLabelled('Period Name (e.g. February 2026)'),
+          'Spring',
+        );
+        await tester.enterText(
+          fieldLabelled('Base Currency (e.g. EUR, USD)'),
+          '',
+        );
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Period "Spring" created!'), findsOneWidget);
+        expect(
+          capturedRef.read(currentPeriodProvider).value?.baseCurrency,
+          'EUR',
+        );
+        await settleSaves(tester);
+      },
+    );
+
+    testWidgets('the generate dialog reads as before', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showNewPeriodDialog(context, ref),
+        periods: [period('cur', 'This Month', today)],
+      );
+
+      expect(find.text('Generate Next Period'), findsOneWidget);
+      expect(
+        fieldLabelled('New Period Name (e.g. March 2026)'),
+        findsOneWidget,
+      );
+      expect(find.text('Start Date:'), findsOneWidget);
+      expect(find.text(todayLabel), findsOneWidget);
+      expect(
+        find.text(
+          'The previous period will automatically end the day before this '
+          'start date.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(ElevatedButton, 'Generate'), findsOneWidget);
+    });
+
+    testWidgets('generating says "rolled over"', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showNewPeriodDialog(context, ref),
+        periods: [period('cur', 'This Month', today)],
+      );
+
+      await tester.enterText(
+        fieldLabelled('New Period Name (e.g. March 2026)'),
+        'Next Month',
+      );
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Generate'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Successfully rolled over to Next Month!'),
+        findsOneWidget,
+      );
+      await settleSaves(tester);
+    });
+
+    group('the edit dialog', () {
+      final a = period('a', 'Alpha', DateTime(2026, 9, 1));
+      final b = period('b', 'Beta', DateTime(2026, 9, 5));
+      final c = period('c', 'Gamma', DateTime(2026, 9, 10));
+      final d = period('d', 'Delta', DateTime(2026, 9, 15));
+
+      Future<void> openEdit(WidgetTester tester) => pumpOpener(
+        tester,
+        (context, ref) => showEditPeriodDialog(
+          context,
+          ref,
+          period: a,
+          allPeriods: [a, b, c, d],
+        ),
+        periods: [a, b, c, d],
+      );
+
+      Future<void> pickDay(WidgetTester tester, int day) async {
+        await tester.tap(find.text('Sep 1, 2026'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(DatePickerDialog),
+            matching: find.text('$day'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('reads as before', (tester) async {
+        await openEdit(tester);
+
+        expect(find.text('Edit Period'), findsOneWidget);
+        expect(fieldLabelled('Period Name'), findsOneWidget);
+        expect(find.text('Start Date:'), findsOneWidget);
+        expect(find.text('Sep 1, 2026'), findsOneWidget);
+        expect(
+          find.text(
+            'The previous period will end the day before this start date.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(find.widgetWithText(ElevatedButton, 'Save'), findsOneWidget);
+      });
+
+      testWidgets('names one period it moves past', (tester) async {
+        await openEdit(tester);
+        await pickDay(tester, 7);
+
+        expect(
+          find.text(
+            'This moves the period past "Beta". Periods run in start-date '
+            'order, so the sidebar order and the current period may change.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('names two periods with "and"', (tester) async {
+        await openEdit(tester);
+        await pickDay(tester, 12);
+
+        expect(
+          find.text(
+            'This moves the period past "Beta" and "Gamma". Periods run in '
+            'start-date order, so the sidebar order and the current period '
+            'may change.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('names three periods with commas and "and"', (tester) async {
+        await openEdit(tester);
+        await pickDay(tester, 20);
+
+        expect(
+          find.text(
+            'This moves the period past "Beta", "Gamma" and "Delta". Periods '
+            'run in start-date order, so the sidebar order and the current '
+            'period may change.',
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('saving a new name says "updated"', (tester) async {
+        await openEdit(tester);
+
+        await tester.enterText(fieldLabelled('Period Name'), 'Renamed');
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+        // The save reads and writes the vault on the real clock.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Period "Renamed" updated.'), findsOneWidget);
+        await settleSaves(tester);
+      });
+    });
+  });
+}

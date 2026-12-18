@@ -773,7 +773,7 @@ class CategoryDetailView extends HookConsumerWidget {
       colorScheme,
       category,
       planned,
-      formatDueDate(planned.dueDate),
+      formatDueDate(planned.dueDate, context.l10n, context.formats),
       isOverdue,
       format,
     );

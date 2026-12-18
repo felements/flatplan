@@ -336,6 +336,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonCancel => 'Cancel';
 
   @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
   String categoryDetailLoadError({required String detail}) {
     return 'Error: $detail';
   }
@@ -615,4 +621,314 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plannedPaymentConfirmReceived => 'Mark received';
+
+  @override
+  String categoryEditorLoadError({required String detail}) {
+    return 'Error: $detail';
+  }
+
+  @override
+  String get categoryEditorPeriodNotFound => 'Period not found.';
+
+  @override
+  String get categoryEditorBackTooltip => 'Back to Period';
+
+  @override
+  String get categoryEditorTitle => 'Manage Categories';
+
+  @override
+  String get categoryEditorAddCategory => 'Add Category';
+
+  @override
+  String categoryEditorCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories configured',
+      one: '$count category configured',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryEditorEmptyTitle => 'No categories yet';
+
+  @override
+  String get categoryEditorEmptyHint => 'Tap \"Add Category\" to get started.';
+
+  @override
+  String get categoryEditorDeleteTitle => 'Delete Category';
+
+  @override
+  String categoryEditorDeleteBodyExpense({required String name}) {
+    return 'Are you sure you want to delete \"$name\"? All planned and recorded expenses in this category will be lost.';
+  }
+
+  @override
+  String categoryEditorDeleteBodyIncome({required String name}) {
+    return 'Are you sure you want to delete \"$name\"? All planned and recorded incomes in this category will be lost.';
+  }
+
+  @override
+  String get categoryEditorDeleteConfirm => 'Delete';
+
+  @override
+  String categoryEditorDeleted({required String name}) {
+    return 'Category \"$name\" deleted';
+  }
+
+  @override
+  String get categoryEditorBadgeMandatory => 'Mandatory';
+
+  @override
+  String get categoryEditorBadgeOptional => 'Optional';
+
+  @override
+  String get categoryEditorBadgeIncome => 'Income';
+
+  @override
+  String categoryEditorLimitBadge({required String amount}) {
+    return '$amount limit';
+  }
+
+  @override
+  String categoryEditorExpectedBadge({required String amount}) {
+    return '$amount expected';
+  }
+
+  @override
+  String get categoryEditorDailyAllowanceTooltip => 'Daily allowance enabled';
+
+  @override
+  String categoryEditorPlannedExpensesTooltip({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned expenses',
+      one: '$count planned expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoryEditorPlannedIncomesTooltip({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned incomes',
+      one: '$count planned income',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryEditorDeleteTooltip => 'Delete category';
+
+  @override
+  String get categoryDialogTitleEdit => 'Edit Category';
+
+  @override
+  String get categoryDialogTitleNew => 'New Category';
+
+  @override
+  String get categoryDialogNameLabel => 'Category Name';
+
+  @override
+  String get categoryDialogNameHint => 'e.g. Groceries, Rent';
+
+  @override
+  String get categoryDialogDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get categoryDialogLimitLabel => 'Spending Limit (optional)';
+
+  @override
+  String get categoryDialogExpectedLabel => 'Expected Amount (optional)';
+
+  @override
+  String get categoryDialogLimitHint => 'e.g. 500.00';
+
+  @override
+  String get categoryDialogTypeLabel => 'Category Type';
+
+  @override
+  String get categoryDialogTypeMandatory => 'Mandatory Expense';
+
+  @override
+  String get categoryDialogTypeOptional => 'Optional Expense';
+
+  @override
+  String get categoryDialogTypeIncome => 'Income';
+
+  @override
+  String get categoryDialogDailyAllowance => 'Daily Allowance';
+
+  @override
+  String get categoryDialogDailyAllowanceHint =>
+      'Show per-day remaining budget for this category.';
+
+  @override
+  String get categoryDialogThresholdLabel => 'Big-purchase threshold';
+
+  @override
+  String get categoryDialogThresholdHelper =>
+      'Amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.';
+
+  @override
+  String categoryDialogThresholdHelperSuggested({required String amount}) {
+    return 'Suggested from your history: $amount — amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.';
+  }
+
+  @override
+  String categoryDialogUpdated({required String name}) {
+    return 'Category \"$name\" updated';
+  }
+
+  @override
+  String categoryDialogAdded({required String name}) {
+    return 'Category \"$name\" added';
+  }
+
+  @override
+  String periodDialogCreated({required String name}) {
+    return 'Period \"$name\" created!';
+  }
+
+  @override
+  String periodDialogRolledOver({required String name}) {
+    return 'Successfully rolled over to $name!';
+  }
+
+  @override
+  String periodDialogUpdated({required String name}) {
+    return 'Period \"$name\" updated.';
+  }
+
+  @override
+  String get periodDialogStartDate => 'Start Date:';
+
+  @override
+  String get periodDialogEditTitle => 'Edit Period';
+
+  @override
+  String get periodDialogNameLabel => 'Period Name';
+
+  @override
+  String get periodDialogEditPreviousEnds =>
+      'The previous period will end the day before this start date.';
+
+  @override
+  String periodDialogEditMovesPast({required String names}) {
+    return 'This moves the period past $names. Periods run in start-date order, so the sidebar order and the current period may change.';
+  }
+
+  @override
+  String periodDialogNamesAnd({required String rest, required String last}) {
+    return '$rest and $last';
+  }
+
+  @override
+  String get periodDialogCreateFirstTitle => 'Create First Period';
+
+  @override
+  String get periodDialogCreateFirstNameLabel =>
+      'Period Name (e.g. February 2026)';
+
+  @override
+  String get periodDialogCurrencyLabel => 'Base Currency (e.g. EUR, USD)';
+
+  @override
+  String get periodDialogCreateFirstEndDate =>
+      'End date is computed automatically: 30 days from start, or until the next period begins.';
+
+  @override
+  String get periodDialogCreateConfirm => 'Create';
+
+  @override
+  String get periodDialogGenerateTitle => 'Generate Next Period';
+
+  @override
+  String get periodDialogGenerateNameLabel =>
+      'New Period Name (e.g. March 2026)';
+
+  @override
+  String periodDialogGenerateCarriedOver({required String template}) {
+    return 'Categories and recurring planned payments are carried over from \"$template\". One-off payments and spending are not.';
+  }
+
+  @override
+  String get periodDialogGeneratePreviousEnds =>
+      'The previous period will automatically end the day before this start date.';
+
+  @override
+  String get periodDialogGenerateConfirm => 'Generate';
+
+  @override
+  String plannedExpenseDueDayOfMonth({
+    required int day,
+    required String ordinal,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(ordinal, {
+      'one': '${day}st of month',
+      'two': '${day}nd of month',
+      'few': '${day}rd of month',
+      'other': '${day}th of month',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String plannedExpenseDueExact({
+    required int day,
+    required String month,
+    required int year,
+  }) {
+    return '$day $month $year';
+  }
+
+  @override
+  String get plannedExpenseTitleEdit => 'Edit Planned Expense';
+
+  @override
+  String get plannedExpenseTitleNew => 'New Planned Expense';
+
+  @override
+  String get plannedExpenseDescriptionLabel => 'Description';
+
+  @override
+  String get plannedExpenseDescriptionHint => 'e.g. Rent, Insurance';
+
+  @override
+  String get plannedExpenseAmountLabel => 'Amount';
+
+  @override
+  String get plannedExpenseAmountHint => 'e.g. 150.00';
+
+  @override
+  String get plannedExpenseDueDateTitle => 'Due Date';
+
+  @override
+  String get plannedExpenseDueTypeDayOfMonth => 'Day of Month';
+
+  @override
+  String get plannedExpenseDueTypeExact => 'Exact Date';
+
+  @override
+  String get plannedExpenseDayLabel => 'Day (1-31)';
+
+  @override
+  String get plannedExpenseDateLabel => 'Date';
+
+  @override
+  String get plannedExpenseDatePlaceholder => 'Select a date';
+
+  @override
+  String plannedExpenseUpdated({required String description}) {
+    return 'Planned expense \"$description\" updated';
+  }
+
+  @override
+  String plannedExpenseAdded({required String description}) {
+    return 'Planned expense \"$description\" added';
+  }
 }

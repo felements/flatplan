@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flatplan/l10n/l10n.dart';
 import 'package:flatplan/src/components/planned_expense_dialog.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
@@ -120,8 +121,11 @@ void main() {
   }
 
   Color? dueLabelColor(WidgetTester tester, DateTime date) {
+    final context = tester.element(find.byType(Scaffold));
     final text = tester.widget<Text>(
-      find.text(formatDueDate(DueDate.exact(date: date))),
+      find.text(
+        formatDueDate(DueDate.exact(date: date), context.l10n, context.formats),
+      ),
     );
     return text.style?.color;
   }

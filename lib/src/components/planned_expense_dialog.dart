@@ -2,43 +2,46 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
 import '../models/models.dart';
 import '../providers/period_notifier_provider.dart';
 
 /// Helper to format a [DueDate] for display.
-String formatDueDate(DueDate dueDate) {
+///
+/// A date reads day, short month, year; the month is the locale's own name
+/// for it on its own. A day of the month reads as an ordinal where the
+/// language has them.
+String formatDueDate(
+  DueDate dueDate,
+  AppLocalizations l10n,
+  AppFormats formats,
+) {
   return dueDate.when(
-    exact: (date) => '${date.day} ${_monthName(date.month)} ${date.year}',
-    dayOfMonth: (day) => '${_ordinal(day)} of month',
+    exact: (date) => l10n.plannedExpenseDueExact(
+      day: date.day,
+      month: formats.standaloneShortMonths()[date.month - 1],
+      year: date.year,
+    ),
+    dayOfMonth: (day) => l10n.plannedExpenseDueDayOfMonth(
+      day: day,
+      ordinal: _ordinalEnding(day).name,
+    ),
   );
 }
 
-String _monthName(int month) {
-  const months = [
-    '',
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  return months[month];
-}
+/// The ending an English ordinal takes: `one` for 1st, 21st and 31st, `two`
+/// for 2nd and 22nd, `few` for 3rd and 23rd, `other` for the rest (4th and
+/// the teens 11th to 13th). The message selects on it; gen-l10n takes no
+/// `=21` plural case, so an ordinal cannot be a plural on the day.
+enum _OrdinalEnding { one, two, few, other }
 
-String _ordinal(int day) {
-  if (day >= 11 && day <= 13) return '${day}th';
+_OrdinalEnding _ordinalEnding(int day) {
+  if (day % 100 >= 11 && day % 100 <= 13) return _OrdinalEnding.other;
   return switch (day % 10) {
-    1 => '${day}st',
-    2 => '${day}nd',
-    3 => '${day}rd',
-    _ => '${day}th',
+    1 => _OrdinalEnding.one,
+    2 => _OrdinalEnding.two,
+    3 => _OrdinalEnding.few,
+    _ => _OrdinalEnding.other,
   };
 }
 
@@ -87,10 +90,13 @@ void showPlannedExpenseDialog(
         builder: (context, setState) {
           final theme = Theme.of(context);
           final colorScheme = theme.colorScheme;
+          final l10n = context.l10n;
 
           return AlertDialog(
             title: Text(
-              isEditing ? 'Edit Planned Expense' : 'New Planned Expense',
+              isEditing
+                  ? l10n.plannedExpenseTitleEdit
+                  : l10n.plannedExpenseTitleNew,
             ),
             content: SizedBox(
               width: 420,
@@ -101,18 +107,18 @@ void showPlannedExpenseDialog(
                   children: [
                     TextField(
                       controller: descCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Description',
-                        hintText: 'e.g. Rent, Insurance',
+                      decoration: InputDecoration(
+                        labelText: l10n.plannedExpenseDescriptionLabel,
+                        hintText: l10n.plannedExpenseDescriptionHint,
                       ),
                       autofocus: true,
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: amountCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Amount',
-                        hintText: 'e.g. 150.00',
+                      decoration: InputDecoration(
+                        labelText: l10n.plannedExpenseAmountLabel,
+                        hintText: l10n.plannedExpenseAmountHint,
                       ),
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -120,7 +126,7 @@ void showPlannedExpenseDialog(
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Due Date',
+                      l10n.plannedExpenseDueDateTitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
@@ -128,14 +134,14 @@ void showPlannedExpenseDialog(
                     ),
                     const SizedBox(height: 8),
                     SegmentedButton<_DueDateType>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: _DueDateType.dayOfMonth,
-                          label: Text('Day of Month'),
+                          label: Text(l10n.plannedExpenseDueTypeDayOfMonth),
                         ),
                         ButtonSegment(
                           value: _DueDateType.exact,
-                          label: Text('Exact Date'),
+                          label: Text(l10n.plannedExpenseDueTypeExact),
                         ),
                       ],
                       selected: {dueDateType},
@@ -149,8 +155,8 @@ void showPlannedExpenseDialog(
                     if (dueDateType == _DueDateType.dayOfMonth)
                       TextField(
                         controller: dayOfMonthCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Day (1-31)',
+                        decoration: InputDecoration(
+                          labelText: l10n.plannedExpenseDayLabel,
                         ),
                         keyboardType: TextInputType.number,
                         onChanged: (val) {
@@ -175,14 +181,16 @@ void showPlannedExpenseDialog(
                           }
                         },
                         child: InputDecorator(
-                          decoration: const InputDecoration(labelText: 'Date'),
+                          decoration: InputDecoration(
+                            labelText: l10n.plannedExpenseDateLabel,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 exactDate != null
                                     ? '${exactDate!.day}/${exactDate!.month}/${exactDate!.year}'
-                                    : 'Select a date',
+                                    : l10n.plannedExpenseDatePlaceholder,
                                 style: theme.textTheme.bodyLarge,
                               ),
                               Icon(
@@ -201,7 +209,7 @@ void showPlannedExpenseDialog(
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(l10n.commonCancel),
               ),
               ElevatedButton(
                 onPressed: () {
@@ -254,13 +262,17 @@ void showPlannedExpenseDialog(
                     SnackBar(
                       content: Text(
                         isEditing
-                            ? 'Planned expense "$description" updated'
-                            : 'Planned expense "$description" added',
+                            ? l10n.plannedExpenseUpdated(
+                                description: description,
+                              )
+                            : l10n.plannedExpenseAdded(
+                                description: description,
+                              ),
                       ),
                     ),
                   );
                 },
-                child: Text(isEditing ? 'Save' : 'Add'),
+                child: Text(isEditing ? l10n.commonSave : l10n.commonAdd),
               ),
             ],
           );
