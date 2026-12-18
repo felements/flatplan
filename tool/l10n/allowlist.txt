@@ -15,6 +15,13 @@ lib/src/views/vault_form_view.dart:monospace
 lib/src/views/app_shell.dart:FlatPlan
 lib/src/views/settings_view.dart:Budget icons created by Freepik - Flaticon
 
+# The date patterns AppFormats keeps for English, so "26 Dec" and "December 26,
+# 3:45 PM" read as they always did; `intl` pattern letters, not UI text.
+lib/l10n/formats.dart:d MMM
+lib/l10n/formats.dart:LLL yy
+lib/l10n/formats.dart:MMMM d, h:mm a
+lib/l10n/formats.dart:d MMM y
+
 # The default base currency code.
 lib/src/logic/period_logic.dart:EUR
 

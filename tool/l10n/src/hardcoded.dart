@@ -147,6 +147,11 @@ const _textArguments = {
   'labelText',
   'hintText',
   'helperText',
+  'prefixText',
+  'suffixText',
+  'helpText',
+  'cancelText',
+  'confirmText',
   'errorText',
   'semanticLabel',
   'semanticsLabel',
@@ -175,20 +180,28 @@ bool _isHit(_Literal literal) =>
 ///
 /// Skipped: comments, `import` / `export` / `part` / `library` directives,
 /// the arguments of an annotation (`@JsonKey(name: 'x')`) and of a `log(`
-/// call, however many lines they span, and the pattern a `DateFormat(` or
-/// `NumberFormat(` is given.
+/// call, however many lines they span, and, in the same folders that report
+/// the construction, the pattern a `DateFormat(` or `NumberFormat(` is given
+/// (the construction is the hit there). Elsewhere that pattern is scanned like
+/// any literal: `DateFormat('MMM d')` in a provider reports `MMM d`.
+///
+/// Not flagged, whatever they hold: a literal after `??=` and one returned in
+/// a braced case body (`case A: { return 'x'; }`), because only a `return` or
+/// `=>` straight inside a `switch` body counts as a branch.
 List<HardcodedHit> scanSource(
   String path,
   String source, {
   Allowlist? allowlist,
 }) {
   final allowed = allowlist ?? Allowlist.empty;
-  final lexer = _Lexer(source)..code(untilBrace: false);
+  final formatChecked = formatCheckedFolders.any(path.startsWith);
+  final lexer = _Lexer(source, skipFormatPatterns: formatChecked)
+    ..code(untilBrace: false);
   final found = <({int offset, String literal})>[
     for (final literal in lexer.literals)
       if (!literal.skipped && _isHit(literal))
         (offset: literal.offset, literal: literal.raw),
-    if (formatCheckedFolders.any(path.startsWith))
+    if (formatChecked)
       for (final call in lexer.formatCalls)
         (offset: call.offset, literal: call.text),
   ]..sort((a, b) => a.offset.compareTo(b.offset));
@@ -310,8 +323,9 @@ class _Literal {
   /// The text with interpolations removed and escapes resolved roughly.
   final String text;
 
-  /// Inside a directive, an annotation's or a `log(` call's arguments, or the
-  /// pattern given to a `DateFormat(` or `NumberFormat(`.
+  /// Inside a directive, an annotation's or a `log(` call's arguments, or (in
+  /// a folder that reports the construction) the pattern given to a
+  /// `DateFormat(` or `NumberFormat(`.
   final bool skipped;
 
   /// The first argument of `Text(` / `SelectableText(`, or the value of a
@@ -354,9 +368,13 @@ class _Open {
 
 /// Just enough of a Dart lexer to find string literals and their context.
 class _Lexer {
-  _Lexer(this.source);
+  _Lexer(this.source, {required this.skipFormatPatterns});
 
   final String source;
+
+  /// Whether the pattern given to a `DateFormat(` or `NumberFormat(` is
+  /// machine text to skip: where the construction is reported itself.
+  final bool skipFormatPatterns;
   int pos = 0;
   final literals = <_Literal>[];
   final formatCalls = <_FormatCall>[];
@@ -570,11 +588,14 @@ class _Lexer {
   void _string({required bool raw}) {
     final start = raw ? pos - 1 : pos;
     final innermost = _open.isEmpty ? null : _open.last;
-    // The pattern of `DateFormat('MMM d')` is machine text; the construction
-    // itself is what a view's hit is made of (see [formatCalls]).
+    // Where the construction is reported (see [formatCalls]) the pattern of
+    // `DateFormat('MMM d')` is machine text; elsewhere it is a literal like
+    // any other.
     final skipped =
         _skipping ||
-        (_previous == '(' && _formatTypes.contains(innermost?.callee));
+        (skipFormatPatterns &&
+            _previous == '(' &&
+            _formatTypes.contains(innermost?.callee));
     final textArgument =
         (_previous == '(' && _textCalls.contains(innermost?.callee)) ||
         (_previous == ':' && _textArguments.contains(_beforeColon)) ||

@@ -857,6 +857,24 @@ void main() {
       expect(literals("Text('could' 'not')"), ['could', 'not']);
     });
 
+    test(
+      'a lowercase word given to a prefix, suffix or picker text is a hit',
+      () {
+        expect(
+          literals("InputDecoration(prefixText: 'eur', suffixText: 'days')"),
+          ['eur', 'days'],
+        );
+        expect(
+          literals(
+            "showDatePicker(helpText: 'pick', cancelText: 'close', "
+            "confirmText: 'done')",
+          ),
+          ['pick', 'close', 'done'],
+        );
+        expect(literals("InputDecoration(suffixText: '%')"), isEmpty);
+      },
+    );
+
     test('Text and tooltips without a word are not', () {
       expect(literals("Text('x')"), isEmpty);
       expect(literals("Text('-')"), isEmpty);
@@ -937,6 +955,12 @@ void main() {
       expect(literals("final a = x ?? 'a_b';"), isEmpty);
     });
 
+    test('a word assigned with ??= is not a hit', () {
+      // Known gap: only `??` itself marks a fallback. Pinned so a change to
+      // it is deliberate.
+      expect(literals("x ??= 'none';"), isEmpty);
+    });
+
     test('?? does not disturb a conditional around it', () {
       expect(literals("final a = x ? (y ?? 'none') : 'other';"), [
         'none',
@@ -968,6 +992,8 @@ void main() {
         literals("String f() { switch (k) { case A: break; } return 'x'; }"),
         isEmpty,
       );
+      // A braced case body is not a switch body of its own: a known gap,
+      // pinned so a change to it is deliberate.
       expect(literals("switch (k) { case A: { return 'spent'; } }"), isEmpty);
       expect(literals("switch (k) { case A: return 'id_1'; }"), isEmpty);
       expect(literals("switch (k) { case A: return x; }"), isEmpty);
@@ -1037,10 +1063,11 @@ void main() {
         );
       });
 
-      test('other folders are not checked', () {
-        const source = "DateFormat('MMM d').format(d)";
+      test('other folders do not report the construction', () {
+        const source = "DateFormat('yMd').format(d)";
         expect(formats('lib/src/logic/a.dart', source), isEmpty);
         expect(formats('lib/src/storage/a.dart', source), isEmpty);
+        expect(formats('lib/src/providers/a.dart', source), isEmpty);
         expect(formats('lib/l10n/formats.dart', source), isEmpty);
         expect(formats('lib/src/viewsx/a.dart', source), isEmpty);
       });
@@ -1055,9 +1082,38 @@ void main() {
         );
       });
 
-      test('the pattern of a format is not UI text', () {
+      test('where the construction is the hit, its pattern is not UI text', () {
+        // One hit for the construction, none for "MMM d" inside it.
+        expect(formats(views, "DateFormat('MMM d').format(d)"), [
+          'DateFormat(',
+        ]);
+        expect(formats('lib/src/components/a.dart', "DateFormat('MMM d')"), [
+          'DateFormat(',
+        ]);
+        expect(formats(views, "NumberFormat('#,##0 EUR')"), ['NumberFormat(']);
+      });
+
+      test('elsewhere the pattern is a literal like any other', () {
+        const source = "DateFormat('MMM d').format(d)";
+        expect(formats('lib/src/providers/a.dart', source), ['MMM d']);
+        expect(formats('lib/src/logic/a.dart', source), ['MMM d']);
+        expect(formats('lib/l10n/formats.dart', source), ['MMM d']);
+        expect(formats('lib/src/viewsx/a.dart', source), ['MMM d']);
+        // A pattern that is no text is still no hit.
         expect(
-          scanSource('lib/src/logic/a.dart', "DateFormat('yyyy-MM-dd')"),
+          formats('lib/src/logic/a.dart', "DateFormat('yyyy-MM-dd')"),
+          isEmpty,
+        );
+      });
+
+      test('a pattern literal elsewhere can be allowlisted', () {
+        final allowlist = Allowlist.parse('lib/l10n/formats.dart:d MMM\n');
+        expect(
+          scanSource(
+            'lib/l10n/formats.dart',
+            "DateFormat('d MMM', 'en')",
+            allowlist: allowlist,
+          ),
           isEmpty,
         );
       });
