@@ -10,6 +10,9 @@ import 'package:path/path.dart' as p;
 
 import 'arb.dart';
 import 'hardcoded.dart';
+import 'input.dart';
+
+export 'input.dart' show CheckInputException;
 
 /// The ARB folder, relative to the repository root.
 const arbFolder = 'lib/l10n';
@@ -123,7 +126,9 @@ class CheckReport {
       out.writeln();
     }
 
-    out.writeln('Translations of ${_count(template.keyCount, 'English key')}:');
+    out.writeln(
+      'Translations of ${countOf(template.keyCount, 'English key')}:',
+    );
     if (locales.isEmpty) {
       out.writeln('  none yet besides $templateLocale');
     }
@@ -132,7 +137,7 @@ class CheckReport {
       out.writeln(
         '  $locale: ${report.missing.length} missing, '
         '${report.stale.length} stale'
-        '${bugCount > 0 ? ', ${_count(bugCount, 'bug')}' : ''}',
+        '${bugCount > 0 ? ', ${countOf(bugCount, 'bug')}' : ''}',
       );
     }
 
@@ -141,19 +146,20 @@ class CheckReport {
       'Hard-coded strings: '
       '${unmigratedHits.length} in ${unmigratedFiles.length} unmigrated '
       'files ($unmigratedPath), '
-      '${_count(hardcodedBugs.length, 'bug')} elsewhere',
+      '${countOf(hardcodedBugs.length, 'bug')} elsewhere',
     );
 
     out.write(
       bugLines.isEmpty
           ? 'OK: no bugs.'
-          : 'FAILED: ${_count(bugLines.length, 'bug')}.',
+          : 'FAILED: ${countOf(bugLines.length, 'bug')}.',
     );
     return out.toString();
   }
 }
 
-String _count(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
+/// [n] and [noun], plural unless [n] is 1: `1 key`, `3 keys`.
+String countOf(int n, String noun) => '$n $noun${n == 1 ? '' : 's'}';
 
 /// The check over already-read inputs. [state] is `translation_state.json`.
 CheckReport buildReport({
@@ -183,95 +189,192 @@ CheckReport buildReport({
 }
 
 /// Runs every check on the repository at [repoRoot].
+///
+/// Throws [CheckInputException] when a file it reads is broken.
 CheckReport runChecks(Directory repoRoot) {
   final arbs = readArbs(repoRoot);
   final template = arbs.remove(templateLocale);
   if (template == null) {
-    throw FileSystemException(
-      'No English template',
-      p.join(repoRoot.path, arbFolder, 'app_$templateLocale.arb'),
+    throw const CheckInputException(
+      '$arbFolder/app_$templateLocale.arb',
+      'missing',
     );
   }
-  final unmigratedFile = File(p.join(repoRoot.path, unmigratedPath));
   return buildReport(
     template: template,
     translations: arbs.values.toList(),
     state: readTranslationState(repoRoot),
     hardcoded: scanHardcoded(repoRoot),
-    unmigrated: unmigratedFile.existsSync()
-        ? parsePathList(unmigratedFile.readAsStringSync())
-        : const {},
+    unmigrated: readCheckInput(
+      File(p.join(repoRoot.path, unmigratedPath)),
+      unmigratedPath,
+      parsePathList,
+      orElse: const <String>{},
+    ),
     l10nImports: scanL10nImports(repoRoot),
   );
 }
 
 /// Every `app_<locale>.arb` under [arbFolder], by locale.
+///
+/// Throws [CheckInputException] when one is not an ARB file the check can
+/// read.
 Map<String, Arb> readArbs(Directory repoRoot) {
   final dir = Directory(p.join(repoRoot.path, arbFolder));
   final arbs = <String, Arb>{};
   if (!dir.existsSync()) return arbs;
   for (final entity in dir.listSync()) {
     if (entity is! File) continue;
-    final locale = localeOfArbFile(p.basename(entity.path));
+    final name = p.basename(entity.path);
+    final locale = localeOfArbFile(name);
     if (locale == null) continue;
-    arbs[locale] = Arb.parse(locale, entity.readAsStringSync());
+    arbs[locale] = readCheckInput(
+      entity,
+      '$arbFolder/$name',
+      (text) => Arb.parse(locale, text),
+      orElse: Arb(locale, const {}, const {}),
+    );
   }
   return arbs;
 }
 
 /// `translation_state.json`, or nothing when the file does not exist yet.
-Map<String, Map<String, String>> readTranslationState(Directory repoRoot) {
-  final file = File(p.join(repoRoot.path, translationStatePath));
-  if (!file.existsSync()) return {};
-  final json = jsonDecode(file.readAsStringSync());
+///
+/// Throws [CheckInputException] when it is not locale → key → hash.
+Map<String, Map<String, String>> readTranslationState(Directory repoRoot) =>
+    readCheckInput(
+      File(p.join(repoRoot.path, translationStatePath)),
+      translationStatePath,
+      _parseTranslationState,
+      orElse: const {},
+    );
+
+Map<String, Map<String, String>> _parseTranslationState(String text) {
+  final json = jsonDecode(text);
   if (json is! Map<String, Object?>) {
-    throw const FormatException('$translationStatePath is not a JSON object');
+    throw const FormatException('not a JSON object');
   }
-  return {
-    for (final MapEntry(key: locale, value: keys) in json.entries)
-      locale: {
-        for (final MapEntry(:key, :value) in (keys as Map).entries)
-          key as String: value as String,
-      },
-  };
+  final state = <String, Map<String, String>>{};
+  for (final MapEntry(key: locale, value: keys) in json.entries) {
+    if (keys is! Map<String, Object?> ||
+        keys.values.any((hash) => hash is! String)) {
+      throw FormatException('"$locale" is not an object of key → hash');
+    }
+    state[locale] = keys.cast<String, String>();
+  }
+  return state;
 }
 
-/// Records, for every key `app_<locale>.arb` has, the hash of the current
-/// English text in `translation_state.json`, replacing what was recorded for
-/// [locale] before. Returns how many keys were recorded.
-int recordLocale(Directory repoRoot, String locale) {
+/// What `--record` did, or why it refused to.
+class RecordResult {
+  const RecordResult({
+    this.recorded = const [],
+    this.bugs = const [],
+    this.changed = const [],
+  });
+
+  /// The keys recorded as translated from today's English, sorted.
+  final List<String> recorded;
+
+  /// The locale's bugs, one line each; with any, nothing is recorded.
+  final List<String> bugs;
+
+  /// Keys whose English changed since they were recorded and that were not
+  /// named; with any, nothing is recorded.
+  final List<String> changed;
+
+  bool get refused => bugs.isNotEmpty || changed.isNotEmpty;
+}
+
+/// Records in `translation_state.json` that keys of `app_<locale>.arb` are
+/// translated from the current English text, so the check stops reporting
+/// them as stale.
+///
+/// With [keys], records only those. With [all], records every key. With
+/// neither, records the keys never recorded (the ones translated since the
+/// last record) and keeps the entries whose English is unchanged, but
+/// refuses while a key whose English changed since it was recorded is left
+/// unnamed: only a person who re-translated it may say so. A locale with bugs
+/// is never recorded. Entries for keys the translation or the template no
+/// longer has are dropped.
+///
+/// Throws [ArgumentError] for the template locale, a locale without an ARB
+/// file, a named key the translation lacks, or [keys] together with [all];
+/// [CheckInputException] when a file it reads is broken.
+RecordResult recordLocale(
+  Directory repoRoot,
+  String locale, {
+  List<String> keys = const [],
+  bool all = false,
+}) {
   if (locale == templateLocale) {
-    throw ArgumentError.value(locale, 'locale', 'is the template');
+    throw ArgumentError('$templateLocale is the template');
+  }
+  if (all && keys.isNotEmpty) {
+    throw ArgumentError('--all records every key; name no keys with it');
   }
   final arbs = readArbs(repoRoot);
   final template = arbs[templateLocale];
   final translation = arbs[locale];
   if (template == null || translation == null) {
-    throw FileSystemException(
-      'No ARB file',
-      p.join(
-        repoRoot.path,
-        arbFolder,
-        'app_${template == null ? templateLocale : locale}.arb',
-      ),
+    throw ArgumentError(
+      'there is no $arbFolder/app_${template == null ? templateLocale : locale}'
+      '.arb',
     );
   }
-
-  final recorded = {
+  final current = {
     for (final key in translation.messages.keys.toList()..sort())
       if (template.messages.containsKey(key))
         key: englishHash(template.messages[key]!),
   };
-  final state = readTranslationState(repoRoot)..[locale] = recorded;
+  final unknown = [
+    for (final key in keys)
+      if (!current.containsKey(key)) key,
+  ];
+  if (unknown.isNotEmpty) {
+    throw ArgumentError(
+      'app_$locale.arb has no translation of ${unknown.join(', ')}',
+    );
+  }
+
+  final state = readTranslationState(repoRoot);
+  final previous = state[locale] ?? const <String, String>{};
+  final bugs = checkLocale(
+    template: template,
+    translation: translation,
+    recorded: previous,
+  ).bugLines;
+  final changed = [
+    if (!all && keys.isEmpty)
+      for (final key in current.keys)
+        if (previous.containsKey(key) && previous[key] != current[key]) key,
+  ];
+  if (bugs.isNotEmpty || changed.isNotEmpty) {
+    return RecordResult(bugs: bugs, changed: changed);
+  }
+
+  final named = keys.toSet();
+  final recorded = [
+    for (final key in current.keys)
+      if (all ||
+          named.contains(key) ||
+          (named.isEmpty && !previous.containsKey(key)))
+        key,
+  ];
+  // A recorded key gets today's hash; every other key keeps what it had.
+  state[locale] = {
+    for (final key in current.keys)
+      key: ?(recorded.contains(key) ? current[key] : previous[key]),
+  };
   final sorted = {
-    for (final locale in state.keys.toList()..sort())
-      locale: {
-        for (final key in state[locale]!.keys.toList()..sort())
-          key: state[locale]![key],
+    for (final name in state.keys.toList()..sort())
+      name: {
+        for (final key in state[name]!.keys.toList()..sort())
+          key: state[name]![key],
       },
   };
   File(p.join(repoRoot.path, translationStatePath)).writeAsStringSync(
     '${const JsonEncoder.withIndent('  ').convert(sorted)}\n',
   );
-  return recorded.length;
+  return RecordResult(recorded: recorded);
 }

@@ -9,6 +9,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'input.dart';
+
 /// Files under `lib/` the scan leaves out on purpose: the AI stats file is
 /// read by a model, not a person, and stays English. Generated code
 /// (`*.g.dart`, `*.freezed.dart`, gen-l10n's `lib/l10n/app_localizations*.dart`)
@@ -191,17 +193,27 @@ Map<String, File> _dartFilesUnderLib(Directory repoRoot) {
 
 /// Every hit in the files [isScannedFile] accepts under `lib/` of
 /// [repoRoot], allowlisted literals removed. Sorted by file, then line.
+///
+/// Throws [CheckInputException] when the allowlist or a Dart file cannot be
+/// read.
 List<HardcodedHit> scanHardcoded(Directory repoRoot) {
-  final allowlistFile = File(p.join(repoRoot.path, allowlistPath));
-  final allowlist = allowlistFile.existsSync()
-      ? Allowlist.parse(allowlistFile.readAsStringSync())
-      : Allowlist.empty;
+  final allowlist = readCheckInput(
+    File(p.join(repoRoot.path, allowlistPath)),
+    allowlistPath,
+    Allowlist.parse,
+    orElse: Allowlist.empty,
+  );
   return [
     for (final MapEntry(key: path, value: file) in _dartFilesUnderLib(
       repoRoot,
     ).entries)
       if (isScannedFile(path))
-        ...scanSource(path, file.readAsStringSync(), allowlist: allowlist),
+        ...readCheckInput(
+          file,
+          path,
+          (source) => scanSource(path, source, allowlist: allowlist),
+          orElse: const <HardcodedHit>[],
+        ),
   ];
 }
 
@@ -247,7 +259,12 @@ List<L10nImport> scanL10nImports(Directory repoRoot) => [
     repoRoot,
   ).entries)
     if (textFreeFolders.any(path.startsWith))
-      ...l10nImportsIn(path, file.readAsStringSync()),
+      ...readCheckInput(
+        file,
+        path,
+        (source) => l10nImportsIn(path, source),
+        orElse: const <L10nImport>[],
+      ),
 ];
 
 class _Literal {

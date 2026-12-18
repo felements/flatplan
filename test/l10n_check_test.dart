@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../tool/l10n/check.dart' as cli;
 import '../tool/l10n/src/arb.dart';
 import '../tool/l10n/src/hardcoded.dart';
 import '../tool/l10n/src/icu.dart';
@@ -617,7 +618,7 @@ void main() {
       });
 
       expect(runChecks(repo).locales['ru']!.stale, ['a', 'languageName']);
-      expect(recordLocale(repo, 'ru'), 2);
+      expect(recordLocale(repo, 'ru').recorded, ['a', 'languageName']);
       expect(runChecks(repo).locales['ru']!.stale, isEmpty);
 
       final state = jsonDecode(
@@ -978,6 +979,278 @@ void main() {
       expect(parsePathList('# header\n\nlib/a.dart\n  lib/b.dart  \n'), {
         'lib/a.dart',
         'lib/b.dart',
+      });
+    });
+  });
+
+  group('the CLI', () {
+    late Directory repo;
+
+    setUp(() {
+      repo = Directory.systemTemp.createTempSync('l10n_cli_');
+    });
+
+    tearDown(() => repo.deleteSync(recursive: true));
+
+    void write(String path, String text) {
+      File('${repo.path}/$path')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+    }
+
+    void writeJson(String path, Object json) =>
+        write(path, const JsonEncoder.withIndent('  ').convert(json));
+
+    /// English with [english] keys and a Russian file with [russian] ones.
+    void writeArbs(Map<String, String> english, Map<String, String> russian) {
+      writeJson('lib/l10n/app_en.arb', {
+        '@@locale': 'en',
+        'languageName': 'English',
+        '@languageName': {'description': 'The language.'},
+        for (final MapEntry(:key, :value) in english.entries) ...{
+          key: value,
+          '@$key': {'description': 'Where $key shows.'},
+        },
+      });
+      writeJson('lib/l10n/app_ru.arb', {
+        '@@locale': 'ru',
+        'languageName': 'Русский',
+        ...russian,
+      });
+    }
+
+    Map<String, Object?> readState() {
+      final file = File('${repo.path}/lib/l10n/translation_state.json');
+      return file.existsSync()
+          ? jsonDecode(file.readAsStringSync()) as Map<String, Object?>
+          : {};
+    }
+
+    /// Runs the CLI in [repo]: (exit code, stdout, stderr).
+    (int, String, String) run(List<String> args) {
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final code = cli.run(args, repo, out: out, err: err);
+      return (code, out.toString(), err.toString());
+    }
+
+    test('exit 0 with the JSON fields the skill reads', () {
+      writeArbs({'a': 'Sync failed', 'b': 'Sync done'}, {'a': 'Ошибка'});
+      writeJson('lib/l10n/translation_state.json', {
+        'ru': {
+          'languageName': englishHash('English'),
+          'a': englishHash('Sync broke'),
+        },
+      });
+      write('lib/src/views/v.dart', "final a = Text('Sync failed');\n");
+      write('tool/l10n/unmigrated.txt', 'lib/src/views/v.dart\n');
+
+      final (code, out, err) = run(['--json']);
+
+      expect((code, err), (0, ''));
+      final json = jsonDecode(out) as Map<String, Object?>;
+      expect(json['bugs'], 0);
+      expect(json['unmigratedWithoutHits'], isEmpty);
+      expect(json['hardcoded'], [
+        {
+          'file': 'lib/src/views/v.dart',
+          'line': 1,
+          'literal': 'Sync failed',
+          'unmigrated': true,
+        },
+      ]);
+      final ru = (json['locales'] as Map)['ru'] as Map;
+      expect(ru['missing'], ['b']);
+      expect(ru['stale'], ['a']);
+
+      expect(run([]).$1, 0);
+      expect(run([]).$2, contains('OK: no bugs.'));
+    });
+
+    test('exit 1 on a bug, with the bug counted in the JSON', () {
+      writeArbs({'a': 'Sync failed'}, {'a': 'Ошибка', 'gone': 'Нет'});
+      write('tool/l10n/unmigrated.txt', 'lib/src/views/clean.dart\n');
+
+      final (code, out, _) = run(['--json']);
+
+      expect(code, 1);
+      final json = jsonDecode(out) as Map<String, Object?>;
+      expect(json['bugs'], 2);
+      expect(json['unmigratedWithoutHits'], ['lib/src/views/clean.dart']);
+      expect(((json['locales'] as Map)['ru'] as Map)['orphaned'], ['gone']);
+      expect(run([]).$2, contains('FAILED: 2 bugs.'));
+    });
+
+    test('exit 2 on a usage error or outside the repository root', () {
+      writeArbs({}, {});
+      expect(run(['--nope']).$1, 2);
+      expect(run(['--json', '--json']).$1, 2);
+      expect(run(['--record']).$1, 2);
+      expect(run(['--record', 'ru', 'languageName', '--all']).$1, 2);
+      expect(run(['--record', 'en']).$1, 2);
+      expect(run(['--record', 'de']).$1, 2);
+      expect(run(['--record', 'ru', 'noSuchKey']).$1, 2);
+
+      final empty = Directory.systemTemp.createTempSync('l10n_cli_empty_');
+      addTearDown(() => empty.deleteSync(recursive: true));
+      expect(cli.run([], empty, out: StringBuffer(), err: StringBuffer()), 2);
+    });
+
+    group('a malformed input file', () {
+      void expectInputError(String path) {
+        for (final args in [
+          <String>[],
+          ['--json'],
+          ['--record', 'ru'],
+        ]) {
+          final (code, out, err) = run(args);
+          expect(code, 2, reason: '$args');
+          expect(out, isEmpty, reason: '$args: no partial report');
+          expect(err.trim().split('\n'), hasLength(1), reason: '$args');
+          expect(err, contains(path), reason: '$args');
+        }
+      }
+
+      test('an ARB that is not JSON', () {
+        writeArbs({'a': 'A text'}, {});
+        write('lib/l10n/app_ru.arb', '{"languageName": "Русский",');
+        expectInputError('lib/l10n/app_ru.arb');
+      });
+
+      test('an ARB message that is not a string', () {
+        writeArbs({'a': 'A text'}, {});
+        writeJson('lib/l10n/app_ru.arb', {'languageName': 'Русский', 'a': 1});
+        expectInputError('lib/l10n/app_ru.arb');
+      });
+
+      test('translation_state.json of the wrong shape', () {
+        writeArbs({'a': 'A text'}, {});
+        writeJson('lib/l10n/translation_state.json', {'ru': 3});
+        expectInputError('lib/l10n/translation_state.json');
+
+        writeJson('lib/l10n/translation_state.json', {
+          'ru': {'a': 1},
+        });
+        expectInputError('lib/l10n/translation_state.json');
+      });
+
+      test('an allowlist line that is not path:literal', () {
+        writeArbs({'a': 'A text'}, {});
+        write('tool/l10n/allowlist.txt', 'no colon here\n');
+        final (code, out, err) = run(['--json']);
+        expect((code, out), (2, ''));
+        expect(err, contains('tool/l10n/allowlist.txt'));
+      });
+    });
+
+    group('--record', () {
+      test('records the keys never recorded, and says how many', () {
+        writeArbs({'a': 'A text', 'b': 'B text'}, {'a': 'А', 'b': 'Б'});
+        writeJson('lib/l10n/translation_state.json', {
+          'de': {'a': 'kept00000000'},
+          'ru': {'languageName': englishHash('English')},
+        });
+
+        final (code, out, err) = run(['--record', 'ru']);
+
+        expect((code, err), (0, ''));
+        expect(
+          out.trim(),
+          'Recorded 2 keys of ru in lib/l10n/translation_state.json.',
+        );
+        expect(readState(), {
+          'de': {'a': 'kept00000000'},
+          'ru': {
+            'a': englishHash('A text'),
+            'b': englishHash('B text'),
+            'languageName': englishHash('English'),
+          },
+        });
+      });
+
+      test('one key is one key', () {
+        writeArbs({'a': 'A text'}, {'a': 'А'});
+        writeJson('lib/l10n/translation_state.json', {
+          'ru': {'languageName': englishHash('English')},
+        });
+        expect(
+          run(['--record', 'ru']).$2.trim(),
+          startsWith('Recorded 1 key '),
+        );
+      });
+
+      test('refuses while a key whose English changed is not named', () {
+        writeArbs({'a': 'A text', 'b': 'B text'}, {'a': 'А', 'b': 'Б'});
+        final before = {
+          'ru': {
+            'a': englishHash('Old A text'),
+            'languageName': englishHash('English'),
+          },
+        };
+        writeJson('lib/l10n/translation_state.json', before);
+
+        final (code, out, err) = run(['--record', 'ru']);
+
+        expect((code, out), (1, ''));
+        expect(err, contains('a'));
+        expect(err, contains('--record ru a'));
+        expect(readState(), before);
+      });
+
+      test('with keys, records only those', () {
+        writeArbs({'a': 'A text', 'b': 'B text'}, {'a': 'А', 'b': 'Б'});
+        writeJson('lib/l10n/translation_state.json', {
+          'ru': {
+            'a': englishHash('Old A text'),
+            'languageName': englishHash('English'),
+            'gone': 'dropped00000',
+          },
+        });
+
+        final (code, out, _) = run(['--record', 'ru', 'a']);
+
+        expect(code, 0);
+        expect(out, contains('Recorded 1 key of ru'));
+        expect(readState()['ru'], {
+          'a': englishHash('A text'),
+          'languageName': englishHash('English'),
+        });
+        // b was never recorded, so it is still stale; recording without
+        // keys now takes it.
+        expect(runChecks(repo).locales['ru']!.stale, ['b']);
+        expect(run(['--record', 'ru']).$1, 0);
+        expect(runChecks(repo).locales['ru']!.stale, isEmpty);
+      });
+
+      test('--all records every key', () {
+        writeArbs({'a': 'A text', 'b': 'B text'}, {'a': 'А', 'b': 'Б'});
+        writeJson('lib/l10n/translation_state.json', {
+          'ru': {'a': englishHash('Old A text')},
+        });
+
+        final (code, out, _) = run(['--record', 'ru', '--all']);
+
+        expect(code, 0);
+        expect(out, contains('Recorded 3 keys of ru'));
+        expect(runChecks(repo).locales['ru']!.stale, isEmpty);
+      });
+
+      test('refuses a locale with bugs, whatever is named', () {
+        writeArbs({'a': 'Folder {path}'}, {'a': 'Папка'});
+        for (final args in [
+          ['--record', 'ru'],
+          ['--record', 'ru', 'languageName'],
+          ['--record', 'ru', '--all'],
+        ]) {
+          final (code, out, err) = run(args);
+          expect((code, out), (1, ''), reason: '$args');
+          expect(
+            err,
+            contains('ru: a has other placeholders'),
+            reason: '$args',
+          );
+          expect(readState(), isEmpty, reason: '$args');
+        }
       });
     });
   });
