@@ -13,7 +13,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Read the stored language before the first frame, so a chosen language
   // shows from the start instead of the system one for a frame.
-  final initialLocale = await LocaleSettingsService().read();
+  final initialLocale = await readInitialLocale(LocaleSettingsService());
   runApp(ProviderScope(child: MyApp(initialLocale: initialLocale)));
 }
 
@@ -27,9 +27,10 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
-    final setting = ref.watch(localeSettingProvider);
-    // `null` is a real value ("System"), so test for data, not for null.
-    final locale = setting.hasValue ? setting.value : initialLocale;
+    final locale = effectiveLocale(
+      ref.watch(localeSettingProvider),
+      initialLocale,
+    );
 
     return MaterialApp.router(
       title: 'FlatPlan',
