@@ -1,5 +1,8 @@
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/localized_app.dart';
 
 /// One store under test on a repository of its own, and what the contract
 /// needs to look at and change that repository behind the store's back.
@@ -81,9 +84,14 @@ Matcher _throwsConflict(List<String> names) =>
     throwsA(isA<RemoteConflict>().having((c) => c.names, 'names', names));
 
 /// The error a store gives for a branch the repository does not have, as
-/// every provider words it.
+/// the view words it for every provider (a provider that has not been
+/// retyped yet still carries the sentence in the exception's own text).
 Matcher _throwsBranchMissing(String branch) => throwsA(
-  isA<Exception>().having((e) => e.toString(), 'message', contains("Branch '$branch' was not found")),
+  isA<Exception>().having(
+    (e) => e is SyncProblem ? syncProblemText(enL10n, e) : e.toString(),
+    'message',
+    contains("Branch '$branch' was not found"),
+  ),
 );
 
 /// What every [RemoteStore] must do against a real server, whatever the

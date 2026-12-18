@@ -18,8 +18,6 @@ lib/src/providers/vaults_provider.dart
 lib/src/storage/period_repository.dart
 lib/src/storage/vault_registry_service.dart
 lib/src/storage/vault_resolver.dart
-lib/src/sync/gitea/gitea_api.dart
-lib/src/sync/gitea/gitea_remote_store.dart
 lib/src/sync/github/github_api.dart
 lib/src/sync/github/github_remote_store.dart
 lib/src/views/gitea_vault_form.dart

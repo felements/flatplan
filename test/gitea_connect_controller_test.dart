@@ -224,6 +224,42 @@ void main() {
     expect(controller.token, isNull);
   });
 
+  test('an address that redirects without saying where to is no API either', () async {
+    controller = make(client: MockClient((_) async => http.Response('', 302)))..setBaseUrl(FakeGitea.baseUrl);
+
+    await controller.connect(gitea.validToken);
+
+    expect(controller.connectError, 'No Gitea or Forgejo API found at https://git.test. Check the address.');
+    expect(controller.step, ConnectStep.token);
+  });
+
+  test('a redirect after the address was accepted is shown as the server\'s own', () async {
+    await controller.connect(gitea.validToken);
+    gitea.renamedTo = 'alice/money';
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, 'The server redirects to https://git.test/api/v1/repos/alice/money.');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a redirect without a Location after the address was accepted says so', () async {
+    var redirecting = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (redirecting && request.url.path == '/api/v1/repos/alice/budget') return http.Response('', 302);
+        return forward(gitea.client, request);
+      }),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    await controller.connect(gitea.validToken);
+    redirecting = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, 'The server answered HTTP 302 without saying where to.');
+    expect(controller.step, ConnectStep.project);
+  });
+
   test('an unreachable server names the address', () async {
     gitea.throwOnRequest = const SocketException('connection refused');
     await controller.connect(gitea.validToken);
@@ -294,6 +330,36 @@ void main() {
     await controller.search('alice/nothing');
     expect(controller.repos, isEmpty);
     expect(controller.connectError, isNull);
+  });
+
+  test('a search by owner/repo that fails for another reason than 404 is shown', () async {
+    gitea.searchable = false;
+    await controller.connect(gitea.validToken);
+    gitea.failWith['/api/v1/repos/alice/nothing'] = 403;
+
+    await controller.search('alice/nothing');
+
+    expect(controller.connectError, 'forced 403');
+  });
+
+  test('a malformed answer to a repository read is shown as the server\'s unexpected answer', () async {
+    var garbled = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (garbled && request.url.path == '/api/v1/repos/alice/budget') {
+          return http.Response('<html>Sign in</html>', 200);
+        }
+        return forward(gitea.client, request);
+      }),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    await controller.connect(gitea.validToken);
+    garbled = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, startsWith('Unexpected answer from the server: '));
+    expect(controller.connectError, contains('Unexpected character'));
+    expect(controller.step, ConnectStep.project);
   });
 
   test('selecting a repository loads branches, preselects the default and checks the folder', () async {
@@ -443,6 +509,26 @@ void main() {
     await controller.setFolder('budget');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
     expect(controller.folderCheck!.message, 'forced 403');
+    expect(controller.connectError, isNull);
+  });
+
+  test('a malformed folder answer is shown as the check\'s error', () async {
+    var garbled = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (garbled && request.url.path.contains('/contents/')) return http.Response('<html>Sign in</html>', 200);
+        return forward(gitea.client, request);
+      }),
+    )..setBaseUrl(FakeGitea.baseUrl);
+    gitea.files['budget/2026-09-september.yaml'] = 'id: p\n';
+    await controller.connect(gitea.validToken);
+    await controller.selectRepo(controller.repos.single);
+    garbled = true;
+
+    await controller.setFolder('budget');
+
+    expect(controller.folderCheck!.kind, FolderCheckKind.error);
+    expect(controller.folderCheck!.message, startsWith('Unexpected answer from the server: '));
     expect(controller.connectError, isNull);
   });
 

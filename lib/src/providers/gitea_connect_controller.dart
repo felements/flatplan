@@ -222,7 +222,7 @@ class GiteaConnectController extends ChangeNotifier {
     final String version;
     try {
       version = await api.version();
-    } on RepositoryMoved catch (e) {
+    } on RemoteRedirected catch (e) {
       // Without a Location there is no address to suggest, and an answer
       // that is not the version is no Gitea / Forgejo API.
       final location = e.location;
@@ -230,7 +230,10 @@ class GiteaConnectController extends ChangeNotifier {
           ? _noApi
           : 'The server redirects to ${_serverOf(location)}. Use that address instead.';
       return null;
-    } on GiteaApiException {
+    } on RemoteRequestFailed {
+      connectError = _noApi;
+      return null;
+    } on RemoteUnexpectedAnswer {
       connectError = _noApi;
       return null;
     }
@@ -307,7 +310,7 @@ class GiteaConnectController extends ChangeNotifier {
             final byName = await api.repo(parts[0], parts[1]);
             if (seq != _searchSeq) return;
             repos = [byName];
-          } on GiteaApiException catch (e) {
+          } on RemoteRequestFailed catch (e) {
             if (e.status != 404) rethrow;
           }
         }
@@ -434,7 +437,7 @@ class GiteaConnectController extends ChangeNotifier {
       rethrow;
     } catch (e) {
       if (stale()) return;
-      folderCheck = e is GiteaApiException && e.status == 404
+      folderCheck = e is RemoteRequestFailed && e.status == 404
           ? const FolderCheck.missing()
           : FolderCheck.error(_describe(e));
     }
@@ -543,7 +546,10 @@ class GiteaConnectController extends ChangeNotifier {
   String _describe(Object error) => switch (error) {
     RemoteAuthRejected() => _tokenRejected,
     final RemoteUnreachable e => 'Could not reach $baseUrl. ${_unreachableMessage(e)}',
-    GiteaApiException(:final message) => message,
+    final RemoteRequestFailed e => _requestFailedMessage(e),
+    final RemoteRedirected e => _redirectedMessage(e),
+    final RemoteUnexpectedAnswer e => _unexpectedAnswerMessage(e),
+    final RemoteNotAFolder e => _notAFolderMessage(e),
     _ => 'Unexpected error: $error',
   };
 
@@ -578,3 +584,16 @@ String _unreachableMessage(RemoteUnreachable e) => switch (e.reason) {
   UnreachableReason.busy => '${e.host} answered ${e.status}; will retry later.',
   UnreachableReason.rateLimited => 'GitHub asked FlatPlan to slow down; will retry later.',
 };
+
+/// Interim, until the wizard names problems through the view (Task 6): the
+/// English the Gitea client's own exceptions used to carry, rebuilt from the
+/// typed failures so the wizard's text stays as it was.
+String _requestFailedMessage(RemoteRequestFailed e) => e.detail ?? 'HTTP ${e.status}';
+
+String _redirectedMessage(RemoteRedirected e) => e.location == null
+    ? 'The server answered HTTP ${e.status} without saying where to.'
+    : 'The server redirects to ${e.location}.';
+
+String _unexpectedAnswerMessage(RemoteUnexpectedAnswer e) => 'Unexpected answer from the server: ${e.detail}';
+
+String _notAFolderMessage(RemoteNotAFolder e) => "'${e.path}' is a file, not a folder.";

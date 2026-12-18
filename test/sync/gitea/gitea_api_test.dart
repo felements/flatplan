@@ -30,10 +30,37 @@ import 'fake_gitea.dart';
 
 FileChange create(String path) => FileChange(operation: 'create', path: path, content: 'new');
 
-Matcher throwsApi(int status, [Object? message]) => throwsA(
-  isA<GiteaApiException>()
+/// A [RemoteRequestFailed] of Gitea / Forgejo with [status], which the view
+/// words as [text] (the server's own message, or the status line without
+/// one).
+Matcher throwsApi(int status, [Object? text]) => throwsA(
+  isA<RemoteRequestFailed>()
+      .having((e) => e.provider, 'provider', RemoteProvider.gitea)
       .having((e) => e.status, 'status', status)
-      .having((e) => e.message, 'message', message ?? anything),
+      .having((e) => syncProblemText(enL10n, e), 'text', text ?? anything),
+);
+
+/// A [RemoteRedirected] of Gitea / Forgejo with [status] and [location].
+Matcher throwsRedirect(int status, Object? location, [Object? text]) => throwsA(
+  isA<RemoteRedirected>()
+      .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+      .having((e) => e.status, 'status', status)
+      .having((e) => e.location, 'location', location)
+      .having((e) => syncProblemText(enL10n, e), 'text', text ?? anything),
+);
+
+/// A [RemoteUnexpectedAnswer] of Gitea / Forgejo whose carried detail (what
+/// the parser reported) satisfies [detail] and is put into the sentence as it
+/// came.
+Matcher throwsUnexpectedAnswer(Object? detail) => throwsA(
+  isA<RemoteUnexpectedAnswer>()
+      .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+      .having((e) => e.detail, 'detail', allOf(isNotEmpty, detail))
+      .having(
+        (e) => syncProblemText(enL10n, e) == 'Unexpected answer from the server: ${e.detail}',
+        'reads as the sentence with its detail in it',
+        isTrue,
+      ),
 );
 
 void main() {
@@ -116,7 +143,9 @@ void main() {
 
     await expectLater(
       api.list('alice', 'budget', 'main', 'budget'),
-      throwsApi(200, "'budget' is a file, not a folder."),
+      throwsA(isA<RemoteNotAFolder>()
+          .having((e) => e.path, 'path', 'budget')
+          .having((e) => syncProblemText(enL10n, e), 'text', "'budget' is a file, not a folder.")),
     );
   });
 
@@ -374,13 +403,15 @@ void main() {
       );
     });
 
-    test('301 becomes RepositoryMoved with the Location', () async {
+    test('301 becomes RemoteRedirected with the Location', () async {
       gitea.renamedTo = 'alice/money';
       await expectLater(
         api.repo('alice', 'budget'),
-        throwsA(isA<RepositoryMoved>()
-            .having((e) => e.status, 'status', 301)
-            .having((e) => e.location, 'location', 'https://git.test/api/v1/repos/alice/money')),
+        throwsRedirect(
+          301,
+          'https://git.test/api/v1/repos/alice/money',
+          'The server redirects to https://git.test/api/v1/repos/alice/money.',
+        ),
       );
     });
 
@@ -388,23 +419,19 @@ void main() {
       final r = recording(status: 301, body: '', headers: {'location': '/git/api/v1/repos/alice/money'});
       await expectLater(
         GiteaApi(client: r.client, baseUrl: 'https://example.com/git', token: 't').repo('alice', 'budget'),
-        throwsA(isA<RepositoryMoved>().having(
-          (e) => e.location,
-          'location',
-          'https://example.com/git/api/v1/repos/alice/money',
-        )),
+        throwsRedirect(301, 'https://example.com/git/api/v1/repos/alice/money'),
       );
     });
 
-    test('a 3xx without a Location still becomes RepositoryMoved', () async {
+    test('a 3xx without a Location still becomes RemoteRedirected', () async {
       final r = recording(status: 302, body: '');
       await expectLater(
         GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').version(),
-        throwsA(isA<RepositoryMoved>().having((e) => e.location, 'location', isNull)),
+        throwsRedirect(302, isNull, 'The server answered HTTP 302 without saying where to.'),
       );
     });
 
-    test('404 becomes GiteaApiException', () async {
+    test('404 becomes RemoteRequestFailed', () async {
       await expectLater(api.repo('alice', 'nope'), throwsApi(404));
     });
 
@@ -427,18 +454,21 @@ void main() {
       await expectLater(pinned.version(), throwsA(isA<RemoteUnreachable>()));
     });
 
-    test('a malformed 2xx becomes GiteaApiException', () async {
-      final cases = <(String, Future<Object?> Function(GiteaApi))>[
-        ('<html>Sign in</html>', (a) => a.version()),
-        ('{"ok": true, "data": "nope"}', (a) => a.searchRepos('')),
-        ('{"content": "%%%", "sha": "a"}', (a) => a.readFile('alice', 'budget', 'main', 'a')),
-        ('[{"name": 1}]', (a) => a.branches('alice', 'budget')),
+    test('a malformed 2xx becomes RemoteUnexpectedAnswer carrying what the parser reported', () async {
+      final cases = <(String, Future<Object?> Function(GiteaApi), Matcher)>[
+        // Not JSON: a FormatException.
+        ('<html>Sign in</html>', (a) => a.version(), contains('Unexpected character')),
+        // The wrong shape: a TypeError.
+        ('{"ok": true, "data": "nope"}', (a) => a.searchRepos(''), contains('is not a subtype of type')),
+        // Bad base64: a FormatException.
+        ('{"content": "%%%", "sha": "a"}', (a) => a.readFile('alice', 'budget', 'main', 'a'), contains('Invalid')),
+        ('[{"name": 1}]', (a) => a.branches('alice', 'budget'), contains('is not a subtype of type')),
       ];
-      for (final (body, call) in cases) {
+      for (final (body, call, detail) in cases) {
         final r = recording(body: body);
         await expectLater(
           call(GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't')),
-          throwsApi(200, startsWith('Unexpected answer from the server: ')),
+          throwsUnexpectedAnswer(detail),
           reason: body,
         );
       }
@@ -455,29 +485,32 @@ void main() {
     );
   });
 
-  test('an error equal to the message is not repeated, and no message falls back to the status', () async {
-    for (final (status, body, message) in [
+  test('an error equal to the message is not repeated, and no message carries no detail', () async {
+    for (final (status, body, detail) in [
       (409, '{"message": "sha does not match", "errors": ["sha does not match"]}', 'sha does not match'),
       (422, '{"message": "[Files]: Required", "errors": []}', '[Files]: Required'),
       (404, '{"errors": ["object does not exist"]}', 'object does not exist'),
-      (500, 'Internal Server Error', 'HTTP 500'),
+      (500, 'Internal Server Error', null),
     ]) {
       final r = recording(status: status, body: body);
       await expectLater(
         GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').version(),
-        throwsApi(status, message),
+        throwsA(isA<RemoteRequestFailed>()
+            .having((e) => e.status, 'status', status)
+            .having((e) => e.detail, 'detail', detail)
+            .having((e) => syncProblemText(enL10n, e), 'text', detail ?? 'HTTP $status')),
       );
     }
   });
 
-  test('RepositoryChanged needs the user\'s attention and reads as its message', () {
-    const changed = RepositoryChanged(
-      409,
-      'alice/budget is no longer the repository this vault was created with. Create a new vault.',
+  test('an error and its details are joined into the detail', () async {
+    final r = recording(status: 422, body: '{"message": "validation failed", "errors": ["name is taken", "x"]}');
+    await expectLater(
+      GiteaApi(client: r.client, baseUrl: FakeGitea.baseUrl, token: 't').version(),
+      throwsA(isA<RemoteRequestFailed>()
+          .having((e) => e.detail, 'detail', 'validation failed: name is taken')
+          .having((e) => syncProblemText(enL10n, e), 'text', 'validation failed: name is taken')),
     );
-    expect(changed, isA<GiteaApiException>());
-    expect(changed, isA<RemoteNeedsAttention>());
-    expect(changed.toString(), changed.message);
   });
 
   group('FakeGitea reproduces the live servers', () {
@@ -592,17 +625,25 @@ void main() {
     test('a renamed repository answers 301 on GET and POST and is found by id', () async {
       gitea.renamedTo = 'alice/money';
 
-      await expectLater(api.list('alice', 'budget', 'main', 'budget'), throwsA(isA<RepositoryMoved>()));
+      await expectLater(api.list('alice', 'budget', 'main', 'budget'), throwsRedirect(301, anything));
       await expectLater(
         api.changeFiles('alice', 'budget', 'main', 'm', [create('a')]),
-        throwsA(isA<RepositoryMoved>().having(
-          (e) => e.location,
-          'location',
-          'https://git.test/api/v1/repos/alice/money/contents',
-        )),
+        throwsRedirect(301, 'https://git.test/api/v1/repos/alice/money/contents'),
       );
       expect((await api.repoById(42)).fullName, 'alice/money');
       expect((await api.repo('alice', 'money')).id, 42);
+    });
+
+    test('the write probe cannot tell when the repository answers with a redirect', () async {
+      gitea.renamedTo = 'alice/money';
+
+      expect(await api.probeWriteAccess('alice', 'budget', 'main'), WriteAccess.unknown);
+    });
+
+    test('branchExists rethrows a redirect', () async {
+      gitea.renamedTo = 'alice/money';
+
+      await expectLater(api.branchExists('alice', 'budget', 'main'), throwsRedirect(301, anything));
     });
 
     test('a repository recreated at the old path has a new id and is empty', () async {
@@ -668,7 +709,7 @@ void main() {
       gitea.redirects['/api/v1'] = 'https://git.test/api/v1/version';
       await expectLater(
         api.version(),
-        throwsA(isA<RepositoryMoved>().having((e) => e.location, 'location', 'https://git.test/api/v1/version')),
+        throwsRedirect(301, 'https://git.test/api/v1/version'),
       );
     });
 

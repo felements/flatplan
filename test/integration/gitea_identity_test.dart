@@ -30,15 +30,19 @@ void main() {
           addTearDown(admin.close);
         });
 
-        Matcher repositoryChanged(String message) => isA<RepositoryChanged>()
-            .having((e) => e.message, 'message', message)
+        Matcher repositoryChanged(RepositoryChange change, String text) => isA<RemoteRepositoryChanged>()
+            .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+            .having((e) => e.change, 'change', change)
+            .having((e) => syncProblemText(enL10n, e), 'text', text)
             .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isTrue);
 
         Matcher renamed(RepoSummary repo, String newName) => repositoryChanged(
+          RepositoryChange.renamed,
           '${repo.fullName} was renamed to ${server.username}/$newName. Create a new vault for it.',
         );
 
         Matcher noLongerTheRepository(RepoSummary repo) => repositoryChanged(
+          RepositoryChange.replaced,
           '${repo.fullName} is no longer the repository this vault was created with. Create a new vault.',
         );
 
