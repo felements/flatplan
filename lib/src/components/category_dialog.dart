@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
+import '../logic/amount_input.dart';
 import '../logic/basket_insight.dart';
 import '../models/models.dart';
 import '../providers/all_periods_provider.dart';
@@ -176,7 +177,7 @@ void showCategoryDialog(
                   final name = nameCtrl.text.trim();
                   if (name.isEmpty) return;
 
-                  final limit = double.tryParse(limitCtrl.text.trim());
+                  final limit = parseAmount(limitCtrl.text);
                   final desc = descCtrl.text.trim();
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
@@ -190,7 +191,7 @@ void showCategoryDialog(
                         limit: limit,
                         isDailyAllowance: isDailyAllowance,
                         bigPurchaseThreshold: isDailyAllowance
-                            ? double.tryParse(thresholdCtrl.text.trim())
+                            ? parseAmount(thresholdCtrl.text)
                             : null,
                       ),
                     );
@@ -204,7 +205,7 @@ void showCategoryDialog(
                         limit: limit,
                         isDailyAllowance: isDailyAllowance,
                         bigPurchaseThreshold: isDailyAllowance
-                            ? double.tryParse(thresholdCtrl.text.trim())
+                            ? parseAmount(thresholdCtrl.text)
                             : null,
                       ),
                     );

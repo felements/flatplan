@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
+import '../logic/amount_input.dart';
 import '../models/models.dart';
 import '../providers/period_notifier_provider.dart';
 
@@ -213,9 +214,7 @@ void showPlannedExpenseDialog(
                   final description = descCtrl.text.trim();
                   if (description.isEmpty) return;
 
-                  final amount = double.tryParse(
-                    amountCtrl.text.replaceAll(',', '.'),
-                  );
+                  final amount = parseAmount(amountCtrl.text);
                   if (amount == null || amount <= 0) return;
 
                   // Build DueDate

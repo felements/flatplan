@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/l10n.dart';
+import '../logic/amount_input.dart';
 import '../models/models.dart';
 
 /// Asks how much was actually paid — or received, for an income — when a
@@ -60,7 +61,7 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
   /// The typed amount, accepting a decimal comma; null unless it is a
   /// positive number, the same rule as the quick-add row.
   double? get _parsed {
-    final value = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
+    final value = parseAmount(_amount.text);
     return value != null && value.isFinite && value > 0 ? value : null;
   }
 

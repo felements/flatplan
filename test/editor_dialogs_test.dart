@@ -186,6 +186,67 @@ void main() {
       await settleSaves(tester);
     });
 
+    testWidgets('a limit typed with a decimal comma is kept', (tester) async {
+      final capped = period(
+        'p2',
+        'P2',
+        DateTime(2026, 2, 1),
+        categories: const [Category(id: 'food', name: 'Food', limit: 100)],
+      );
+      await pumpOpener(
+        tester,
+        (context, ref) => showCategoryDialog(
+          context,
+          ref,
+          capped.categories.first,
+          periodId: 'p2',
+        ),
+        periods: [capped],
+      );
+
+      await tester.enterText(
+        fieldLabelled('Spending Limit (optional)'),
+        '500,50',
+      );
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = capturedRef.read(periodProvider('p2')).value!;
+      expect(saved.categories.first.limit, 500.5);
+      await settleSaves(tester);
+    });
+
+    testWidgets('a threshold typed with a decimal comma is kept', (
+      tester,
+    ) async {
+      final allowance = period(
+        'p3',
+        'P3',
+        DateTime(2026, 3, 1),
+        categories: const [
+          Category(id: 'food', name: 'Food', isDailyAllowance: true),
+        ],
+      );
+      await pumpOpener(
+        tester,
+        (context, ref) => showCategoryDialog(
+          context,
+          ref,
+          allowance.categories.first,
+          periodId: 'p3',
+        ),
+        periods: [allowance],
+      );
+
+      await tester.enterText(fieldLabelled('Big-purchase threshold'), '75,5');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = capturedRef.read(periodProvider('p3')).value!;
+      expect(saved.categories.first.bigPurchaseThreshold, 75.5);
+      await settleSaves(tester);
+    });
+
     testWidgets('the threshold explains itself without a suggestion', (
       tester,
     ) async {

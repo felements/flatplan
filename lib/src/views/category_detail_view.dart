@@ -12,6 +12,7 @@ import '../components/category_dialog.dart';
 import '../components/planned_expense_dialog.dart';
 import '../components/planned_payment_dialog.dart';
 import '../components/tag_chip.dart';
+import '../logic/amount_input.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_stats.dart';
 import '../models/models.dart';
@@ -1157,8 +1158,7 @@ class CategoryDetailView extends HookConsumerWidget {
     TextEditingController commentCtrl, {
     ScrollController? scrollController,
   }) {
-    final text = amountCtrl.text.replaceAll(',', '.');
-    final amount = double.tryParse(text);
+    final amount = parseAmount(amountCtrl.text);
     if (amount == null || amount <= 0) return;
 
     final comment = commentCtrl.text.trim();
