@@ -198,6 +198,9 @@ enum StatsLineRole {
 }
 
 /// One line on the chart: a figure per chart period.
+///
+/// A line carries no name in any language: the view names it from its
+/// subject and role (`statsLineLabel` in `stats_line_chart.dart`).
 class StatsLine {
   const StatsLine({
     required this.subject,
