@@ -300,7 +300,8 @@ class RecordResult {
 ///
 /// Throws [ArgumentError] for the template locale, a locale without an ARB
 /// file, a named key the translation lacks, or [keys] together with [all];
-/// [CheckInputException] when a file it reads is broken.
+/// [CheckInputException] when a file it reads is broken; a
+/// [FileSystemException] when `translation_state.json` cannot be written.
 RecordResult recordLocale(
   Directory repoRoot,
   String locale, {
@@ -337,7 +338,14 @@ RecordResult recordLocale(
     );
   }
 
-  final state = readTranslationState(repoRoot);
+  // A copy: the state read may be the empty constant of a repository that
+  // has no translation_state.json yet, which this call then creates.
+  final state = {
+    for (final MapEntry(key: name, value: keys) in readTranslationState(
+      repoRoot,
+    ).entries)
+      name: {...keys},
+  };
   final previous = state[locale] ?? const <String, String>{};
   final bugs = checkLocale(
     template: template,

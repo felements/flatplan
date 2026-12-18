@@ -21,6 +21,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:io' as io;
 
+import 'package:path/path.dart' as p;
+
 import 'src/report.dart';
 
 const _usage = '''
@@ -115,6 +117,14 @@ int _record(
     result = recordLocale(repoRoot, locale, keys: keys, all: all);
   } on ArgumentError catch (error) {
     stderr.writeln('Cannot record $locale: ${error.message}.');
+    return 2;
+  } on FileSystemException catch (error) {
+    final path = error.path;
+    stderr.writeln(
+      'Cannot record $locale: '
+      '${path == null ? translationStatePath : p.relative(path, from: repoRoot.path)}'
+      ': ${error.osError?.message ?? error.message}.',
+    );
     return 2;
   }
 

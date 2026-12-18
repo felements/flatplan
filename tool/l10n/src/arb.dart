@@ -189,13 +189,23 @@ List<PluralError> pluralErrorsOf(String key, String message, String locale) {
       );
     }
     if (alsoCovers == null) continue;
+    // pt and fr send only 0 to one besides 1; an =0 case takes it first. The
+    // rule still holds there (GLOSSARY.md style rule 2), so the one case
+    // stays right if =0 is dropped, but the reason given is that, not 0.
+    final zeroTakenByCase = alsoCovers == '0' && keys.contains('=0');
     for (final (caseKey, body) in plural.cases) {
       if (caseKey == 'one' && !placeholdersIn(body).contains(plural.name)) {
+        final name = '{${plural.name}}';
+        final language = languageOf(locale);
         errors.add(
           PluralError(
             key,
-            'the one case of {${plural.name}} does not show {${plural.name}}, '
-            'but in ${languageOf(locale)} one also covers $alsoCovers',
+            zeroTakenByCase
+                ? 'the one case of $name does not show $name; =0 takes 0 '
+                      'here, but $language sends 0 to one without it, so '
+                      'one must show $name (GLOSSARY.md style rule 2)'
+                : 'the one case of $name does not show $name, but in '
+                      '$language one also covers $alsoCovers',
           ),
         );
       }

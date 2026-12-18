@@ -288,6 +288,33 @@ void main() {
       }
     });
 
+    test('pt one without the count, with =0 taking 0, says so', () {
+      final report = checkFresh(
+        template,
+        translation('pt', {
+          'files':
+              '{count, plural, =0{Nenhum arquivo em {path}} '
+              'one{1 arquivo em {path}} other{{count} arquivos em {path}}}',
+        }),
+      );
+      final problem = report.pluralErrors.single.problem;
+      expect(problem, contains('=0'));
+      expect(problem, isNot(contains('one also covers 0')));
+
+      final withoutZero = checkFresh(
+        template,
+        translation('pt', {
+          'files':
+              '{count, plural, one{1 arquivo em {path}} '
+              'other{{count} arquivos em {path}}}',
+        }),
+      );
+      expect(
+        withoutZero.pluralErrors.single.problem,
+        contains('one also covers 0'),
+      );
+    });
+
     test('one without the count is fine where one is only 1', () {
       for (final (locale, message) in [
         (
@@ -1166,6 +1193,50 @@ void main() {
             'languageName': englishHash('English'),
           },
         });
+      });
+
+      test('creates translation_state.json when there is none', () {
+        writeArbs({'a': 'A text'}, {'a': 'А'});
+        final file = File('${repo.path}/lib/l10n/translation_state.json');
+        expect(file.existsSync(), isFalse);
+
+        final (code, out, err) = run(['--record', 'ru']);
+
+        expect((code, err), (0, ''));
+        expect(out, contains('Recorded 2 keys of ru'));
+        expect(file.readAsStringSync(), endsWith('}\n'));
+        expect(readState(), {
+          'ru': {
+            'a': englishHash('A text'),
+            'languageName': englishHash('English'),
+          },
+        });
+      });
+
+      test('a state file it cannot write is one line and exit 2', () {
+        writeArbs({'a': 'A text'}, {'a': 'А'});
+        writeJson('lib/l10n/translation_state.json', <String, Object>{});
+        final path = '${repo.path}/lib/l10n/translation_state.json';
+        final chmod = Process.runSync('chmod', ['444', path]);
+        if (chmod.exitCode != 0) {
+          markTestSkipped('chmod is not available here');
+          return;
+        }
+        addTearDown(() => Process.runSync('chmod', ['644', path]));
+        try {
+          File(path).openSync(mode: FileMode.append).closeSync();
+          markTestSkipped('running as a user who can write read-only files');
+          return;
+        } on FileSystemException {
+          // Read-only, as intended.
+        }
+
+        final (code, out, err) = run(['--record', 'ru']);
+
+        expect((code, out), (2, ''));
+        expect(err.trim().split('\n'), hasLength(1));
+        expect(err, contains('lib/l10n/translation_state.json'));
+        expect(readState(), isEmpty);
       });
 
       test('one key is one key', () {
