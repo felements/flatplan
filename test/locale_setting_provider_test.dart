@@ -1,3 +1,4 @@
+import 'dart:io' show FileSystemException;
 import 'dart:ui' show Locale;
 
 import 'package:flatplan/src/providers/locale_setting_provider.dart';
@@ -35,6 +36,25 @@ void main() {
       const AsyncData<Locale?>(Locale('en')),
     );
     expect(await appLocaleSettingsService().read(), 'en');
+  });
+
+  test('a failed write still switches the app, and does not throw', () async {
+    final container = ProviderContainer(
+      overrides: [
+        localeSettingsServiceProvider.overrideWithValue(_FailingWriteService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(await container.read(localeSettingProvider.future), isNull);
+
+    await container
+        .read(localeSettingProvider.notifier)
+        .select(const Locale('en'));
+
+    expect(
+      container.read(localeSettingProvider),
+      const AsyncData<Locale?>(Locale('en')),
+    );
   });
 
   test('the app service knows every shipped locale by its tag', () async {
@@ -110,4 +130,12 @@ class _ThrowingService extends LocaleSettingsService {
 
   @override
   Future<String?> read() async => throw const FormatException('truncated');
+}
+
+class _FailingWriteService extends LocaleSettingsService {
+  _FailingWriteService() : super(supportedTags: const ['en']);
+
+  @override
+  Future<void> write(String? tag) async =>
+      throw const FileSystemException('disk full');
 }

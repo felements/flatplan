@@ -1,3 +1,4 @@
+import 'dart:developer' show log;
 import 'dart:ui' show Locale;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -44,12 +45,25 @@ class LocaleSetting extends _$LocaleSetting {
     AppLocalizations.supportedLocales,
   );
 
-  /// Remembers [locale] (or "System" for `null`) and switches the app to it.
+  /// Switches the app to [locale] (or "System" for `null`) and remembers it.
+  ///
+  /// The app switches first, so it never lags behind the picker that showed
+  /// the choice. A failed write only means the choice is not remembered at
+  /// the next launch: it is logged, not thrown at the user.
   Future<void> select(Locale? locale) async {
-    await ref
-        .read(localeSettingsServiceProvider)
-        .write(locale?.toLanguageTag());
     state = AsyncData(locale);
+    try {
+      await ref
+          .read(localeSettingsServiceProvider)
+          .write(locale?.toLanguageTag());
+    } catch (error, stackTrace) {
+      log(
+        'Could not store the app language; it applies until the app closes',
+        name: 'flatplan.settings',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }
 
@@ -65,7 +79,13 @@ Future<Locale?> readInitialLocale(
 }) async {
   try {
     return localeForTag(await service.read(), supported);
-  } catch (_) {
+  } catch (error, stackTrace) {
+    log(
+      'Could not read the stored app language; following the system',
+      name: 'flatplan.settings',
+      error: error,
+      stackTrace: stackTrace,
+    );
     return null;
   }
 }

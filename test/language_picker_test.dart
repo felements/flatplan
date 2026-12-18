@@ -1,7 +1,11 @@
+import 'dart:io' show FileSystemException;
+
 import 'package:flatplan/src/components/language_picker.dart';
 import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/providers/locale_setting_provider.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
+import 'package:flatplan/src/storage/locale_settings_service.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/views/settings_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,10 +19,15 @@ void main() {
   Future<void> pumpPicker(
     WidgetTester tester, {
     Map<String, Object> prefs = const {},
+    LocaleSettingsService? service,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          if (service != null)
+            localeSettingsServiceProvider.overrideWithValue(service),
+        ],
         child: localizedApp(
           const Scaffold(
             body: Padding(padding: EdgeInsets.all(24), child: LanguagePicker()),
@@ -83,6 +92,77 @@ void main() {
     expect(find.text('System (English)'), findsOneWidget);
   });
 
+  testWidgets('a choice that cannot be stored still applies, in step', (
+    tester,
+  ) async {
+    await pumpPicker(tester, service: _FailingWriteService());
+    await openMenu(tester);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    // The app switched with the picker; nothing was thrown at the user.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LanguagePicker)),
+    );
+    expect(
+      container.read(localeSettingProvider),
+      const AsyncData<Locale?>(Locale('en')),
+    );
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('System (English)'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('app_locale'), isFalse);
+  });
+
+  group('the language order', () {
+    final endonyms = {
+      Locale('uk'): 'Українська',
+      Locale('ka'): 'ქართული',
+      Locale('sk'): 'Slovenčina',
+      Locale('ru'): 'Русский',
+      Locale('de'): 'Deutsch',
+      Locale('pl'): 'Polski',
+      Locale('it'): 'Italiano',
+      Locale('cs'): 'Čeština',
+      Locale('en'): 'English',
+    };
+
+    test('English first, then by own name, diacritics folded', () {
+      final sorted = sortByEndonym(endonyms.keys, (l) => endonyms[l]!);
+      expect(sorted.map((l) => endonyms[l]), [
+        'English',
+        'Čeština',
+        'Deutsch',
+        'Italiano',
+        'Polski',
+        'Slovenčina',
+        'Русский',
+        'Українська',
+        'ქართული',
+      ]);
+    });
+
+    test('case and accents do not reorder Latin names', () {
+      final names = {
+        Locale('en'): 'English',
+        Locale('tr'): 'Türkçe',
+        Locale('es'): 'español',
+        Locale('pt'): 'Português (Brasil)',
+        Locale('fr'): 'Français',
+        Locale('is'): 'Íslenska',
+      };
+      expect(sortByEndonym(names.keys, (l) => names[l]!).map((l) => names[l]), [
+        'English',
+        'español',
+        'Français',
+        'Íslenska',
+        'Português (Brasil)',
+        'Türkçe',
+      ]);
+    });
+  });
+
   testWidgets('Settings has a Language section between Vault and AI Insights', (
     tester,
   ) async {
@@ -128,4 +208,12 @@ void main() {
       lessThan(tester.getTopLeft(find.text('AI Insights Data')).dy),
     );
   });
+}
+
+class _FailingWriteService extends LocaleSettingsService {
+  _FailingWriteService() : super(supportedTags: const ['en']);
+
+  @override
+  Future<void> write(String? tag) async =>
+      throw const FileSystemException('disk full');
 }
