@@ -50,10 +50,12 @@ void main() {
       );
     }
 
-    Matcher renamedTo(GitHubRepo moved) => isA<RepositoryChanged>()
+    Matcher renamedTo(GitHubRepo moved) => isA<RemoteRepositoryChanged>()
+        .having((e) => e.provider, 'provider', RemoteProvider.github)
+        .having((e) => e.change, 'change', RepositoryChange.renamed)
         .having(
-          (e) => e.message,
-          'message',
+          (e) => syncProblemText(enL10n, e),
+          'text',
           '${repo.fullName} was renamed to ${moved.fullName}. Create a new vault for it.',
         )
         .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isTrue);

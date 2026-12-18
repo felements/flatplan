@@ -7,44 +7,6 @@ import 'package:http/http.dart' as http;
 import '../remote_store.dart';
 import 'github_settings.dart';
 
-/// A non-2xx answer other than 401 and the "come back later" statuses.
-class GitHubApiException implements Exception {
-  final int status;
-  final String message;
-
-  const GitHubApiException(this.status, this.message);
-
-  @override
-  String toString() => message;
-}
-
-/// Any 3xx answer. Redirects are never followed: a GET would silently read
-/// a renamed repository and a POST would fail with no explanation.
-class RepositoryMoved extends GitHubApiException {
-  /// The `Location` header resolved against the request's URL; null when
-  /// absent.
-  final String? location;
-
-  RepositoryMoved(int status, this.location)
-    : super(
-        status,
-        location == null ? 'GitHub answered HTTP $status without saying where to.' : 'GitHub redirects to $location.',
-      );
-}
-
-/// The vault's repository is no longer the one it was created with (it was
-/// renamed, deleted, or another repository now lives at its path). Only a
-/// new vault fixes this, so it needs the user's attention.
-class RepositoryChanged extends GitHubApiException implements RemoteNeedsAttention {
-  const RepositoryChanged(super.status, super.message);
-}
-
-/// The vault's repository is archived: readable, but GitHub answers every
-/// write with 404, which would otherwise read as a lost repository.
-class RepositoryArchived extends GitHubApiException implements RemoteNeedsAttention {
-  const RepositoryArchived(super.status, super.message);
-}
-
 class GitHubRepo {
   final int id;
   final String name;
@@ -156,11 +118,15 @@ class TreeChange {
 enum WriteAccess { granted, denied, unknown }
 
 /// Thin typed client over the GitHub REST API (version 2022-11-28). A request
-/// that fails, or answers what cannot be parsed, throws [RemoteUnreachable],
-/// [RemoteAuthRejected] or [GitHubApiException]. Misuse is not mapped:
-/// [createTree] throws [ArgumentError] for an empty list without sending
-/// anything, and a [baseUrl] that is not a URL can fail before any request
-/// goes out, with the URI parser's [FormatException].
+/// that fails, or answers what cannot be parsed, throws [RemoteUnreachable]
+/// (a connection failure, a "come back later" status, the rate limit),
+/// [RemoteAuthRejected], [RemoteRedirected] (any 3xx), [RemoteRequestFailed]
+/// (a non-2xx answer other than those), [RemoteUnexpectedAnswer] (a body that
+/// cannot be read) or [RemoteNotAFolder] (a listing of a file).
+///
+/// Misuse is not mapped: [createTree] throws [ArgumentError] for an empty
+/// list without sending anything, and a [baseUrl] that is not a URL can fail
+/// before any request goes out, with the URI parser's [FormatException].
 class GitHubApi {
   static const apiRoot = 'https://api.github.com';
 
@@ -233,8 +199,8 @@ class GitHubApi {
         '${_repoPath(owner, repo)}/git/ref/heads/${_encodePath(branch)}',
         (json) => ((json as Map<String, dynamic>)['object'] as Map<String, dynamic>)['sha'] as String,
       );
-    } on GitHubApiException catch (e) {
-      if (e.status == 409 && e.message.toLowerCase().contains('empty')) return null;
+    } on RemoteRequestFailed catch (e) {
+      if (e.status == 409 && (e.detail ?? '').toLowerCase().contains('empty')) return null;
       rethrow;
     }
   }
@@ -248,10 +214,8 @@ class GitHubApi {
         '${_repoPath(owner, repo)}/git/trees/$spec',
         (json) => FolderTree.fromJson(json as Map<String, dynamic>),
       );
-    } on GitHubApiException catch (e) {
-      if (e.status == 422 && folder.isNotEmpty) {
-        throw GitHubApiException(422, "'$folder' is a file, not a folder.");
-      }
+    } on RemoteRequestFailed catch (e) {
+      if (e.status == 422 && folder.isNotEmpty) throw RemoteNotAFolder(path: folder);
       rethrow;
     }
   }
@@ -332,8 +296,11 @@ class GitHubApi {
     try {
       await _send('POST', '${_repoPath(owner, repo)}/git/blobs', jsonBody: {'content': '', 'encoding': 'utf-8'});
       return WriteAccess.granted;
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       return e.status == 403 ? WriteAccess.denied : WriteAccess.unknown;
+    } on RemoteRedirected {
+      // A redirect says nothing about the token either.
+      return WriteAccess.unknown;
     }
   }
 
@@ -394,15 +361,15 @@ class GitHubApi {
 
   /// Decodes and parses a 2xx response's body, mapping a malformed body
   /// (not JSON, or JSON of the wrong shape, or bad base64 or UTF-8) to
-  /// [GitHubApiException] instead of letting [FormatException]/[TypeError]
+  /// [RemoteUnexpectedAnswer] instead of letting [FormatException]/[TypeError]
   /// escape [GitHubApi].
   static T _parseJson<T>(http.Response response, T Function(Object? json) parse) {
     try {
       return parse(jsonDecode(utf8.decode(response.bodyBytes)));
     } on FormatException catch (e) {
-      throw GitHubApiException(response.statusCode, 'Unexpected answer from GitHub: ${e.message}');
+      throw RemoteUnexpectedAnswer(provider: RemoteProvider.github, detail: e.message);
     } on TypeError catch (e) {
-      throw GitHubApiException(response.statusCode, 'Unexpected answer from GitHub: $e');
+      throw RemoteUnexpectedAnswer(provider: RemoteProvider.github, detail: '$e');
     }
   }
 
@@ -457,7 +424,11 @@ class GitHubApi {
       return response;
     }
     if (status >= 300 && status < 400) {
-      throw RepositoryMoved(status, _resolveLocation(uri, response.headers['location']));
+      throw RemoteRedirected(
+        provider: RemoteProvider.github,
+        status: status,
+        location: _resolveLocation(uri, response.headers['location']),
+      );
     }
     if (status == 401) {
       throw const RemoteAuthRejected(provider: RemoteProvider.github);
@@ -471,7 +442,7 @@ class GitHubApi {
     if (status == 429 || (status == 403 && (noRequestsLeft || mentionsRateLimit))) {
       throw RemoteUnreachable(reason: UnreachableReason.rateLimited, host: uri.host);
     }
-    throw GitHubApiException(status, message ?? 'HTTP $status');
+    throw RemoteRequestFailed(provider: RemoteProvider.github, status: status, detail: message);
   }
 
   /// The scopes of a classic token, null without the header. An empty header

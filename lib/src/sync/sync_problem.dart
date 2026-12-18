@@ -72,12 +72,7 @@ sealed class SyncProblem implements Exception {
   /// [UnknownSyncProblem] carrying the error's own text.
   static SyncProblem of(Object error) {
     if (error is SyncProblem) return error;
-    return UnknownSyncProblem._(
-      error.toString(),
-      // Interim: the providers' own exceptions that ask for the user's
-      // attention are not typed yet. Goes when the last one is.
-      needsAttention: error is RemoteNeedsAttention,
-    );
+    return UnknownSyncProblem(detail: error.toString());
   }
 
   @override
@@ -366,15 +361,7 @@ final class SyncKeptChanging extends SyncProblem {
 final class UnknownSyncProblem extends SyncProblem {
   final String? detail;
 
-  final bool _attention;
-
-  const UnknownSyncProblem({this.detail}) : _attention = false;
-
-  const UnknownSyncProblem._(this.detail, {required bool needsAttention})
-    : _attention = needsAttention;
-
-  @override
-  bool get needsAttention => _attention;
+  const UnknownSyncProblem({this.detail});
 
   @override
   Map<String, Object?> toJson() => {

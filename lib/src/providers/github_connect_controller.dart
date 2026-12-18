@@ -202,7 +202,7 @@ class GitHubConnectController extends ChangeNotifier {
           final found = await api.repo(named[1]!, named[2]!);
           if (seq != _filterSeq || !identical(_api, api)) return;
           visibleRepos = [found];
-        } on GitHubApiException catch (e) {
+        } on RemoteRequestFailed catch (e) {
           if (e.status != 404) rethrow;
         }
       }, stale: () => seq != _filterSeq);
@@ -370,7 +370,7 @@ class GitHubConnectController extends ChangeNotifier {
     final String? head;
     try {
       head = await api.head(chosen.owner, chosen.name, ref);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // An empty repository answers 409, so the branch is really missing.
       return FolderCheck.error("Branch '$ref' was not found in ${chosen.fullName}.");
@@ -381,7 +381,7 @@ class GitHubConnectController extends ChangeNotifier {
     final FolderTree tree;
     try {
       tree = await api.folderTree(chosen.owner, chosen.name, head, path);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       return const FolderCheck.missing();
     }
@@ -417,7 +417,7 @@ class GitHubConnectController extends ChangeNotifier {
     final GitHubRepo fresh;
     try {
       fresh = await api.repo(stored.owner, stored.name);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // GitHub answers 404 both for a missing repository and for one the
       // token was not given, and a fine-grained token made for another
@@ -488,7 +488,10 @@ class GitHubConnectController extends ChangeNotifier {
   String _describe(Object error) => switch (error) {
     RemoteAuthRejected() => _tokenRejected,
     RemoteUnreachable() => _unreachable,
-    GitHubApiException(:final message) => message,
+    final RemoteRequestFailed e => _requestFailedMessage(e),
+    final RemoteRedirected e => _redirectedMessage(e),
+    final RemoteUnexpectedAnswer e => _unexpectedAnswerMessage(e),
+    final RemoteNotAFolder e => _notAFolderMessage(e),
     _ => 'Unexpected error: $error',
   };
 
@@ -507,3 +510,16 @@ class GitHubConnectController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Interim, until the wizard names problems through the view (Task 6): the
+/// English the GitHub client's own exceptions used to carry, rebuilt from the
+/// typed failures so the wizard's text stays as it was.
+String _requestFailedMessage(RemoteRequestFailed e) => e.detail ?? 'HTTP ${e.status}';
+
+String _redirectedMessage(RemoteRedirected e) => e.location == null
+    ? 'GitHub answered HTTP ${e.status} without saying where to.'
+    : 'GitHub redirects to ${e.location}.';
+
+String _unexpectedAnswerMessage(RemoteUnexpectedAnswer e) => 'Unexpected answer from GitHub: ${e.detail}';
+
+String _notAFolderMessage(RemoteNotAFolder e) => "'${e.path}' is a file, not a folder.";

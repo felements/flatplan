@@ -5,12 +5,6 @@ import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A failure of a provider that is not typed yet but asks for the user.
-class _LegacyAttention implements RemoteNeedsAttention {
-  @override
-  String toString() => 'legacy: create a new vault';
-}
-
 void main() {
   group('isOffline', () {
     for (final reason in UnreachableReason.values) {
@@ -103,19 +97,6 @@ void main() {
         );
       }
       expect(SyncFailure.from(StateError('x')).needsAttention, isFalse);
-    });
-
-    // Interim: a provider's own exception that is not a problem yet keeps
-    // asking for the user until the provider throws a typed one.
-    test('an untyped failure that needs the user still does', () {
-      final failure = SyncFailure.from(_LegacyAttention());
-
-      expect(failure.needsAttention, isTrue);
-      expect(failure.isOffline, isFalse);
-      expect(
-        (failure.problem as UnknownSyncProblem).detail,
-        'legacy: create a new vault',
-      );
     });
   });
 }

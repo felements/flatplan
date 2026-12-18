@@ -557,6 +557,105 @@ void main() {
     expect(controller.step, ConnectStep.target);
   });
 
+  test('a redirect on the write probe is inconclusive too', () async {
+    controller = make(
+      client: MockClient((request) async {
+        if (request.method == 'POST' && request.url.path == '/repos/alice/budget/git/blobs') {
+          return http.Response('', 307, headers: {'location': '/repositories/42/git/blobs'});
+        }
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, isNull);
+    expect(controller.step, ConnectStep.target);
+  });
+
+  test('a redirect after the token was accepted is shown as where GitHub sent the request', () async {
+    await controller.connect(gitHub.validToken);
+    gitHub.renamedTo = 'alice/money';
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, 'GitHub redirects to https://api.github.test/repositories/42.');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a redirect without a Location says so', () async {
+    var redirecting = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (redirecting && request.url.path == '/repos/alice/budget') return http.Response('', 302);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    redirecting = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, 'GitHub answered HTTP 302 without saying where to.');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('an error answer without a message is shown as its status', () async {
+    var failing = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (failing && request.url.path == '/repos/alice/budget') return http.Response('', 500);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    failing = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, 'HTTP 500');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a malformed answer to a repository read is shown as GitHub\'s unexpected answer', () async {
+    var garbled = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (garbled && request.url.path == '/repos/alice/budget') return http.Response('<html>Sign in</html>', 200);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    garbled = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    const prefix = 'Unexpected answer from GitHub: ';
+    expect(controller.connectError, startsWith(prefix));
+    expect(controller.connectError!.length, greaterThan(prefix.length), reason: 'what the parser reported follows');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a malformed folder answer is shown as the check\'s error', () async {
+    var garbled = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (garbled && request.url.path.contains('/git/trees/')) return http.Response('<html>Sign in</html>', 200);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    await controller.selectRepo(controller.repos.single);
+    garbled = true;
+
+    await controller.setFolder('budget');
+
+    expect(controller.folderCheck!.kind, FolderCheckKind.error);
+    expect(controller.folderCheck!.message, startsWith('Unexpected answer from GitHub: '));
+    expect(controller.connectError, isNull);
+  });
+
   test('every action clears the last error', () async {
     await controller.connect(gitHub.validToken);
     gitHub.canPush = false;

@@ -35,10 +35,27 @@ final repoJson = jsonEncode(FakeGitHub.repoEntry(id: 42, fullName: 'alice/budget
 
 const rateLimited = 'GitHub asked FlatPlan to slow down; will retry later.';
 
+/// A [RemoteRequestFailed] of GitHub with [status], which the view words as
+/// [message] (the server's own message, or the status line without one).
 Matcher throwsApi(int status, [Object? message]) => throwsA(
-  isA<GitHubApiException>()
+  isA<RemoteRequestFailed>()
+      .having((e) => e.provider, 'provider', RemoteProvider.github)
       .having((e) => e.status, 'status', status)
-      .having((e) => e.message, 'message', message ?? anything),
+      .having((e) => syncProblemText(enL10n, e), 'text', message ?? anything),
+);
+
+/// A [RemoteUnexpectedAnswer] of GitHub: it carries what the parser reported
+/// (not asserted word for word, which the Dart SDK words as it likes), and
+/// the view's sentence is "Unexpected answer from GitHub: " plus that.
+Matcher throwsUnexpectedAnswer() => throwsA(
+  isA<RemoteUnexpectedAnswer>()
+      .having((e) => e.provider, 'provider', RemoteProvider.github)
+      .having((e) => e.detail, 'detail', isNotEmpty)
+      .having(
+        (e) => syncProblemText(enL10n, e) == 'Unexpected answer from GitHub: ${e.detail}',
+        'sentence is the prefix and the detail',
+        isTrue,
+      ),
 );
 
 Matcher throwsUnreachable([Object? message]) => throwsA(
@@ -312,10 +329,15 @@ void main() {
       await expectLater(api.folderTree('alice', 'budget', commit, 'budget/nope'), throwsApi(404, 'Not Found'));
     });
 
-    test('a 422 gives the folder-is-a-file message', () async {
+    test('a 422 for a folder that is a file is RemoteNotAFolder', () async {
       await expectLater(
         api.folderTree('alice', 'budget', commit, 'README.md'),
-        throwsApi(422, "'README.md' is a file, not a folder."),
+        throwsA(
+          isA<RemoteNotAFolder>()
+              .having((e) => e.path, 'path', 'README.md')
+              .having((e) => syncProblemText(enL10n, e), 'text', "'README.md' is a file, not a folder.")
+              .having((e) => e.needsAttention, 'needsAttention', isFalse),
+        ),
       );
     });
 
@@ -567,6 +589,14 @@ void main() {
       }
     });
 
+    test('a redirect says nothing either', () async {
+      for (final status in [301, 307]) {
+        final r = recording(status: status, body: '', headers: {'location': '/repositories/7/git/blobs'});
+
+        expect(await bare(r.client).probeWriteAccess('alice', 'budget'), WriteAccess.unknown, reason: '$status');
+      }
+    });
+
     test('lets auth and connection failures through', () async {
       await expectLater(
         apiFor(github, token: 'wrong').probeWriteAccess('alice', 'budget'),
@@ -742,7 +772,7 @@ void main() {
       );
     });
 
-    test('a renamed repository becomes RepositoryMoved with the Location', () async {
+    test('a renamed repository becomes RemoteRedirected with the Location', () async {
       github
         ..repoId = 7
         ..renamedTo = 'alice/money';
@@ -750,7 +780,8 @@ void main() {
       await expectLater(
         api.readFile('alice', 'budget', 'main', 'budget'),
         throwsA(
-          isA<RepositoryMoved>()
+          isA<RemoteRedirected>()
+              .having((e) => e.provider, 'provider', RemoteProvider.github)
               .having((e) => e.status, 'status', 301)
               .having((e) => e.location, 'location', 'https://api.github.test/repositories/7/contents/budget'),
         ),
@@ -758,25 +789,27 @@ void main() {
       await expectLater(
         api.createFile('alice', 'budget', 'main', 'budget', 'm', 'x'),
         throwsA(
-          isA<RepositoryMoved>()
+          isA<RemoteRedirected>()
               .having((e) => e.status, 'status', 307)
               .having((e) => e.location, 'location', 'https://api.github.test/repositories/7/contents/budget'),
         ),
       );
-      await expectLater(api.moveBranch('alice', 'budget', 'main', 'c'), throwsA(isA<RepositoryMoved>()));
+      await expectLater(api.moveBranch('alice', 'budget', 'main', 'c'), throwsA(isA<RemoteRedirected>()));
       expect(github.calls, hasLength(3), reason: 'no redirect was followed');
     });
 
-    test('RepositoryMoved is a GitHubApiException that reads as its message', () async {
+    test('a redirect reads as where GitHub sent the request, and is not "Needs attention"', () async {
       final r = recording(status: 301, body: '', headers: {'location': '/repositories/7'});
       await expectLater(
         bare(r.client).repo('alice', 'budget'),
         throwsA(
-          isA<GitHubApiException>().having(
-            (e) => e.toString(),
-            'toString',
-            'GitHub redirects to https://api.github.test/repositories/7.',
-          ),
+          isA<RemoteRedirected>()
+              .having(
+                (e) => syncProblemText(enL10n, e),
+                'text',
+                'GitHub redirects to https://api.github.test/repositories/7.',
+              )
+              .having((e) => e.needsAttention, 'needsAttention', isFalse),
         ),
       );
     });
@@ -786,7 +819,7 @@ void main() {
       await expectLater(
         bare(r.client).repo('alice', 'budget'),
         throwsA(
-          isA<RepositoryMoved>().having(
+          isA<RemoteRedirected>().having(
             (e) => e.location,
             'location',
             'https://api.github.test/repositories/7/contents/budget',
@@ -795,21 +828,26 @@ void main() {
       );
     });
 
-    test('any 3xx without a Location still becomes RepositoryMoved', () async {
+    test('any 3xx without a Location still becomes RemoteRedirected', () async {
       for (final status in [301, 302, 307, 308]) {
         final r = recording(status: status, body: '');
         await expectLater(
           bare(r.client).repo('alice', 'budget'),
           throwsA(
-            isA<RepositoryMoved>()
+            isA<RemoteRedirected>()
                 .having((e) => e.status, 'status', status)
-                .having((e) => e.location, 'location', isNull),
+                .having((e) => e.location, 'location', isNull)
+                .having(
+                  (e) => syncProblemText(enL10n, e),
+                  'text',
+                  'GitHub answered HTTP $status without saying where to.',
+                ),
           ),
         );
       }
     });
 
-    test('404 becomes GitHubApiException', () async {
+    test('404 becomes RemoteRequestFailed', () async {
       await expectLater(api.repo('alice', 'nope'), throwsApi(404, 'Not Found'));
     });
 
@@ -827,7 +865,25 @@ void main() {
       }
     });
 
-    test('a malformed 2xx becomes GitHubApiException', () async {
+    test('an error without a message carries no detail, one with a message carries it as it came', () async {
+      for (final (body, detail) in [
+        ('{"message": "Git Repository is empty."}', 'Git Repository is empty.'),
+        ('{"message": ""}', null),
+        ('{"errors": ["x"]}', null),
+        ('{"message": {"nested": true}}', null),
+        ('Internal Server Error', null),
+        ('', null),
+      ]) {
+        final r = recording(status: 409, body: body);
+        await expectLater(
+          bare(r.client).repo('alice', 'budget'),
+          throwsA(isA<RemoteRequestFailed>().having((e) => e.detail, 'detail', detail)),
+          reason: body,
+        );
+      }
+    });
+
+    test('a malformed 2xx becomes RemoteUnexpectedAnswer', () async {
       final cases = <(int, String, Future<Object?> Function(GitHubApi))>[
         (200, '<html>Sign in</html>', (a) => a.repo('alice', 'budget')),
         (200, '', (a) => a.repo('alice', 'budget')),
@@ -857,26 +913,27 @@ void main() {
       ];
       for (final (status, body, call) in cases) {
         final r = recording(status: status, body: body);
-        await expectLater(
-          call(bare(r.client)),
-          throwsApi(status, startsWith('Unexpected answer from GitHub: ')),
-          reason: body,
-        );
+        await expectLater(call(bare(r.client)), throwsUnexpectedAnswer(), reason: '$status $body');
       }
     });
-  });
 
-  test('RepositoryChanged and RepositoryArchived need the user\'s attention and read as their message', () {
-    const changed = RepositoryChanged(404, 'Repository alice/budget was not found.');
-    const archivedError = RepositoryArchived(
-      404,
-      'alice/budget is archived on GitHub, so nothing can be pushed to it.',
-    );
+    test('a content encoding other than base64 is RemoteUnexpectedAnswer naming it', () async {
+      final r = recording(body: '{"content": "abc", "encoding": "hex", "sha": "a"}');
 
-    for (final GitHubApiException error in [changed, archivedError]) {
-      expect(error, isA<RemoteNeedsAttention>());
-      expect(error.toString(), error.message);
-    }
+      await expectLater(
+        bare(r.client).readFile('alice', 'budget', 'main', 'a'),
+        throwsA(
+          isA<RemoteUnexpectedAnswer>()
+              .having((e) => e.provider, 'provider', RemoteProvider.github)
+              .having((e) => e.detail, 'detail', 'unsupported content encoding "hex"')
+              .having(
+                (e) => syncProblemText(enL10n, e),
+                'text',
+                'Unexpected answer from GitHub: unsupported content encoding "hex"',
+              ),
+        ),
+      );
+    });
   });
 
   group('FakeGitHub reproduces github.com', () {
@@ -1080,7 +1137,7 @@ void main() {
 
       expect((await api.repoById(42)).fullName, 'alice/money');
       expect((await api.repo('alice', 'money')).id, 42);
-      await expectLater(api.repo('alice', 'budget'), throwsA(isA<RepositoryMoved>()));
+      await expectLater(api.repo('alice', 'budget'), throwsA(isA<RemoteRedirected>()));
       expect((await api.listRepos()).single.fullName, 'alice/money');
     });
 

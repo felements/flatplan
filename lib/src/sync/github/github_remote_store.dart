@@ -46,10 +46,10 @@ class GitHubRemoteStore implements RemoteStore {
     final String? head;
     try {
       head = await api.head(settings.owner, settings.repo, settings.branch);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // Not empty (that answers 409), so the branch is really missing.
-      throw GitHubApiException(404, _branchMissing);
+      throw _branchMissing;
     }
     // Safe to read as empty: the repository was just proven to be the vault's.
     if (head == null) return _Snapshot(archived: repo.archived, head: null, files: const {});
@@ -57,8 +57,8 @@ class GitHubRemoteStore implements RemoteStore {
     final FolderTree tree;
     try {
       tree = await api.folderTree(settings.owner, settings.repo, head, settings.folder);
-    } on GitHubApiException catch (e) {
-      if (e.status != 404) rethrow; // 422, a file where the folder should be, is already named
+    } on RemoteRequestFailed catch (e) {
+      if (e.status != 404) rethrow; // a file where the folder should be is a RemoteNotAFolder
       // The commit was just read, so the folder does not exist yet. GitHub
       // also answers 404 for any path of a commit whose tree is empty.
       return _Snapshot(archived: repo.archived, head: head, files: const {});
@@ -74,50 +74,47 @@ class GitHubRemoteStore implements RemoteStore {
     );
   }
 
-  /// The vault's repository, or a [RepositoryChanged] saying why it is not
-  /// there any more. Redirects are never followed.
+  /// The vault's repository, or a [RemoteRepositoryChanged] saying why it is
+  /// not there any more. Redirects are never followed.
   Future<GitHubRepo> _checkedRepository() async {
     final GitHubRepo repo;
     try {
       repo = await api.repo(settings.owner, settings.repo);
-    } on RepositoryMoved {
-      throw RepositoryChanged(301, await _movedMessage());
-    } on GitHubApiException catch (e) {
+    } on RemoteRedirected {
+      throw await _moved();
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // GitHub answers 404 both for a missing repository and for one the
       // token was not given.
-      throw RepositoryChanged(
-        404,
-        'Repository ${settings.fullName} was not found, or the token cannot see it. '
-        'It may have been renamed or deleted.',
-      );
+      throw _changed(RepositoryChange.missing);
     }
-    if (repo.id != settings.repoId) {
-      throw RepositoryChanged(
-        409,
-        '${settings.fullName} is no longer the repository this vault was created with. '
-        'Create a new vault.',
-      );
-    }
+    if (repo.id != settings.repoId) throw _changed(RepositoryChange.replaced);
     return repo;
   }
 
   /// Names the repository's new path when GitHub still knows it by id.
-  Future<String> _movedMessage() async {
+  Future<RemoteRepositoryChanged> _moved() async {
     try {
       final moved = await api.repoById(settings.repoId);
-      return '${settings.fullName} was renamed to ${moved.fullName}. Create a new vault for it.';
+      return _changed(RepositoryChange.renamed, newName: moved.fullName);
     } on Exception {
-      return '${settings.fullName} has moved. Create a new vault for it.';
+      return _changed(RepositoryChange.moved);
     }
   }
 
+  RemoteRepositoryChanged _changed(RepositoryChange change, {String? newName}) => RemoteRepositoryChanged(
+    provider: RemoteProvider.github,
+    change: change,
+    repository: settings.fullName,
+    newName: newName,
+  );
+
   /// GitHub answered 200 but left entries out of a listing of [listed] (the
   /// folder, or the whole repository): they would look deleted.
-  GitHubApiException _partialListing(String listed) =>
-      GitHubApiException(200, "GitHub listed '$listed' only in part, so FlatPlan will not sync it.");
+  RemotePartialListing _partialListing(String listed) => RemotePartialListing(folder: listed);
 
-  String get _branchMissing => "Branch '${settings.branch}' was not found in ${settings.fullName}.";
+  RemoteBranchMissing get _branchMissing =>
+      RemoteBranchMissing(branch: settings.branch, repository: settings.fullName);
 
   @override
   Future<RemoteFile> read(String name) async {
@@ -133,7 +130,7 @@ class GitHubRemoteStore implements RemoteStore {
     if (snapshot.archived) {
       // GitHub answers every write to an archived repository with 404, which
       // would otherwise read as a lost repository.
-      throw RepositoryArchived(403, '${settings.fullName} is archived on GitHub, so nothing can be pushed to it.');
+      throw RemoteRepositoryArchived(repository: settings.fullName);
     }
 
     final current = snapshot.files;
@@ -189,14 +186,12 @@ class GitHubRemoteStore implements RemoteStore {
       }
       final commit = await api.createCommit(settings.owner, settings.repo, commitMessage(pending.length), tree, head);
       await api.moveBranch(settings.owner, settings.repo, settings.branch, commit);
-    } on GitHubApiException catch (e) {
-      final message = e.message.toLowerCase();
+    } on RemoteRequestFailed catch (e) {
+      final message = (e.detail ?? '').toLowerCase();
       // The head moved after the snapshot. The tree and commit just made stay
       // unreferenced and invisible; the engine pulls and rebuilds the batch.
       if (e.status == 422 && message.contains('not a fast forward')) throw RemoteConflict(batch);
-      if (e.status == 422 && message.contains('reference does not exist')) {
-        throw GitHubApiException(404, _branchMissing);
-      }
+      if (e.status == 422 && message.contains('reference does not exist')) throw _branchMissing;
       if (_refusal(e) case final refused?) throw refused;
       rethrow;
     }
@@ -241,7 +236,7 @@ class GitHubRemoteStore implements RemoteStore {
         commitMessage(1),
         first.content,
       );
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       // A protected branch is also a 422, and says so: that is a refusal.
       if (_refusal(e) case final refused?) throw refused;
       // Any other 422: the file is there after all, another device pushed first.
@@ -251,18 +246,17 @@ class GitHubRemoteStore implements RemoteStore {
     if (puts.length > 1) throw RemoteConflict([for (final p in puts.skip(1)) p.name]);
   }
 
-  /// The push-refused error for a write GitHub would not take from this
+  /// The push-refused problem for a write GitHub would not take from this
   /// token (403), or to a protected branch; null for anything else.
-  GitHubApiException? _refusal(GitHubApiException e) {
-    if (e.status != 403 && !(e.status == 422 && e.message.toLowerCase().contains('protected'))) {
+  RemotePushRefused? _refusal(RemoteRequestFailed e) {
+    final detail = e.detail;
+    if (e.status != 403 && !(e.status == 422 && (detail ?? '').toLowerCase().contains('protected'))) {
       return null;
     }
+    // Without a message from GitHub the status line is the reason.
+    final message = detail ?? 'HTTP ${e.status}';
     // GitHub's messages may end in a full stop, and the sentence goes on.
-    final reason = e.message.endsWith('.') ? e.message.substring(0, e.message.length - 1) : e.message;
-    return GitHubApiException(
-      403,
-      "GitHub refused the push to '${settings.branch}': $reason. "
-      'Check that the token has Contents: Read and write and the branch is not protected.',
-    );
+    final reason = message.endsWith('.') ? message.substring(0, message.length - 1) : message;
+    return RemotePushRefused(provider: RemoteProvider.github, branch: settings.branch, detail: reason);
   }
 }

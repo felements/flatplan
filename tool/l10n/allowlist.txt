@@ -90,6 +90,39 @@ lib/src/sync/gitea/gitea_remote_store.dart:already exists
 lib/src/sync/gitea/gitea_remote_store.dart:branch does not exist
 lib/src/sync/gitea/gitea_remote_store.dart:HTTP ${e.status}
 
+# The GitHub client's protocol words: the HTTP methods, the header names and
+# values (GitHub refuses a request without a User-Agent), the branch a
+# repository reports when GitHub names none, the phrase it looks for in
+# GitHub's own error message to tell the rate limit from another refusal, the
+# parser's text for a content encoding it cannot read (carried to the view as
+# the detail of an unexpected answer), and the developer's error for an empty
+# tree.
+lib/src/sync/github/github_api.dart:GET
+lib/src/sync/github/github_api.dart:POST
+lib/src/sync/github/github_api.dart:PATCH
+lib/src/sync/github/github_api.dart:PUT
+lib/src/sync/github/github_api.dart:Authorization
+lib/src/sync/github/github_api.dart:Bearer $token
+lib/src/sync/github/github_api.dart:Accept
+lib/src/sync/github/github_api.dart:X-GitHub-Api-Version
+lib/src/sync/github/github_api.dart:User-Agent
+lib/src/sync/github/github_api.dart:FlatPlan
+lib/src/sync/github/github_api.dart:Content-Type
+lib/src/sync/github/github_api.dart:main
+lib/src/sync/github/github_api.dart:rate limit
+lib/src/sync/github/github_api.dart:unsupported content encoding "$encoding"
+lib/src/sync/github/github_api.dart:must not be empty: a push with nothing to change sends nothing
+
+# The commit message prefix the GitHub store leaves on the server, the phrases
+# it looks for in GitHub's own error message to tell a head that moved or a
+# missing branch from another failed move, and the status line it gives as the
+# reason of a refused push when GitHub sent no message (the view puts the
+# reason into its sentence as it came).
+lib/src/sync/github/github_remote_store.dart:FlatPlan sync
+lib/src/sync/github/github_remote_store.dart:not a fast forward
+lib/src/sync/github/github_remote_store.dart:reference does not exist
+lib/src/sync/github/github_remote_store.dart:HTTP ${e.status}
+
 # Example server addresses in the connect forms' address fields.
 lib/src/views/gitea_vault_form.dart:https://git.example.com
 lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com

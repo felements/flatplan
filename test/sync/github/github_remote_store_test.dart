@@ -1,5 +1,6 @@
 import 'dart:io' show SocketException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/git_host/git_blob.dart';
 import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/github/github_remote_store.dart';
@@ -10,20 +11,70 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/localized_app.dart';
 import 'fake_github.dart';
 
-/// A [RepositoryChanged] with [status] and exactly [message], which the
-/// engine reports as needing the user's attention.
-Matcher throwsRepositoryChanged(int status, String message) => throwsA(
-  isA<RepositoryChanged>()
-      .having((e) => e.status, 'status', status)
-      .having((e) => e.message, 'message', message)
-      .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isTrue),
+/// A [RemoteRepositoryChanged] of `alice/budget` on GitHub, of kind [change]
+/// (and, for a rename, with [newName]), which the view words as exactly
+/// [text] and the engine reports as needing the user's attention.
+Matcher throwsRepositoryChanged(RepositoryChange change, String text, {String? newName}) => throwsA(
+  isA<RemoteRepositoryChanged>()
+      .having((e) => e.provider, 'provider', RemoteProvider.github)
+      .having((e) => e.change, 'change', change)
+      .having((e) => e.repository, 'repository', 'alice/budget')
+      .having((e) => e.newName, 'newName', newName)
+      .having((e) => syncProblemText(enL10n, e), 'text', text)
+      .having((e) => e.needsAttention, 'needsAttention', isTrue)
+      .having((e) => SyncFailure.from(e).needsAttention, 'the engine says so too', isTrue),
 );
 
-/// A plain [GitHubApiException] with [status] and exactly [message].
+/// A [RemoteRequestFailed] of GitHub with [status] and the server's own
+/// [message] as its detail, passed on as it came.
 Matcher throwsApi(int status, String message) => throwsA(
-  isA<GitHubApiException>().having((e) => e.status, 'status', status).having((e) => e.message, 'message', message),
+  isA<RemoteRequestFailed>()
+      .having((e) => e.provider, 'provider', RemoteProvider.github)
+      .having((e) => e.status, 'status', status)
+      .having((e) => e.detail, 'detail', message)
+      .having((e) => syncProblemText(enL10n, e), 'text', message),
+);
+
+/// The branch `main` of `alice/budget` is missing: a plain failure, neither
+/// "Needs attention" nor "Offline".
+Matcher throwsBranchMissing() => throwsA(
+  isA<RemoteBranchMissing>()
+      .having((e) => e.branch, 'branch', 'main')
+      .having((e) => e.repository, 'repository', 'alice/budget')
+      .having((e) => syncProblemText(enL10n, e), 'text', branchMissing)
+      .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isFalse)
+      .having((e) => SyncFailure.from(e).isOffline, 'isOffline', isFalse),
+);
+
+/// GitHub's push-refused problem for `main`, with [reason] (the server's
+/// message without a trailing full stop) as its detail. A plain "Sync
+/// failed": the next retry may work after the user changes the token or the
+/// branch, so it is neither "Needs attention" nor "Offline".
+Matcher throwsPushRefused(String reason) => throwsA(
+  isA<RemotePushRefused>()
+      .having((e) => e.provider, 'provider', RemoteProvider.github)
+      .having((e) => e.branch, 'branch', 'main')
+      .having((e) => e.detail, 'detail', reason)
+      .having((e) => syncProblemText(enL10n, e), 'text', pushRefused(reason))
+      .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isFalse)
+      .having((e) => SyncFailure.from(e).isOffline, 'isOffline', isFalse),
+);
+
+/// A listing GitHub cut short: [folder] is what was listed (the vault
+/// folder, or the repository for the whole tree).
+Matcher throwsPartialListing(String folder) => throwsA(
+  isA<RemotePartialListing>()
+      .having((e) => e.folder, 'folder', folder)
+      .having(
+        (e) => syncProblemText(enL10n, e),
+        'text',
+        "GitHub listed '$folder' only in part, so FlatPlan will not sync it.",
+      )
+      .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isFalse)
+      .having((e) => SyncFailure.from(e).isOffline, 'isOffline', isFalse),
 );
 
 Matcher throwsConflict(List<String> names) => throwsA(isA<RemoteConflict>().having((c) => c.names, 'names', names));
@@ -109,10 +160,10 @@ void main() {
     test('a missing branch is an error, never empty', () async {
       github.addCommit('develop', {'budget/a.yaml': 'a'});
 
-      await expectLater(store.listTree(), throwsApi(404, branchMissing));
+      await expectLater(store.listTree(), throwsBranchMissing());
       await expectLater(
         store.writeBatch([const RemotePut(name: 'b.yaml', content: 'b', expectedVersion: null)]),
-        throwsApi(404, branchMissing),
+        throwsBranchMissing(),
       );
       expect(writes(), isEmpty);
       expect(github.refs.keys, ['develop']);
@@ -130,24 +181,35 @@ void main() {
       expect(writes(), isEmpty);
     });
 
+    test('a listing that fails for another reason is rethrown as it came', () async {
+      github.addCommit('main', {'budget/a.yaml': 'a'});
+      github.failWith['GET /repos/alice/budget/git/trees/'] = (403, 'forced 403');
+
+      await expectLater(store.listTree(), throwsApi(403, 'forced 403'));
+    });
+
     test('a folder that is a file is an error', () async {
       github.addCommit('main', {'budget': 'not a folder'});
 
-      await expectLater(store.listTree(), throwsApi(422, "'budget' is a file, not a folder."));
+      await expectLater(
+        store.listTree(),
+        throwsA(
+          isA<RemoteNotAFolder>()
+              .having((e) => e.path, 'path', 'budget')
+              .having((e) => syncProblemText(enL10n, e), 'text', "'budget' is a file, not a folder.")
+              .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isFalse),
+        ),
+      );
     });
 
     test('a truncated tree is an error', () async {
       github.addCommit('main', {'budget/a.yaml': 'a', 'budget/b.yaml': 'b'});
       github.truncateTrees = true;
 
-      const message = "GitHub listed 'budget' only in part, so FlatPlan will not sync it.";
-      await expectLater(
-        store.listTree(),
-        throwsA(isA<GitHubApiException>().having((e) => e.message, 'message', message)),
-      );
+      await expectLater(store.listTree(), throwsPartialListing('budget'));
       await expectLater(
         store.writeBatch([const RemotePut(name: 'c.yaml', content: 'c', expectedVersion: null)]),
-        throwsA(isA<GitHubApiException>().having((e) => e.message, 'message', message)),
+        throwsPartialListing('budget'),
       );
       expect(writes(), isEmpty);
     });
@@ -165,10 +227,11 @@ void main() {
 
     test('a 301 names the new path', () async {
       github.renamedTo = 'alice/money';
+      final renamedError = throwsRepositoryChanged(RepositoryChange.renamed, renamed, newName: 'alice/money');
 
-      await expectLater(store.listTree(), throwsRepositoryChanged(301, renamed));
+      await expectLater(store.listTree(), renamedError);
       expect(github.calls, ['GET /repos/alice/budget', 'GET /repositories/42']);
-      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(301, renamed));
+      await expectLater(store.writeBatch([put]), renamedError);
       expect(writes(), isEmpty);
     });
 
@@ -176,27 +239,27 @@ void main() {
       github.renamedTo = 'alice/money';
       github.failWith['/repositories/'] = (500, 'Server Error');
 
-      await expectLater(store.listTree(), throwsRepositoryChanged(301, moved));
+      await expectLater(store.listTree(), throwsRepositoryChanged(RepositoryChange.moved, moved));
       expect(github.calls.last, 'GET /repositories/42');
-      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(301, moved));
+      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(RepositoryChange.moved, moved));
       expect(writes(), isEmpty);
     });
 
     test('a different id gives the different-repository text, even when empty', () async {
       github.recreatedId = 99;
 
-      await expectLater(store.listTree(), throwsRepositoryChanged(409, different));
+      await expectLater(store.listTree(), throwsRepositoryChanged(RepositoryChange.replaced, different));
       expect(github.calls, ['GET /repos/alice/budget']);
-      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(409, different));
+      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(RepositoryChange.replaced, different));
       expect(writes(), isEmpty);
     });
 
     test('a 404 gives the repository-missing text', () async {
       github.repo = 'savings'; // the only repository left on the account
 
-      await expectLater(store.listTree(), throwsRepositoryChanged(404, missing));
+      await expectLater(store.listTree(), throwsRepositoryChanged(RepositoryChange.missing, missing));
       expect(github.calls, ['GET /repos/alice/budget']);
-      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(404, missing));
+      await expectLater(store.writeBatch([put]), throwsRepositoryChanged(RepositoryChange.missing, missing));
       expect(writes(), isEmpty);
     });
   });
@@ -390,7 +453,7 @@ void main() {
 
         await expectLater(
           cut.writeBatch([RemoteDelete(name: 'a.yaml', expectedVersion: gitBlobSha('a'))]),
-          throwsApi(200, "GitHub listed 'alice/budget' only in part, so FlatPlan will not sync it."),
+          throwsPartialListing('alice/budget'),
         );
 
         expect(writes(), isEmpty);
@@ -490,7 +553,7 @@ void main() {
 
       await expectLater(
         store.writeBatch([const RemotePut(name: 'b.yaml', content: 'b', expectedVersion: null)]),
-        throwsApi(404, branchMissing),
+        throwsBranchMissing(),
       );
       expect(github.refs.keys, ['develop']);
     });
@@ -506,7 +569,7 @@ void main() {
 
         await expectLater(
           store.writeBatch([put]),
-          throwsApi(403, pushRefused('Resource not accessible by integration')),
+          throwsPushRefused('Resource not accessible by integration'),
         );
         expect(github.head('main'), head);
       });
@@ -519,7 +582,7 @@ void main() {
 
         await expectLater(
           store.writeBatch([put]),
-          throwsApi(403, pushRefused('Protected branch update failed for refs/heads/main')),
+          throwsPushRefused('Protected branch update failed for refs/heads/main'),
         );
         expect(github.head('main'), head);
       });
@@ -527,7 +590,7 @@ void main() {
       test('with a read-only token, at the first write', () async {
         await expectLater(
           make(token: github.readOnlyToken).writeBatch([put]),
-          throwsApi(403, pushRefused('Resource not accessible by personal access token')),
+          throwsPushRefused('Resource not accessible by personal access token'),
         );
         expect(writes(), ['POST /repos/alice/budget/git/trees']);
         expect(github.head('main'), head);
@@ -538,7 +601,7 @@ void main() {
 
         await expectLater(
           make(token: github.readOnlyToken).writeBatch([put]),
-          throwsApi(403, pushRefused('Resource not accessible by personal access token')),
+          throwsPushRefused('Resource not accessible by personal access token'),
         );
         expect(github.refs, isEmpty);
       });
@@ -552,9 +615,32 @@ void main() {
 
         await expectLater(
           store.writeBatch([put]),
-          throwsApi(403, pushRefused('Protected branch update failed for refs/heads/main')),
+          throwsPushRefused('Protected branch update failed for refs/heads/main'),
         );
         expect(github.refs, isEmpty);
+      });
+
+      test('whose answer has no message is worded with the status line', () async {
+        github.failWith['PATCH /repos/alice/budget/git/refs/'] = (403, '');
+
+        await expectLater(store.writeBatch([put]), throwsPushRefused('HTTP 403'));
+        expect(github.head('main'), head);
+      });
+
+      test('a rejected move that is not a refusal is rethrown as it came', () async {
+        github.failWith['PATCH /repos/alice/budget/git/refs/'] = (500, 'Server Error');
+
+        await expectLater(
+          store.writeBatch([put]),
+          throwsA(
+            isA<RemoteRequestFailed>()
+                .having((e) => e.provider, 'provider', RemoteProvider.github)
+                .having((e) => e.status, 'status', 500)
+                .having((e) => e.detail, 'detail', 'Server Error')
+                .having((e) => e.needsAttention, 'needsAttention', isFalse),
+          ),
+        );
+        expect(github.head('main'), head);
       });
     });
 
@@ -566,13 +652,16 @@ void main() {
       await expectLater(
         store.writeBatch([RemotePut(name: 'a.yaml', content: 'b', expectedVersion: gitBlobSha('a'))]),
         throwsA(
-          isA<RepositoryArchived>()
+          isA<RemoteRepositoryArchived>()
+              .having((e) => e.repository, 'repository', 'alice/budget')
               .having(
-                (e) => e.message,
-                'message',
+                (e) => syncProblemText(enL10n, e),
+                'text',
                 'alice/budget is archived on GitHub, so nothing can be pushed to it.',
               )
-              .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isTrue),
+              .having((e) => e.needsAttention, 'needsAttention', isTrue)
+              .having((e) => SyncFailure.from(e).needsAttention, 'the engine says so too', isTrue)
+              .having((e) => SyncFailure.from(e).isOffline, 'isOffline', isFalse),
         ),
       );
       expect(writes(), isEmpty);
