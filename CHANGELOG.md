@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Ticking a planned payment on the category screen asks how much was actually paid (or received, for an income), with the planned amount filled in: press Enter to keep it or type the real figure. That figure counts as this period's spending; the plan, and the next period's copy of it, stay as they were. A paid row whose amount differed from the plan shows both, e.g. "€600.00 paid €615.40".
 - The AI stats export (current_stats.md) lists, by name, the categories beyond their limits: expense categories over budget ("Overspent (negative)") and income categories that brought in more than planned ("Income above plan (positive)"), each with how far beyond and a total. The same lists follow for each of the three previous periods, so the export shows whether overspending is shrinking or growing.
 - For developers: tool/integration/run.sh starts real Gitea, Forgejo and (on request) GitLab servers in Docker and runs the sync providers against them. Its opt-in `github` target runs the GitHub provider against real github.com with your own tokens; it is not part of the default run or of `all`.
+- A Language setting in Settings (System or a chosen language), remembered between launches. English is the only language so far; translations follow.
 
 ### Changed
 - "Change Folder" and "Reset to default folder" moved into the vault's edit form.

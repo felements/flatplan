@@ -16,6 +16,7 @@ The app will use a **Feature-first** (layer-by-feature) architecture to maintain
   - `yaml` (parsing) and `json2yaml` (or equivalent writer) to serialize models.
   - *Note*: Ensure the YAML writer sorts keys alphabetically.
 - **Modelling**: `freezed` or `json_serializable` to generate `fromJson` / `toJson`.
+- **Localization**: Flutter's `gen-l10n` (ARB files in `lib/l10n/`, a generated `AppLocalizations`); Material's own texts come from `material_ui`'s `GlobalMaterialLocalizations`; `intl` formats dates and numbers for the active language.
 
 ## State Management Flow
 1. **Vault Layer** (`lib/src/storage/`, `lib/src/sync/`):
@@ -41,3 +42,11 @@ The app will use a **Feature-first** (layer-by-feature) architecture to maintain
 - Files inside a vault: `YYYY-MM-<slug>.yaml` tracking files, an optional template file, `current_stats.md`, and any `.conflict-` side files (see `01_storage_models.md`).
 - Local vaults are re-read whenever a save invalidates the period providers; there is no directory watcher, so files changed underneath by git pull show up on the next launch or vault switch.
 - Remote vaults pull when opened and push 15 s after the last edit, when the app goes to the background, on "Sync now", and before switching vaults. The journal in `sync.json` keeps every pending change across restarts.
+
+## Localization
+- UI text lives in `lib/l10n/app_en.arb` (the template, every key described) and one `app_<locale>.arb` per language; `flutter gen-l10n` generates `AppLocalizations` into the same folder. A language is added by adding its ARB file, which carries its own name in `languageName` for the Settings picker.
+- `MyApp` passes `appLocalizationsDelegates`, `AppLocalizations.supportedLocales`, the chosen `locale` (null for System) and `resolveAppLocale` as the `localeListResolutionCallback`. `LocaleSettingsService` stores the choice under `app_locale`; `localeSettingProvider` exposes it, and `main` reads it before the first frame. System falls back to English when the OS language is not shipped.
+- `Intl.defaultLocale` is never set, so the AI stats file keeps English number formats; a view passes the active locale to `DateFormat` / `NumberFormat` explicitly.
+- Sync, storage and logic code stay free of Flutter and of the translations: they report what happened as typed values, and the views turn those into text.
+- Only English ships so far, and the existing screens, sync messages and dates are still English literals; the extraction PR moves them onto the rules above (`tool/l10n/unmigrated.txt` lists the files left).
+- `tool/l10n/check.dart` reports missing, stale and broken translations and hard-coded UI strings (a test runs it); the `l10n-sync` skill (`.claude/skills/l10n-sync/`) catches translations up using `lib/l10n/GLOSSARY.md`.
