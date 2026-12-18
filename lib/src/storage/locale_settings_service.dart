@@ -8,7 +8,7 @@ import '../../l10n/app_localizations.dart';
 ///
 /// The choice is stored as a BCP 47 tag (`ru`, `pt-BR`) under `app_locale`.
 /// An absent key means "System": the app follows the operating system's
-/// language list. A stored tag that is unparsable, or no longer one of the
+/// language list. A stored tag that is malformed, or no longer one of the
 /// supported locales (a language dropped in a later release), reads as
 /// "System" too, so a stale value never leaves the app in a language it cannot
 /// show.
@@ -23,17 +23,16 @@ class LocaleSettingsService {
   final List<Locale> _supported;
 
   /// The stored locale, or `null` for "System".
+  ///
+  /// The stored tag is compared with each supported locale's own
+  /// `toLanguageTag()`, so every tag the app can write reads back, whatever its
+  /// shape (`ru`, `pt-BR`, `es-419`, `zh-Hans`).
   Future<Locale?> read() async {
     final prefs = await SharedPreferences.getInstance();
     final tag = prefs.getString(_key);
     if (tag == null) return null;
-    final parsed = _parse(tag);
-    if (parsed == null) return null;
     for (final locale in _supported) {
-      if (locale.languageCode == parsed.languageCode &&
-          locale.countryCode == parsed.countryCode) {
-        return locale;
-      }
+      if (locale.toLanguageTag() == tag) return locale;
     }
     return null;
   }
@@ -47,13 +46,4 @@ class LocaleSettingsService {
       await prefs.setString(_key, locale.toLanguageTag());
     }
   }
-
-  /// Parses `ru` or `pt-BR`; anything else is `null`.
-  static Locale? _parse(String tag) {
-    final match = _tagPattern.firstMatch(tag);
-    if (match == null) return null;
-    return Locale(match.group(1)!, match.group(2));
-  }
-
-  static final _tagPattern = RegExp(r'^([a-z]{2,3})(?:-([A-Z]{2}))?$');
 }

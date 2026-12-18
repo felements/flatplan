@@ -32,6 +32,23 @@ void main() {
       );
     });
 
+    test('a malformed stored tag reads as system', () async {
+      const supported = [Locale('en'), Locale('pt', 'BR')];
+
+      SharedPreferences.setMockInitialValues({'app_locale': ''});
+      expect(await LocaleSettingsService(supported: supported).read(), isNull);
+
+      SharedPreferences.setMockInitialValues({'app_locale': 'pt_BR'});
+      expect(await LocaleSettingsService(supported: supported).read(), isNull);
+    });
+
+    test('a locale only toLanguageTag can spell round-trips', () async {
+      const supported = [Locale('en'), Locale('es', '419')];
+      final service = LocaleSettingsService(supported: supported);
+      await service.write(const Locale('es', '419'));
+      expect(await service.read(), const Locale('es', '419'));
+    });
+
     test('choosing system clears the stored tag', () async {
       final service = LocaleSettingsService(
         supported: const [Locale('en'), Locale('ru')],
@@ -83,6 +100,23 @@ void main() {
       expect(
         resolveAppLocale(const [Locale('pt', 'BR')], supported),
         const Locale('pt', 'BR'),
+      );
+    });
+
+    test('prefers the exact language and country over the base language', () {
+      // gen-l10n lists the base language before its regional variants.
+      const supported = [Locale('en'), Locale('pt'), Locale('pt', 'BR')];
+      expect(
+        resolveAppLocale(const [Locale('pt', 'BR')], supported),
+        const Locale('pt', 'BR'),
+      );
+    });
+
+    test('a region without its own entry falls back to the base language', () {
+      const supported = [Locale('en'), Locale('pt'), Locale('pt', 'BR')];
+      expect(
+        resolveAppLocale(const [Locale('pt', 'PT')], supported),
+        const Locale('pt'),
       );
     });
 

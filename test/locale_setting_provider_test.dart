@@ -9,6 +9,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  test('build picks up a stored locale', () async {
+    SharedPreferences.setMockInitialValues({'app_locale': 'en'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(
+      await container.read(localeSettingProvider.future),
+      const Locale('en'),
+    );
+  });
+
   test('select persists and updates state', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
