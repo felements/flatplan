@@ -19,6 +19,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/stats_fixtures.dart';
 
 /// The first day of the month [monthsAgo] before the one holding [now],
@@ -109,7 +110,7 @@ Future<PeriodRepository> _pump(
     await tester.pumpWidget(
       ProviderScope(
         overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-        child: MaterialApp.router(theme: theme, routerConfig: router),
+        child: localizedRouterApp(router, theme: theme),
       ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));

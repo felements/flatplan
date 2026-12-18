@@ -177,5 +177,407 @@
         "example": "1.4.0+12"
       }
     }
+  },
+
+  "dashboardGreetingMorning": "Good Morning",
+  "@dashboardGreetingMorning": {
+    "description": "Greeting at the top of the dashboard before noon; it opens the line that also tells when the period was last revised."
+  },
+
+  "dashboardGreetingAfternoon": "Good Afternoon",
+  "@dashboardGreetingAfternoon": {
+    "description": "Greeting at the top of the dashboard from noon until 5 pm; it opens the line that also tells when the period was last revised."
+  },
+
+  "dashboardGreetingEvening": "Good Evening",
+  "@dashboardGreetingEvening": {
+    "description": "Greeting at the top of the dashboard from 5 pm on; it opens the line that also tells when the period was last revised."
+  },
+
+  "dashboardGreetingSubtitle": "{greeting} • Last revised on {date}",
+  "@dashboardGreetingSubtitle": {
+    "description": "The small line above the period's name on the dashboard: a greeting for the time of day and when the period was last changed.",
+    "placeholders": {
+      "greeting": {
+        "type": "String",
+        "description": "One of the three greetings (morning, afternoon, evening), already translated.",
+        "example": "Good Morning"
+      },
+      "date": {
+        "type": "String",
+        "description": "The date and time the period was last changed, formatted for the language.",
+        "example": "December 26, 3:45 PM"
+      }
+    }
+  },
+
+  "dashboardPeriodDates": "{start} – {end}",
+  "@dashboardPeriodDates": {
+    "description": "The first and last day of the period, under its name on the dashboard; a bullet and the days remaining (or the period's length) follow it.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "description": "The period's first day, formatted for the language.",
+        "example": "Dec 1"
+      },
+      "end": {
+        "type": "String",
+        "description": "The period's last day, formatted for the language.",
+        "example": "Dec 31"
+      }
+    }
+  },
+
+  "dashboardDaysRemaining": "{count, plural, one{{count} day remaining} other{{count} days remaining}}",
+  "@dashboardDaysRemaining": {
+    "description": "Under the period's name on the dashboard, for a period that is running now: how many days are left, today included.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of days left.",
+        "example": "12"
+      }
+    }
+  },
+
+  "dashboardPeriodLength": "{count, plural, one{{count} day} other{{count} days}}",
+  "@dashboardPeriodLength": {
+    "description": "Under the period's name on the dashboard, for a period that is not running now (finished or still to come): how many days it lasts.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of days in the period.",
+        "example": "30"
+      }
+    }
+  },
+
+  "dashboardPeriodActions": "Period actions",
+  "@dashboardPeriodActions": {
+    "description": "Tooltip of the three-dots button beside the period's name on the dashboard; it opens a menu with Edit Period and Manage Categories."
+  },
+
+  "dashboardEditPeriod": "Edit Period",
+  "@dashboardEditPeriod": {
+    "description": "Item of the dashboard's period menu that opens the dialog to edit the period's name, start date and currency."
+  },
+
+  "dashboardManageCategories": "Manage Categories",
+  "@dashboardManageCategories": {
+    "description": "Item of the dashboard's period menu that opens the list of the period's categories to add, edit or remove."
+  },
+
+  "dashboardBudgetTitle": "Total Budget (plan)",
+  "@dashboardBudgetTitle": {
+    "description": "Title of the first summary card on the dashboard: the sum of the planned expenses. (plan) says these are planned figures."
+  },
+
+  "dashboardBudgetOf": "of {amount}",
+  "@dashboardBudgetOf": {
+    "description": "Subtitle of the Total Budget card, under the planned expenses: they are measured against the planned income.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The planned income, with its currency.",
+        "example": "€3,000"
+      }
+    }
+  },
+
+  "dashboardBudgetTooltip": "Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.",
+  "@dashboardBudgetTooltip": {
+    "description": "Tooltip of the Total Budget card's info icon."
+  },
+
+  "dashboardSpentTitle": "Total Spent (fact)",
+  "@dashboardSpentTitle": {
+    "description": "Title of the second summary card on the dashboard: what has really been spent so far. (fact) says these are actual figures, as opposed to the plan."
+  },
+
+  "dashboardSpentVsIncome": "vs {amount} income",
+  "@dashboardSpentVsIncome": {
+    "description": "Subtitle of the Total Spent card: the spending set against the income actually received.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The income actually received, with its currency.",
+        "example": "€3,000"
+      }
+    }
+  },
+
+  "dashboardSpentTooltip": "Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.",
+  "@dashboardSpentTooltip": {
+    "description": "Tooltip of the Total Spent card's info icon."
+  },
+
+  "dashboardOverBudgetTitle": "Over Budget",
+  "@dashboardOverBudgetTitle": {
+    "description": "Title of the third summary card on the dashboard: how far spending is over the plan."
+  },
+
+  "dashboardOverBudgetNone": "all categories within limit",
+  "@dashboardOverBudgetNone": {
+    "description": "Subtitle of the Over Budget card when no expense category has spent more than its limit."
+  },
+
+  "dashboardOverBudgetCount": "{total, plural, one{{over} of {total} category over limit} other{{over} of {total} categories over limit}}",
+  "@dashboardOverBudgetCount": {
+    "description": "Subtitle of the Over Budget card when some expense categories have spent more than their limit. The number of categories decides the plural: 1 of 1 category, 1 of 2 categories.",
+    "placeholders": {
+      "over": {
+        "type": "int",
+        "description": "How many expense categories are over their limit.",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "description": "How many expense categories the period has in all.",
+        "example": "9"
+      }
+    }
+  },
+
+  "dashboardOverBudgetTooltip": "How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.",
+  "@dashboardOverBudgetTooltip": {
+    "description": "Tooltip of the Over Budget card's info icon."
+  },
+
+  "dashboardFreeMoneyTitle": "Free Money",
+  "@dashboardFreeMoneyTitle": {
+    "description": "Title of the fourth summary card on the dashboard: the income received that the planned expenses do not claim."
+  },
+
+  "dashboardFreeMoneySubtitle": "fact income – plan expenses",
+  "@dashboardFreeMoneySubtitle": {
+    "description": "Subtitle of the Free Money card: how the figure is worked out, the income actually received minus the planned expenses."
+  },
+
+  "dashboardFreeMoneyTooltip": "The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.",
+  "@dashboardFreeMoneyTooltip": {
+    "description": "Tooltip of the Free Money card's info icon."
+  },
+
+  "dashboardSectionMandatory": "Mandatory Expenses",
+  "@dashboardSectionMandatory": {
+    "description": "Heading of the dashboard's section of mandatory expense categories (rent, bills); the spent and planned totals of the section sit at its right."
+  },
+
+  "dashboardSectionOptional": "Optional Living Pool",
+  "@dashboardSectionOptional": {
+    "description": "Heading of the dashboard's section of optional expense categories (groceries, fun); the spent and planned totals of the section sit at its right."
+  },
+
+  "dashboardSectionIncomes": "Incomes",
+  "@dashboardSectionIncomes": {
+    "description": "Heading of the dashboard's section of income categories; the received and planned totals of the section sit at its right."
+  },
+
+  "dashboardTypicalLine": "usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}",
+  "@dashboardTypicalLine": {
+    "description": "Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The usual size of a purchase, with its currency.",
+        "example": "€60"
+      },
+      "days": {
+        "type": "int",
+        "description": "How many days apart the budget left affords such purchases.",
+        "example": "4"
+      }
+    }
+  },
+
+  "dashboardTrendOver": "averaging {rate}/day — heading {overshoot} over",
+  "@dashboardTrendOver": {
+    "description": "Insight line on a category tile of the dashboard: at the pace of the previous period the category will end over its limit. The line is in the error colour.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, with its currency.",
+        "example": "€45"
+      },
+      "overshoot": {
+        "type": "String",
+        "description": "How far over the limit the category is heading, with its currency.",
+        "example": "€120"
+      }
+    }
+  },
+
+  "dashboardTrendWithin": "averaging {rate}/day — within budget",
+  "@dashboardTrendWithin": {
+    "description": "Insight line on a category tile of the dashboard: at the pace of the previous period the category stays within its limit.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, with its currency.",
+        "example": "€45"
+      }
+    }
+  },
+
+  "dashboardPastPace": "averaged {average}/day of {planned}/day planned",
+  "@dashboardPastPace": {
+    "description": "Line on a category tile of a finished period: what was spent per day on average against what the limit allowed per day.",
+    "placeholders": {
+      "average": {
+        "type": "String",
+        "description": "The average spending per day over the period, with its currency.",
+        "example": "€133"
+      },
+      "planned": {
+        "type": "String",
+        "description": "The spending per day the category's limit allowed, with its currency.",
+        "example": "€467"
+      }
+    }
+  },
+
+  "dashboardPastPaceUnplanned": "averaged {average}/day",
+  "@dashboardPastPaceUnplanned": {
+    "description": "Line on a category tile of a finished period that had no daily plan: what was spent per day on average.",
+    "placeholders": {
+      "average": {
+        "type": "String",
+        "description": "The average spending per day over the period, with its currency.",
+        "example": "€133"
+      }
+    }
+  },
+
+  "dashboardSyncAttention": "Sync needs your attention.",
+  "@dashboardSyncAttention": {
+    "description": "Message of the banner above the dashboard when syncing the vault failed in a way the user must act on and the server gave no reason."
+  },
+
+  "dashboardLoadError": "Error: {detail}",
+  "@dashboardLoadError": {
+    "description": "Shown in place of the dashboard when the period could not be loaded.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no period"
+      }
+    }
+  },
+
+  "dashboardWelcomeTitle": "Welcome to FlatPlan",
+  "@dashboardWelcomeTitle": {
+    "description": "Headline of the dashboard's empty state, shown while the vault has no period. FlatPlan is the app's name: keep it as written."
+  },
+
+  "dashboardNoPeriod": "No active tracking period found.",
+  "@dashboardNoPeriod": {
+    "description": "Line under the empty state's headline on the dashboard."
+  },
+
+  "dashboardCreateFirstPeriod": "Create first period",
+  "@dashboardCreateFirstPeriod": {
+    "description": "Label of the button on the dashboard's empty state that opens the dialog creating the vault's first period."
+  },
+
+  "dashboardVaultUnavailable": "Vault unavailable",
+  "@dashboardVaultUnavailable": {
+    "description": "Headline shown in place of the dashboard when the selected vault cannot be opened; the reason is shown under it."
+  },
+
+  "dashboardOpenVaultSettings": "Open vault settings",
+  "@dashboardOpenVaultSettings": {
+    "description": "Label of the button under the Vault unavailable headline that opens the settings of the vault that cannot be opened."
+  },
+
+  "categoryTilePlannedExceedsLimit": "Planned expenses exceed the limit",
+  "@categoryTilePlannedExceedsLimit": {
+    "description": "Tooltip of the warning icon on a category tile whose planned expenses add up to more than the category's limit."
+  },
+
+  "categoryTileDailyLeft": "{amount} / day left",
+  "@categoryTileDailyLeft": {
+    "description": "Line on the tile of a category with a daily allowance: how much can be spent per day for the rest of the period. Other insights may follow it, set off by a bullet.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount left to spend per day, with its currency.",
+        "example": "€38"
+      }
+    }
+  },
+
+  "categoryTileSafePerShop": "{amount} safe per shop",
+  "@categoryTileSafePerShop": {
+    "description": "Insight on the tile of a category with a big-purchase threshold, shown before the amount left per day: how much one shopping trip can cost without endangering the rest of the period.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The safe size of one shopping trip, with its currency.",
+        "example": "€54"
+      }
+    }
+  },
+
+  "categoryTilePlannedCompleted": "Planned Expense: completed",
+  "@categoryTilePlannedCompleted": {
+    "description": "Tooltip of a green dot on a category tile: a planned expense of the category that has been paid."
+  },
+
+  "categoryTilePlannedPending": "Planned Expense: pending",
+  "@categoryTilePlannedPending": {
+    "description": "Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due."
+  },
+
+  "categoryTilePlannedOverdue": "Planned Expense: overdue",
+  "@categoryTilePlannedOverdue": {
+    "description": "Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid."
+  },
+
+  "periodLoadBanner": "{count, plural, one{{count} period file could not be read} other{{count} period files could not be read}}",
+  "@periodLoadBanner": {
+    "description": "Warning banner above the dashboard when some of the vault's period files could not be read; a View details button follows it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many period files could not be read.",
+        "example": "2"
+      }
+    }
+  },
+
+  "periodLoadViewDetails": "View details",
+  "@periodLoadViewDetails": {
+    "description": "Label of the button in the period-file warning banner that opens Settings, where each unreadable file is listed."
+  },
+
+  "periodLoadListHint": "These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.",
+  "@periodLoadListHint": {
+    "description": "Explanation above the list of unreadable period files in Settings."
+  },
+
+  "tagChipNoComment": "No comment",
+  "@tagChipNoComment": {
+    "description": "Shown in place of a payment's comment when the payment has none."
+  },
+
+  "topTagsTitle": "Top tags",
+  "@topTagsTitle": {
+    "description": "Title of the dashboard card listing the most-spent #tags of the period."
+  },
+
+  "topTagsTooltip": "Spending per #tag in payment comments: in this period, and in total across every period. A payment with several tags counts in full under each of them.",
+  "@topTagsTooltip": {
+    "description": "Tooltip of the info icon on the Top tags card. #tag is how a user marks a tag in a payment's comment: keep the # as written."
+  },
+
+  "topTagsPeriodColumn": "period",
+  "@topTagsPeriodColumn": {
+    "description": "Heading, a single short word, of the Top tags card's first amount column: what each tag cost in this period."
+  },
+
+  "topTagsTotalColumn": "total",
+  "@topTagsTotalColumn": {
+    "description": "Heading, a single short word, of the Top tags card's second amount column: what each tag cost across all periods."
   }
 }

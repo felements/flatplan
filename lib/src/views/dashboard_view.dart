@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../app_theme.dart';
 import '../components/category_tile.dart';
 import '../components/period_dialogs.dart';
@@ -34,6 +35,8 @@ class DashboardView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final formats = context.formats;
 
     // When viewing a historical period, load it from allPeriodsProvider
     // instead of currentPeriodProvider.
@@ -78,7 +81,7 @@ class DashboardView extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, stack) => err is VaultUnavailable
           ? _buildVaultUnavailable(context, err.message, openVault?.vault.id)
-          : Center(child: Text('Error: $err')),
+          : Center(child: Text(l10n.dashboardLoadError(detail: '$err'))),
       data: (period) {
         if (period == null) {
           return _buildEmptyState(context, ref);
@@ -110,8 +113,8 @@ class DashboardView extends ConsumerWidget {
           limit: TopTagsCard.maxTags,
         );
 
-        final currencyFormatter = NumberFormat.simpleCurrency(
-          name: period.baseCurrency,
+        final currencyFormatter = formats.currency(
+          period.baseCurrency,
           decimalDigits: 0,
         );
 
@@ -183,8 +186,11 @@ class DashboardView extends ConsumerWidget {
             .where((c) => c.type != CategoryType.income)
             .length;
         final overspentSubtitle = stats.overBudgetCount == 0
-            ? 'all categories within limit'
-            : '${stats.overBudgetCount} of $expenseCategoryCount categories over limit';
+            ? l10n.dashboardOverBudgetNone
+            : l10n.dashboardOverBudgetCount(
+                over: stats.overBudgetCount,
+                total: expenseCategoryCount,
+              );
 
         final mandatoryCategories = stats.categoryStats
             .where((c) => c.type == CategoryType.mandatoryExpense)
@@ -199,16 +205,16 @@ class DashboardView extends ConsumerWidget {
         final now = DateTime.now();
         String greeting;
         if (now.hour < 12) {
-          greeting = 'Good Morning';
+          greeting = l10n.dashboardGreetingMorning;
         } else if (now.hour < 17) {
-          greeting = 'Good Afternoon';
+          greeting = l10n.dashboardGreetingAfternoon;
         } else {
-          greeting = 'Good Evening';
+          greeting = l10n.dashboardGreetingEvening;
         }
-        final dateStr = DateFormat(
-          'MMMM d, h:mm a',
-        ).format(period.lastModified);
-        final headerPrefix = '$greeting • Last revised on $dateStr';
+        final headerPrefix = l10n.dashboardGreetingSubtitle(
+          greeting: greeting,
+          date: formats.dateTime().format(period.lastModified),
+        );
 
         final isActivePeriod =
             now.isAfter(period.startDate.subtract(const Duration(days: 1))) &&
@@ -216,8 +222,15 @@ class DashboardView extends ConsumerWidget {
         final periodLengthDays =
             endDate.difference(period.startDate).inDays + 1;
         final daysRemainingLabel = isActivePeriod
-            ? '${endDate.difference(now).inDays + 1} days remaining'
-            : '$periodLengthDays days';
+            ? l10n.dashboardDaysRemaining(
+                count: endDate.difference(now).inDays + 1,
+              )
+            : l10n.dashboardPeriodLength(count: periodLengthDays);
+        final monthDay = formats.monthDay();
+        final periodDates = l10n.dashboardPeriodDates(
+          start: monthDay.format(period.startDate),
+          end: monthDay.format(endDate),
+        );
 
         // The effective period ID for building routes.
         final effectivePeriodId = period.id;
@@ -251,7 +264,7 @@ class DashboardView extends ConsumerWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${DateFormat('MMM d').format(period.startDate)} – ${DateFormat('MMM d').format(endDate)} • $daysRemainingLabel',
+                          '$periodDates • $daysRemainingLabel',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -265,7 +278,7 @@ class DashboardView extends ConsumerWidget {
                         Icons.more_vert_rounded,
                         color: colorScheme.onSurfaceVariant,
                       ),
-                      tooltip: 'Period actions',
+                      tooltip: l10n.dashboardPeriodActions,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -292,7 +305,7 @@ class DashboardView extends ConsumerWidget {
                                 color: colorScheme.onSurface,
                               ),
                               const SizedBox(width: 10),
-                              const Text('Edit Period'),
+                              Text(l10n.dashboardEditPeriod),
                             ],
                           ),
                         ),
@@ -306,7 +319,7 @@ class DashboardView extends ConsumerWidget {
                                 color: colorScheme.onSurface,
                               ),
                               const SizedBox(width: 10),
-                              const Text('Manage Categories'),
+                              Text(l10n.dashboardManageCategories),
                             ],
                           ),
                         ),
@@ -324,12 +337,12 @@ class DashboardView extends ConsumerWidget {
                   SizedBox(
                     width: 260,
                     child: SummaryCard(
-                      title: 'Total Budget (plan)',
+                      title: l10n.dashboardBudgetTitle,
                       amount: currencyFormatter.format(stats.totalBudget),
-                      subtitle:
-                          'of ${currencyFormatter.format(stats.totalIncome)}',
-                      tooltip:
-                          'Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.',
+                      subtitle: l10n.dashboardBudgetOf(
+                        amount: currencyFormatter.format(stats.totalIncome),
+                      ),
+                      tooltip: l10n.dashboardBudgetTooltip,
                       icon: Icons.account_balance_wallet_rounded,
                       color: budgetColor,
                       backgroundColor: budgetBgColor,
@@ -338,12 +351,12 @@ class DashboardView extends ConsumerWidget {
                   SizedBox(
                     width: 260,
                     child: SummaryCard(
-                      title: 'Total Spent (fact)',
+                      title: l10n.dashboardSpentTitle,
                       amount: currencyFormatter.format(stats.totalSpent),
-                      subtitle:
-                          'vs ${currencyFormatter.format(stats.totalFactIncome)} income',
-                      tooltip:
-                          'Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.',
+                      subtitle: l10n.dashboardSpentVsIncome(
+                        amount: currencyFormatter.format(stats.totalFactIncome),
+                      ),
+                      tooltip: l10n.dashboardSpentTooltip,
                       icon: Icons.shopping_cart_rounded,
                       color: spentColor,
                       backgroundColor: spentBgColor,
@@ -352,11 +365,10 @@ class DashboardView extends ConsumerWidget {
                   SizedBox(
                     width: 260,
                     child: SummaryCard(
-                      title: 'Over Budget',
+                      title: l10n.dashboardOverBudgetTitle,
                       amount: currencyFormatter.format(stats.totalOverspent),
                       subtitle: overspentSubtitle,
-                      tooltip:
-                          'How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.',
+                      tooltip: l10n.dashboardOverBudgetTooltip,
                       icon: Icons.local_fire_department_rounded,
                       color: overspentColor,
                       backgroundColor: overspentBgColor,
@@ -365,13 +377,12 @@ class DashboardView extends ConsumerWidget {
                   SizedBox(
                     width: 260,
                     child: SummaryCard(
-                      title: 'Free Money',
+                      title: l10n.dashboardFreeMoneyTitle,
                       amount: currencyFormatter.format(
                         stats.remainingFreeBalance,
                       ),
-                      subtitle: 'fact income – plan expenses',
-                      tooltip:
-                          'The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.',
+                      subtitle: l10n.dashboardFreeMoneySubtitle,
+                      tooltip: l10n.dashboardFreeMoneyTooltip,
                       icon: Icons.savings_rounded,
                       color: remainingColor,
                       backgroundColor: remainingBgColor,
@@ -391,7 +402,7 @@ class DashboardView extends ConsumerWidget {
 
                   final mandatorySection = _buildCategorySection(
                     context,
-                    'Mandatory Expenses',
+                    l10n.dashboardSectionMandatory,
                     Icons.lock_rounded,
                     mandatoryCategories,
                     currencyFormatter,
@@ -399,7 +410,7 @@ class DashboardView extends ConsumerWidget {
                   );
                   final optionalSection = _buildCategorySection(
                     context,
-                    'Optional Living Pool',
+                    l10n.dashboardSectionOptional,
                     Icons.spa_rounded,
                     optionalCategories,
                     currencyFormatter,
@@ -408,7 +419,7 @@ class DashboardView extends ConsumerWidget {
 
                   final incomeSection = _buildCategorySection(
                     context,
-                    'Incomes',
+                    l10n.dashboardSectionIncomes,
                     Icons.arrow_downward_rounded,
                     incomeCategories,
                     currencyFormatter,
@@ -473,7 +484,7 @@ class DashboardView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: SyncAttentionBanner(
-                message: syncStatus!.lastError ?? 'Sync needs your attention.',
+                message: syncStatus!.lastError ?? l10n.dashboardSyncAttention,
                 pendingChanges: syncStatus.dirtyCount,
                 onOpenSettings: () =>
                     context.go('/settings/vaults/$attentionVaultId/edit'),
@@ -496,6 +507,7 @@ class DashboardView extends ConsumerWidget {
   Widget _buildEmptyState(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Center(
       child: Column(
@@ -516,14 +528,14 @@ class DashboardView extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'Welcome to FlatPlan',
+            l10n.dashboardWelcomeTitle,
             style: theme.textTheme.headlineLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            'No active tracking period found.',
+            l10n.dashboardNoPeriod,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -532,7 +544,7 @@ class DashboardView extends ConsumerWidget {
           ElevatedButton.icon(
             onPressed: () => showNewPeriodDialog(context, ref),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Create first period'),
+            label: Text(l10n.dashboardCreateFirstPeriod),
           ),
         ],
       ),
@@ -548,6 +560,7 @@ class DashboardView extends ConsumerWidget {
   ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -569,7 +582,7 @@ class DashboardView extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Vault unavailable',
+              l10n.dashboardVaultUnavailable,
               style: theme.textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
@@ -584,7 +597,7 @@ class DashboardView extends ConsumerWidget {
                     : '/settings/vaults/$vaultId/edit',
               ),
               icon: const Icon(Icons.settings_rounded),
-              label: const Text('Open vault settings'),
+              label: Text(l10n.dashboardOpenVaultSettings),
             ),
           ],
         ),
@@ -611,14 +624,10 @@ class DashboardView extends ConsumerWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     final totalFact = cats.fold<double>(0, (sum, cat) => sum + cat.totalSpent);
     final totalPlanned = cats.fold<double>(0, (sum, cat) => sum + cat.limit);
-
-    final money = NumberFormat.simpleCurrency(
-      name: formatter.currencyName,
-      decimalDigits: 0,
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,24 +668,37 @@ class DashboardView extends ConsumerWidget {
             plannedExpenseStatuses: c.plannedExpenseStatuses,
             dailyAllowanceAmount:
                 c.isDailyAllowance && c.dailyAllowanceAmount != null
-                ? money.format(c.dailyAllowanceAmount)
+                ? formatter.format(c.dailyAllowanceAmount)
                 : null,
             safeBasketAmount: c.basket != null
-                ? money.format(c.basket!.safeBasket)
+                ? formatter.format(c.basket!.safeBasket)
                 : null,
             typicalLine: c.typical != null
-                ? 'usually ${money.format(c.typical!.amount)}, '
-                      'about one every ${c.typical!.everyDays} '
-                      '${c.typical!.everyDays == 1 ? 'day' : 'days'}'
+                ? l10n.dashboardTypicalLine(
+                    amount: formatter.format(c.typical!.amount),
+                    days: c.typical!.everyDays,
+                  )
                 : null,
             trendLine: c.trend != null
-                ? 'averaging ${money.format(c.trend!.recentDailyRate)}/day'
-                      '${c.trend!.isOverProjected ? ' — heading ${money.format(c.trend!.overshoot)} over' : ' — within budget'}'
+                ? (c.trend!.isOverProjected
+                      ? l10n.dashboardTrendOver(
+                          rate: formatter.format(c.trend!.recentDailyRate),
+                          overshoot: formatter.format(c.trend!.overshoot),
+                        )
+                      : l10n.dashboardTrendWithin(
+                          rate: formatter.format(c.trend!.recentDailyRate),
+                        ))
                 : null,
             isOverProjected: c.trend?.isOverProjected ?? false,
             pastPaceLine: c.averageDailySpent != null
-                ? 'averaged ${money.format(c.averageDailySpent)}/day'
-                      '${c.plannedDailyPace != null ? ' of ${money.format(c.plannedDailyPace)}/day planned' : ''}'
+                ? (c.plannedDailyPace != null
+                      ? l10n.dashboardPastPace(
+                          average: formatter.format(c.averageDailySpent),
+                          planned: formatter.format(c.plannedDailyPace),
+                        )
+                      : l10n.dashboardPastPaceUnplanned(
+                          average: formatter.format(c.averageDailySpent),
+                        ))
                 : null,
             isOverPace: c.isOverPace,
             onTap: () => context.go(

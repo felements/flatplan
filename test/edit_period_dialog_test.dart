@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 
 /// A vault whose reads take a while, as a real disk or a large vault does.
@@ -78,7 +79,8 @@ void main() {
           ),
           periodRepositoryProvider.overrideWith((ref) => repo),
         ],
-        child: MaterialApp(
+        child: localizedApp(
+          DashboardView(periodId: periodId),
           // The test font renders every glyph as a full square, which makes
           // "Manage Categories" overflow its menu row; the real Outfit face
           // is far narrower.
@@ -87,7 +89,6 @@ void main() {
               labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 10)),
             ),
           ),
-          home: DashboardView(periodId: periodId),
         ),
       ),
     );

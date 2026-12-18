@@ -11,6 +11,8 @@ import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/category_detail_view.dart';
 import 'package:flatplan/src/views/dashboard_view.dart';
 
+import 'helpers/localized_app.dart';
+
 DateTime _midnightDaysAgo(int days) {
   final d = DateTime.now().subtract(Duration(days: days));
   return DateTime(d.year, d.month, d.day);
@@ -64,7 +66,7 @@ Future<void> _pump(
     await tester.pumpWidget(
       ProviderScope(
         overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-        child: MaterialApp(home: home),
+        child: localizedApp(home),
       ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -148,6 +150,16 @@ void main() {
 
       expect(find.byType(TopTagsCard), findsOneWidget);
       expect(_inTopTags('Top tags'), findsOneWidget);
+      expect(_inTopTags('period'), findsOneWidget);
+      expect(_inTopTags('total'), findsOneWidget);
+      expect(
+        find.byTooltip(
+          'Spending per #tag in payment comments: in this period, and in '
+          'total across every period. A payment with several tags counts in '
+          'full under each of them.',
+        ),
+        findsOneWidget,
+      );
       // renovation: 130 this period, 630 with the older period.
       expect(_inTopTags('130'), findsOneWidget);
       expect(_inTopTags('630'), findsOneWidget);

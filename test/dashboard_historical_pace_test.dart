@@ -7,6 +7,8 @@ import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/dashboard_view.dart';
 
+import 'helpers/localized_app.dart';
+
 DateTime _midnightDaysAgo(int days) {
   final d = DateTime.now().subtract(Duration(days: days));
   return DateTime(d.year, d.month, d.day);
@@ -115,7 +117,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: const MaterialApp(home: DashboardView(periodId: 'previous')),
+          child: localizedApp(const DashboardView(periodId: 'previous')),
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -151,7 +153,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: const MaterialApp(home: DashboardView(periodId: 'current')),
+          child: localizedApp(const DashboardView(periodId: 'current')),
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));

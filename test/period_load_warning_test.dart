@@ -3,6 +3,8 @@ import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/localized_app.dart';
+
 PeriodLoadFailure _failure(String fileName, String message) =>
     PeriodLoadFailure(
       fileName: fileName,
@@ -10,7 +12,7 @@ PeriodLoadFailure _failure(String fileName, String message) =>
       message: message,
     );
 
-Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+Widget _wrap(Widget child) => localizedApp(Scaffold(body: child));
 
 void main() {
   testWidgets('banner renders nothing when no files failed', (tester) async {

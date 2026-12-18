@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 
 void main() {
@@ -41,7 +42,7 @@ void main() {
             (ref) => throw const VaultUnavailable('Folder is gone.'),
           ),
         ],
-        child: const MaterialApp(home: DashboardView()),
+        child: localizedApp(const DashboardView()),
       ),
     );
     await tester.pumpAndSettle();
@@ -74,7 +75,7 @@ void main() {
             (ref) => PeriodRepository(workspace: MemoryWorkspace()),
           ),
         ],
-        child: const MaterialApp(home: DashboardView()),
+        child: localizedApp(const DashboardView()),
       ),
     );
     await tester.pumpAndSettle();
@@ -131,7 +132,7 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: localizedRouterApp(router),
       ),
     );
     await tester.pumpAndSettle();
@@ -143,6 +144,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('EDIT g'), findsOneWidget);
+  });
+
+  testWidgets('an attention error without a reason falls back to a message', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final remote = Vault(
+      id: 'g',
+      name: 'Budget',
+      location: const VaultLocation.remote(kind: 'gitlab'),
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          vaultsProvider.overrideWith(
+            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote])),
+          ),
+          openVaultProvider.overrideWith(
+            (ref) async => OpenVault(vault: remote, workspace: MemoryWorkspace()),
+          ),
+          periodRepositoryProvider.overrideWith(
+            (ref) async => PeriodRepository(workspace: MemoryWorkspace()),
+          ),
+          currentSyncStatusProvider.overrideWith(
+            () => _FixedStatus(
+              const SyncStatus(
+                state: SyncState.error,
+                dirtyCount: 1,
+                needsAttention: true,
+              ),
+            ),
+          ),
+        ],
+        child: localizedApp(const DashboardView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Sync needs your attention.'), findsOneWidget);
   });
 
   testWidgets('an ordinary sync error shows no attention bar', (tester) async {
@@ -174,7 +218,7 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(home: DashboardView()),
+        child: localizedApp(const DashboardView()),
       ),
     );
     await tester.pumpAndSettle();

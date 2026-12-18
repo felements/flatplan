@@ -246,6 +246,321 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version: {version}'**
   String settingsVersion({required String version});
+
+  /// Greeting at the top of the dashboard before noon; it opens the line that also tells when the period was last revised.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Morning'**
+  String get dashboardGreetingMorning;
+
+  /// Greeting at the top of the dashboard from noon until 5 pm; it opens the line that also tells when the period was last revised.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Afternoon'**
+  String get dashboardGreetingAfternoon;
+
+  /// Greeting at the top of the dashboard from 5 pm on; it opens the line that also tells when the period was last revised.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Evening'**
+  String get dashboardGreetingEvening;
+
+  /// The small line above the period's name on the dashboard: a greeting for the time of day and when the period was last changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting} • Last revised on {date}'**
+  String dashboardGreetingSubtitle({
+    required String greeting,
+    required String date,
+  });
+
+  /// The first and last day of the period, under its name on the dashboard; a bullet and the days remaining (or the period's length) follow it.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String dashboardPeriodDates({required String start, required String end});
+
+  /// Under the period's name on the dashboard, for a period that is running now: how many days are left, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day remaining} other{{count} days remaining}}'**
+  String dashboardDaysRemaining({required int count});
+
+  /// Under the period's name on the dashboard, for a period that is not running now (finished or still to come): how many days it lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day} other{{count} days}}'**
+  String dashboardPeriodLength({required int count});
+
+  /// Tooltip of the three-dots button beside the period's name on the dashboard; it opens a menu with Edit Period and Manage Categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Period actions'**
+  String get dashboardPeriodActions;
+
+  /// Item of the dashboard's period menu that opens the dialog to edit the period's name, start date and currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Period'**
+  String get dashboardEditPeriod;
+
+  /// Item of the dashboard's period menu that opens the list of the period's categories to add, edit or remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Categories'**
+  String get dashboardManageCategories;
+
+  /// Title of the first summary card on the dashboard: the sum of the planned expenses. (plan) says these are planned figures.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Budget (plan)'**
+  String get dashboardBudgetTitle;
+
+  /// Subtitle of the Total Budget card, under the planned expenses: they are measured against the planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount}'**
+  String dashboardBudgetOf({required String amount});
+
+  /// Tooltip of the Total Budget card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.'**
+  String get dashboardBudgetTooltip;
+
+  /// Title of the second summary card on the dashboard: what has really been spent so far. (fact) says these are actual figures, as opposed to the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Spent (fact)'**
+  String get dashboardSpentTitle;
+
+  /// Subtitle of the Total Spent card: the spending set against the income actually received.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {amount} income'**
+  String dashboardSpentVsIncome({required String amount});
+
+  /// Tooltip of the Total Spent card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.'**
+  String get dashboardSpentTooltip;
+
+  /// Title of the third summary card on the dashboard: how far spending is over the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Over Budget'**
+  String get dashboardOverBudgetTitle;
+
+  /// Subtitle of the Over Budget card when no expense category has spent more than its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'all categories within limit'**
+  String get dashboardOverBudgetNone;
+
+  /// Subtitle of the Over Budget card when some expense categories have spent more than their limit. The number of categories decides the plural: 1 of 1 category, 1 of 2 categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, one{{over} of {total} category over limit} other{{over} of {total} categories over limit}}'**
+  String dashboardOverBudgetCount({required int over, required int total});
+
+  /// Tooltip of the Over Budget card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.'**
+  String get dashboardOverBudgetTooltip;
+
+  /// Title of the fourth summary card on the dashboard: the income received that the planned expenses do not claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Money'**
+  String get dashboardFreeMoneyTitle;
+
+  /// Subtitle of the Free Money card: how the figure is worked out, the income actually received minus the planned expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'fact income – plan expenses'**
+  String get dashboardFreeMoneySubtitle;
+
+  /// Tooltip of the Free Money card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.'**
+  String get dashboardFreeMoneyTooltip;
+
+  /// Heading of the dashboard's section of mandatory expense categories (rent, bills); the spent and planned totals of the section sit at its right.
+  ///
+  /// In en, this message translates to:
+  /// **'Mandatory Expenses'**
+  String get dashboardSectionMandatory;
+
+  /// Heading of the dashboard's section of optional expense categories (groceries, fun); the spent and planned totals of the section sit at its right.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional Living Pool'**
+  String get dashboardSectionOptional;
+
+  /// Heading of the dashboard's section of income categories; the received and planned totals of the section sit at its right.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomes'**
+  String get dashboardSectionIncomes;
+
+  /// Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.
+  ///
+  /// In en, this message translates to:
+  /// **'usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}'**
+  String dashboardTypicalLine({required String amount, required int days});
+
+  /// Insight line on a category tile of the dashboard: at the pace of the previous period the category will end over its limit. The line is in the error colour.
+  ///
+  /// In en, this message translates to:
+  /// **'averaging {rate}/day — heading {overshoot} over'**
+  String dashboardTrendOver({required String rate, required String overshoot});
+
+  /// Insight line on a category tile of the dashboard: at the pace of the previous period the category stays within its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'averaging {rate}/day — within budget'**
+  String dashboardTrendWithin({required String rate});
+
+  /// Line on a category tile of a finished period: what was spent per day on average against what the limit allowed per day.
+  ///
+  /// In en, this message translates to:
+  /// **'averaged {average}/day of {planned}/day planned'**
+  String dashboardPastPace({required String average, required String planned});
+
+  /// Line on a category tile of a finished period that had no daily plan: what was spent per day on average.
+  ///
+  /// In en, this message translates to:
+  /// **'averaged {average}/day'**
+  String dashboardPastPaceUnplanned({required String average});
+
+  /// Message of the banner above the dashboard when syncing the vault failed in a way the user must act on and the server gave no reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync needs your attention.'**
+  String get dashboardSyncAttention;
+
+  /// Shown in place of the dashboard when the period could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {detail}'**
+  String dashboardLoadError({required String detail});
+
+  /// Headline of the dashboard's empty state, shown while the vault has no period. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to FlatPlan'**
+  String get dashboardWelcomeTitle;
+
+  /// Line under the empty state's headline on the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'No active tracking period found.'**
+  String get dashboardNoPeriod;
+
+  /// Label of the button on the dashboard's empty state that opens the dialog creating the vault's first period.
+  ///
+  /// In en, this message translates to:
+  /// **'Create first period'**
+  String get dashboardCreateFirstPeriod;
+
+  /// Headline shown in place of the dashboard when the selected vault cannot be opened; the reason is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault unavailable'**
+  String get dashboardVaultUnavailable;
+
+  /// Label of the button under the Vault unavailable headline that opens the settings of the vault that cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vault settings'**
+  String get dashboardOpenVaultSettings;
+
+  /// Tooltip of the warning icon on a category tile whose planned expenses add up to more than the category's limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned expenses exceed the limit'**
+  String get categoryTilePlannedExceedsLimit;
+
+  /// Line on the tile of a category with a daily allowance: how much can be spent per day for the rest of the period. Other insights may follow it, set off by a bullet.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day left'**
+  String categoryTileDailyLeft({required String amount});
+
+  /// Insight on the tile of a category with a big-purchase threshold, shown before the amount left per day: how much one shopping trip can cost without endangering the rest of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} safe per shop'**
+  String categoryTileSafePerShop({required String amount});
+
+  /// Tooltip of a green dot on a category tile: a planned expense of the category that has been paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expense: completed'**
+  String get categoryTilePlannedCompleted;
+
+  /// Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expense: pending'**
+  String get categoryTilePlannedPending;
+
+  /// Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expense: overdue'**
+  String get categoryTilePlannedOverdue;
+
+  /// Warning banner above the dashboard when some of the vault's period files could not be read; a View details button follows it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} period file could not be read} other{{count} period files could not be read}}'**
+  String periodLoadBanner({required int count});
+
+  /// Label of the button in the period-file warning banner that opens Settings, where each unreadable file is listed.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get periodLoadViewDetails;
+
+  /// Explanation above the list of unreadable period files in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.'**
+  String get periodLoadListHint;
+
+  /// Shown in place of a payment's comment when the payment has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No comment'**
+  String get tagChipNoComment;
+
+  /// Title of the dashboard card listing the most-spent #tags of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Top tags'**
+  String get topTagsTitle;
+
+  /// Tooltip of the info icon on the Top tags card. #tag is how a user marks a tag in a payment's comment: keep the # as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending per #tag in payment comments: in this period, and in total across every period. A payment with several tags counts in full under each of them.'**
+  String get topTagsTooltip;
+
+  /// Heading, a single short word, of the Top tags card's first amount column: what each tag cost in this period.
+  ///
+  /// In en, this message translates to:
+  /// **'period'**
+  String get topTagsPeriodColumn;
+
+  /// Heading, a single short word, of the Top tags card's second amount column: what each tag cost across all periods.
+  ///
+  /// In en, this message translates to:
+  /// **'total'**
+  String get topTagsTotalColumn;
 }
 
 class _AppLocalizationsDelegate
