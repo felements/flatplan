@@ -1,7 +1,7 @@
 # Internationalization: the app in the viewer's language
 
 **Date:** 2026-12-18
-**Status:** Approved approach (A); document awaiting approval
+**Status:** Approved
 
 ## Intent
 
@@ -313,9 +313,10 @@ something wrong.
 
 ### Delivery
 
-The work is tracked as an epic in GitLab (`flatplan/flatplan`): an issue
-labelled `EPIC` (grey), with one task per deliverable. It lands in GitHub PRs
-in this order, each reviewed by a Fable subagent before it is opened:
+The work is tracked in a handoff doc (FlatPlan internationalization —
+handoff, https://claude.ai/artifact/S7cxZEdEZSd9qx8vzSEX5K): decisions, a PR
+tracker and how to resume. It lands in GitHub PRs in this order, each
+reviewed by a Fable subagent before it is opened:
 
 1. **Foundation**: gen-l10n set-up, language setting with persistence, the
    Settings picker, the test helper, the check script, the `l10n-sync` skill,
