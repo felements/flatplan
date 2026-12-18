@@ -171,6 +171,63 @@ void main() {
       },
     );
 
+    // A damaged journal must not render "renamed to . Create…" or "Could not
+    // reach h: ", so the field the sentence needs is required on reading.
+    const needsItsField = <String, Map<String, Object>>{
+      'a renamed repository without its new name': {
+        'kind': 'repository_changed',
+        'provider': 'gitea',
+        'change': 'renamed',
+        'repository': 'me/budget',
+      },
+      'a TLS failure without its detail': {
+        'kind': 'unreachable',
+        'reason': 'tls',
+        'host': 'git.example.org',
+      },
+      'a network failure without its detail': {
+        'kind': 'unreachable',
+        'reason': 'network',
+        'host': 'git.example.org',
+      },
+      'a timeout without its seconds': {
+        'kind': 'unreachable',
+        'reason': 'timeout',
+        'host': 'git.example.org',
+      },
+      'a busy server without its status': {
+        'kind': 'unreachable',
+        'reason': 'busy',
+        'host': 'git.example.org',
+      },
+    };
+    for (final MapEntry(key: name, value: stored) in needsItsField.entries) {
+      test('$name is an unknown problem without detail', () {
+        final problem = SyncProblem.fromJson(stored);
+
+        expect(problem, isA<UnknownSyncProblem>());
+        expect((problem! as UnknownSyncProblem).detail, isNull);
+      });
+    }
+
+    test('a field the sentence does not need may be missing', () {
+      for (final stored in <Object>[
+        {'kind': 'unreachable', 'reason': 'rateLimited', 'host': 'h'},
+        {
+          'kind': 'repository_changed',
+          'provider': 'github',
+          'change': 'moved',
+          'repository': 'me/budget',
+        },
+      ]) {
+        expect(
+          SyncProblem.fromJson(stored),
+          isNot(isA<UnknownSyncProblem>()),
+          reason: '$stored',
+        );
+      }
+    });
+
     test(
       'a field of the wrong type, an unknown enum name or a stranger never throws',
       () {
@@ -218,6 +275,17 @@ void main() {
         );
         expect(problem is RemoteNeedsAttention, problem.needsAttention);
       }
+    });
+  });
+
+  group('UnknownSyncProblem.hasNoText', () {
+    test('is true without a detail and with an empty one', () {
+      expect(const UnknownSyncProblem().hasNoText, isTrue);
+      expect(const UnknownSyncProblem(detail: '').hasNoText, isTrue);
+    });
+
+    test('is false with a detail', () {
+      expect(const UnknownSyncProblem(detail: 'disk full').hasNoText, isFalse);
     });
   });
 

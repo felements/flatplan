@@ -346,7 +346,7 @@ class GitHubConnectController extends ChangeNotifier {
       final result = await _readFolder(api, chosen, ref, path);
       if (!stale()) folderCheck = result;
     } catch (e) {
-      if (!stale()) folderCheck = FolderCheck.error(_describe(e));
+      if (!stale()) folderCheck = FolderCheck.error(connectProblemOf(e, RemoteProvider.github));
     }
   }
 
@@ -468,7 +468,7 @@ class GitHubConnectController extends ChangeNotifier {
       // Fire-and-forget callers (a debounced lookup, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      if (!(stale?.call() ?? false)) connectError = _describe(e);
+      if (!(stale?.call() ?? false)) connectError = connectProblemOf(e, RemoteProvider.github);
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip
@@ -477,14 +477,6 @@ class GitHubConnectController extends ChangeNotifier {
       _notify();
     }
   }
-
-  /// What a failure is to the user. A bad token answers 401 on every
-  /// endpoint, so the token wording covers every step.
-  ConnectProblem _describe(Object error) => switch (error) {
-    RemoteAuthRejected() => const ConnectTokenRejected(RemoteProvider.github),
-    final SyncProblem problem => ConnectRemoteFailed(problem),
-    _ => ConnectUnexpected('$error'),
-  };
 
   /// [notifyListeners] guarded against firing once disposed: a debounced
   /// lookup's timer callback, or an action it started, can still resolve

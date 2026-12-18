@@ -64,11 +64,10 @@ class VaultRegistryService {
   /// Loads the registry, or creates it from the legacy settings (or the
   /// default folder) when absent. [defaultVaultName] names the vault made at
   /// the default folder; a vault that already exists keeps its stored name,
-  /// and one migrated from the old settings is named after its folder.
-  /// A corrupt file is moved aside to
-  /// `vaults.json.broken-<yyyyMMdd-HHmmss>` and reported through
-  /// [VaultRegistry.brokenRegistryFile]. The stamp keeps a second corruption
-  /// from overwriting the evidence of the first.
+  /// and one migrated from the old settings is named after its folder. A
+  /// corrupt file is moved aside to `vaults.json.broken-<yyyyMMdd-HHmmss>`
+  /// and reported through [VaultRegistry.brokenRegistryFile]. The stamp keeps
+  /// a second corruption from overwriting the evidence of the first.
   Future<VaultRegistry> loadOrCreate({required String defaultVaultName}) async {
     String? brokenFile;
     if (await _file.exists()) {

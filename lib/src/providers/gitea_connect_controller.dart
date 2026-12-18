@@ -427,7 +427,7 @@ class GiteaConnectController extends ChangeNotifier {
       if (stale()) return;
       folderCheck = e is RemoteRequestFailed && e.status == 404
           ? const FolderCheck.missing()
-          : FolderCheck.error(_describe(e));
+          : FolderCheck.error(connectProblemOf(e, RemoteProvider.gitea));
     }
   }
 
@@ -523,7 +523,7 @@ class GiteaConnectController extends ChangeNotifier {
       // Fire-and-forget callers (a debounced search, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      connectError = _describe(e);
+      connectError = connectProblemOf(e, RemoteProvider.gitea);
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip
@@ -532,15 +532,6 @@ class GiteaConnectController extends ChangeNotifier {
       _notify();
     }
   }
-
-  /// What a failure is to the user. Real servers answer a bad token with
-  /// 401 on every endpoint, `/version` included, so the token wording
-  /// covers every step.
-  ConnectProblem _describe(Object error) => switch (error) {
-    RemoteAuthRejected() => const ConnectTokenRejected(RemoteProvider.gitea),
-    final SyncProblem problem => ConnectRemoteFailed(problem),
-    _ => ConnectUnexpected('$error'),
-  };
 
   /// [notifyListeners] guarded against firing once disposed: a debounced
   /// search's timer callback, or an action it started, can still resolve

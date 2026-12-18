@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../components/error_texts.dart';
 import '../components/period_load_warning.dart';
 import '../components/stats_line_chart.dart';
 import '../components/summary_card.dart';
 import '../components/tag_chip.dart';
-import '../components/vault_texts.dart';
 import '../logic/stats_series.dart';
 import '../models/models.dart';
 import '../providers/all_periods_provider.dart';

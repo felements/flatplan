@@ -7,8 +7,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
 import '../components/connect_texts.dart';
+import '../components/error_texts.dart';
 import '../components/remote_vault_form_parts.dart';
-import '../components/vault_texts.dart';
 import '../components/wizard_steps.dart';
 import '../models/models.dart';
 import '../providers/gitlab_connect_controller.dart';

@@ -4,7 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../components/category_dialog.dart';
-import '../components/vault_texts.dart';
+import '../components/error_texts.dart';
 import '../models/models.dart';
 import '../providers/period_notifier_provider.dart';
 

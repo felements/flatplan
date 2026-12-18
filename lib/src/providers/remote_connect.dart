@@ -1,3 +1,4 @@
+import '../sync/sync_problem.dart';
 import 'connect_problem.dart';
 
 /// The step a remote vault provider's connect wizard is on.
@@ -75,3 +76,18 @@ class FolderCheck {
     return a == b ? a : '$a … $b';
   }
 }
+
+/// What a failure [error] is to the user of [provider]'s connect wizard.
+///
+/// A server answers a bad token with 401 on every endpoint (the version
+/// check included), so the token wording covers every step. A typed problem is
+/// named as the sync status names it; anything else (an exception from a
+/// plugin or the platform) is an unexpected error carrying its own text.
+///
+/// A [CertificateRejected] is not a failure to show: each controller catches
+/// it in front of this and offers the certificate for trust.
+ConnectProblem connectProblemOf(Object error, RemoteProvider provider) => switch (error) {
+  RemoteAuthRejected() => ConnectTokenRejected(provider),
+  final SyncProblem problem => ConnectRemoteFailed(problem),
+  _ => ConnectUnexpected('$error'),
+};

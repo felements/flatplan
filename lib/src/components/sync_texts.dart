@@ -71,8 +71,8 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
         detail: detail,
       ),
     SyncKeptChanging() => l10n.syncProblemKeptChanging,
-    UnknownSyncProblem(:final detail) =>
-      detail == null || detail.isEmpty ? l10n.syncProblemUnknown : detail,
+    UnknownSyncProblem(:final hasNoText, :final detail) =>
+      hasNoText ? l10n.syncProblemUnknown : detail!,
   };
 }
 
@@ -102,24 +102,23 @@ String _unreachableText(AppLocalizations l10n, RemoteUnreachable problem) {
 /// The one short line the vault switcher and the vault list show for a
 /// remote vault.
 String syncStatusText(AppLocalizations l10n, SyncStatus status, DateTime now) {
-  final pending = l10n.syncStatusPending(count: status.dirtyCount);
+  String pending() => l10n.syncStatusPending(count: status.dirtyCount);
   switch (status.state) {
     case SyncState.syncing:
       return l10n.syncStatusSyncing;
     case SyncState.offline:
       return status.dirtyCount > 0
-          ? '${l10n.syncStatusOffline} · $pending'
+          ? '${l10n.syncStatusOffline} · ${pending()}'
           : l10n.syncStatusOffline;
     case SyncState.error:
       final problem = status.lastProblem;
       if (problem == null ||
-          (problem is UnknownSyncProblem &&
-              (problem.detail == null || problem.detail!.isEmpty))) {
+          (problem is UnknownSyncProblem && problem.hasNoText)) {
         return l10n.syncStatusFailed;
       }
       return l10n.syncStatusFailedWith(problem: syncProblemText(l10n, problem));
     case SyncState.idle:
-      if (status.dirtyCount > 0) return pending;
+      if (status.dirtyCount > 0) return pending();
       final last = status.lastSyncAt;
       if (last == null) return l10n.syncStatusNever;
       return _syncedAgo(l10n, now.difference(last));

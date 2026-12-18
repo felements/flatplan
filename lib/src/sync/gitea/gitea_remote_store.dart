@@ -34,7 +34,7 @@ class GiteaRemoteStore implements RemoteStore {
       if (await api.branchExists(settings.owner, settings.repo, settings.branch)) {
         return const {}; // the folder does not exist yet
       }
-      throw _branchMissing;
+      throw _branchMissing();
     }
     return {
       for (final e in entries)
@@ -75,7 +75,7 @@ class GiteaRemoteStore implements RemoteStore {
     newName: newName,
   );
 
-  RemoteBranchMissing get _branchMissing =>
+  RemoteBranchMissing _branchMissing() =>
       RemoteBranchMissing(branch: settings.branch, repository: settings.fullName);
 
   @override
@@ -150,7 +150,7 @@ class GiteaRemoteStore implements RemoteStore {
         throw RemoteConflict(changed);
       }
       if (e.status == 422 && message.contains('already exists')) throw RemoteConflict(created);
-      if (e.status == 404 && message.contains('branch does not exist')) throw _branchMissing;
+      if (e.status == 404 && message.contains('branch does not exist')) throw _branchMissing();
       if (e.status == 403) {
         throw RemotePushRefused(
           provider: RemoteProvider.gitea,

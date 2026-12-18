@@ -8,7 +8,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
-import '../components/vault_texts.dart';
+import '../components/error_texts.dart';
 import '../models/models.dart';
 import '../providers/app_paths_provider.dart';
 import '../providers/open_vault_provider.dart';
@@ -225,6 +225,7 @@ class LocalVaultForm extends HookConsumerWidget {
         nameError.value = l10n.vaultFormNameRequired;
         return;
       }
+      final messenger = ScaffoldMessenger.of(context);
       saving.value = true;
       try {
         final id = existing?.id ?? const Uuid().v4();
@@ -249,9 +250,7 @@ class LocalVaultForm extends HookConsumerWidget {
         if (navigator.canPop()) navigator.pop();
       } catch (e) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text(l10n.vaultFormSaveFailed(detail: errorText(l10n, e))),
           ),

@@ -416,15 +416,11 @@ class GitLabConnectController extends ChangeNotifier {
       await action();
     } on CertificateRejected catch (e) {
       pendingCertificate = e;
-    } on RemoteAuthRejected {
-      connectError = const ConnectTokenRejected(RemoteProvider.gitlab);
-    } on SyncProblem catch (e) {
-      connectError = ConnectRemoteFailed(e);
     } catch (e) {
       // Fire-and-forget callers (a debounced search, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      connectError = ConnectUnexpected('$e');
+      connectError = connectProblemOf(e, RemoteProvider.gitlab);
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip

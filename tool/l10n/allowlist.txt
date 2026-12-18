@@ -62,6 +62,8 @@ lib/src/sync/gitlab/gitlab_api.dart:main
 # The commit message prefix the GitLab store leaves on the server, and the
 # phrase it looks for in GitLab's own error message to tell a refused push
 # (a protected branch, a token that may not write) from another failed commit.
+# The other two words it looks for ("protected", "permission") need no entry:
+# the scan flags only multi-word literals.
 lib/src/sync/gitlab/gitlab_remote_store.dart:FlatPlan sync
 lib/src/sync/gitlab/gitlab_remote_store.dart:not allowed
 
@@ -94,9 +96,9 @@ lib/src/sync/gitea/gitea_remote_store.dart:HTTP ${e.status}
 # values (GitHub refuses a request without a User-Agent), the branch a
 # repository reports when GitHub names none, the phrase it looks for in
 # GitHub's own error message to tell the rate limit from another refusal, the
-# parser's text for a content encoding it cannot read (carried to the view as
-# the detail of an unexpected answer), and the developer's error for an empty
-# tree.
+# text for a content encoding it cannot read (a detail that "Unexpected answer
+# from GitHub: …" quotes, not a sentence of its own), and the developer's error
+# for an empty tree.
 lib/src/sync/github/github_api.dart:GET
 lib/src/sync/github/github_api.dart:POST
 lib/src/sync/github/github_api.dart:PATCH

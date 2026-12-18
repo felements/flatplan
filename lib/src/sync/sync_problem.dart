@@ -55,7 +55,10 @@ sealed class SyncProblem implements Exception {
   ///   typed) is an [UnknownSyncProblem] carrying it as its detail;
   /// - anything else that is not a known, well-formed problem (a `kind` from
   ///   a newer build, a missing field) is an [UnknownSyncProblem] without
-  ///   detail.
+  ///   detail. A field counts as missing when the problem's sentence cannot
+  ///   do without it: the `new_name` of a renamed repository, the `detail`
+  ///   of a TLS or network failure, the `seconds` of a timeout, the `status`
+  ///   of a busy server.
   static SyncProblem? fromJson(Object? json) {
     if (json == null) return null;
     if (json is String) return UnknownSyncProblem(detail: json);
@@ -363,6 +366,10 @@ final class UnknownSyncProblem extends SyncProblem {
 
   const UnknownSyncProblem({this.detail});
 
+  /// True when there is nothing to show of its own: no [detail], or an empty
+  /// one.
+  bool get hasNoText => detail == null || detail!.isEmpty;
+
   @override
   Map<String, Object?> toJson() => {
     'kind': 'unknown',
@@ -375,12 +382,22 @@ final class UnknownSyncProblem extends SyncProblem {
 SyncProblem? _fromMap(Map json) {
   switch (json['kind']) {
     case 'unreachable':
+      final reason = _enum(json, 'reason', UnreachableReason.values);
+      // The sentence of each reason needs its own field.
       return RemoteUnreachable(
-        reason: _enum(json, 'reason', UnreachableReason.values),
+        reason: reason,
         host: _string(json, 'host'),
-        status: _optInt(json, 'status'),
-        seconds: _optInt(json, 'seconds'),
-        detail: _optString(json, 'detail'),
+        status: reason == UnreachableReason.busy
+            ? _int(json, 'status')
+            : _optInt(json, 'status'),
+        seconds: reason == UnreachableReason.timeout
+            ? _int(json, 'seconds')
+            : _optInt(json, 'seconds'),
+        detail:
+            reason == UnreachableReason.tls ||
+                reason == UnreachableReason.network
+            ? _string(json, 'detail')
+            : _optString(json, 'detail'),
       );
     case 'auth_rejected':
       return RemoteAuthRejected(
@@ -413,11 +430,14 @@ SyncProblem? _fromMap(Map json) {
         location: _optString(json, 'location'),
       );
     case 'repository_changed':
+      final change = _enum(json, 'change', RepositoryChange.values);
       return RemoteRepositoryChanged(
         provider: _enum(json, 'provider', RemoteProvider.values),
-        change: _enum(json, 'change', RepositoryChange.values),
+        change: change,
         repository: _string(json, 'repository'),
-        newName: _optString(json, 'new_name'),
+        newName: change == RepositoryChange.renamed
+            ? _string(json, 'new_name')
+            : _optString(json, 'new_name'),
       );
     case 'repository_archived':
       return RemoteRepositoryArchived(repository: _string(json, 'repository'));

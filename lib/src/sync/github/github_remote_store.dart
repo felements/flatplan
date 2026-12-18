@@ -49,7 +49,7 @@ class GitHubRemoteStore implements RemoteStore {
     } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // Not empty (that answers 409), so the branch is really missing.
-      throw _branchMissing;
+      throw _branchMissing();
     }
     // Safe to read as empty: the repository was just proven to be the vault's.
     if (head == null) return _Snapshot(archived: repo.archived, head: null, files: const {});
@@ -113,7 +113,7 @@ class GitHubRemoteStore implements RemoteStore {
   /// folder, or the whole repository): they would look deleted.
   RemotePartialListing _partialListing(String listed) => RemotePartialListing(folder: listed);
 
-  RemoteBranchMissing get _branchMissing =>
+  RemoteBranchMissing _branchMissing() =>
       RemoteBranchMissing(branch: settings.branch, repository: settings.fullName);
 
   @override
@@ -191,7 +191,7 @@ class GitHubRemoteStore implements RemoteStore {
       // The head moved after the snapshot. The tree and commit just made stay
       // unreferenced and invisible; the engine pulls and rebuilds the batch.
       if (e.status == 422 && message.contains('not a fast forward')) throw RemoteConflict(batch);
-      if (e.status == 422 && message.contains('reference does not exist')) throw _branchMissing;
+      if (e.status == 422 && message.contains('reference does not exist')) throw _branchMissing();
       if (_refusal(e) case final refused?) throw refused;
       rethrow;
     }

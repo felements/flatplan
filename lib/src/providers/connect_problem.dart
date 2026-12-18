@@ -104,4 +104,9 @@ final class ConnectUnexpected extends ConnectProblem {
 
 /// The line under GitHub's repository field: how to reach a public
 /// repository, or why the list of private ones is empty.
+///
+/// It is not a problem, but it lives here for the same reason the problems
+/// do: the controller reports what it found as a typed value, and
+/// `gitHubListHintText` names it in the app language, so the controller never
+/// builds a sentence.
 enum GitHubListHint { publicRepository, noPrivateRepositories }

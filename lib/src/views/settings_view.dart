@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../l10n/l10n.dart';
+import '../components/error_texts.dart';
 import '../components/language_picker.dart';
 import '../components/period_load_warning.dart';
 import '../components/styled_message.dart';
