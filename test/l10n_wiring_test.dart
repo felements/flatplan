@@ -40,27 +40,28 @@ void main() {
     expect(localizations.okButtonLabel, 'OK');
   });
 
-  testWidgets('context.l10n and context.formats follow the active locale', (
-    tester,
-  ) async {
-    late AppLocalizations l10n;
-    late AppFormats formats;
-    await tester.pumpWidget(
-      localizedApp(
-        Builder(
-          builder: (context) {
-            l10n = context.l10n;
-            formats = context.formats;
-            return const SizedBox();
-          },
+  testWidgets(
+    'context.l10n and context.formats expose the English texts and formats',
+    (tester) async {
+      late AppLocalizations l10n;
+      late AppFormats formats;
+      await tester.pumpWidget(
+        localizedApp(
+          Builder(
+            builder: (context) {
+              l10n = context.l10n;
+              formats = context.formats;
+              return const SizedBox();
+            },
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(l10n.languageName, 'English');
-    expect(formats.locale, 'en');
-    expect(formats.currency('EUR').format(1234.5), '€1,234.50');
-  });
+      expect(l10n.languageName, 'English');
+      expect(formats.locale, 'en');
+      expect(formats.currency('EUR').format(1234.5), '€1,234.50');
+    },
+  );
 
   testWidgets('localizedApp hands its theme to the widget under test', (
     tester,

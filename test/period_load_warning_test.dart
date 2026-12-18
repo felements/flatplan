@@ -42,10 +42,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         PeriodLoadBanner(
-          failures: [
-            _failure('a.yaml', 'boom'),
-            _failure('b.yaml', 'boom'),
-          ],
+          failures: [_failure('a.yaml', 'boom'), _failure('b.yaml', 'boom')],
           onViewDetails: () => tapped++,
         ),
       ),
@@ -73,6 +70,13 @@ void main() {
       ),
     );
 
+    expect(
+      find.text(
+        'These files are in the periods folder but could not be read. '
+        'They are left untouched — fix or remove them and restart the app.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('2026-03-march.yaml'), findsOneWidget);
     expect(find.text('line 4, column 2: bad indentation'), findsOneWidget);
     expect(find.text('list.yaml'), findsOneWidget);

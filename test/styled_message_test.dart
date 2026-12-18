@@ -43,6 +43,16 @@ void main() {
     expect(spans, isNot(contains(b)));
   });
 
+  test('a marker used twice gives the part to both places', () {
+    expect(styledMessage('$first, then $first again, not $second', parts), [
+      a,
+      const TextSpan(text: ', then '),
+      a,
+      const TextSpan(text: ' again, not '),
+      b,
+    ]);
+  });
+
   test('adjacent markers leave no empty span between them', () {
     expect(styledMessage('$first$second', parts), [a, b]);
   });

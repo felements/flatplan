@@ -186,6 +186,7 @@ void main() {
       (1.8, 'one every 1.8 days'),
       // Rounded to one decimal before it is said, as before.
       (2.33, 'one every 2.3 days'),
+      (2.04, 'one every 2 days'),
       // A cadence that rounds to a day is a day, not "1.0 days".
       (1.04, 'one every day'),
     ]) {
@@ -293,6 +294,45 @@ void main() {
       ['Shops ', 'Kč11,544', ' = 14.3 × Kč810 · one every 1.8 days'],
     );
     expect(shops[2].style, isNull);
+
+    // The Small purchases item: the amount is strong, the share is plain.
+    final reserve = spansOf('Small purchases');
+    expect(
+      [for (final span in reserve) span.text],
+      ['Small purchases ', 'Kč7,299', ' · 32% of limit'],
+    );
+    expect(reserve[0].style, isNull);
+    expect(reserve[1].style?.fontWeight, FontWeight.w600);
+    expect(reserve[2].style, isNull);
+
+    // Under the limit the verdict is strong but not red.
+    await _pump(tester, stateEarlyUnder);
+    final under = spansOf("At last period's pace");
+    expect(
+      [for (final span in under) span.text],
+      [
+        "At last period's pace, ",
+        'Kč760 / day',
+        ' → Kč23,280 · ',
+        'Kč1,720 under the limit',
+      ],
+    );
+    expect(under[3].style?.fontWeight, FontWeight.w600);
+    expect(
+      under[3].style?.color,
+      AppTheme.darkTheme.colorScheme.onSecondaryContainer,
+    );
+
+    // The Remaining item: its amount is strong, the rest of the sentence not.
+    await _pump(tester, stateTypical);
+    final remaining = spansOf('Remaining');
+    expect(
+      [for (final span in remaining) span.text],
+      ['Remaining ', 'Kč2,550', ' ≈ 9 × Kč280 · from 34 past purchases'],
+    );
+    expect(remaining[0].style, isNull);
+    expect(remaining[1].style?.fontWeight, FontWeight.w600);
+    expect(remaining[2].style, isNull);
   });
 
   testWidgets('no history shows one figure and one bar', (tester) async {
