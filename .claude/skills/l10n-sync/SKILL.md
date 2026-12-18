@@ -15,7 +15,7 @@ translated, verified PR.
 
 **Core rule:** a key counts as translated only when you translated it in this
 run from today's English text and its locale's check has no bug. Only then
-`--record` that locale.
+record it with `--record`, which takes exactly those keys (step 4.8).
 
 Design: `docs/superpowers/specs/2026-12-18-internationalization-design.md`.
 
@@ -35,6 +35,16 @@ Design: `docs/superpowers/specs/2026-12-18-internationalization-design.md`.
 
 ### 1. Branch
 
+First make sure nothing is uncommitted, so switching branches takes no one's
+work along:
+
+```bash
+git status --porcelain
+```
+
+If it prints anything, **stop and report to the user**; do not stash, commit
+or discard their changes. Otherwise:
+
 ```bash
 git switch main && git pull && git switch -c fix/l10n-sync-$(date +%F)
 ```
@@ -48,14 +58,15 @@ A run that adds a language is a feature, not a fix: branch
 Run from the repository root:
 
 ```bash
-mkdir -p build
+mkdir -p build    # git-ignored; holds this run's report and PR body
 dart run tool/l10n/check.dart --json > build/l10n_check.json; echo "exit $?"
-jq '{bugs, template, locales, unmigratedWithoutHits,
+jq '{bugs, template, locales, unmigratedWithoutHits, l10nImports,
   hardcoded: [.hardcoded[] | select(.unmigrated | not)]}' build/l10n_check.json
 ```
 
 Exit 0: no bug. Exit 1: bugs, sorted out by the table below. Exit 2: a usage
-error or not the repository root; the file then holds no JSON. The `jq` filter
+error, an input file the check cannot read (the one line on stderr names it)
+or not the repository root; the file then holds no JSON. The `jq` filter
 drops hits in files `unmigrated.txt` lists: they are not bugs and not this
 skill's work.
 
@@ -65,7 +76,8 @@ skill's work.
 | `hardcoded` (after the filter) | step 3 |
 | `locales.<loc>.orphaned` | delete those keys in step 4 |
 | `unmigratedWithoutHits` | delete those lines from `unmigrated.txt` |
-| any other bug: `template.noDescription`, `.malformed`, `.pluralGaps`; a locale's `placeholderMismatch`, `pluralGaps`, `noLanguageName` | **stop and report to the user.** `flutter test` fails on these, so `main` should never hold them; find out how one got in before translating on top of it |
+| a locale's `placeholderMismatch` or `pluralGaps` on a key that is also in its `stale` | an English edit broke that translation: handle it as "Changing English text that already has translations" (below) says, then translate the key again in step 4 |
+| any other bug: `template.noDescription`, `.malformed`, `.pluralGaps`, `.pluralErrors`; a locale's `placeholderMismatch` or `pluralGaps` on a key not in its `stale`, `empty`, `pluralErrors`, `noLanguageName`; `l10nImports` | **stop and report to the user.** `flutter test` fails on these, so `main` should never hold them; find out how one got in before translating on top of it |
 
 ### 3. Extract hard-coded text
 
@@ -76,7 +88,7 @@ For each remaining `hardcoded` hit:
     `vaultFormTokenHint`, `syncStatusOffline`;
   - `@key` `description`: where it shows and what it means; each placeholder
     gets a `type` and a `description` of what it holds, with an example;
-  - counts as ICU plurals (`{count, plural, one{1 payment} other{{count} payments}}`,
+  - counts as ICU plurals (`{count, plural, one{{count} payment} other{{count} payments}}`,
     `count` typed `int`), never `count == 1 ? … : …` in Dart; choices by
     type as ICU `select`;
   - amounts and dates formatted in Dart with
@@ -97,9 +109,8 @@ For each remaining `hardcoded` hit:
   (`lib/src/logic/period_stats_markdown.dart`), commit messages and token names
   created on a provider, log lines, user data.
 
-Then run `flutter gen-l10n` (in a checkout without a `build/` folder it exits
-1, unable to write `build/l10n_untranslated.json`; step 2 made the folder) and
-re-run step 2's check: the new keys now show as `missing` in every locale.
+Then run `flutter gen-l10n` and re-run step 2's check: the new keys now show
+as `missing` in every locale.
 
 ### 4. Translate each locale
 
@@ -123,22 +134,41 @@ For every locale whose report, from the check re-run after step 3, has
    | every other | one, other |
 
    `=0` next to them is fine. Never `=1` together with `one`: gen-l10n keeps
-   only one of them, and Russian 21 then gets the wrong form.
+   only one of them, and Russian 21 then gets the wrong form. In `ru`, `uk`
+   and `pt` the `one` branch must show the count (`one{{count} файл}`, never
+   `one{1 файл}` or `one{один файл}`): there `one` also covers 21, 31, 101
+   (`pt`: 0). The check reports both as `pluralErrors`.
 6. Delete the `orphaned` keys.
 7. If the glossary changed a term since the last run, search this locale's ARB
    for the old word and re-translate those keys as well. The check cannot see
    them: their English did not change.
 8. Run `dart run tool/l10n/check.dart`: no bug for this locale and nothing
-   `missing`. Then `dart run tool/l10n/check.dart --record <locale>`, which
-   empties its `stale`.
+   `missing`. Then record what you translated; `--record` refuses (exit 1) a
+   locale with bugs:
+   - `dart run tool/l10n/check.dart --record <locale> <key>…` with every
+     `stale` key whose English changed and that you re-translated in this run
+     (skip it when there were none);
+   - then `dart run tool/l10n/check.dart --record <locale>`, which records the
+     keys never recorded (the ones that were `missing`). It refuses and lists
+     the keys while a key whose English changed is still unnamed: re-translate
+     those, name them, run it again.
+
+   Its `stale` is then empty. `--record <locale> --all` records every key of
+   the locale; use it only when you translated or reviewed every key in this
+   run, never to quiet the report.
 
 ### 5. Add a language (`add <locale>`)
 
-1. Create `lib/l10n/app_<locale>.arb` (`app_pt_BR.arb` for `pt_BR`) with
-   `"@@locale": "<locale>"` and `languageName` set to the language's own name,
-   as a language list shows it: Русский, Čeština, ქართული, Português (Brasil).
-   The picker and `AppLocalizations.supportedLocales` pick it up; no Dart
-   change.
+1. Create `lib/l10n/app_<locale>.arb` with `"@@locale": "<locale>"` and
+   `languageName` set to the language's own name, as a language list shows
+   it: Русский, Čeština, ქართული. The picker and
+   `AppLocalizations.supportedLocales` pick it up; no Dart change. Use the
+   bare language code: gen-l10n refuses a regional file (`app_pt_BR.arb`)
+   without the base one (`app_pt.arb`), so Brazilian Portuguese ships as
+   `pt`, in Brazilian wording, named Português (Brasil).
+
+   Re-run step 2's check now: the new locale shows every key but
+   `languageName` as `missing`, `languageName` as `stale`, and no bug.
 2. Check that `kMaterialSupportedLanguages` (package `material_ui`) has the
    language code, so Material's own texts are translated too. If not, stop and
    report.
@@ -148,7 +178,7 @@ For every locale whose report, from the check re-run after step 3, has
 4. Add the locale's column to every glossary table and its row to "Form of
    address" (the form local consumer finance apps use). Ask for the author's
    review of both in the PR.
-5. Translate every key (step 4).
+5. Translate every key (step 4), working from the check re-run in step 1.
 6. Fonts: Outfit covers Latin, including Czech, Slovak, Polish, German,
    Italian, Spanish, Portuguese and Turkish; it has no Cyrillic and no
    Georgian. Look at what is bundled (`fonts:` in `pubspec.yaml`, and
@@ -159,7 +189,7 @@ For every locale whose report, from the check re-run after step 3, has
 ### 6. Verify
 
 ```bash
-mkdir -p build && flutter gen-l10n
+flutter gen-l10n
 flutter analyze                    # no issues
 flutter test                       # all green
 dart run tool/l10n/check.dart      # exit 0; every locale 0 missing, 0 stale
@@ -195,10 +225,12 @@ here. Once a key has translations, some English edits turn `flutter test` red:
 |--------------|-------------------|----------------|
 | wording only | `stale` (not a bug) | nothing; the next run re-translates it |
 | key removed or renamed | `orphaned` (bug) | delete the old key from every `app_<locale>.arb` |
-| placeholder added, dropped or renamed | `placeholderMismatch` (bug) | delete the key from every `app_<locale>.arb`, or update every translation properly |
+| placeholder added, dropped or renamed; a select case added, dropped or renamed | `placeholderMismatch` (bug) | delete the key from every `app_<locale>.arb`, or update every translation properly |
 | text turned into a plural, or a plural added | `pluralGaps` (bug) | the same |
 
-A deleted key shows as `missing`, and the next `l10n-sync` run translates it.
+A removed key simply goes. A renamed key's new name, and a key deleted from
+the translations because its placeholders, select cases or plural changed,
+come back as `missing`, and the next `l10n-sync` run translates them.
 
 ## Red flags
 
@@ -206,7 +238,7 @@ A deleted key shows as `missing`, and the next `l10n-sync` run translates it.
 |---------|---------|
 | "The placeholder reads better translated (`{cesta}`)" | Placeholder names are code. Keep them exactly. |
 | "Too long for the button or the sidebar, I'll shorten it" | Keep the right translation and fix the layout (wrapping, `Flexible`, an ellipsis with a tooltip). |
-| "`--record` every locale so the report comes back clean" | Record only a locale whose keys you translated and reviewed in this run, after its check is bug-free. `--record` also records keys that still have bugs, which hides them. |
+| "`--record --all` every locale so the report comes back clean", or "name every stale key so `--record` stops refusing" | Name only keys you re-translated in this run. A recorded key never shows as stale again, so recording a translation nobody updated hides it for good. |
 | "Copy the English in for now, so `missing` goes away" (or so an orphaned or mismatched key passes) | Leave it missing, or delete the broken key: English shows at runtime and the next run finds it. A copied text gets recorded as translated and never comes back. |
 | "List the file in `unmigrated.txt` to make the check pass" | Extract the text (step 3), or allowlist it if it is machine text. |
 | "Edit `translation_state.json` or `app_localizations*.dart` by hand" | `--record` and `flutter gen-l10n` write them. |

@@ -14,25 +14,27 @@ How to use it:
   re-translates every key of that language that still uses the old word.
 - A new language gets a column (and a row in "Form of address") when it is
   added; the author reviews both in that PR.
-- The second-wave columns (`es`, `pt_BR`, `tr`) are filled ahead of time and
-  get their own review when those languages are added.
+- The second-wave columns (`es`, `pt`, `tr`) are filled ahead of time and
+  get their own review when those languages are added. `pt` is Brazilian
+  Portuguese: it ships as `pt`, because gen-l10n refuses a regional file
+  (`app_pt_BR.arb`) without a base one.
 
 ## Terms
 
 ### Periods and budget
 
-| en | ru | uk | cs | sk | pl | it | de | ka | es | pt_BR | tr | Notes |
-|----|----|----|----|----|----|----|----|----|----|-------|----|-------|
+| en | ru | uk | cs | sk | pl | it | de | ka | es | pt (Brazilian Portuguese) | tr | Notes |
+|----|----|----|----|----|----|----|----|----|----|---------------------------|----|-------|
 | Period | Период | Період | Období | Obdobie | Okres | Periodo | Zeitraum | პერიოდი | Periodo | Período | Dönem | The budget timeframe, usually a month. de: not *Periode*. |
 | Next period | Следующий период | Наступний період | Další období | Ďalšie obdobie | Następny okres | Prossimo periodo | Nächster Zeitraum | შემდეგი პერიოდი | Siguiente periodo | Próximo período | Sonraki dönem | The sidebar button that creates the period after the current one. If it does not fit the 220 px sidebar, the layout is fixed, not the term. |
 | Category | Категория | Категорія | Kategorie | Kategória | Kategoria | Categoria | Kategorie | კატეგორია | Categoría | Categoria | Kategori | |
-| Mandatory | Обязательные | Обов’язкові | Povinné | Povinné | Obowiązkowe | Obbligatorie | Pflichtausgaben | სავალდებულო | Obligatorios | Obrigatórias | Zorunlu | Category scope: "Mandatory expense(s)", commitments such as rent. The adjective agrees with its noun (it *spese obbligatorie*, es *gastos obligatorios*, pt_BR *despesas obrigatórias*); de says it as one noun (*Pflichtausgabe*, plural *Pflichtausgaben*). pl alternative: *Stałe* (fixed), rejected because a mandatory category need not be a fixed amount. |
+| Mandatory | Обязательные | Обов’язкові | Povinné | Povinné | Obowiązkowe | Obbligatorie | Pflichtausgaben | სავალდებულო | Obligatorios | Obrigatórias | Zorunlu | Category scope: "Mandatory expense(s)", commitments such as rent. The adjective agrees with its noun (it *spese obbligatorie*, es *gastos obligatorios*, pt *despesas obrigatórias*); de says it as one noun (*Pflichtausgabe*, plural *Pflichtausgaben*). pl alternative: *Stałe* (fixed), rejected because a mandatory category need not be a fixed amount. |
 | Optional | Необязательные | Необов’язкові | Nepovinné | Nepovinné | Opcjonalne | Facoltative | Optionale Ausgaben | არასავალდებულო | Opcionales | Opcionais | İsteğe bağlı | The other scope. The dashboard heading "Optional Living Pool" means the optional expenses; translate the meaning, not "pool". ru: not *Опциональные*. |
 | Limit | Лимит | Ліміт | Limit | Limit | Limit | Limite | Limit | ლიმიტი | Límite | Limite | Limit | A category's optional spending cap ("Spending limit (optional)", "Limit: €300"). An income category's counterpart is "Expected amount". "Over the limit" uses this term (ru *сверх лимита*, cs *nad limit*). |
 | Budget | Бюджет | Бюджет | Rozpočet | Rozpočet | Budżet | Budget | Budget | ბიუჯეტი | Presupuesto | Orçamento | Bütçe | "Total budget (plan)" card; the "Budget" bar of the category's budget scale. |
 | Spent | Потрачено | Витрачено | Utraceno | Minuté | Wydano | Speso | Ausgegeben | დახარჯული | Gastado | Gasto | Harcanan | "Spent: €120 / Limit: €300", "Total spent (fact)". An income category says "Received" instead. |
 | Remaining | Осталось | Залишилось | Zbývá | Zostáva | Pozostało | Rimanente | Verbleibend | დარჩენილი | Restante | Restante | Kalan | "Remaining: €180", "/ day left", "12 days remaining". Where a noun is needed: ru *Остаток*, uk *Залишок*, cs *Zbytek*, de *Rest*. |
-| Over budget | Перерасход | Перевитрата | Přečerpáno | Prečerpané | Ponad budżet | Sforamento | Budgetüberschreitung | ბიუჯეტის გადაჭარბება | Exceso de gasto | Acima do orçamento | Bütçe aşımı | Dashboard card summing what each category spent beyond its own limit; also "€40 over budget" in a category's forecast. |
+| Over budget | Перерасход | Перевитрата | Přečerpáno | Prečerpané | Ponad budżet | Sforamento | Budgetüberschreitung | ბიუჯეტის გადაჭარბება | Exceso de gasto | Acima do orçamento | Bütçe aşımı | Dashboard card summing what each category spent beyond its own limit; also "€40 over budget" in a category's forecast. it: in a forecast phrase *Sforamento* is inflected into the sentence (*€40 di sforamento*), not used as a heading. |
 | Income | Доход | Дохід | Příjem | Príjem | Przychód | Entrata | Einnahme | შემოსავალი | Ingreso | Receita | Gelir | Category type. The dashboard's "Incomes" section is the plural: Доходы, Доходи, Příjmy, Príjmy, Przychody, Entrate, Einnahmen, შემოსავლები, Ingresos, Receitas, Gelirler. pl: *Przychód*, not *Dochód* (the tax sense of net income). |
 | Daily allowance | Дневной бюджет | Денний бюджет | Denní rozpočet | Denný rozpočet | Dzienny budżet | Budget giornaliero | Tagesbudget | დღიური ბიუჯეტი | Presupuesto diario | Orçamento diário | Günlük bütçe | A category option: what is left of the limit divided by the days left ("€25 / day left"). Not the travel per-diem sense: ru not *суточные*, de not *Tagegeld*. |
 | Safe per shop | на покупку | на покупку | na nákup | na nákup | na zakupy | per acquisto | pro Einkauf | ერთ შენაძენზე | por compra | por compra | alışveriş başına | The cell is the "per shop" part; "safe" is phrased around it (ru *€60 можно на покупку*, cs *€60 bezpečně na nákup*, de *€60 sicher pro Einkauf*). A shop is one shopping trip at or above the category's big-purchase threshold (`basket` in the code); "usual shop" is the typical one. The small ones below the threshold are not "shops": ru *мелкие траты*, uk *дрібні витрати*, cs *drobné útraty*, it *piccole spese*, de *kleine Ausgaben*. |
@@ -42,8 +44,8 @@ How to use it:
 
 ### Payments
 
-| en | ru | uk | cs | sk | pl | it | de | ka | es | pt_BR | tr | Notes |
-|----|----|----|----|----|----|----|----|----|----|-------|----|-------|
+| en | ru | uk | cs | sk | pl | it | de | ka | es | pt (Brazilian Portuguese) | tr | Notes |
+|----|----|----|----|----|----|----|----|----|----|---------------------------|----|-------|
 | Planned payment | Плановый платёж | Запланований платіж | Plánovaná platba | Plánovaná platba | Planowana płatność | Pagamento pianificato | Geplante Zahlung | დაგეგმილი გადახდა | Pago previsto | Pagamento planejado | Planlanan ödeme | A scheduled expense or income inside a category; ticked off when paid or received. Dialogs and list headings say "planned expense" / "planned income" (see Related terms). uk: *Запланований* (planned for this period) rather than *Плановий*, which reads as a regular scheduled instalment; low confidence, author to confirm. |
 | Payment | Платёж | Платіж | Platba | Platba | Płatność | Pagamento | Zahlung | გადახდა | Pago | Pagamento | Ödeme | A recorded payment, spending or income ("3 payments" under a Stats point, "Mark as paid"). |
 | Due date | Срок оплаты | Термін оплати | Datum splatnosti | Dátum splatnosti | Termin płatności | Scadenza | Fälligkeitsdatum | გადახდის ვადა | Fecha de vencimiento | Vencimento | Son ödeme tarihi | A planned payment's day: an exact date or a day of the month. de, in running text: *fällig am*. |
@@ -51,29 +53,29 @@ How to use it:
 
 ### Vaults and sync
 
-| en | ru | uk | cs | sk | pl | it | de | ka | es | pt_BR | tr | Notes |
-|----|----|----|----|----|----|----|----|----|----|-------|----|-------|
-| Vault | Хранилище | Сховище | Úložiště | Úložisko | Magazyn | Archivio | Ablage | საცავი | Archivador | Fichário | Arşiv | A named folder of period files, local or in a git repository. Every column uses a storage or filing word, never a safe or strongbox (*Сейф*, *Trezor*, *Sejf*, *Tresor*, *Bóveda*, *Cofre*, *Kasa*): FlatPlan does not encrypt a vault, and the word must not promise it. ru and uk take the word Obsidian's interface uses for the same folder-of-files idea. It stays distinct from Folder and Repository: de *Ablage*, es *Archivador*, pt_BR *Fichário* are filing words, not *Ordner* / *Carpeta* / *Pasta*; tr *Arşiv*, because *Depo* is Repository. pl alternative: *Archiwum*. |
+| en | ru | uk | cs | sk | pl | it | de | ka | es | pt (Brazilian Portuguese) | tr | Notes |
+|----|----|----|----|----|----|----|----|----|----|---------------------------|----|-------|
+| Vault | Хранилище | Сховище | Úložiště | Úložisko | Archiwum | Archivio | Archiv | საცავი | Archivador | Fichário | Arşiv | A named folder of period files, local or in a git repository. Every column uses a storage or filing word, never a safe or strongbox (*Сейф*, *Trezor*, *Sejf*, *Tresor*, *Bóveda*, *Cofre*, *Kasa*): FlatPlan does not encrypt a vault, and the word must not promise it. ru and uk take the word Obsidian's interface uses for the same folder-of-files idea. It stays distinct from Folder and Repository: de *Archiv*, es *Archivador*, pt *Fichário* are filing words, not *Ordner* / *Carpeta* / *Pasta*; tr *Arşiv*, because *Depo* is Repository. pl *Archiwum* and de *Archiv* match it *Archivio* and tr *Arşiv*; they replace *Magazyn* (a warehouse) and *Ablage* (a filing tray) from the first draft, flagged for the author. |
 | Sync / Synced | Синхронизация / Синхронизировано | Синхронізація / Синхронізовано | Synchronizace / Synchronizováno | Synchronizácia / Synchronizované | Synchronizacja / Zsynchronizowano | Sincronizzazione / Sincronizzato | Synchronisierung / Synchronisiert | სინქრონიზაცია / სინქრონიზებულია | Sincronización / Sincronizado | Sincronização / Sincronizado | Senkronizasyon / Senkronize edildi | The noun, then the status ("Synced 5 min ago"). The "Sync now" button: ru *Синхронизировать*, cs *Synchronizovat*, de *Jetzt synchronisieren*. |
 | Offline | Нет связи | Немає зв’язку | Bez připojení | Bez pripojenia | Brak połączenia | Offline | Offline | კავშირი არ არის | Sin conexión | Sem conexão | Çevrimdışı | Sync status when the server cannot be reached ("Offline · 2 changes pending"). ru/uk/ka say "no connection" rather than "no network": the network may be up while the server is not. |
 | Token | Токен | Токен | Token | Token | Token | Token | Token | ტოკენი | Token | Token | Token | An access token the user creates on GitHub, GitLab or Gitea / Forgejo. The provider's own names for it stay English, as its page shows them ("Personal access token", "Fine-grained token"). tr formal alternative: *erişim belirteci*. |
 | Repository | Репозиторий | Репозиторій | Repozitář | Repozitár | Repozytorium | Repository | Repository | რეპოზიტორი | Repositorio | Repositório | Depo | A git repository on the server. it, de: the English word developers use. |
-| Branch | Ветка | Гілка | Větev | Vetva | Gałąź | Branch | Branch | ბრენჩი | Rama | Branch | Dal | A git branch. it, de, pt_BR keep the English word developers use; ka *ბრენჩი* is the developers' word (formal: *განშტოება*). |
+| Branch | Ветка | Гілка | Větev | Vetva | Gałąź | Branch | Branch | ბრენჩი | Rama | Branch | Dal | A git branch. it, de, pt keep the English word developers use; ka *ბრენჩი* is the developers' word (formal: *განშტოება*). |
 | Folder | Папка | Папка | Složka | Priečinok | Folder | Cartella | Ordner | საქაღალდე | Carpeta | Pasta | Klasör | A folder on disk or inside a repository. uk: *Папка*, as Windows and macOS say; *Тека* is the purist alternative. |
 | Conflict copy | Конфликтная копия | Конфліктна копія | Konfliktní kopie | Konfliktná kópia | Kopia konfliktowa | Copia in conflitto | Konfliktkopie | კონფლიქტური ასლი | Copia en conflicto | Cópia em conflito | Çakışan kopya | The losing copy kept when both sides changed a file (`<name>.conflict-<stamp>.yaml`). Not shown in the app yet; the file name itself is never translated. |
 
 ### Navigation
 
-| en | ru | uk | cs | sk | pl | it | de | ka | es | pt_BR | tr | Notes |
-|----|----|----|----|----|----|----|----|----|----|-------|----|-------|
+| en | ru | uk | cs | sk | pl | it | de | ka | es | pt (Brazilian Portuguese) | tr | Notes |
+|----|----|----|----|----|----|----|----|----|----|---------------------------|----|-------|
 | Dashboard | Обзор | Огляд | Přehled | Prehľad | Przegląd | Panoramica | Übersicht | მიმოხილვა | Resumen | Painel | Özet | The period screen. The sidebar labels it "Today" (see Related terms); "Dashboard" is its name in menus and docs. |
 | Stats | Статистика | Статистика | Statistiky | Štatistiky | Statystyki | Statistiche | Statistik | სტატისტიკა | Estadísticas | Estatísticas | İstatistikler | The sidebar page with the per-period charts. |
 | Settings | Настройки | Налаштування | Nastavení | Nastavenia | Ustawienia | Impostazioni | Einstellungen | პარამეტრები | Ajustes | Configurações | Ayarlar | es: *Ajustes* (shorter; Latin American apps also say *Configuración*). |
 
 ### Related terms the screens use
 
-| en | ru | uk | cs | sk | pl | it | de | ka | es | pt_BR | tr | Notes |
-|----|----|----|----|----|----|----|----|----|----|-------|----|-------|
+| en | ru | uk | cs | sk | pl | it | de | ka | es | pt (Brazilian Portuguese) | tr | Notes |
+|----|----|----|----|----|----|----|----|----|----|---------------------------|----|-------|
 | Today | Сегодня | Сьогодні | Dnes | Dnes | Dziś | Oggi | Heute | დღეს | Hoy | Hoje | Bugün | The sidebar item that opens the period covering today. pl: *Dziś* is shorter than *Dzisiaj*. |
 | Expense | Расход | Витрата | Výdaj | Výdavok | Wydatek | Spesa | Ausgabe | ხარჯი | Gasto | Despesa | Gider | Category type; "Mandatory expenses", "Planned expenses". Plural: Расходы, Витрати, Výdaje, Výdavky, Wydatki, Spese, Ausgaben, ხარჯები, Gastos, Despesas, Giderler. |
 | Planned expense | Плановый расход | Запланована витрата | Plánovaný výdaj | Plánovaný výdavok | Planowany wydatek | Spesa pianificata | Geplante Ausgabe | დაგეგმილი ხარჯი | Gasto previsto | Despesa planejada | Planlanan gider | "New planned expense", "Planned expenses"; "Planned incomes" pairs the same adjective with Income. uk: see Planned payment. |
@@ -93,13 +95,13 @@ thing ("Сохранить", "Uložit", "Speichern"), not an order to the user
 | `uk` | ви | Створіть нове сховище. |
 | `cs` | vy | Vytvořte nové úložiště. |
 | `sk` | vy | Vytvorte nové úložisko. |
-| `pl` | ty | Utwórz nowy magazyn. |
-| `de` | du | Lege eine neue Ablage an. |
+| `pl` | ty | Utwórz nowe archiwum. |
+| `de` | du | Lege ein neues Archiv an. |
 | `it` | tu | Crea un nuovo archivio. |
 | `ka` | თქვენ | შექმენით ახალი საცავი. |
 
-`es`, `pt_BR` and `tr` get theirs by the same rule (the form local consumer
-finance apps use) when they are added. Proposed: `es` tú, `pt_BR` você,
+`es`, `pt` and `tr` get theirs by the same rule (the form local consumer
+finance apps use) when they are added. Proposed: `es` tú, `pt` você,
 `tr` siz.
 
 ## Style rules
@@ -113,7 +115,10 @@ finance apps use) when they are added. Proposed: `es` tú, `pt_BR` você,
    one, few, many, other; `cs`, `sk` → one, few, other; every other language →
    one, other. Never use `=1` together with `one` in one plural: gen-l10n keeps
    only one of them, and Russian or Ukrainian 21 ("21 день") then takes the
-   wrong form.
+   wrong form. In `ru`, `uk` and `pt` the `one` branch always shows the count
+   (`one{{count} день}`), never a literal "1" or a word for it: `one` also
+   covers 21, 31, 101 in `ru` and `uk`, and 0 in `pt`. The check fails on
+   both.
 3. **Brand names are never translated or transliterated**: FlatPlan, GitHub,
    GitLab, Gitea, Forgejo (no «Гитхаб»). `cs`, `sk` and `pl` may add the case
    ending they normally give a foreign name (*na GitHubu*, *na GitHubie*);
@@ -134,7 +139,7 @@ finance apps use) when they are added. Proposed: `es` tú, `pt_BR` você,
 8. **Never shorten a translation to fit a layout.** An overflow is fixed in
    the layout (wrapping, `Flexible`, an ellipsis with a tooltip).
 9. **The language's own quotation marks**: `ru`, `uk`, `es`, `it` «…»;
-   `cs`, `sk`, `de`, `ka` „…“; `pl` „…”; `pt_BR`, `tr` “…”. The ellipsis is
+   `cs`, `sk`, `de`, `ka` „…“; `pl` „…”; `pt`, `tr` “…”. The ellipsis is
    one character, "…", as in English.
 10. **Letters**: `ru` writes ё where it belongs (*платёж*, *ещё*); `uk` writes
     the apostrophe as ’ (U+2019): *обов’язкові*, *зв’язку*.

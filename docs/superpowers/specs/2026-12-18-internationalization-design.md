@@ -21,7 +21,7 @@ time to find new or changed English texts and bring every language up to date.
 |------|---------|-------|
 | Source | `en` | The template; every other file is translated from it. |
 | First | `ru`, `uk`, `cs`, `sk`, `pl`, `it`, `de`, `ka` | Czech and Slovak are separate languages, both required. Georgian is a small audience, but one the author cares about personally. |
-| Second | `es`, `pt_BR`, `tr` | Latin script, covered by Outfit; translation only. Lands after the first wave, through the skill. |
+| Second | `es`, `pt`, `tr` | Latin script, covered by Outfit; translation only. Lands after the first wave, through the skill. `pt` is Brazilian Portuguese: gen-l10n refuses a regional ARB (`app_pt_BR.arb`) without a base one (`app_pt.arb`), so the Brazilian wording ships as `pt` and serves Portugal too. |
 | Backlog | `ja`, `hi`, `ar` | Not in this round; each gets its own issue (see Backlog). |
 
 Chinese is deliberately left out: YouTube is blocked in mainland China, so the
@@ -213,10 +213,10 @@ network and no AI. It reports, per locale:
 - **plural forms**: an ICU plural missing a category the locale needs (`few` /
   `many` for `ru`, `uk`, `pl`, `cs`, `sk`);
 - **no endonym**: a supported locale with no entry in the picker's endonym map;
-- **hard-coded strings**: string literals under `lib/src/views/` and
-  `lib/src/components/` (and the other layers named in the inventory) that look
-  like user-facing English and are not in an allowlist (keys, formats, asset
-  names, log lines). A heuristic; the allowlist lives next to the script.
+- **hard-coded strings**: string literals anywhere under `lib/` (generated
+  code and the AI stats file left out) that look like user-facing English and
+  are not in an allowlist (keys, formats, asset names, log lines). A
+  heuristic; the allowlist lives next to the script.
 
 It exits non-zero when it finds placeholder mismatches, plural-form gaps,
 orphaned keys, a missing endonym or a hard-coded string (these are bugs), and
@@ -329,7 +329,7 @@ reviewed by a Fable subagent before it is opened:
 4. **First wave**: `ru`, `uk`, `cs`, `sk`, `pl`, `it`, `de`, `ka`, produced by
    running the skill (its first real run), plus the overflow check in `de` and
    `ka`.
-5. **Second wave**: `es`, `pt_BR`, `tr`, through the skill.
+5. **Second wave**: `es`, `pt` (Brazilian Portuguese, shipped as `pt`; see Languages), `tr`, through the skill.
 
 ### Backlog (issues only, not built now)
 
