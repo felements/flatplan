@@ -91,6 +91,7 @@ void showPlannedExpenseDialog(
           final theme = Theme.of(context);
           final colorScheme = theme.colorScheme;
           final l10n = context.l10n;
+          final formats = context.formats;
 
           return AlertDialog(
             title: Text(
@@ -189,7 +190,7 @@ void showPlannedExpenseDialog(
                             children: [
                               Text(
                                 exactDate != null
-                                    ? '${exactDate!.day}/${exactDate!.month}/${exactDate!.year}'
+                                    ? formats.fullDate().format(exactDate!)
                                     : l10n.plannedExpenseDatePlaceholder,
                                 style: theme.textTheme.bodyLarge,
                               ),

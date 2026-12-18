@@ -315,6 +315,7 @@ class _CreateFirstPeriodDialogState extends State<_CreateFirstPeriodDialog> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
+    final formats = context.formats;
 
     return AlertDialog(
       title: Text(l10n.periodDialogCreateFirstTitle),
@@ -351,9 +352,7 @@ class _CreateFirstPeriodDialogState extends State<_CreateFirstPeriodDialog> {
                     setState(() => _startDate = picked);
                   }
                 },
-                child: Text(
-                  '${_startDate.year}-${_startDate.month}-${_startDate.day}',
-                ),
+                child: Text(formats.fullDate().format(_startDate)),
               ),
             ],
           ),
@@ -429,6 +428,7 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
+    final formats = context.formats;
 
     return AlertDialog(
       title: Text(l10n.periodDialogGenerateTitle),
@@ -458,9 +458,7 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
                     setState(() => _startDate = picked);
                   }
                 },
-                child: Text(
-                  '${_startDate.year}-${_startDate.month}-${_startDate.day}',
-                ),
+                child: Text(formats.fullDate().format(_startDate)),
               ),
             ],
           ),

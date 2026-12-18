@@ -10,6 +10,7 @@ import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers/localized_app.dart';
@@ -17,6 +18,8 @@ import 'helpers/localized_app.dart';
 /// The English wording of the dialogs that edit a category, a planned expense
 /// and a period, which read their texts through `context.l10n`.
 void main() {
+  setUpAll(initializeDateFormatting);
+
   late WidgetRef capturedRef;
 
   /// Pumps a button that runs [open], over a vault holding [periods].
@@ -314,7 +317,7 @@ void main() {
       );
 
       expect(find.text('Edit Planned Expense'), findsOneWidget);
-      expect(find.text('26/5/2026'), findsOneWidget);
+      expect(find.text('May 26, 2026'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
       await tester.pumpAndSettle();
@@ -327,7 +330,8 @@ void main() {
   group('the period dialogs', () {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final todayLabel = '${today.year}-${today.month}-${today.day}';
+    // Built in the tests: the date data is loaded in setUpAll.
+    String todayLabel() => AppFormats('en').fullDate().format(today);
 
     testWidgets('the first period dialog reads as before', (tester) async {
       await pumpOpener(
@@ -340,7 +344,7 @@ void main() {
       expect(fieldLabelled('Base Currency (e.g. EUR, USD)'), findsOneWidget);
       expect(find.text('EUR'), findsOneWidget);
       expect(find.text('Start Date:'), findsOneWidget);
-      expect(find.text(todayLabel), findsOneWidget);
+      expect(find.text(todayLabel()), findsOneWidget);
       expect(
         find.text(
           'End date is computed automatically: 30 days from start, '
@@ -393,7 +397,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Start Date:'), findsOneWidget);
-      expect(find.text(todayLabel), findsOneWidget);
+      expect(find.text(todayLabel()), findsOneWidget);
       expect(
         find.text(
           'The previous period will automatically end the day before this '

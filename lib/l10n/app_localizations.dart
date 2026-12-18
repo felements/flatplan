@@ -1300,7 +1300,7 @@ abstract class AppLocalizations {
   /// **'Generate'**
   String get periodDialogGenerateConfirm;
 
-  /// Due date of a planned expense that falls on the same day every month, in the planned-expense editor and in the category screen's list. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st); the ordinal placeholder names which ending the day takes, so a language without such endings writes the same text in all four cases.
+  /// Due date of a planned expense that falls on the same day every month, in the planned-expense editor and in the category screen's list. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.
   ///
   /// In en, this message translates to:
   /// **'{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}'**
