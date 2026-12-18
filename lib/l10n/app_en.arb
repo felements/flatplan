@@ -1680,5 +1680,148 @@
         "example": "Rent"
       }
     }
+  },
+
+  "statsTitle": "Stats",
+  "@statsTitle": {
+    "description": "Title at the top of the Stats page, beside the chart icon."
+  },
+
+  "statsLoadError": "Error: {detail}",
+  "@statsLoadError": {
+    "description": "Shown in place of the Stats page's content when the periods could not be loaded.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no vault"
+      }
+    }
+  },
+
+  "statsNoPeriods": "No periods to chart yet.",
+  "@statsNoPeriods": {
+    "description": "Shown in place of the Stats page's list and chart while the vault has no period that has started."
+  },
+
+  "statsAllPeriods": "All periods",
+  "@statsAllPeriods": {
+    "description": "The Stats page's range, meaning no narrowing: the label of the button at the top right when no month range is set, and the first choice of the range dialog."
+  },
+
+  "statsRangeSpan": "{start} – {end}",
+  "@statsRangeSpan": {
+    "description": "Label of the button at the top right of the Stats page when a month range is set: its first and last month. The en dash between them reads as \"to\"; a language may write the span in its own way.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "description": "The first month of the range, formatted for the language.",
+        "example": "Oct 2026"
+      },
+      "end": {
+        "type": "String",
+        "description": "The last month of the range, formatted for the language.",
+        "example": "Dec 2026"
+      }
+    }
+  },
+
+  "statsRangeTitle": "Period range",
+  "@statsRangeTitle": {
+    "description": "Title of the dialog opened by the range button of the Stats page, where the user picks which periods to chart."
+  },
+
+  "statsRangeFromTo": "From – to",
+  "@statsRangeFromTo": {
+    "description": "Second choice of the range dialog: the user picks a first and a last month from the two month menus beneath it."
+  },
+
+  "statsRangeApply": "Apply",
+  "@statsRangeApply": {
+    "description": "Label of the range dialog's button that applies the chosen range to the chart."
+  },
+
+  "statsSubjectAll": "All (spent & earned)",
+  "@statsSubjectAll": {
+    "description": "Name of the first row of the Stats page's list of things to chart: everything spent and everything earned in each period, drawn as two lines. The list is narrow, so a short translation fits better."
+  },
+
+  "statsGroupTotals": "TOTALS",
+  "@statsGroupTotals": {
+    "description": "Heading, shown in capitals, of the Stats list's group that holds the whole-period row. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsGroupExpenses": "EXPENSES",
+  "@statsGroupExpenses": {
+    "description": "Heading, shown in capitals, of the Stats list's group of expense categories. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsGroupIncome": "INCOME",
+  "@statsGroupIncome": {
+    "description": "Heading, shown in capitals, of the Stats list's group of income categories. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsGroupTags": "TAGS",
+  "@statsGroupTags": {
+    "description": "Heading, shown in capitals, of the Stats list's group of payment tags. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsSearchHint": "Search…",
+  "@statsSearchHint": {
+    "description": "Hint of the search box above the Stats list, which filters the categories and tags by name."
+  },
+
+  "statsLineSpent": "Spent",
+  "@statsLineSpent": {
+    "description": "Name of the line that charts everything spent in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart."
+  },
+
+  "statsLineEarned": "Earned",
+  "@statsLineEarned": {
+    "description": "Name of the line that charts everything earned in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart."
+  },
+
+  "statsNoPeriodsInRange": "No periods in this range.",
+  "@statsNoPeriodsInRange": {
+    "description": "Shown in the Stats chart's place when the chosen month range holds no period that has started."
+  },
+
+  "statsNothingRecorded": "Nothing recorded for these subjects in this range.",
+  "@statsNothingRecorded": {
+    "description": "Shown under the Stats chart when every ticked subject has nothing but zeros or gaps in the periods shown."
+  },
+
+  "statsPaymentCount": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@statsPaymentCount": {
+    "description": "How many payments a picked dot on the Stats chart adds up, in the header of the payments list under the chart; an amount follows it after a bullet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of payments behind the dot.",
+        "example": "3"
+      }
+    }
+  },
+
+  "statsPaymentsEmpty": "Nothing recorded in this period.",
+  "@statsPaymentsEmpty": {
+    "description": "Shown in the payments list under the Stats chart when the picked dot has no payment behind it."
+  },
+
+  "statsPaymentsClose": "Close",
+  "@statsPaymentsClose": {
+    "description": "Tooltip of the button that closes the payments list under the Stats chart."
+  },
+
+  "statsChartTooltipLimit": "limit  {amount}",
+  "@statsChartTooltipLimit": {
+    "description": "Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The category's limit for the period, a whole number with the language's digit grouping.",
+        "example": "1,500"
+      }
+    }
   }
 }

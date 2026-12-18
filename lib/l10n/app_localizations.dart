@@ -1402,6 +1402,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Planned expense \"{description}\" added'**
   String plannedExpenseAdded({required String description});
+
+  /// Title at the top of the Stats page, beside the chart icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get statsTitle;
+
+  /// Shown in place of the Stats page's content when the periods could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {detail}'**
+  String statsLoadError({required String detail});
+
+  /// Shown in place of the Stats page's list and chart while the vault has no period that has started.
+  ///
+  /// In en, this message translates to:
+  /// **'No periods to chart yet.'**
+  String get statsNoPeriods;
+
+  /// The Stats page's range, meaning no narrowing: the label of the button at the top right when no month range is set, and the first choice of the range dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'All periods'**
+  String get statsAllPeriods;
+
+  /// Label of the button at the top right of the Stats page when a month range is set: its first and last month. The en dash between them reads as "to"; a language may write the span in its own way.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String statsRangeSpan({required String start, required String end});
+
+  /// Title of the dialog opened by the range button of the Stats page, where the user picks which periods to chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Period range'**
+  String get statsRangeTitle;
+
+  /// Second choice of the range dialog: the user picks a first and a last month from the two month menus beneath it.
+  ///
+  /// In en, this message translates to:
+  /// **'From – to'**
+  String get statsRangeFromTo;
+
+  /// Label of the range dialog's button that applies the chosen range to the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get statsRangeApply;
+
+  /// Name of the first row of the Stats page's list of things to chart: everything spent and everything earned in each period, drawn as two lines. The list is narrow, so a short translation fits better.
+  ///
+  /// In en, this message translates to:
+  /// **'All (spent & earned)'**
+  String get statsSubjectAll;
+
+  /// Heading, shown in capitals, of the Stats list's group that holds the whole-period row. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTALS'**
+  String get statsGroupTotals;
+
+  /// Heading, shown in capitals, of the Stats list's group of expense categories. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'EXPENSES'**
+  String get statsGroupExpenses;
+
+  /// Heading, shown in capitals, of the Stats list's group of income categories. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'INCOME'**
+  String get statsGroupIncome;
+
+  /// Heading, shown in capitals, of the Stats list's group of payment tags. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'TAGS'**
+  String get statsGroupTags;
+
+  /// Hint of the search box above the Stats list, which filters the categories and tags by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search…'**
+  String get statsSearchHint;
+
+  /// Name of the line that charts everything spent in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get statsLineSpent;
+
+  /// Name of the line that charts everything earned in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get statsLineEarned;
+
+  /// Shown in the Stats chart's place when the chosen month range holds no period that has started.
+  ///
+  /// In en, this message translates to:
+  /// **'No periods in this range.'**
+  String get statsNoPeriodsInRange;
+
+  /// Shown under the Stats chart when every ticked subject has nothing but zeros or gaps in the periods shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded for these subjects in this range.'**
+  String get statsNothingRecorded;
+
+  /// How many payments a picked dot on the Stats chart adds up, in the header of the payments list under the chart; an amount follows it after a bullet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String statsPaymentCount({required int count});
+
+  /// Shown in the payments list under the Stats chart when the picked dot has no payment behind it.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded in this period.'**
+  String get statsPaymentsEmpty;
+
+  /// Tooltip of the button that closes the payments list under the Stats chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get statsPaymentsClose;
+
+  /// Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
+  ///
+  /// In en, this message translates to:
+  /// **'limit  {amount}'**
+  String statsChartTooltipLimit({required String amount});
 }
 
 class _AppLocalizationsDelegate

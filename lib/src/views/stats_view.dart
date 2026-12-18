@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../components/period_load_warning.dart';
 import '../components/stats_line_chart.dart';
 import '../components/summary_card.dart';
@@ -26,12 +26,12 @@ class StatsView extends HookConsumerWidget {
   /// The body width from which the list and the graph sit side by side.
   static const _wideFrom = 640.0;
 
-  static final _monthFormat = DateFormat('MMM yyyy');
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final monthFormat = context.formats.monthYear();
     final periodsAsync = ref.watch(allPeriodsProvider);
     // Files that could not be read are missing from the chart: say so, as the
     // dashboard does.
@@ -54,9 +54,11 @@ class StatsView extends HookConsumerWidget {
       today: today,
     );
     final rangeLabel = switch (range.value) {
-      MonthRange(:final from, :final to) =>
-        '${_monthFormat.format(from)} – ${_monthFormat.format(to)}',
-      null => 'All periods',
+      MonthRange(:final from, :final to) => l10n.statsRangeSpan(
+        start: monthFormat.format(from),
+        end: monthFormat.format(to),
+      ),
+      null => l10n.statsAllPeriods,
     };
 
     Future<void> chooseRange() async {
@@ -92,7 +94,7 @@ class StatsView extends HookConsumerWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Stats',
+                l10n.statsTitle,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: colorScheme.onSurface,
@@ -118,7 +120,8 @@ class StatsView extends HookConsumerWidget {
               // showing it, with its scroll position and search focus.
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
+              error: (err, stack) =>
+                  Center(child: Text(l10n.statsLoadError(detail: '$err'))),
               data: (periods) {
                 final chart = buildStatsChart(
                   allPeriods: periods,
@@ -129,7 +132,7 @@ class StatsView extends HookConsumerWidget {
                 if (range.value == null && chart.periods.isEmpty) {
                   return Center(
                     child: Text(
-                      'No periods to chart yet.',
+                      l10n.statsNoPeriods,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -272,20 +275,23 @@ class _SubjectList extends StatelessWidget {
   final ValueChanged<String> onQueryChanged;
   final ValueChanged<StatsSubject> onToggle;
 
-  static String _label(StatsSubject subject) =>
-      subject == StatsSubject.all ? 'All (spent & earned)' : subject.label;
+  /// What the list calls [subject]: All is named here, the logic leaves it
+  /// without a label.
+  static String _label(AppLocalizations l10n, StatsSubject subject) =>
+      subject == StatsSubject.all ? l10n.statsSubjectAll : subject.label;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     final needle = query.trim().toLowerCase();
 
     final groups = [
-      ('TOTALS', const [StatsSubject.all]),
-      ('EXPENSES', catalog.expenses),
-      ('INCOME', catalog.income),
-      ('TAGS', catalog.tags),
+      (l10n.statsGroupTotals, const [StatsSubject.all]),
+      (l10n.statsGroupExpenses, catalog.expenses),
+      (l10n.statsGroupIncome, catalog.income),
+      (l10n.statsGroupTags, catalog.tags),
     ];
 
     Widget row(StatsSubject subject) {
@@ -311,7 +317,10 @@ class _SubjectList extends StatelessWidget {
           spacing: 4,
           children: [
             Expanded(
-              child: Text(_label(subject), overflow: TextOverflow.ellipsis),
+              child: Text(
+                _label(l10n, subject),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             if (dots.isNotEmpty)
               Column(
@@ -333,10 +342,10 @@ class _SubjectList extends StatelessWidget {
           TextField(
             controller: search,
             onChanged: onQueryChanged,
-            decoration: const InputDecoration(
-              hintText: 'Search…',
+            decoration: InputDecoration(
+              hintText: l10n.statsSearchHint,
               isDense: true,
-              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              prefixIcon: const Icon(Icons.search_rounded, size: 18),
             ),
           ),
           const SizedBox(height: 8),
@@ -350,7 +359,8 @@ class _SubjectList extends StatelessWidget {
                   for (final (title, subjects) in groups)
                     if ([
                           for (final s in subjects)
-                            if (_label(s).toLowerCase().contains(needle)) s,
+                            if (_label(l10n, s).toLowerCase().contains(needle))
+                              s,
                         ]
                         case final shown when shown.isNotEmpty) ...[
                       Padding(
@@ -404,7 +414,8 @@ class _GraphCard extends StatelessWidget {
     final mutedStyle = theme.textTheme.bodyMedium?.copyWith(
       color: colorScheme.onSurfaceVariant,
     );
-    final format = NumberFormat.decimalPatternDigits(decimalDigits: 0);
+    final l10n = context.l10n;
+    final format = context.formats.wholeNumber();
 
     return Container(
       decoration: summaryCardDecoration(context),
@@ -425,7 +436,7 @@ class _GraphCard extends StatelessWidget {
                   children: [
                     _Dot(colors[i]),
                     Text(
-                      chart.lines[i].label,
+                      statsLineLabel(l10n, chart.lines[i]),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
                       ),
@@ -442,7 +453,7 @@ class _GraphCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (chart.periods.isEmpty)
-            Text('No periods in this range.', style: mutedStyle)
+            Text(l10n.statsNoPeriodsInRange, style: mutedStyle)
           else ...[
             SizedBox(
               height: _chartHeight,
@@ -456,10 +467,7 @@ class _GraphCard extends StatelessWidget {
             if (chart.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  'Nothing recorded for these subjects in this range.',
-                  style: mutedStyle,
-                ),
+                child: Text(l10n.statsNothingRecorded, style: mutedStyle),
               ),
           ],
         ],
@@ -485,23 +493,21 @@ class _PaymentsCard extends StatelessWidget {
   final Color color;
   final VoidCallback onClose;
 
-  static final _dayFormat = DateFormat('d MMM');
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final dayFormat = context.formats.dayMonth();
     final mutedStyle = theme.textTheme.bodyMedium?.copyWith(
       color: colorScheme.onSurfaceVariant,
     );
-    final money = NumberFormat.simpleCurrency(name: period.baseCurrency);
+    final money = context.formats.currency(period.baseCurrency);
     final payments = pointPayments(line, period);
     final total = payments.fold<double>(0, (sum, p) => sum + p.fact.amount);
     // A category's rows would all repeat its name.
     final showCategory = !line.subject.hasLimit;
-    final count = payments.length == 1
-        ? '1 payment'
-        : '${payments.length} payments';
+    final count = l10n.statsPaymentCount(count: payments.length);
 
     return Container(
       decoration: summaryCardDecoration(context),
@@ -521,7 +527,7 @@ class _PaymentsCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        '${line.label} · ${period.name}',
+                        '${statsLineLabel(l10n, line)} · ${period.name}',
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
@@ -535,7 +541,7 @@ class _PaymentsCard extends StatelessWidget {
               ),
               IconButton(
                 key: const ValueKey('stats-payments-close'),
-                tooltip: 'Close',
+                tooltip: l10n.statsPaymentsClose,
                 icon: const Icon(Icons.close_rounded, size: 18),
                 color: colorScheme.onSurfaceVariant,
                 onPressed: onClose,
@@ -545,10 +551,7 @@ class _PaymentsCard extends StatelessWidget {
           if (payments.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                'Nothing recorded in this period.',
-                style: mutedStyle,
-              ),
+              child: Text(l10n.statsPaymentsEmpty, style: mutedStyle),
             ),
           for (final payment in payments) ...[
             Divider(
@@ -565,7 +568,7 @@ class _PaymentsCard extends StatelessWidget {
                   SizedBox(
                     width: 52,
                     child: Text(
-                      _dayFormat.format(payment.fact.timestamp),
+                      dayFormat.format(payment.fact.timestamp),
                       style: mutedStyle,
                     ),
                   ),
@@ -626,6 +629,8 @@ class _RangeDialog extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final monthFormat = context.formats.monthYear();
     final current = range;
     final custom = useState(current != null);
     // A period edited since the range was set may have taken its month away.
@@ -662,14 +667,14 @@ class _RangeDialog extends HookWidget {
         for (final month in months)
           DropdownMenuItem(
             value: month,
-            child: Text(StatsView._monthFormat.format(month)),
+            child: Text(monthFormat.format(month)),
           ),
       ],
       onChanged: custom.value ? (month) => onPicked(month!) : null,
     );
 
     return AlertDialog(
-      title: const Text('Period range'),
+      title: Text(l10n.statsRangeTitle),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -678,10 +683,16 @@ class _RangeDialog extends HookWidget {
             RadioGroup<bool>(
               groupValue: custom.value,
               onChanged: (value) => custom.value = value ?? false,
-              child: const Column(
+              child: Column(
                 children: [
-                  RadioListTile<bool>(value: false, title: Text('All periods')),
-                  RadioListTile<bool>(value: true, title: Text('From – to')),
+                  RadioListTile<bool>(
+                    value: false,
+                    title: Text(l10n.statsAllPeriods),
+                  ),
+                  RadioListTile<bool>(
+                    value: true,
+                    title: Text(l10n.statsRangeFromTo),
+                  ),
                 ],
               ),
             ),
@@ -701,13 +712,13 @@ class _RangeDialog extends HookWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, (
             range: custom.value ? MonthRange(from.value, to.value) : null,
           )),
-          child: const Text('Apply'),
+          child: Text(l10n.statsRangeApply),
         ),
       ],
     );

@@ -6,11 +6,9 @@
 # new UI text goes into app_en.arb in the same PR.
 
 lib/src/components/remote_vault_form_parts.dart
-lib/src/components/stats_line_chart.dart
 lib/src/components/vault_banners.dart
 lib/src/components/vault_switcher.dart
 lib/src/components/wizard_steps.dart
-lib/src/logic/stats_series.dart
 lib/src/providers/gitea_connect_controller.dart
 lib/src/providers/github_connect_controller.dart
 lib/src/providers/gitlab_connect_controller.dart
@@ -34,7 +32,6 @@ lib/src/sync/sync_status.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart
 lib/src/views/gitlab_vault_form.dart
-lib/src/views/stats_view.dart
 lib/src/views/vault_form_view.dart
 lib/src/views/vault_kinds.dart
 lib/src/views/vault_list_view.dart

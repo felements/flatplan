@@ -110,7 +110,8 @@ void main() {
   });
 
   test('All and a tag are keyed as the brief says', () {
-    expect(StatsSubject.all.label, 'All');
+    // The logic carries no English: the Stats view names All.
+    expect(StatsSubject.all.label, '');
     expect(StatsSubject.all.key, '');
     final tag = StatsSubject.tag('renovation');
     expect(tag.kind, StatsSubjectKind.tag);
@@ -240,7 +241,11 @@ void main() {
     test('All gives spent and earned lines equal to the dashboard totals', () {
       final ps = fixture();
       final chart = chartOf([StatsSubject.all], periods: ps);
-      expect(chart.lines.map((l) => l.label), ['Spent', 'Earned']);
+      // The lines name no English: the view reads Spent / Earned off the role.
+      expect(chart.lines.map((l) => l.subject), [
+        StatsSubject.all,
+        StatsSubject.all,
+      ]);
       expect(chart.lines.map((l) => l.role), [
         StatsLineRole.spent,
         StatsLineRole.earned,
@@ -266,7 +271,7 @@ void main() {
       final home = chart.lines[0];
       final groceries = chart.lines[1];
       expect(home.role, StatsLineRole.value);
-      expect(home.label, 'Home');
+      expect(home.subject.label, 'Home');
       expect(home.values, [900, null, null]);
       expect(groceries.values, [820, 710, 0]);
 
@@ -296,11 +301,11 @@ void main() {
         homeSubject,
       ], periods: shuffled);
       expect(chart.periods.map((p) => p.id), ['sep', 'oct', 'nov']);
-      expect(chart.lines.map((l) => l.label), [
-        'Groceries',
-        'Spent',
-        'Earned',
-        'Home',
+      expect(chart.lines.map((l) => (l.subject, l.role)), [
+        (groceriesSubject, StatsLineRole.value),
+        (StatsSubject.all, StatsLineRole.spent),
+        (StatsSubject.all, StatsLineRole.earned),
+        (homeSubject, StatsLineRole.value),
       ]);
       expect(chart.lines.first.values, [820, 710, 0]);
     });
@@ -377,7 +382,7 @@ void main() {
       expect(tws.values, [0, 10, 0]);
       expect(renovation.limits, isNull);
       expect(renovation.role, StatsLineRole.value);
-      expect(renovation.label, 'renovation');
+      expect(renovation.subject.label, 'renovation');
     });
 
     test('a tag repeated in one comment counts the payment once', () {
@@ -480,22 +485,27 @@ void main() {
     test('tooltipRows lists lines in order and skips gaps', () {
       final chart = chartOf([homeSubject, groceriesSubject]);
       final at0 = tooltipRows(chart, 0);
-      expect(at0.map((r) => (r.line.label, r.value, r.limit)), [
+      expect(at0.map((r) => (r.line.subject.label, r.value, r.limit)), [
         ('Home', 900, 1000),
         ('Groceries', 820, 800),
       ]);
       expect(
-        tooltipRows(chart, 1).map((r) => (r.line.label, r.value, r.limit)),
+        tooltipRows(
+          chart,
+          1,
+        ).map((r) => (r.line.subject.label, r.value, r.limit)),
         [('Groceries', 710, 900)],
       );
-      expect(tooltipRows(chart, 2).map((r) => r.line.label), ['Groceries']);
+      expect(tooltipRows(chart, 2).map((r) => r.line.subject.label), [
+        'Groceries',
+      ]);
     });
 
     test('tooltipRows of lines without limits carry no limit', () {
       final chart = chartOf([StatsSubject.all]);
       expect(
-        tooltipRows(chart, 1).map((r) => (r.line.label, r.value, r.limit)),
-        [('Spent', 710, null), ('Earned', 5200, null)],
+        tooltipRows(chart, 1).map((r) => (r.line.role, r.value, r.limit)),
+        [(StatsLineRole.spent, 710, null), (StatsLineRole.earned, 5200, null)],
       );
     });
   });
@@ -670,7 +680,9 @@ void main() {
           expect(
             sum,
             line.values[i] ?? 0,
-            reason: '${line.label} in ${chart.periods[i].id}',
+            reason:
+                '${line.subject.key} ${line.role.name} in '
+                '${chart.periods[i].id}',
           );
           if (line.values[i] == null) expect(payments, isEmpty);
         }

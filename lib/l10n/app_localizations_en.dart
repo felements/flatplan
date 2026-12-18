@@ -931,4 +931,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String plannedExpenseAdded({required String description}) {
     return 'Planned expense \"$description\" added';
   }
+
+  @override
+  String get statsTitle => 'Stats';
+
+  @override
+  String statsLoadError({required String detail}) {
+    return 'Error: $detail';
+  }
+
+  @override
+  String get statsNoPeriods => 'No periods to chart yet.';
+
+  @override
+  String get statsAllPeriods => 'All periods';
+
+  @override
+  String statsRangeSpan({required String start, required String end}) {
+    return '$start – $end';
+  }
+
+  @override
+  String get statsRangeTitle => 'Period range';
+
+  @override
+  String get statsRangeFromTo => 'From – to';
+
+  @override
+  String get statsRangeApply => 'Apply';
+
+  @override
+  String get statsSubjectAll => 'All (spent & earned)';
+
+  @override
+  String get statsGroupTotals => 'TOTALS';
+
+  @override
+  String get statsGroupExpenses => 'EXPENSES';
+
+  @override
+  String get statsGroupIncome => 'INCOME';
+
+  @override
+  String get statsGroupTags => 'TAGS';
+
+  @override
+  String get statsSearchHint => 'Search…';
+
+  @override
+  String get statsLineSpent => 'Spent';
+
+  @override
+  String get statsLineEarned => 'Earned';
+
+  @override
+  String get statsNoPeriodsInRange => 'No periods in this range.';
+
+  @override
+  String get statsNothingRecorded =>
+      'Nothing recorded for these subjects in this range.';
+
+  @override
+  String statsPaymentCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsPaymentsEmpty => 'Nothing recorded in this period.';
+
+  @override
+  String get statsPaymentsClose => 'Close';
+
+  @override
+  String statsChartTooltipLimit({required String amount}) {
+    return 'limit  $amount';
+  }
 }

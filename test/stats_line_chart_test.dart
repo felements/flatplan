@@ -1,4 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flatplan/l10n/app_localizations.dart';
 import 'package:flatplan/src/app_theme.dart';
 import 'package:flatplan/src/components/stats_line_chart.dart';
 import 'package:flatplan/src/logic/stats_series.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/stats_fixtures.dart';
 
 /// [count] periods starting on the fifth of consecutive months from January.
@@ -45,9 +47,8 @@ Future<void> _pump(
   ({int line, int period})? selected,
   void Function(int line, int period)? onPointTap,
 }) => tester.pumpWidget(
-  MaterialApp(
-    theme: theme ?? AppTheme.darkTheme,
-    home: Scaffold(
+  localizedApp(
+    Scaffold(
       body: Align(
         alignment: Alignment.topLeft,
         child: SizedBox(
@@ -62,6 +63,7 @@ Future<void> _pump(
         ),
       ),
     ),
+    theme: theme ?? AppTheme.darkTheme,
   ),
 );
 
@@ -473,6 +475,36 @@ void main() {
       expect(rows, '\nGroceries  1,234\nlimit  1,500\nRent  700');
     });
 
+    testWidgets('the tooltip names All\'s lines Spent and Earned', (
+      tester,
+    ) async {
+      final chart = StatsChart(
+        periods: _periods(2),
+        lines: [
+          StatsLine(
+            subject: StatsSubject.all,
+            role: StatsLineRole.spent,
+            values: const [100, 250],
+          ),
+          StatsLine(
+            subject: StatsSubject.all,
+            role: StatsLineRole.earned,
+            values: const [900, 950],
+          ),
+        ],
+      );
+      await _pump(tester, chart);
+
+      final data = _data(tester);
+      final bar = data.lineBarsData.first;
+      final items = data.lineTouchData.touchTooltipData.getTooltipItems([
+        LineBarSpot(bar, 0, bar.spots[1]),
+      ]);
+
+      final rows = items[0]!.children!.map((s) => s.toPlainText()).join();
+      expect(rows, '\nSpent  250\nEarned  950');
+    });
+
     group('hovering', () {
       // Groceries has no figure in the last period; Rent has all three, so
       // the last period's tooltip differs from the middle one's.
@@ -816,6 +848,39 @@ void main() {
     expect(bottomLabelInterval(12), 1);
     expect(bottomLabelInterval(13), 2);
     expect(bottomLabelInterval(36), 3);
+  });
+
+  group('statsLineLabel', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    test('names All\'s two lines by their role', () {
+      for (final (role, name) in [
+        (StatsLineRole.spent, 'Spent'),
+        (StatsLineRole.earned, 'Earned'),
+      ]) {
+        final line = StatsLine(
+          subject: StatsSubject.all,
+          role: role,
+          values: const [1],
+        );
+        expect(statsLineLabel(l10n, line), name);
+      }
+    });
+
+    test('names any other line by its subject, as the user spelled it', () {
+      expect(statsLineLabel(l10n, _line('Groceries', [1])), 'Groceries');
+      expect(
+        statsLineLabel(
+          l10n,
+          StatsLine(
+            subject: StatsSubject.tag('renovation'),
+            role: StatsLineRole.value,
+            values: const [1],
+          ),
+        ),
+        'renovation',
+      );
+    });
   });
 
   group('statsYBounds', () {

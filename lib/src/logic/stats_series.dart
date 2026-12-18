@@ -14,7 +14,8 @@ String categoryKey(String name) => name.trim().toLowerCase();
 ///
 /// Two subjects are the same when their [kind] and [key] match; the [label]
 /// only decides what the user reads, so a renamed capitalisation does not
-/// split a category in two.
+/// split a category in two. The logic carries no words of its own: the label
+/// is the user's own spelling, and [all] has none (the Stats view names it).
 class StatsSubject {
   const StatsSubject._({
     required this.kind,
@@ -23,10 +24,12 @@ class StatsSubject {
   });
 
   /// The whole period: everything spent and everything earned.
+  ///
+  /// It has no [label]: the view names it in the language it shows.
   static const all = StatsSubject._(
     kind: StatsSubjectKind.all,
     key: '',
-    label: 'All',
+    label: '',
   );
 
   /// The category called [name], matched ignoring case and surrounding
@@ -50,7 +53,8 @@ class StatsSubject {
   /// What identifies the subject within its [kind].
   final String key;
 
-  /// The name to show, spelled as the newest period spells it.
+  /// The name to show, spelled as the newest period spells it; empty for
+  /// [all], which the view names.
   final String label;
 
   /// Whether the subject has a budget limit to draw: true for categories.
@@ -216,13 +220,6 @@ class StatsLine {
   /// The line's figures added up over every charted period, gaps counting
   /// as nothing; the period in progress counts with what it holds so far.
   double get total => values.fold(0, (sum, value) => sum + (value ?? 0));
-
-  /// What the legend and the tooltip call the line.
-  String get label => switch (role) {
-    StatsLineRole.spent => 'Spent',
-    StatsLineRole.earned => 'Earned',
-    StatsLineRole.value => subject.label,
-  };
 }
 
 /// Everything the Stats chart draws.
