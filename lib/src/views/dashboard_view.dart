@@ -81,7 +81,7 @@ class DashboardView extends ConsumerWidget {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, stack) => err is VaultUnavailable
           ? _buildVaultUnavailable(context, err.message, openVault?.vault.id)
-          : Center(child: Text(l10n.dashboardLoadError(detail: '$err'))),
+          : Center(child: Text(l10n.commonLoadError(detail: '$err'))),
       data: (period) {
         if (period == null) {
           return _buildEmptyState(context, ref);

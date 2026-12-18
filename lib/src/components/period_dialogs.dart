@@ -85,12 +85,12 @@ Future<void> showEditPeriodDialog(
   required Period period,
   required List<Period> allPeriods,
 }) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
   // Nothing on the dashboard watches this period's notifier. Holding it
   // while the dialog is open lets it load, and keeps it from being
   // disposed under the save below.
   final subscription = ref.listenManual(periodProvider(period.id), (_, _) {});
-  final l10n = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
   try {
     final result = await showDialog<({String name, DateTime startDate})>(
       context: context,
@@ -262,9 +262,12 @@ class _EditPeriodDialogState extends State<_EditPeriodDialog> {
     );
   }
 
-  /// `"A"`, `"A" and "B"`, `"A", "B" and "C"`.
+  /// `"A"`, `"A" and "B"`, `"A", "B" and "C"`; the quotation marks come from
+  /// the translation, the commas between the items stay in code.
   static String _quotedNames(List<Period> periods, AppLocalizations l10n) {
-    final names = periods.map((p) => '"${p.name}"').toList();
+    final names = [
+      for (final p in periods) l10n.periodDialogQuotedName(name: p.name),
+    ];
     if (names.length == 1) return names.single;
     return l10n.periodDialogNamesAnd(
       rest: names.sublist(0, names.length - 1).join(', '),

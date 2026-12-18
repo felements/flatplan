@@ -26,12 +26,12 @@ class CategoryEditorView extends ConsumerWidget {
       body: periodAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) =>
-            Center(child: Text(l10n.categoryEditorLoadError(detail: '$err'))),
+            Center(child: Text(l10n.commonLoadError(detail: '$err'))),
         data: (period) {
           if (period == null) {
             return Center(
               child: Text(
-                l10n.categoryEditorPeriodNotFound,
+                l10n.commonPeriodNotFound,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),

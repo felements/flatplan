@@ -257,11 +257,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardSyncAttention => 'Sync needs your attention.';
 
   @override
-  String dashboardLoadError({required String detail}) {
-    return 'Error: $detail';
-  }
-
-  @override
   String get dashboardWelcomeTitle => 'Welcome to FlatPlan';
 
   @override
@@ -342,12 +337,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonAdd => 'Add';
 
   @override
-  String categoryDetailLoadError({required String detail}) {
+  String commonLoadError({required String detail}) {
     return 'Error: $detail';
   }
 
   @override
-  String get categoryDetailPeriodNotFound => 'Period not found.';
+  String get commonPeriodNotFound => 'Period not found.';
 
   @override
   String get categoryDetailCategoryNotFound => 'Category not found.';
@@ -623,14 +618,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plannedPaymentConfirmReceived => 'Mark received';
 
   @override
-  String categoryEditorLoadError({required String detail}) {
-    return 'Error: $detail';
-  }
-
-  @override
-  String get categoryEditorPeriodNotFound => 'Period not found.';
-
-  @override
   String get categoryEditorBackTooltip => 'Back to Period';
 
   @override
@@ -823,6 +810,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String periodDialogQuotedName({required String name}) {
+    return '\"$name\"';
+  }
+
+  @override
   String periodDialogNamesAnd({required String rest, required String last}) {
     return '$rest and $last';
   }
@@ -925,11 +917,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statsTitle => 'Stats';
-
-  @override
-  String statsLoadError({required String detail}) {
-    return 'Error: $detail';
-  }
 
   @override
   String get statsNoPeriods => 'No periods to chart yet.';

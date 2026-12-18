@@ -442,12 +442,6 @@ abstract class AppLocalizations {
   /// **'Sync needs your attention.'**
   String get dashboardSyncAttention;
 
-  /// Shown in place of the dashboard when the period could not be loaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {detail}'**
-  String dashboardLoadError({required String detail});
-
   /// Headline of the dashboard's empty state, shown while the vault has no period. FlatPlan is the app's name: keep it as written.
   ///
   /// In en, this message translates to:
@@ -478,7 +472,7 @@ abstract class AppLocalizations {
   /// **'Open vault settings'**
   String get dashboardOpenVaultSettings;
 
-  /// Tooltip of the warning icon beside a category's name, on its tile on the dashboard and at the top of its own screen, when its planned expenses add up to more than the category's limit.
+  /// Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name.
   ///
   /// In en, this message translates to:
   /// **'Planned expenses exceed the limit'**
@@ -496,19 +490,19 @@ abstract class AppLocalizations {
   /// **'{amount} safe per shop'**
   String categoryTileSafePerShop({required String amount});
 
-  /// Tooltip of a green dot on a category tile: a planned expense of the category that has been paid.
+  /// Tooltip of a green dot on a category tile: a planned expense of the category that has been paid; also shown for a planned income that has been received.
   ///
   /// In en, this message translates to:
   /// **'Planned Expense: completed'**
   String get categoryTilePlannedCompleted;
 
-  /// Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due.
+  /// Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due; also shown for a planned income that is not yet received.
   ///
   /// In en, this message translates to:
   /// **'Planned Expense: pending'**
   String get categoryTilePlannedPending;
 
-  /// Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid.
+  /// Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid; also shown for a planned income that is past its due date and not received.
   ///
   /// In en, this message translates to:
   /// **'Planned Expense: overdue'**
@@ -580,17 +574,17 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get commonAdd;
 
-  /// Shown in place of a category's own screen when its period could not be loaded.
+  /// Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).
   ///
   /// In en, this message translates to:
   /// **'Error: {detail}'**
-  String categoryDetailLoadError({required String detail});
+  String commonLoadError({required String detail});
 
-  /// Shown in place of a category's own screen when the period it belongs to does not exist (any more).
+  /// Shown in place of a category's own screen and of the Manage Categories page when the period they were opened for does not exist (any more).
   ///
   /// In en, this message translates to:
   /// **'Period not found.'**
-  String get categoryDetailPeriodNotFound;
+  String get commonPeriodNotFound;
 
   /// Shown in place of a category's own screen when the period has no category with that id (it was removed).
   ///
@@ -646,7 +640,7 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get categoryDetailEdit;
 
-  /// Tooltip of the cross button on a planned expense, and the confirming button of the dialog that asks whether to remove it.
+  /// Tooltip of the cross button on a planned expense (or planned income), and the confirming button of the dialog that asks whether to remove it.
   ///
   /// In en, this message translates to:
   /// **'Remove'**
@@ -658,7 +652,7 @@ abstract class AppLocalizations {
   /// **'Remove Planned Expense?'**
   String get categoryDetailRemovePlannedTitle;
 
-  /// Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too.
+  /// Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too. Also shown for a planned income, whose received payment goes too.
   ///
   /// In en, this message translates to:
   /// **'This will remove \"{description}\" and any linked actual record.'**
@@ -865,7 +859,7 @@ abstract class AppLocalizations {
     required String cadence,
   });
 
-  /// How often something recurs in the budget scale (a shopping trip, a typical purchase): once in so many days. The number is rounded to one decimal, so it may be fractional (2.5).
+  /// How often something recurs in the budget scale: once in so many days. One message serves two referents, a shopping trip (in the Shops legend item) and a purchase (in the typical-purchase figure), so a translation must fit both: avoid a wording whose gender or agreement fits only one of them (a gendered "one"). The number is rounded to one decimal, so it may be fractional (2.5).
   ///
   /// In en, this message translates to:
   /// **'{days, plural, one{one every day} other{one every {days} days}}'**
@@ -939,18 +933,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark received'**
   String get plannedPaymentConfirmReceived;
-
-  /// Shown in place of the Manage Categories page when its period could not be loaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {detail}'**
-  String categoryEditorLoadError({required String detail});
-
-  /// Shown in place of the Manage Categories page when the period it was opened for does not exist (any more).
-  ///
-  /// In en, this message translates to:
-  /// **'Period not found.'**
-  String get categoryEditorPeriodNotFound;
 
   /// Tooltip of the arrow button at the top left of the Manage Categories page; it returns to the period's dashboard.
   ///
@@ -1234,6 +1216,12 @@ abstract class AppLocalizations {
   /// **'This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.'**
   String periodDialogEditMovesPast({required String names});
 
+  /// A period's name in quotation marks, as the edit-period warning lists the periods a move passes. The quotation marks belong to the message so a language can use its own (« », „ “).
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\"'**
+  String periodDialogQuotedName({required String name});
+
   /// Joins the last two items of a list of period names, which are already quoted: the items before them are separated by commas in the code, this message supplies the conjunction.
   ///
   /// In en, this message translates to:
@@ -1300,7 +1288,7 @@ abstract class AppLocalizations {
   /// **'Generate'**
   String get periodDialogGenerateConfirm;
 
-  /// Due date of a planned expense that falls on the same day every month, in the planned-expense editor and in the category screen's list. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.
+  /// Due date of a planned expense that falls on the same day every month, in the category screen's list of planned payments. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.
   ///
   /// In en, this message translates to:
   /// **'{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}'**
@@ -1309,13 +1297,13 @@ abstract class AppLocalizations {
     required String ordinal,
   });
 
-  /// Title of the dialog that edits an existing planned expense.
+  /// Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits.
   ///
   /// In en, this message translates to:
   /// **'Edit Planned Expense'**
   String get plannedExpenseTitleEdit;
 
-  /// Title of the dialog that creates a planned expense.
+  /// Title of the dialog that creates a planned expense; also shown for a planned income, which the same dialog creates.
   ///
   /// In en, this message translates to:
   /// **'New Planned Expense'**
@@ -1381,13 +1369,13 @@ abstract class AppLocalizations {
   /// **'Select a date'**
   String get plannedExpenseDatePlaceholder;
 
-  /// Snackbar shown after an existing planned expense was saved from its dialog.
+  /// Snackbar shown after an existing planned expense was saved from its dialog; also shown for a planned income.
   ///
   /// In en, this message translates to:
   /// **'Planned expense \"{description}\" updated'**
   String plannedExpenseUpdated({required String description});
 
-  /// Snackbar shown after a new planned expense was created from its dialog.
+  /// Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.
   ///
   /// In en, this message translates to:
   /// **'Planned expense \"{description}\" added'**
@@ -1398,12 +1386,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stats'**
   String get statsTitle;
-
-  /// Shown in place of the Stats page's content when the periods could not be loaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {detail}'**
-  String statsLoadError({required String detail});
 
   /// Shown in place of the Stats page's list and chart while the vault has no period that has started.
   ///

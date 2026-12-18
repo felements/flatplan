@@ -453,18 +453,6 @@
     "description": "Message of the banner above the dashboard when syncing the vault failed in a way the user must act on and the server gave no reason."
   },
 
-  "dashboardLoadError": "Error: {detail}",
-  "@dashboardLoadError": {
-    "description": "Shown in place of the dashboard when the period could not be loaded.",
-    "placeholders": {
-      "detail": {
-        "type": "String",
-        "description": "What went wrong, as the error reports it.",
-        "example": "Bad state: no period"
-      }
-    }
-  },
-
   "dashboardWelcomeTitle": "Welcome to FlatPlan",
   "@dashboardWelcomeTitle": {
     "description": "Headline of the dashboard's empty state, shown while the vault has no period. FlatPlan is the app's name: keep it as written."
@@ -492,7 +480,7 @@
 
   "commonPlannedExceedsLimit": "Planned expenses exceed the limit",
   "@commonPlannedExceedsLimit": {
-    "description": "Tooltip of the warning icon beside a category's name, on its tile on the dashboard and at the top of its own screen, when its planned expenses add up to more than the category's limit."
+    "description": "Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name."
   },
 
   "categoryTileDailyLeft": "{amount} / day left",
@@ -521,17 +509,17 @@
 
   "categoryTilePlannedCompleted": "Planned Expense: completed",
   "@categoryTilePlannedCompleted": {
-    "description": "Tooltip of a green dot on a category tile: a planned expense of the category that has been paid."
+    "description": "Tooltip of a green dot on a category tile: a planned expense of the category that has been paid; also shown for a planned income that has been received."
   },
 
   "categoryTilePlannedPending": "Planned Expense: pending",
   "@categoryTilePlannedPending": {
-    "description": "Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due."
+    "description": "Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due; also shown for a planned income that is not yet received."
   },
 
   "categoryTilePlannedOverdue": "Planned Expense: overdue",
   "@categoryTilePlannedOverdue": {
-    "description": "Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid."
+    "description": "Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid; also shown for a planned income that is past its due date and not received."
   },
 
   "periodLoadBanner": "{count, plural, one{{count} period file could not be read} other{{count} period files could not be read}}",
@@ -580,6 +568,7 @@
   "@topTagsTotalColumn": {
     "description": "Heading, a single short word, of the Top tags card's second amount column: what each tag cost across all periods."
   },
+
   "commonCancel": "Cancel",
   "@commonCancel": {
     "description": "Label of the button that closes a dialog without making its change."
@@ -595,9 +584,9 @@
     "description": "Label of the button that confirms a dialog that creates an item, such as a category or a planned expense."
   },
 
-  "categoryDetailLoadError": "Error: {detail}",
-  "@categoryDetailLoadError": {
-    "description": "Shown in place of a category's own screen when its period could not be loaded.",
+  "commonLoadError": "Error: {detail}",
+  "@commonLoadError": {
+    "description": "Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).",
     "placeholders": {
       "detail": {
         "type": "String",
@@ -607,9 +596,9 @@
     }
   },
 
-  "categoryDetailPeriodNotFound": "Period not found.",
-  "@categoryDetailPeriodNotFound": {
-    "description": "Shown in place of a category's own screen when the period it belongs to does not exist (any more)."
+  "commonPeriodNotFound": "Period not found.",
+  "@commonPeriodNotFound": {
+    "description": "Shown in place of a category's own screen and of the Manage Categories page when the period they were opened for does not exist (any more)."
   },
 
   "categoryDetailCategoryNotFound": "Category not found.",
@@ -706,7 +695,7 @@
 
   "categoryDetailRemove": "Remove",
   "@categoryDetailRemove": {
-    "description": "Tooltip of the cross button on a planned expense, and the confirming button of the dialog that asks whether to remove it."
+    "description": "Tooltip of the cross button on a planned expense (or planned income), and the confirming button of the dialog that asks whether to remove it."
   },
 
   "categoryDetailRemovePlannedTitle": "Remove Planned Expense?",
@@ -716,7 +705,7 @@
 
   "categoryDetailRemovePlannedBody": "This will remove \"{description}\" and any linked actual record.",
   "@categoryDetailRemovePlannedBody": {
-    "description": "Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too.",
+    "description": "Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too. Also shown for a planned income, whose received payment goes too.",
     "placeholders": {
       "description": {
         "type": "String",
@@ -1014,7 +1003,7 @@
 
   "budgetScaleCadence": "{days, plural, one{one every day} other{one every {days} days}}",
   "@budgetScaleCadence": {
-    "description": "How often something recurs in the budget scale (a shopping trip, a typical purchase): once in so many days. The number is rounded to one decimal, so it may be fractional (2.5).",
+    "description": "How often something recurs in the budget scale: once in so many days. One message serves two referents, a shopping trip (in the Shops legend item) and a purchase (in the typical-purchase figure), so a translation must fit both: avoid a wording whose gender or agreement fits only one of them (a gendered \"one\"). The number is rounded to one decimal, so it may be fractional (2.5).",
     "placeholders": {
       "days": {
         "type": "num",
@@ -1126,23 +1115,6 @@
   "plannedPaymentConfirmReceived": "Mark received",
   "@plannedPaymentConfirmReceived": {
     "description": "Label of the confirming button of the Mark as received dialog; it records the income."
-  },
-
-  "categoryEditorLoadError": "Error: {detail}",
-  "@categoryEditorLoadError": {
-    "description": "Shown in place of the Manage Categories page when its period could not be loaded.",
-    "placeholders": {
-      "detail": {
-        "type": "String",
-        "description": "What went wrong, as the error reports it.",
-        "example": "Bad state: no period"
-      }
-    }
-  },
-
-  "categoryEditorPeriodNotFound": "Period not found.",
-  "@categoryEditorPeriodNotFound": {
-    "description": "Shown in place of the Manage Categories page when the period it was opened for does not exist (any more)."
   },
 
   "categoryEditorBackTooltip": "Back to Period",
@@ -1485,6 +1457,18 @@
     }
   },
 
+  "periodDialogQuotedName": "\"{name}\"",
+  "@periodDialogQuotedName": {
+    "description": "A period's name in quotation marks, as the edit-period warning lists the periods a move passes. The quotation marks belong to the message so a language can use its own (« », „ “).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name of the period, as its owner typed it.",
+        "example": "February"
+      }
+    }
+  },
+
   "periodDialogNamesAnd": "{rest} and {last}",
   "@periodDialogNamesAnd": {
     "description": "Joins the last two items of a list of period names, which are already quoted: the items before them are separated by commas in the code, this message supplies the conjunction.",
@@ -1561,7 +1545,7 @@
 
   "plannedExpenseDueDayOfMonth": "{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}",
   "@plannedExpenseDueDayOfMonth": {
-    "description": "Due date of a planned expense that falls on the same day every month, in the planned-expense editor and in the category screen's list. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.",
+    "description": "Due date of a planned expense that falls on the same day every month, in the category screen's list of planned payments. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.",
     "placeholders": {
       "day": {
         "type": "int",
@@ -1578,12 +1562,12 @@
 
   "plannedExpenseTitleEdit": "Edit Planned Expense",
   "@plannedExpenseTitleEdit": {
-    "description": "Title of the dialog that edits an existing planned expense."
+    "description": "Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits."
   },
 
   "plannedExpenseTitleNew": "New Planned Expense",
   "@plannedExpenseTitleNew": {
-    "description": "Title of the dialog that creates a planned expense."
+    "description": "Title of the dialog that creates a planned expense; also shown for a planned income, which the same dialog creates."
   },
 
   "plannedExpenseDescriptionLabel": "Description",
@@ -1638,7 +1622,7 @@
 
   "plannedExpenseUpdated": "Planned expense \"{description}\" updated",
   "@plannedExpenseUpdated": {
-    "description": "Snackbar shown after an existing planned expense was saved from its dialog.",
+    "description": "Snackbar shown after an existing planned expense was saved from its dialog; also shown for a planned income.",
     "placeholders": {
       "description": {
         "type": "String",
@@ -1650,7 +1634,7 @@
 
   "plannedExpenseAdded": "Planned expense \"{description}\" added",
   "@plannedExpenseAdded": {
-    "description": "Snackbar shown after a new planned expense was created from its dialog.",
+    "description": "Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.",
     "placeholders": {
       "description": {
         "type": "String",
@@ -1663,18 +1647,6 @@
   "statsTitle": "Stats",
   "@statsTitle": {
     "description": "Title at the top of the Stats page, beside the chart icon."
-  },
-
-  "statsLoadError": "Error: {detail}",
-  "@statsLoadError": {
-    "description": "Shown in place of the Stats page's content when the periods could not be loaded.",
-    "placeholders": {
-      "detail": {
-        "type": "String",
-        "description": "What went wrong, as the error reports it.",
-        "example": "Bad state: no vault"
-      }
-    }
   },
 
   "statsNoPeriods": "No periods to chart yet.",

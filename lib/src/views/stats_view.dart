@@ -121,7 +121,7 @@ class StatsView extends HookConsumerWidget {
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (err, stack) =>
-                  Center(child: Text(l10n.statsLoadError(detail: '$err'))),
+                  Center(child: Text(l10n.commonLoadError(detail: '$err'))),
               data: (periods) {
                 final chart = buildStatsChart(
                   allPeriods: periods,

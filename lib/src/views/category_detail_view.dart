@@ -77,14 +77,11 @@ class CategoryDetailView extends HookConsumerWidget {
       child: Scaffold(
         body: periodAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(
-            child: Text(context.l10n.categoryDetailLoadError(detail: '$err')),
-          ),
+          error: (err, stack) =>
+              Center(child: Text(context.l10n.commonLoadError(detail: '$err'))),
           data: (period) {
             if (period == null) {
-              return Center(
-                child: Text(context.l10n.categoryDetailPeriodNotFound),
-              );
+              return Center(child: Text(context.l10n.commonPeriodNotFound));
             }
 
             final category = period.categories
