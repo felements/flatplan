@@ -1,3 +1,4 @@
+import 'package:flatplan/l10n/formats.dart';
 import 'package:flatplan/src/components/wizard_steps.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/github_connect_controller.dart';
@@ -640,9 +641,12 @@ void main() {
       createdAt: created,
     );
     expect(vaultKindFor(vault), same(gitHubVaultKind));
-    expect(gitHubVaultKind.label, 'GitHub');
+    expect(gitHubVaultKind.label(enL10n), 'GitHub');
     expect(gitHubVaultKind.icon, Icons.hub_rounded);
-    expect(vaultKindFor(vault).locationLine(vault), 'GitHub · alice/budget/budget');
-    expect(gitHubVaultKind.notice(vault, DateTime.utc(2026, 12, 11)), isNull);
+    expect(vaultKindFor(vault).locationLine(vault, enL10n), 'GitHub · alice/budget/budget');
+    expect(
+      gitHubVaultKind.notice(vault, DateTime.utc(2026, 12, 11), enL10n, AppFormats('en')),
+      isNull,
+    );
   });
 }

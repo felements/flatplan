@@ -17,6 +17,7 @@ import '../providers/all_periods_provider.dart';
 import '../providers/current_period_provider.dart';
 import '../providers/open_vault_provider.dart';
 import '../storage/period_repository.dart';
+import 'vault_kinds.dart';
 
 /// Settings page for period management and app configuration.
 class SettingsView extends HookConsumerWidget {
@@ -103,8 +104,10 @@ class SettingsView extends HookConsumerWidget {
                         child: Text(
                           switch (open.vault.location) {
                             LocalVaultLocation(:final path) => path,
-                            RemoteVaultLocation(:final kind) =>
-                              l10n.settingsRemoteVaultLocation(kind: kind),
+                            RemoteVaultLocation() =>
+                              l10n.settingsRemoteVaultLocation(
+                                kind: vaultKindFor(open.vault).label(l10n),
+                              ),
                           },
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,

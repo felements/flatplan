@@ -139,7 +139,7 @@ abstract class AppLocalizations {
   /// **'Error opening vault: {detail}'**
   String settingsVaultOpenError({required String detail});
 
-  /// In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead.
+  /// In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead, by the label the kind has in the list of kinds ("GitLab vault"). A kind this version does not know has the label "Unsupported (teleport)".
   ///
   /// In en, this message translates to:
   /// **'{kind} vault'**
@@ -1858,6 +1858,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not remove \"{name}\": {detail}'**
   String vaultRemoveFailed({required String name, required String detail});
+
+  /// Label of the action that starts forgetting a vault: the Remove item in a vault's menu in the list of vaults and the Remove button in the header of a vault's edit page. Both open the dialog that asks to confirm, whose own button is the confirm label.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get vaultRemoveAction;
+
+  /// Headline of the page that lists every vault (Settings → Manage vaults).
+  ///
+  /// In en, this message translates to:
+  /// **'Vaults'**
+  String get vaultListTitle;
+
+  /// Label of the button, at the top of the list of vaults, that opens the page for creating a vault.
+  ///
+  /// In en, this message translates to:
+  /// **'New vault'**
+  String get vaultListNewVault;
+
+  /// Small chip beside the name of the vault in the list of vaults that is open right now.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get vaultListCurrent;
+
+  /// Small chip, in the error colour, beside the name of the open vault in the list of vaults when that vault cannot be opened. The reason is shown in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get vaultListNeedsAttention;
+
+  /// Label of the button on the open remote vault's card in the list of vaults that starts a sync right away instead of waiting for the next automatic one.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get vaultListSyncNow;
+
+  /// Label of the Edit item in a vault's menu in the list of vaults; it opens the vault's edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get vaultListEdit;
+
+  /// Name of the kind of vault that keeps its period files in a folder on this device. It is a choice in the list of kinds when a vault is created.
+  ///
+  /// In en, this message translates to:
+  /// **'Local folder'**
+  String get vaultKindLocal;
+
+  /// Name of the kind of a remote vault that was made for a storage service this version of FlatPlan does not know (for example by a newer version). Settings uses it to name the vault's location ("Unsupported (teleport) vault").
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported ({kind})'**
+  String vaultKindUnsupported({required String kind});
+
+  /// Notice, in the error colour, under a remote vault in the list of vaults when the access token's expiry date has passed. The vault can no longer sync until the token is replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Token expired on {date}'**
+  String vaultKindTokenExpired({required String date});
+
+  /// Notice, in the error colour, under a remote vault in the list of vaults when the access token's last day is today.
+  ///
+  /// In en, this message translates to:
+  /// **'Token expires today'**
+  String get vaultKindTokenExpiresToday;
+
+  /// Notice, in the error colour, under a remote vault in the list of vaults when the access token's last day is tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Token expires tomorrow'**
+  String get vaultKindTokenExpiresTomorrow;
+
+  /// Notice, in the error colour, under a remote vault in the list of vaults when the access token expires within the next two weeks, but not today or tomorrow. The number decides the plural; the English text never shows 1, but other languages may need the singular form.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{Token expires in {days} days} other{Token expires in {days} days}}'**
+  String vaultKindTokenExpiresInDays({required int days});
+
+  /// Notice, in the normal text colour, under a remote vault in the list of vaults when the access token expires more than two weeks from now.
+  ///
+  /// In en, this message translates to:
+  /// **'Token expires on {date}'**
+  String vaultKindTokenExpiresOn({required String date});
+
+  /// Headline of the page for creating a vault.
+  ///
+  /// In en, this message translates to:
+  /// **'New vault'**
+  String get vaultFormTitleNew;
+
+  /// Headline of the page for editing an existing vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit vault'**
+  String get vaultFormTitleEdit;
+
+  /// Shown in place of a vault's edit page when the vault was removed while the page was open or its address is out of date.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault no longer exists.'**
+  String get vaultFormMissing;
+
+  /// Shown in place of the edit form of a remote vault that was made for a storage service this version of FlatPlan does not know (for example by a newer version). It tells the user to update the app; the vault itself is left untouched.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault type is not supported in this version. Update FlatPlan to open it.'**
+  String get vaultFormUnsupported;
+
+  /// Title of the system's folder-picker window that opens from the Choose folder button of the form of a vault in a folder on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Select vault folder'**
+  String get vaultFormSelectFolder;
+
+  /// Shown in the folder box of the form of a vault in a folder on this device (desktop) while no folder is chosen: the vault's files then live in FlatPlan's own private area.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored inside the app until you choose a folder.'**
+  String get vaultFormFolderDefault;
+
+  /// Label of the button, beside the folder box of the form of a vault in a folder on this device (desktop), that opens the system's folder picker. The ellipsis tells that it opens another window.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder…'**
+  String get vaultFormChooseFolder;
+
+  /// Shown in place of the folder box in the form of a vault on a device that cannot pick a folder (a phone or tablet): the vault's files live in FlatPlan's own private area.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault is stored inside the app on this device.'**
+  String get vaultFormStoredOnDevice;
 
   /// Error under the Gitea / Forgejo connect form when Connect is pressed with the server address field empty.
   ///

@@ -1332,6 +1332,89 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get vaultRemoveAction => 'Remove';
+
+  @override
+  String get vaultListTitle => 'Vaults';
+
+  @override
+  String get vaultListNewVault => 'New vault';
+
+  @override
+  String get vaultListCurrent => 'Current';
+
+  @override
+  String get vaultListNeedsAttention => 'Needs attention';
+
+  @override
+  String get vaultListSyncNow => 'Sync now';
+
+  @override
+  String get vaultListEdit => 'Edit';
+
+  @override
+  String get vaultKindLocal => 'Local folder';
+
+  @override
+  String vaultKindUnsupported({required String kind}) {
+    return 'Unsupported ($kind)';
+  }
+
+  @override
+  String vaultKindTokenExpired({required String date}) {
+    return 'Token expired on $date';
+  }
+
+  @override
+  String get vaultKindTokenExpiresToday => 'Token expires today';
+
+  @override
+  String get vaultKindTokenExpiresTomorrow => 'Token expires tomorrow';
+
+  @override
+  String vaultKindTokenExpiresInDays({required int days}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Token expires in $days days',
+      one: 'Token expires in $days days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vaultKindTokenExpiresOn({required String date}) {
+    return 'Token expires on $date';
+  }
+
+  @override
+  String get vaultFormTitleNew => 'New vault';
+
+  @override
+  String get vaultFormTitleEdit => 'Edit vault';
+
+  @override
+  String get vaultFormMissing => 'This vault no longer exists.';
+
+  @override
+  String get vaultFormUnsupported =>
+      'This vault type is not supported in this version. Update FlatPlan to open it.';
+
+  @override
+  String get vaultFormSelectFolder => 'Select vault folder';
+
+  @override
+  String get vaultFormFolderDefault =>
+      'Stored inside the app until you choose a folder.';
+
+  @override
+  String get vaultFormChooseFolder => 'Choose folder…';
+
+  @override
+  String get vaultFormStoredOnDevice =>
+      'This vault is stored inside the app on this device.';
+
+  @override
   String get connectAddressMissing => 'Enter the server address first.';
 
   @override

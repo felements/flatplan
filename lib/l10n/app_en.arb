@@ -50,12 +50,12 @@
 
   "settingsRemoteVaultLocation": "{kind} vault",
   "@settingsRemoteVaultLocation": {
-    "description": "In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead.",
+    "description": "In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead, by the label the kind has in the list of kinds (\"GitLab vault\"). A kind this version does not know has the label \"Unsupported (teleport)\".",
     "placeholders": {
       "kind": {
         "type": "String",
-        "description": "The kind of remote vault, as the vault records it.",
-        "example": "gitlab"
+        "description": "The label of the remote vault's kind, as the kind chooser shows it: a brand name (GitLab, GitHub, Gitea / Forgejo) that is not translated, or the label of a kind this version does not know.",
+        "example": "GitLab"
       }
     }
   },
@@ -2356,6 +2356,144 @@
         "example": "The last vault cannot be removed."
       }
     }
+  },
+
+  "vaultRemoveAction": "Remove",
+  "@vaultRemoveAction": {
+    "description": "Label of the action that starts forgetting a vault: the Remove item in a vault's menu in the list of vaults and the Remove button in the header of a vault's edit page. Both open the dialog that asks to confirm, whose own button is the confirm label."
+  },
+
+  "vaultListTitle": "Vaults",
+  "@vaultListTitle": {
+    "description": "Headline of the page that lists every vault (Settings → Manage vaults)."
+  },
+
+  "vaultListNewVault": "New vault",
+  "@vaultListNewVault": {
+    "description": "Label of the button, at the top of the list of vaults, that opens the page for creating a vault."
+  },
+
+  "vaultListCurrent": "Current",
+  "@vaultListCurrent": {
+    "description": "Small chip beside the name of the vault in the list of vaults that is open right now."
+  },
+
+  "vaultListNeedsAttention": "Needs attention",
+  "@vaultListNeedsAttention": {
+    "description": "Small chip, in the error colour, beside the name of the open vault in the list of vaults when that vault cannot be opened. The reason is shown in Settings."
+  },
+
+  "vaultListSyncNow": "Sync now",
+  "@vaultListSyncNow": {
+    "description": "Label of the button on the open remote vault's card in the list of vaults that starts a sync right away instead of waiting for the next automatic one."
+  },
+
+  "vaultListEdit": "Edit",
+  "@vaultListEdit": {
+    "description": "Label of the Edit item in a vault's menu in the list of vaults; it opens the vault's edit page."
+  },
+
+  "vaultKindLocal": "Local folder",
+  "@vaultKindLocal": {
+    "description": "Name of the kind of vault that keeps its period files in a folder on this device. It is a choice in the list of kinds when a vault is created."
+  },
+
+  "vaultKindUnsupported": "Unsupported ({kind})",
+  "@vaultKindUnsupported": {
+    "description": "Name of the kind of a remote vault that was made for a storage service this version of FlatPlan does not know (for example by a newer version). Settings uses it to name the vault's location (\"Unsupported (teleport) vault\").",
+    "placeholders": {
+      "kind": {
+        "type": "String",
+        "description": "The kind's identifier as the vault recorded it, a short code that is not translated.",
+        "example": "teleport"
+      }
+    }
+  },
+
+  "vaultKindTokenExpired": "Token expired on {date}",
+  "@vaultKindTokenExpired": {
+    "description": "Notice, in the error colour, under a remote vault in the list of vaults when the access token's expiry date has passed. The vault can no longer sync until the token is replaced.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "The day the token expired, formatted for the language.",
+        "example": "Aug 1, 2026"
+      }
+    }
+  },
+
+  "vaultKindTokenExpiresToday": "Token expires today",
+  "@vaultKindTokenExpiresToday": {
+    "description": "Notice, in the error colour, under a remote vault in the list of vaults when the access token's last day is today."
+  },
+
+  "vaultKindTokenExpiresTomorrow": "Token expires tomorrow",
+  "@vaultKindTokenExpiresTomorrow": {
+    "description": "Notice, in the error colour, under a remote vault in the list of vaults when the access token's last day is tomorrow."
+  },
+
+  "vaultKindTokenExpiresInDays": "{days, plural, one{Token expires in {days} days} other{Token expires in {days} days}}",
+  "@vaultKindTokenExpiresInDays": {
+    "description": "Notice, in the error colour, under a remote vault in the list of vaults when the access token expires within the next two weeks, but not today or tomorrow. The number decides the plural; the English text never shows 1, but other languages may need the singular form.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "description": "The number of days left until the token expires, from 2 to 14.",
+        "example": "12"
+      }
+    }
+  },
+
+  "vaultKindTokenExpiresOn": "Token expires on {date}",
+  "@vaultKindTokenExpiresOn": {
+    "description": "Notice, in the normal text colour, under a remote vault in the list of vaults when the access token expires more than two weeks from now.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "The day the token expires, formatted for the language.",
+        "example": "Sep 19, 2026"
+      }
+    }
+  },
+
+  "vaultFormTitleNew": "New vault",
+  "@vaultFormTitleNew": {
+    "description": "Headline of the page for creating a vault."
+  },
+
+  "vaultFormTitleEdit": "Edit vault",
+  "@vaultFormTitleEdit": {
+    "description": "Headline of the page for editing an existing vault."
+  },
+
+  "vaultFormMissing": "This vault no longer exists.",
+  "@vaultFormMissing": {
+    "description": "Shown in place of a vault's edit page when the vault was removed while the page was open or its address is out of date."
+  },
+
+  "vaultFormUnsupported": "This vault type is not supported in this version. Update FlatPlan to open it.",
+  "@vaultFormUnsupported": {
+    "description": "Shown in place of the edit form of a remote vault that was made for a storage service this version of FlatPlan does not know (for example by a newer version). It tells the user to update the app; the vault itself is left untouched."
+  },
+
+  "vaultFormSelectFolder": "Select vault folder",
+  "@vaultFormSelectFolder": {
+    "description": "Title of the system's folder-picker window that opens from the Choose folder button of the form of a vault in a folder on this device."
+  },
+
+  "vaultFormFolderDefault": "Stored inside the app until you choose a folder.",
+  "@vaultFormFolderDefault": {
+    "description": "Shown in the folder box of the form of a vault in a folder on this device (desktop) while no folder is chosen: the vault's files then live in FlatPlan's own private area."
+  },
+
+  "vaultFormChooseFolder": "Choose folder…",
+  "@vaultFormChooseFolder": {
+    "description": "Label of the button, beside the folder box of the form of a vault in a folder on this device (desktop), that opens the system's folder picker. The ellipsis tells that it opens another window."
+  },
+
+  "vaultFormStoredOnDevice": "This vault is stored inside the app on this device.",
+  "@vaultFormStoredOnDevice": {
+    "description": "Shown in place of the folder box in the form of a vault on a device that cannot pick a folder (a phone or tablet): the vault's files live in FlatPlan's own private area."
   },
 
   "connectAddressMissing": "Enter the server address first.",

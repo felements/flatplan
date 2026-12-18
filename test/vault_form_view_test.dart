@@ -55,7 +55,7 @@ void main() {
           ),
         ),
       ],
-      child: MaterialApp(home: child),
+      child: localizedApp(child),
     );
   }
 
@@ -108,8 +108,8 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(
-          home: Scaffold(body: LocalVaultForm(canPickFolder: false)),
+        child: localizedApp(
+          const Scaffold(body: LocalVaultForm(canPickFolder: false)),
         ),
       ),
     );
@@ -159,6 +159,56 @@ void main() {
     expect(updated.id, 'home');
     expect(updated.name, 'Household');
     expect(updated.location, home.location);
+  });
+
+  testWidgets('the local form reads as before', (tester) async {
+    await tester.pumpWidget(app(const LocalVaultForm(canPickFolder: true)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Name'), findsOneWidget);
+    expect(
+      find.text('Stored inside the app until you choose a folder.'),
+      findsOneWidget,
+    );
+    expect(find.text('Choose folder…'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Create vault'), findsOneWidget);
+
+    await tester.pumpWidget(app(const LocalVaultForm(canPickFolder: false)));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This vault is stored inside the app on this device.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a save failure names the cause as the error reports it', (
+    tester,
+  ) async {
+    fakeVaults = _ThrowingVaults(
+      VaultRegistry(lastSelectedVaultId: 'home', vaults: [home]),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          vaultsProvider.overrideWith(() => fakeVaults),
+          appPathsProvider.overrideWith((ref) async => paths),
+        ],
+        child: localizedApp(
+          const Scaffold(body: LocalVaultForm(canPickFolder: false)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Travel');
+    await tester.tap(find.text('Create vault'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not save the vault: Bad state: registry is read-only'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a new vault starts with the kind chooser', (tester) async {
@@ -215,6 +265,20 @@ void main() {
       find.textContaining('not supported in this version'),
       findsOneWidget,
     );
+    expect(
+      find.text(
+        'This vault type is not supported in this version. '
+        'Update FlatPlan to open it.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('VaultFormView says so when the vault is gone', (tester) async {
+    await tester.pumpWidget(app(const VaultFormView(vaultId: 'nope')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This vault no longer exists.'), findsOneWidget);
   });
 
   testWidgets('Cancel on the new-vault page returns to the vault list', (tester) async {

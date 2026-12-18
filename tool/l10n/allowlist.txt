@@ -144,6 +144,16 @@ lib/src/views/github_vault_form.dart:Fine-grained personal access token
 lib/src/sync/remote_store.dart:RemoteConflict(${names.join(', ')})
 lib/src/sync/sync_journal.dart:journal is not a JSON object
 
+# The provider brand names the kind chooser and Settings show as a vault kind's
+# label ("GitLab", "Gitea / Forgejo", "GitHub"): a brand name is the same in
+# every language (lib/l10n/GLOSSARY.md, "Vaults and sync").
+lib/src/views/vault_kinds.dart:GitLab
+lib/src/views/vault_kinds.dart:Gitea / Forgejo
+lib/src/views/vault_kinds.dart:GitHub
+
+# A vault notice's toString, debug form, never shown.
+lib/src/views/vault_kinds.dart:VaultNotice($text, urgent: $urgent)
+
 # Programming errors: the resolver reports a missing token before a provider
 # is asked to open the vault.
 lib/src/sync/gitea/gitea_provider.dart:The Gitea / Forgejo vault has no token in secure storage.

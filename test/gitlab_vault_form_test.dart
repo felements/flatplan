@@ -649,7 +649,7 @@ void main() {
       createdAt: created,
     );
     expect(vaultKindFor(vault), same(gitLabVaultKind));
-    expect(gitLabVaultKind.locationLine(vault), 'GitLab · me/budget/budget');
+    expect(gitLabVaultKind.locationLine(vault, enL10n), 'GitLab · me/budget/budget');
     expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea', 'github']);
   });
   testWidgets('the edit form has no step indicator', (tester) async {

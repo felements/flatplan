@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show HandshakeException, SocketException;
 
+import 'package:flatplan/l10n/formats.dart';
 import 'package:flatplan/src/components/wizard_steps.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/gitea_connect_controller.dart';
@@ -727,10 +728,13 @@ void main() {
       createdAt: created,
     );
     expect(vaultKindFor(vault), same(giteaVaultKind));
-    expect(giteaVaultKind.label, 'Gitea / Forgejo');
+    expect(giteaVaultKind.label(enL10n), 'Gitea / Forgejo');
     expect(giteaVaultKind.icon, Icons.dns_rounded);
-    expect(vaultKindFor(vault).locationLine(vault), 'git.test · alice/budget/budget');
-    expect(giteaVaultKind.notice(vault, DateTime.utc(2026, 12, 9)), isNull);
+    expect(vaultKindFor(vault).locationLine(vault, enL10n), 'git.test · alice/budget/budget');
+    expect(
+      giteaVaultKind.notice(vault, DateTime.utc(2026, 12, 9), enL10n, AppFormats('en')),
+      isNull,
+    );
     expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea', 'github']);
   });
 }

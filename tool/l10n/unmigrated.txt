@@ -6,6 +6,3 @@
 # new UI text goes into app_en.arb in the same PR.
 
 lib/src/storage/period_repository.dart
-lib/src/views/vault_form_view.dart
-lib/src/views/vault_kinds.dart
-lib/src/views/vault_list_view.dart

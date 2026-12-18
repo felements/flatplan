@@ -154,7 +154,29 @@ void main() {
       vault: vaultAt(const VaultLocation.remote(kind: 'gitlab')),
     );
 
-    expect(find.text('gitlab vault'), findsOneWidget);
+    // Fix 4: the kind's label ("GitLab"), not its id ("gitlab").
+    expect(find.text('GitLab vault'), findsOneWidget);
+    expect(find.text('gitlab vault'), findsNothing);
+  });
+
+  testWidgets('every remote kind is named by its label', (tester) async {
+    await pumpSettings(
+      tester,
+      vault: vaultAt(const VaultLocation.remote(kind: 'gitea')),
+    );
+    expect(find.text('Gitea / Forgejo vault'), findsOneWidget);
+  });
+
+  testWidgets('a remote kind this build does not know is named as such', (
+    tester,
+  ) async {
+    await pumpSettings(
+      tester,
+      vault: vaultAt(const VaultLocation.remote(kind: 'teleport')),
+      accessError: const VaultKindUnsupported('teleport'),
+    );
+
+    expect(find.text('Unsupported (teleport) vault'), findsOneWidget);
   });
 
   testWidgets('a vault that cannot be used says why, in the red box', (
