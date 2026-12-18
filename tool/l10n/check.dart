@@ -6,9 +6,13 @@
 //   dart run tool/l10n/check.dart --record <loc>  mark <loc>'s keys as
 //                                                 translated from today's English
 //
-// Bugs (exit 1): a placeholder mismatch, a plural gap, an orphaned key, a
-// missing or untranslated languageName, an English key without a description,
-// a hard-coded UI text in a file tool/l10n/unmigrated.txt does not list.
+// Bugs (exit 1): a placeholder or select-case mismatch, a plural gap, a
+// misused plural (=1 next to one; a one without the count where one also
+// covers 21 or 0), an empty translation, an orphaned key, a missing or
+// untranslated languageName, an English key without a description, a
+// hard-coded UI text in a file tool/l10n/unmigrated.txt does not list, a file
+// that list still names without a hit, an import of lib/l10n in storage, sync
+// or logic code.
 // Missing and stale translations are the l10n-sync skill's work queue (exit 0).
 // See docs/superpowers/specs/2026-12-18-internationalization-design.md.
 import 'dart:convert';

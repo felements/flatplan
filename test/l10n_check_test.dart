@@ -217,6 +217,115 @@ void main() {
       ]);
     });
 
+    test('=1 together with one is a bug, in a translation and in English', () {
+      final report = checkFresh(
+        template,
+        translation('de', {
+          'files':
+              '{count, plural, =1{Eine Datei in {path}} '
+              'one{{count} Datei in {path}} '
+              'other{{count} Dateien in {path}}}',
+        }),
+      );
+      expect(report.pluralGaps, isEmpty);
+      expect(report.pluralErrors.map((e) => e.key), ['files']);
+      expect(report.hasBugs, isTrue);
+
+      final english = runReport(
+        template: arb('en', {
+          'languageName': 'English',
+          'files':
+              '{count, plural, =1{One file} one{{count} file} '
+              'other{{count} files}}',
+        }),
+      );
+      expect(english.template.pluralErrors.map((e) => e.key), ['files']);
+      expect(english.hasBugs, isTrue);
+    });
+
+    test('=0 next to one is fine', () {
+      final report = checkFresh(
+        template,
+        translation('de', {
+          'files':
+              '{count, plural, =0{Keine Datei in {path}} '
+              'one{{count} Datei in {path}} '
+              'other{{count} Dateien in {path}}}',
+        }),
+      );
+      expect(report.pluralErrors, isEmpty);
+      expect(report.hasBugs, isFalse);
+    });
+
+    test('ru, uk and pt one without the count is a bug (21, 0)', () {
+      for (final (locale, message) in [
+        (
+          'ru',
+          '{count, plural, one{1 файл в {path}} few{{count} файла в {path}} '
+              'many{{count} файлов в {path}} other{{count} файла в {path}}}',
+        ),
+        (
+          'uk',
+          '{count, plural, one{один файл у {path}} '
+              'few{{count} файли у {path}} many{{count} файлів у {path}} '
+              'other{{count} файлу у {path}}}',
+        ),
+        (
+          'pt',
+          '{count, plural, one{1 arquivo em {path}} '
+              'other{{count} arquivos em {path}}}',
+        ),
+      ]) {
+        final report = checkFresh(
+          template,
+          translation(locale, {'files': message}),
+        );
+        expect(report.pluralErrors.map((e) => e.key), [
+          'files',
+        ], reason: locale);
+        expect(report.hasBugs, isTrue, reason: locale);
+      }
+    });
+
+    test('one without the count is fine where one is only 1', () {
+      for (final (locale, message) in [
+        (
+          'cs',
+          '{count, plural, one{Jeden soubor v {path}} '
+              'few{{count} soubory v {path}} other{{count} souborů v {path}}}',
+        ),
+        (
+          'de',
+          '{count, plural, one{Eine Datei in {path}} '
+              'other{{count} Dateien in {path}}}',
+        ),
+      ]) {
+        final report = checkFresh(
+          template,
+          translation(locale, {'files': message}),
+        );
+        expect(report.pluralErrors, isEmpty, reason: locale);
+      }
+    });
+
+    test('ru one with the count, nested in a select, is fine', () {
+      final report = checkFresh(
+        english({
+          'left':
+              '{kind, select, day{{count, plural, one{{count} day} '
+              'other{{count} days}}} other{{count} left}}',
+        }),
+        translation('ru', {
+          'left':
+              '{kind, select, day{{count, plural, one{{count} день} '
+              'few{{count} дня} many{{count} дней} other{{count} дня}}} '
+              'other{{count} осталось}}',
+        }),
+      );
+      expect(report.pluralErrors, isEmpty);
+      expect(report.hasBugs, isFalse);
+    });
+
     test('a translation that drops the plural misses every category', () {
       final report = checkFresh(
         template,
@@ -271,6 +380,62 @@ void main() {
       expect(report.placeholderMismatch, ['where']);
     });
 
+    test('select case keys must be the English ones', () {
+      final template = english({
+        'vault':
+            '{kind, select, gitlab{GitLab vault} github{GitHub vault} '
+            'other{Git vault}}',
+      });
+      final renamed = checkFresh(
+        template,
+        translation('ru', {
+          'vault':
+              '{kind, select, gitlabu{Хранилище GitLab} '
+              'github{Хранилище GitHub} other{Хранилище Git}}',
+        }),
+      );
+      expect(renamed.placeholderMismatch, ['vault']);
+      expect(renamed.hasBugs, isTrue);
+
+      final dropped = checkFresh(
+        template,
+        translation('ru', {
+          'vault':
+              '{kind, select, gitlab{Хранилище GitLab} other{Хранилище Git}}',
+        }),
+      );
+      expect(dropped.placeholderMismatch, ['vault']);
+
+      final same = checkFresh(
+        template,
+        translation('ru', {
+          'vault':
+              '{kind, select, github{Хранилище GitHub} '
+              'gitlab{Хранилище GitLab} other{Хранилище Git}}',
+        }),
+      );
+      expect(same.placeholderMismatch, isEmpty);
+      expect(same.hasBugs, isFalse);
+    });
+
+    test('an empty or blank translation is a bug', () {
+      final report = checkFresh(
+        english({'a': 'A text', 'b': 'B text', 'c': 'C text'}),
+        translation('de', {'a': '', 'b': '  ', 'c': 'C-Text'}),
+      );
+      expect(report.empty, ['a', 'b']);
+      expect(report.hasBugs, isTrue);
+      expect(
+        runReport(
+          template: english({'a': 'A text'}),
+          translations: [
+            translation('de', {'a': ' '}),
+          ],
+        ).bugs,
+        ['de: a is empty'],
+      );
+    });
+
     test('reordered placeholders match', () {
       final report = checkFresh(
         english({'where': 'Folder {path} on {host}'}),
@@ -304,6 +469,14 @@ void main() {
       final report = checkFresh(english({}), arb('de', {}, describe: false));
       expect(report.noLanguageName, isTrue);
       expect(report.hasBugs, isTrue);
+    });
+
+    test('the English name padded with spaces is still untranslated', () {
+      final report = checkFresh(
+        english({}),
+        translation('de', {}, languageName: ' English '),
+      );
+      expect(report.noLanguageName, isTrue);
     });
 
     test('a translated languageName is fine', () {
@@ -416,8 +589,10 @@ void main() {
           'missing': ['b'],
           'stale': ['a'],
           'orphaned': <String>[],
+          'empty': <String>[],
           'placeholderMismatch': <String>[],
           'pluralGaps': <Object>[],
+          'pluralErrors': <Object>[],
           'noLanguageName': false,
         },
       });
@@ -455,37 +630,123 @@ void main() {
       });
     });
 
-    test('hard-coded strings are found under lib/src', () {
-      writeJson('lib/l10n/app_en.arb', {
-        '@@locale': 'en',
-        'languageName': 'English',
-        '@languageName': {'description': 'The language.'},
-      });
-      File('${repo.path}/lib/src/views/a_view.dart')
+    void writeDart(String path, String source) {
+      File('${repo.path}/$path')
         ..createSync(recursive: true)
-        ..writeAsStringSync("final a = Text('Sync failed');\n");
-      File('${repo.path}/lib/src/views/a_view.g.dart')
-        ..createSync(recursive: true)
-        ..writeAsStringSync("final a = Text('Generated text');\n");
-      File('${repo.path}/lib/src/logic/period_stats_markdown.dart')
-        ..createSync(recursive: true)
-        ..writeAsStringSync("final a = 'Total spent';\n");
-      File('${repo.path}/lib/src/routing/router.dart')
-        ..createSync(recursive: true)
-        ..writeAsStringSync("final a = 'Not scanned';\n");
+        ..writeAsStringSync(source);
+    }
+
+    void writeTemplate() => writeJson('lib/l10n/app_en.arb', {
+      '@@locale': 'en',
+      'languageName': 'English',
+      '@languageName': {'description': 'The language.'},
+    });
+
+    test('hard-coded strings are found anywhere under lib', () {
+      writeTemplate();
+      writeDart(
+        'lib/src/views/a_view.dart',
+        "final a = Text('Sync failed');\n",
+      );
+      writeDart('lib/main.dart', "final title = Text('Main text');\n");
+      writeDart('lib/src/routing/router.dart', "final a = 'Router text';\n");
+      writeDart(
+        'lib/src/views/a_view.g.dart',
+        "final a = Text('Generated');\n",
+      );
+      writeDart('lib/src/models/m.freezed.dart', "final a = 'Frozen text';\n");
+      writeDart(
+        'lib/src/logic/period_stats_markdown.dart',
+        "final a = 'Total spent';\n",
+      );
+      writeDart(
+        'lib/l10n/app_localizations_en.dart',
+        "String get a => 'Generated English';\n",
+      );
+      writeDart(
+        'lib/l10n/app_localizations.dart',
+        "String get a => 'Generated base';\n",
+      );
+      writeDart('test/a_test.dart', "final a = Text('Test text');\n");
 
       final hits = scanHardcoded(repo);
       expect(hits.map((h) => (h.file, h.line, h.literal)), [
+        ('lib/main.dart', 1, 'Main text'),
+        ('lib/src/routing/router.dart', 1, 'Router text'),
         ('lib/src/views/a_view.dart', 1, 'Sync failed'),
       ]);
       expect(runChecks(repo).exitCode, 1);
 
-      File('${repo.path}/tool/l10n/unmigrated.txt')
-        ..createSync(recursive: true)
-        ..writeAsStringSync('# PR 2\nlib/src/views/a_view.dart\n');
+      writeDart(
+        'tool/l10n/unmigrated.txt',
+        '# PR 2\nlib/main.dart\nlib/src/routing/router.dart\n'
+            'lib/src/views/a_view.dart\n',
+      );
       final report = runChecks(repo);
-      expect(report.hardcoded, hasLength(1));
+      expect(report.hardcoded, hasLength(3));
       expect(report.exitCode, 0);
+    });
+
+    test('storage, sync and logic must not import the translations', () {
+      writeTemplate();
+      writeDart(
+        'lib/src/storage/s.dart',
+        "import 'dart:io';\n"
+            "import '../../l10n/app_localizations.dart';\n",
+      );
+      writeDart(
+        'lib/src/sync/gitlab/g.dart',
+        "import 'package:flatplan/l10n/delegates.dart';\n",
+      );
+      writeDart(
+        'lib/src/logic/l.dart',
+        "export 'package:flatplan/l10n/app_localizations_en.dart';\n",
+      );
+      // A view may, and a comment or a string mentioning l10n is no import.
+      writeDart(
+        'lib/src/views/v.dart',
+        "import '../../l10n/app_localizations.dart';\n",
+      );
+      writeDart(
+        'lib/src/storage/fine.dart',
+        "// import '../../l10n/app_localizations.dart';\n"
+            "final a = 'lib/l10n/app_en.arb';\n",
+      );
+
+      final report = runChecks(repo);
+      expect(report.l10nImports.map((i) => (i.file, i.line, i.uri)), [
+        (
+          'lib/src/logic/l.dart',
+          1,
+          'package:flatplan/l10n/app_localizations_en.dart',
+        ),
+        ('lib/src/storage/s.dart', 2, '../../l10n/app_localizations.dart'),
+        (
+          'lib/src/sync/gitlab/g.dart',
+          1,
+          'package:flatplan/l10n/delegates.dart',
+        ),
+      ]);
+      expect(report.bugs, hasLength(3));
+      expect(report.bugs.first, startsWith('lib/src/logic/l.dart:1: '));
+      expect(report.exitCode, 1);
+      expect(report.toJson()['l10nImports'], [
+        {
+          'file': 'lib/src/logic/l.dart',
+          'line': 1,
+          'import': 'package:flatplan/l10n/app_localizations_en.dart',
+        },
+        {
+          'file': 'lib/src/storage/s.dart',
+          'line': 2,
+          'import': '../../l10n/app_localizations.dart',
+        },
+        {
+          'file': 'lib/src/sync/gitlab/g.dart',
+          'line': 1,
+          'import': 'package:flatplan/l10n/delegates.dart',
+        },
+      ]);
     });
   });
 
@@ -551,7 +812,91 @@ void main() {
     });
 
     test('a string inside an interpolation is scanned too', () {
-      expect(literals(r"""Text('${ok ? 'All good' : 'x'}')"""), ['All good']);
+      expect(literals(r"""Text('${ok ? 'All good' : '-'}')"""), ['All good']);
+    });
+
+    test('a lowercase word given to Text or a tooltip is a hit', () {
+      expect(literals("Text('paid')"), ['paid']);
+      expect(literals("const SelectableText('copied')"), ['copied']);
+      expect(literals("Tooltip(message: 'remove', child: x)"), ['remove']);
+      expect(literals("IconButton(tooltip: 'delete', onPressed: f)"), [
+        'delete',
+      ]);
+      expect(
+        literals("InputDecoration(labelText: 'name', hintText: 'amount')"),
+        ['name', 'amount'],
+      );
+      expect(literals("Icon(Icons.close, semanticLabel: 'close')"), ['close']);
+      expect(literals("Text('could' 'not')"), ['could', 'not']);
+    });
+
+    test('Text and tooltips without a word are not', () {
+      expect(literals("Text('x')"), isEmpty);
+      expect(literals("Text('-')"), isEmpty);
+      expect(literals(r"Text('$a / $b')"), isEmpty);
+      expect(literals("Tooltip(message: '…')"), isEmpty);
+      // A named argument that is not a text slot.
+      expect(literals("Key(value: 'paid')"), isEmpty);
+      expect(literals("Text(map['paid'])"), isEmpty);
+    });
+
+    test('a word picked by ?: is a hit', () {
+      expect(literals("n == 1 ? 'day' : 'days'"), ['day', 'days']);
+      expect(literals(r"Text('${isIncome ? 'received' : 'paid'} $amount')"), [
+        'received',
+        'paid',
+      ]);
+      expect(
+        literals(
+          "x\n    ? 'one'\n    : other\n        ? 'two'\n"
+          "        : 'three'",
+        ),
+        ['one', 'two', 'three'],
+      );
+    });
+
+    test('a word picked by a switch expression arm is a hit', () {
+      expect(
+        literals(
+          "final label = switch (scope) {\n"
+          "  Scope.a => 'mandatory',\n"
+          "  Scope.b when ok => 'optional',\n"
+          "};",
+        ),
+        ['mandatory', 'optional'],
+      );
+    });
+
+    test('machine text around ?:, => and : is not', () {
+      expect(literals("map[x ? 'a_b' : 'c-d']"), isEmpty);
+      expect(literals("String get kind => 'gitlab';"), isEmpty);
+      expect(literals("String kind() => 'gitlab';"), isEmpty);
+      expect(literals("final a = x ?? 'fallback';"), isEmpty);
+      expect(literals("final a = x?.y ?? 'fallback';"), isEmpty);
+      expect(literals("String? a = 'value';"), isEmpty);
+      expect(literals("Map<String, int?> m = {'key': 1};"), isEmpty);
+      expect(literals("switch (x) { case 'key': return; }"), isEmpty);
+      expect(
+        literals("switch (x) { case 'key': list.map((e) => e); }"),
+        isEmpty,
+      );
+      expect(literals("f(name: 'value', other: x ? a : b)"), isEmpty);
+      expect(literals("{'key': x ? a : b, 'other': 'value'}"), isEmpty);
+      expect(literals("final m = {'k': x ? 'a1' : 'b2'};"), isEmpty);
+    });
+
+    test('an interpolation glued to letters is a hit', () {
+      expect(literals(r"'${day}th'"), [r'${day}th']);
+      expect(literals(r"""'categor${n == 1 ? 'y' : 'ies'} configured'"""), [
+        r"categor${n == 1 ? 'y' : 'ies'} configured",
+        'y',
+        'ies',
+      ]);
+      expect(literals(r"'categor${suffix}'"), [r'categor${suffix}']);
+      expect(literals(r"'#$tag'"), isEmpty);
+      expect(literals(r"'$a-$b'"), isEmpty);
+      expect(literals(r"'${a}/${b}'"), isEmpty);
+      expect(literals(r"'\n$a'"), isEmpty);
     });
 
     test('comments are not scanned', () {
@@ -615,6 +960,20 @@ void main() {
       expect(unlisted.exitCode, 1);
     });
 
+    test('a file unmigrated.txt lists without a hit is a bug', () {
+      const hit = HardcodedHit('lib/src/views/x.dart', 1, 'Sync failed');
+      final report = runReport(
+        hardcoded: [hit],
+        unmigrated: {'lib/src/views/x.dart', 'lib/src/views/clean.dart'},
+      );
+      expect(report.unmigratedWithoutHits, ['lib/src/views/clean.dart']);
+      expect(report.bugs, [
+        'tool/l10n/unmigrated.txt lists lib/src/views/clean.dart, which has '
+            'no hard-coded text left: drop the line',
+      ]);
+      expect(report.exitCode, 1);
+    });
+
     test('unmigrated.txt ignores comments and blank lines', () {
       expect(parsePathList('# header\n\nlib/a.dart\n  lib/b.dart  \n'), {
         'lib/a.dart',
@@ -632,12 +991,13 @@ void main() {
 /// A report over fixtures: an English-only template unless given.
 CheckReport runReport({
   Arb? template,
+  List<Arb> translations = const [],
   List<HardcodedHit> hardcoded = const [],
   Set<String> unmigrated = const {},
 }) {
   return buildReport(
     template: template ?? english({}),
-    translations: const [],
+    translations: translations,
     state: const {},
     hardcoded: hardcoded,
     unmigrated: unmigrated,

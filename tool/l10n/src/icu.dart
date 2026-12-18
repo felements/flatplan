@@ -47,7 +47,11 @@ List<IcuNode> parseIcu(String message) {
 
 /// Every argument name in [icuMessage], including plural and select selectors
 /// and arguments nested inside their cases.
-Set<String> placeholdersOf(String icuMessage) {
+Set<String> placeholdersOf(String icuMessage) =>
+    placeholdersIn(parseIcu(icuMessage));
+
+/// Every argument name in already parsed [nodes], nested ones included.
+Set<String> placeholdersIn(List<IcuNode> nodes) {
   final names = <String>{};
   void walk(List<IcuNode> nodes) {
     for (final node in nodes) {
@@ -65,17 +69,24 @@ Set<String> placeholdersOf(String icuMessage) {
     }
   }
 
-  walk(parseIcu(icuMessage));
+  walk(nodes);
   return names;
 }
 
 /// Every plural choice in [icuMessage], nested ones included, in source order.
-List<IcuChoice> pluralsOf(String icuMessage) {
-  final plurals = <IcuChoice>[];
+List<IcuChoice> pluralsOf(String icuMessage) =>
+    _choicesOf(icuMessage, (choice) => choice.isPlural);
+
+/// Every select choice in [icuMessage], nested ones included, in source order.
+List<IcuChoice> selectsOf(String icuMessage) =>
+    _choicesOf(icuMessage, (choice) => choice.type == 'select');
+
+List<IcuChoice> _choicesOf(String icuMessage, bool Function(IcuChoice) keep) {
+  final choices = <IcuChoice>[];
   void walk(List<IcuNode> nodes) {
     for (final node in nodes) {
       if (node is IcuChoice) {
-        if (node.isPlural) plurals.add(node);
+        if (keep(node)) choices.add(node);
         for (final (_, message) in node.cases) {
           walk(message);
         }
@@ -84,19 +95,29 @@ List<IcuChoice> pluralsOf(String icuMessage) {
   }
 
   walk(parseIcu(icuMessage));
-  return plurals;
+  return choices;
 }
 
-/// The plural categories present in [icuMessage], by selector. Explicit
-/// values keep their `=N` form (`=0`), so they never pass for a category.
-Map<String, Set<String>> pluralCategoriesOf(String icuMessage) {
-  final categories = <String, Set<String>>{};
-  for (final plural in pluralsOf(icuMessage)) {
-    categories
-        .putIfAbsent(plural.name, () => <String>{})
-        .addAll(plural.cases.map((c) => c.$1));
+/// The plural categories present in [icuMessage], by selector. Plurals that
+/// share a selector (the same `{count, plural, …}` written in two branches of
+/// a select, say) are merged into one set. Explicit values keep their `=N`
+/// form (`=0`), so they never pass for a category.
+Map<String, Set<String>> pluralCategoriesOf(String icuMessage) =>
+    _casesBySelector(pluralsOf(icuMessage));
+
+/// The case keys of every select in [icuMessage], by selector; selects that
+/// share a selector are merged, as in [pluralCategoriesOf].
+Map<String, Set<String>> selectCasesOf(String icuMessage) =>
+    _casesBySelector(selectsOf(icuMessage));
+
+Map<String, Set<String>> _casesBySelector(List<IcuChoice> choices) {
+  final cases = <String, Set<String>>{};
+  for (final choice in choices) {
+    cases
+        .putIfAbsent(choice.name, () => <String>{})
+        .addAll(choice.cases.map((c) => c.$1));
   }
-  return categories;
+  return cases;
 }
 
 class _Reader {

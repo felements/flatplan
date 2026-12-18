@@ -1,6 +1,6 @@
 // ARB files and the checks that compare one translation with the English
-// template: missing, stale and orphaned keys, placeholders, plural forms and
-// the language's own name.
+// template: missing, stale, orphaned and empty keys, placeholders and select
+// cases, plural forms and their misuse, and the language's own name.
 //
 // Plain Dart: no Flutter import, so the check script runs under `dart run`.
 import 'dart:convert';
@@ -29,6 +29,22 @@ const Map<String, Set<String>> requiredPluralCategories = {
 
 /// What every language not in [requiredPluralCategories] needs.
 const Set<String> defaultPluralCategories = {'one', 'other'};
+
+/// Languages whose `one` category covers more than the number 1, with the
+/// other numbers it covers (intl's plural rules): there a `one` branch must
+/// show the count, or "1 файл" reads for 21 files and "1 arquivo" for none.
+const Map<String, String> oneCoversMoreThanOne = {
+  'ru': '21, 31, 101',
+  'uk': '21, 31, 101',
+  'be': '21, 31, 101',
+  'bs': '21, 31, 101',
+  'hr': '21, 31, 101',
+  'sr': '21, 31, 101',
+  'lt': '21, 31, 101',
+  'lv': '21, 31, 101',
+  'pt': '0',
+  'fr': '0',
+};
 
 /// The plural categories [locale] (`cs`, `pt_BR`) must give every plural.
 Set<String> requiredPluralCategoriesFor(String locale) =>
@@ -132,6 +148,62 @@ List<String> _inCldrOrder(Iterable<String> categories) {
   });
 }
 
+/// A plural written in a way gen-l10n or the language's rules get wrong.
+class PluralError {
+  const PluralError(this.key, this.problem);
+
+  final String key;
+
+  /// What is wrong, for a person.
+  final String problem;
+
+  Map<String, Object> toJson() => {'key': key, 'problem': problem};
+
+  @override
+  bool operator ==(Object other) =>
+      other is PluralError && other.key == key && other.problem == problem;
+
+  @override
+  int get hashCode => Object.hash(key, problem);
+
+  @override
+  String toString() => 'PluralError($key, $problem)';
+}
+
+/// The misused plurals in [message] for [locale]: `=1` next to `one` (gen-l10n
+/// keeps only one of them), and, where `one` covers more than 1
+/// ([oneCoversMoreThanOne]), a `one` branch that does not show the count.
+/// Throws [FormatException] when ICU cannot read [message].
+List<PluralError> pluralErrorsOf(String key, String message, String locale) {
+  final errors = <PluralError>[];
+  final alsoCovers = oneCoversMoreThanOne[languageOf(locale)];
+  for (final plural in pluralsOf(message)) {
+    final keys = plural.cases.map((c) => c.$1).toSet();
+    if (keys.contains('=1') && keys.contains('one')) {
+      errors.add(
+        PluralError(
+          key,
+          '{${plural.name}} has both =1 and one; gen-l10n keeps only one '
+          'of them: use one',
+        ),
+      );
+    }
+    if (alsoCovers == null) continue;
+    for (final (caseKey, body) in plural.cases) {
+      if (caseKey == 'one' && !placeholdersIn(body).contains(plural.name)) {
+        errors.add(
+          PluralError(
+            key,
+            'the one case of {${plural.name}} does not show {${plural.name}}, '
+            'but in ${languageOf(locale)} one also covers $alsoCovers',
+          ),
+        );
+      }
+    }
+  }
+  return errors;
+}
+
 /// The gap, if any, in the plurals of [message] for [locale]. A selector
 /// that is a plural in [englishPluralSelectors] but not in [message] misses
 /// every required category: the translation dropped the plural.
@@ -161,8 +233,10 @@ class LocaleReport {
     this.missing = const [],
     this.stale = const [],
     this.orphaned = const [],
+    this.empty = const [],
     this.placeholderMismatch = const [],
     this.pluralGaps = const [],
+    this.pluralErrors = const [],
     this.noLanguageName = false,
   });
 
@@ -178,28 +252,49 @@ class LocaleReport {
   /// Keys the template no longer has (bug).
   final List<String> orphaned;
 
-  /// Keys whose placeholders differ from the English ones, or that ICU
-  /// cannot read (bug).
+  /// Keys whose translation is empty or only blanks (bug): gen-l10n would
+  /// show nothing instead of falling back to English.
+  final List<String> empty;
+
+  /// Keys whose placeholders or select cases differ from the English ones,
+  /// or that ICU cannot read (bug).
   final List<String> placeholderMismatch;
 
   /// Plurals lacking categories the language needs (bug).
   final List<PluralGap> pluralGaps;
 
+  /// Plurals written in a way gen-l10n or the language's rules get wrong
+  /// (bug); see [pluralErrorsOf].
+  final List<PluralError> pluralErrors;
+
   /// The language's own name is missing or still the English one (bug).
   final bool noLanguageName;
 
-  bool get hasBugs =>
-      orphaned.isNotEmpty ||
-      placeholderMismatch.isNotEmpty ||
-      pluralGaps.isNotEmpty ||
-      noLanguageName;
+  /// One line per bug, each starting with the locale.
+  List<String> get bugLines => [
+    if (noLanguageName)
+      '$locale: $languageNameKey is missing or still the English name',
+    for (final key in orphaned)
+      '$locale: $key is not in app_$templateLocale.arb (orphaned)',
+    for (final key in empty) '$locale: $key is empty',
+    for (final key in placeholderMismatch)
+      '$locale: $key has other placeholders or select cases than the English '
+          'text, or ICU cannot read it',
+    for (final gap in pluralGaps)
+      '$locale: a plural in ${gap.key} lacks ${gap.missing.join(', ')}',
+    for (final error in pluralErrors) '$locale: ${error.key}: ${error.problem}',
+  ];
+
+  bool get hasBugs => bugLines.isNotEmpty;
 
   Map<String, Object> toJson() => {
     'missing': missing,
     'stale': stale,
     'orphaned': orphaned,
+    'empty': empty,
     'placeholderMismatch': placeholderMismatch,
     'pluralGaps': [for (final gap in pluralGaps) gap.toJson()],
+    'pluralErrors': [for (final error in pluralErrors) error.toJson()],
     'noLanguageName': noLanguageName,
   };
 }
@@ -231,46 +326,63 @@ LocaleReport checkLocale({
         key,
   ]..sort();
 
+  final empty = <String>[];
   final mismatch = <String>[];
   final gaps = <PluralGap>[];
+  final pluralErrors = <PluralError>[];
   for (final key in translated.keys.toList()..sort()) {
     final englishText = english[key];
     if (englishText == null) continue;
+    final text = translated[key]!;
+    if (text.trim().isEmpty) {
+      // languageName has its own bug, noLanguageName.
+      if (key != languageNameKey) empty.add(key);
+      continue;
+    }
     final Set<String> englishPlaceholders;
+    final Map<String, Set<String>> englishSelects;
     final Set<String> englishPlurals;
     try {
       englishPlaceholders = placeholdersOf(englishText);
+      englishSelects = selectCasesOf(englishText);
       englishPlurals = pluralCategoriesOf(englishText).keys.toSet();
     } on FormatException {
       continue; // The template's own problem, reported once for it.
     }
     try {
-      final placeholders = placeholdersOf(translated[key]!);
-      if (!_sameSet(placeholders, englishPlaceholders)) mismatch.add(key);
+      if (!_sameSet(placeholdersOf(text), englishPlaceholders) ||
+          !_sameCases(selectCasesOf(text), englishSelects)) {
+        mismatch.add(key);
+      }
       final gap = pluralGapOf(
         key,
-        translated[key]!,
+        text,
         locale,
         englishPluralSelectors: englishPlurals,
       );
       if (gap != null) gaps.add(gap);
+      pluralErrors.addAll(pluralErrorsOf(key, text, locale));
     } on FormatException {
       mismatch.add(key);
     }
   }
 
-  final name = translated[languageNameKey];
+  final name = translated[languageNameKey]?.trim();
   final noLanguageName =
       locale != templateLocale &&
-      (name == null || name.trim().isEmpty || name == english[languageNameKey]);
+      (name == null ||
+          name.isEmpty ||
+          name == english[languageNameKey]?.trim());
 
   return LocaleReport(
     locale: locale,
     missing: missing,
     stale: stale,
     orphaned: orphaned,
+    empty: empty,
     placeholderMismatch: mismatch,
     pluralGaps: gaps,
+    pluralErrors: pluralErrors,
     noLanguageName: noLanguageName,
   );
 }
@@ -282,6 +394,7 @@ class TemplateReport {
     this.noDescription = const [],
     this.malformed = const [],
     this.pluralGaps = const [],
+    this.pluralErrors = const [],
   });
 
   /// How many messages the template has.
@@ -296,13 +409,29 @@ class TemplateReport {
   /// English plurals without `one` or `other` (bug).
   final List<PluralGap> pluralGaps;
 
-  bool get hasBugs =>
-      noDescription.isNotEmpty || malformed.isNotEmpty || pluralGaps.isNotEmpty;
+  /// English plurals with `=1` next to `one` (bug).
+  final List<PluralError> pluralErrors;
+
+  /// One line per bug, each starting with the template locale.
+  List<String> get bugLines => [
+    for (final key in noDescription)
+      '$templateLocale: $key has no @$key description',
+    for (final key in malformed)
+      '$templateLocale: $key is not a message ICU can read',
+    for (final gap in pluralGaps)
+      '$templateLocale: a plural in ${gap.key} lacks '
+          '${gap.missing.join(', ')}',
+    for (final error in pluralErrors)
+      '$templateLocale: ${error.key}: ${error.problem}',
+  ];
+
+  bool get hasBugs => bugLines.isNotEmpty;
 
   Map<String, Object> toJson() => {
     'noDescription': noDescription,
     'malformed': malformed,
     'pluralGaps': [for (final gap in pluralGaps) gap.toJson()],
+    'pluralErrors': [for (final error in pluralErrors) error.toJson()],
   };
 }
 
@@ -311,13 +440,16 @@ TemplateReport checkTemplate(Arb template) {
   final noDescription = <String>[];
   final malformed = <String>[];
   final gaps = <PluralGap>[];
+  final pluralErrors = <PluralError>[];
   for (final key in template.messages.keys.toList()..sort()) {
     if (template.descriptions[key]?.trim().isNotEmpty != true) {
       noDescription.add(key);
     }
+    final message = template.messages[key]!;
     try {
-      final gap = pluralGapOf(key, template.messages[key]!, template.locale);
+      final gap = pluralGapOf(key, message, template.locale);
       if (gap != null) gaps.add(gap);
+      pluralErrors.addAll(pluralErrorsOf(key, message, template.locale));
     } on FormatException {
       malformed.add(key);
     }
@@ -327,8 +459,13 @@ TemplateReport checkTemplate(Arb template) {
     noDescription: noDescription,
     malformed: malformed,
     pluralGaps: gaps,
+    pluralErrors: pluralErrors,
   );
 }
 
 bool _sameSet(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);
+
+bool _sameCases(Map<String, Set<String>> a, Map<String, Set<String>> b) =>
+    _sameSet(a.keys.toSet(), b.keys.toSet()) &&
+    a.keys.every((selector) => _sameSet(a[selector]!, b[selector]!));

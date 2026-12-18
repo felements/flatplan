@@ -29,6 +29,7 @@ class CheckReport {
     required this.locales,
     required this.hardcoded,
     required this.unmigrated,
+    this.l10nImports = const [],
   });
 
   /// Problems in `app_en.arb` itself.
@@ -42,6 +43,10 @@ class CheckReport {
 
   /// The files listed in `unmigrated.txt`.
   final Set<String> unmigrated;
+
+  /// Imports of the translations in storage, sync or logic code, sorted by
+  /// file and line (bugs).
+  final List<L10nImport> l10nImports;
 
   List<String> get noDescription => template.noDescription;
   List<PluralGap> get templatePluralGaps => template.pluralGaps;
@@ -58,8 +63,8 @@ class CheckReport {
       if (!unmigrated.contains(hit.file)) hit,
   ];
 
-  /// Files `unmigrated.txt` lists that no longer have a hit; the list should
-  /// drop them.
+  /// Files `unmigrated.txt` lists that no longer have a hit (bugs): a file
+  /// leaves the list once its text is extracted, or once it is gone.
   List<String> get unmigratedWithoutHits {
     final withHits = {for (final hit in hardcoded) hit.file};
     return unmigrated.where((file) => !withHits.contains(file)).toList()
@@ -68,26 +73,16 @@ class CheckReport {
 
   /// One line per bug.
   List<String> get bugs => [
-    for (final key in template.noDescription)
-      '$templateLocale: $key has no @$key description',
-    for (final key in template.malformed)
-      '$templateLocale: $key is not a message ICU can read',
-    for (final gap in template.pluralGaps)
-      '$templateLocale: a plural in ${gap.key} lacks '
-          '${gap.missing.join(', ')}',
-    for (final MapEntry(key: locale, value: report) in locales.entries) ...[
-      if (report.noLanguageName)
-        '$locale: $languageNameKey is missing or still the English name',
-      for (final key in report.orphaned)
-        '$locale: $key is not in app_$templateLocale.arb (orphaned)',
-      for (final key in report.placeholderMismatch)
-        '$locale: $key has other placeholders than the English text, '
-            'or ICU cannot read it',
-      for (final gap in report.pluralGaps)
-        '$locale: a plural in ${gap.key} lacks ${gap.missing.join(', ')}',
-    ],
+    ...template.bugLines,
+    for (final report in locales.values) ...report.bugLines,
     for (final hit in hardcodedBugs)
       '${hit.file}:${hit.line}: hard-coded text \'${hit.literal}\'',
+    for (final file in unmigratedWithoutHits)
+      '$unmigratedPath lists $file, which has no hard-coded text left: '
+          'drop the line',
+    for (final import in l10nImports)
+      '${import.file}:${import.line}: imports ${import.uri}; storage, sync '
+          'and logic report typed values and leave the text to the views',
   ];
 
   bool get hasBugs => bugs.isNotEmpty;
@@ -106,6 +101,7 @@ class CheckReport {
         {...hit.toJson(), 'unmigrated': unmigrated.contains(hit.file)},
     ],
     'unmigratedWithoutHits': unmigratedWithoutHits,
+    'l10nImports': [for (final import in l10nImports) import.toJson()],
     'bugs': bugs.length,
   };
 
@@ -132,11 +128,7 @@ class CheckReport {
       out.writeln('  none yet besides $templateLocale');
     }
     for (final MapEntry(key: locale, value: report) in locales.entries) {
-      final bugCount =
-          report.orphaned.length +
-          report.placeholderMismatch.length +
-          report.pluralGaps.length +
-          (report.noLanguageName ? 1 : 0);
+      final bugCount = report.bugLines.length;
       out.writeln(
         '  $locale: ${report.missing.length} missing, '
         '${report.stale.length} stale'
@@ -151,13 +143,6 @@ class CheckReport {
       'files ($unmigratedPath), '
       '${_count(hardcodedBugs.length, 'bug')} elsewhere',
     );
-    final drop = unmigratedWithoutHits;
-    if (drop.isNotEmpty) {
-      out.writeln(
-        '  No hits left; drop from $unmigratedPath: '
-        '${drop.join(', ')}',
-      );
-    }
 
     out.write(
       bugLines.isEmpty
@@ -177,6 +162,7 @@ CheckReport buildReport({
   required Map<String, Map<String, String>> state,
   required List<HardcodedHit> hardcoded,
   required Set<String> unmigrated,
+  List<L10nImport> l10nImports = const [],
 }) {
   final sorted = [...translations]
     ..sort((a, b) => a.locale.compareTo(b.locale));
@@ -192,6 +178,7 @@ CheckReport buildReport({
     },
     hardcoded: hardcoded,
     unmigrated: unmigrated,
+    l10nImports: l10nImports,
   );
 }
 
@@ -214,6 +201,7 @@ CheckReport runChecks(Directory repoRoot) {
     unmigrated: unmigratedFile.existsSync()
         ? parsePathList(unmigratedFile.readAsStringSync())
         : const {},
+    l10nImports: scanL10nImports(repoRoot),
   );
 }
 

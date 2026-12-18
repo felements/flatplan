@@ -1,7 +1,7 @@
 // Finds string literals in app code that look like user-facing English, so a
 // text that never reached app_en.arb fails the check instead of shipping
-// untranslated. A heuristic: machine text that trips it goes into
-// tool/l10n/allowlist.txt.
+// untranslated, and imports of the translations where they do not belong. A
+// heuristic: machine text that trips it goes into tool/l10n/allowlist.txt.
 //
 // Plain Dart: no Flutter import, so the check script runs under `dart run`.
 import 'dart:convert';
@@ -9,19 +9,27 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// The folders under `lib/src` whose Dart files are scanned.
-const scannedFolders = [
-  'views',
-  'components',
-  'providers',
-  'sync',
-  'storage',
-  'logic',
-];
-
-/// Files under [scannedFolders] that are left out on purpose: the AI stats
-/// file is read by a model, not a person, and stays English.
+/// Files under `lib/` the scan leaves out on purpose: the AI stats file is
+/// read by a model, not a person, and stays English. Generated code
+/// (`*.g.dart`, `*.freezed.dart`, gen-l10n's `lib/l10n/app_localizations*.dart`)
+/// is left out too; see [isScannedFile].
 const unscannedFiles = {'lib/src/logic/period_stats_markdown.dart'};
+
+/// Whether the hard-coded scan reads [path] (relative to the repository root,
+/// `/` separators): every Dart file under `lib/` but generated code and
+/// [unscannedFiles].
+bool isScannedFile(String path) {
+  if (!path.startsWith('lib/') || !path.endsWith('.dart')) return false;
+  final name = p.posix.basename(path);
+  return !name.endsWith('.g.dart') &&
+      !name.endsWith('.freezed.dart') &&
+      !(path.startsWith('lib/l10n/') && name.startsWith('app_localizations')) &&
+      !unscannedFiles.contains(path);
+}
+
+/// The layers that report typed values and leave the text to the views, so
+/// they must not import the translations.
+const textFreeFolders = ['lib/src/storage/', 'lib/src/sync/', 'lib/src/logic/'];
 
 /// Where the allowlist lives, relative to the repository root.
 const allowlistPath = 'tool/l10n/allowlist.txt';
@@ -115,6 +123,33 @@ bool looksUserFacing(String text) =>
 
 final _word = RegExp(r'\p{L}{2,}', unicode: true);
 final _leadingCapital = RegExp(r'^\p{Lu}', unicode: true);
+final _lettersOnly = RegExp(r'^\p{L}+$', unicode: true);
+
+/// The calls whose first argument is a text a user reads.
+const _textCalls = {'Text', 'SelectableText'};
+
+/// The named arguments that take a text a user reads.
+const _textArguments = {
+  'tooltip',
+  'message',
+  'labelText',
+  'hintText',
+  'helperText',
+  'errorText',
+  'semanticLabel',
+  'semanticsLabel',
+};
+
+/// Whether [literal] is a hit: it [looksUserFacing]; or it is given straight
+/// to `Text(` or a text argument such as `tooltip:` and holds a word
+/// (`Text('paid')`); or it is a bare word one branch of a `?:` or a switch
+/// expression arm picks (`n == 1 ? 'day' : 'days'`); or an interpolation is
+/// glued to letters (`'${day}th'`), English grammar built in code.
+bool _isHit(_Literal literal) =>
+    looksUserFacing(literal.text) ||
+    (literal.textArgument && _word.hasMatch(literal.text)) ||
+    (literal.branch && _lettersOnly.hasMatch(literal.text)) ||
+    literal.glued;
 
 /// The hits in one Dart [source], reported under [path].
 ///
@@ -132,53 +167,99 @@ List<HardcodedHit> scanSource(
   return [
     for (final literal in literals)
       if (!literal.skipped &&
-          looksUserFacing(literal.text) &&
+          _isHit(literal) &&
           !allowed.allows(path, literal.raw))
         HardcodedHit(path, lexer.lineOf(literal.offset), literal.raw),
   ];
 }
 
-/// Every hit under `lib/src/{views,components,providers,sync,storage,logic}`
-/// of [repoRoot], generated files and [unscannedFiles] left out, allowlisted
-/// literals removed. Sorted by file, then line.
+/// Every Dart file under `lib/` of [repoRoot], by its path relative to the
+/// root with `/` separators, sorted.
+Map<String, File> _dartFilesUnderLib(Directory repoRoot) {
+  final lib = Directory(p.join(repoRoot.path, 'lib'));
+  if (!lib.existsSync()) return const {};
+  final files = <String, File>{};
+  for (final entity in lib.listSync(recursive: true)) {
+    if (entity is! File || !entity.path.endsWith('.dart')) continue;
+    final relative = p
+        .split(p.relative(entity.path, from: repoRoot.path))
+        .join('/');
+    files[relative] = entity;
+  }
+  return {for (final path in files.keys.toList()..sort()) path: files[path]!};
+}
+
+/// Every hit in the files [isScannedFile] accepts under `lib/` of
+/// [repoRoot], allowlisted literals removed. Sorted by file, then line.
 List<HardcodedHit> scanHardcoded(Directory repoRoot) {
   final allowlistFile = File(p.join(repoRoot.path, allowlistPath));
   final allowlist = allowlistFile.existsSync()
       ? Allowlist.parse(allowlistFile.readAsStringSync())
       : Allowlist.empty;
-
-  final files = <String, File>{};
-  for (final folder in scannedFolders) {
-    final dir = Directory(p.join(repoRoot.path, 'lib', 'src', folder));
-    if (!dir.existsSync()) continue;
-    for (final entity in dir.listSync(recursive: true)) {
-      if (entity is! File) continue;
-      final name = p.basename(entity.path);
-      if (!name.endsWith('.dart') ||
-          name.endsWith('.g.dart') ||
-          name.endsWith('.freezed.dart')) {
-        continue;
-      }
-      final relative = p
-          .split(p.relative(entity.path, from: repoRoot.path))
-          .join('/');
-      if (unscannedFiles.contains(relative)) continue;
-      files[relative] = entity;
-    }
-  }
-
   return [
-    for (final path in files.keys.toList()..sort())
-      ...scanSource(
-        path,
-        files[path]!.readAsStringSync(),
-        allowlist: allowlist,
-      ),
+    for (final MapEntry(key: path, value: file) in _dartFilesUnderLib(
+      repoRoot,
+    ).entries)
+      if (isScannedFile(path))
+        ...scanSource(path, file.readAsStringSync(), allowlist: allowlist),
   ];
 }
 
+/// An `import` or `export` of the translations in a layer that must stay
+/// free of them ([textFreeFolders]).
+class L10nImport {
+  const L10nImport(this.file, this.line, this.uri);
+
+  /// The file, relative to the repository root, with `/` separators.
+  final String file;
+
+  /// The 1-based line of the directive.
+  final int line;
+
+  /// The imported URI as written.
+  final String uri;
+
+  Map<String, Object> toJson() => {'file': file, 'line': line, 'import': uri};
+
+  @override
+  String toString() => '$file:$line: $uri';
+}
+
+final _directive = RegExp(r"""^\s*(?:import|export)\s+['"]([^'"]+)['"]""");
+
+/// The directives in [source] that import or export the translations:
+/// anything under `lib/l10n/` (`../../l10n/app_localizations.dart`,
+/// `package:flatplan/l10n/delegates.dart`) or a gen-l10n file.
+List<L10nImport> l10nImportsIn(String path, String source) {
+  final lines = const LineSplitter().convert(source);
+  return [
+    for (var i = 0; i < lines.length; i++)
+      if (_directive.firstMatch(lines[i])?.group(1) case final uri?)
+        if (uri.contains('l10n/') || uri.contains('app_localizations'))
+          L10nImport(path, i + 1, uri),
+  ];
+}
+
+/// Every import of the translations under [textFreeFolders] of [repoRoot],
+/// sorted by file, then line.
+List<L10nImport> scanL10nImports(Directory repoRoot) => [
+  for (final MapEntry(key: path, value: file) in _dartFilesUnderLib(
+    repoRoot,
+  ).entries)
+    if (textFreeFolders.any(path.startsWith))
+      ...l10nImportsIn(path, file.readAsStringSync()),
+];
+
 class _Literal {
-  _Literal(this.offset, this.raw, this.text, this.skipped);
+  _Literal(
+    this.offset,
+    this.raw,
+    this.text, {
+    required this.skipped,
+    required this.textArgument,
+    required this.branch,
+    required this.glued,
+  });
 
   final int offset;
 
@@ -190,6 +271,32 @@ class _Literal {
 
   /// Inside a directive, an annotation's or a `log(` call's arguments.
   final bool skipped;
+
+  /// The first argument of `Text(` / `SelectableText(`, or the value of a
+  /// named text argument (`tooltip:`, `labelText:`, …).
+  final bool textArgument;
+
+  /// What one branch of a `?:` or a switch expression arm evaluates to.
+  final bool branch;
+
+  /// An interpolation sits right before or after a letter (`'${day}th'`).
+  final bool glued;
+}
+
+/// An open `(`, `[`, `{` or `${`.
+class _Open {
+  _Open(this.char, {required this.skip, this.callee, this.switchBody = false});
+
+  final String char;
+
+  /// Literals inside are skipped (annotation and `log(` arguments).
+  final bool skip;
+
+  /// For `(`, the identifier right before it (`Text`, `switch`, `log`).
+  final String? callee;
+
+  /// A `{` that opens the body of `switch (…)`.
+  final bool switchBody;
 }
 
 /// Just enough of a Dart lexer to find string literals and their context.
@@ -200,18 +307,34 @@ class _Lexer {
   int pos = 0;
   final literals = <_Literal>[];
 
-  /// One entry per open `(`: whether literals inside it are skipped.
-  final _parens = <bool>[];
-  int _braces = 0;
+  /// Every bracket open at [pos], innermost last.
+  final _open = <_Open>[];
+
+  /// The depths (`_open.length`) of the `?` of each conditional expression
+  /// still waiting for its `:`.
+  final _ternaries = <int>[];
+
   bool _inDirective = false;
   bool _annotationPending = false;
 
-  /// The last identifier or punctuation read, for `log(` and directives.
+  /// The last token read: an identifier, a punctuation character, `=>`,
+  /// `?` for a conditional's question mark only, `?:` for its colon,
+  /// `string` for a literal.
   String? _previous;
+
+  /// The token before the last `:` that was not a conditional's.
+  String? _beforeColon;
+
+  /// The callee of the last `(` closed.
+  String? _lastClosedCallee;
+
+  /// Whether the last literal was a text argument, so an adjacent literal
+  /// (`Text('a' 'b')`) is one too.
+  bool _lastLiteralTextArgument = false;
 
   static const _directives = {'import', 'export', 'part', 'library'};
 
-  bool get _skipping => _inDirective || (_parens.isNotEmpty && _parens.last);
+  bool get _skipping => _inDirective || (_open.isNotEmpty && _open.last.skip);
 
   bool get atEnd => pos >= source.length;
   String at(int i) => i >= 0 && i < source.length ? source[i] : '';
@@ -237,10 +360,10 @@ class _Lexer {
     return low + 1;
   }
 
-  /// Reads code; with [untilBrace], stops after the `}` that closes an
-  /// interpolation.
+  /// Reads code; with [untilBrace], stops after the `}` that closes the
+  /// interpolation it was called for.
   void code({required bool untilBrace}) {
-    final depth = _braces;
+    final depth = _open.length;
     while (!atEnd) {
       final char = source[pos];
       final next = at(pos + 1);
@@ -269,29 +392,72 @@ class _Lexer {
         }
         _annotationPending = true;
         _previous = '@';
+      } else if (char == '=' && next == '>') {
+        pos += 2;
+        _annotationPending = false;
+        _previous = '=>';
       } else {
+        // dart format writes a conditional's `?` between spaces; a nullable
+        // type's (`String?`), `?.` and `??` never are.
+        final conditional =
+            char == '?' &&
+            (pos == 0 || at(pos - 1).trim().isEmpty) &&
+            next.trim().isEmpty;
         pos++;
-        _punctuation(char);
-        if (char == '}' && untilBrace && _braces < depth) return;
+        _punctuation(char, conditional: conditional);
+        if (char == '}' && untilBrace && _open.length < depth) return;
       }
     }
   }
 
-  void _punctuation(String char) {
+  void _punctuation(String char, {required bool conditional}) {
+    var token = char;
     switch (char) {
       case '(':
-        _parens.add(_annotationPending || _previous == 'log' || _skipping);
-      case ')':
-        if (_parens.isNotEmpty) _parens.removeLast();
+        _open.add(
+          _Open(
+            '(',
+            skip: _annotationPending || _previous == 'log' || _skipping,
+            callee: _previous != null && _isIdentifierStart(_previous![0])
+                ? _previous
+                : null,
+          ),
+        );
+      case '[':
+        _open.add(_Open('[', skip: _skipping));
       case '{':
-        _braces++;
-      case '}':
-        _braces--;
-      case ';':
-        if (_parens.isEmpty) _inDirective = false;
+        _open.add(
+          _Open(
+            '{',
+            skip: _skipping,
+            switchBody: _previous == ')' && _lastClosedCallee == 'switch',
+          ),
+        );
+      case ')' || ']' || '}':
+        if (_open.isNotEmpty) {
+          final closed = _open.removeLast();
+          if (char == ')') _lastClosedCallee = closed.callee;
+        }
+        _ternaries.removeWhere((depth) => depth > _open.length);
+      case ',' || ';':
+        if (char == ';' && _open.isEmpty) _inDirective = false;
+        _ternaries.removeWhere((depth) => depth >= _open.length);
+      case '?':
+        if (conditional) {
+          _ternaries.add(_open.length);
+        } else {
+          token = '?.';
+        }
+      case ':':
+        if (_ternaries.isNotEmpty && _ternaries.last == _open.length) {
+          _ternaries.removeLast();
+          token = '?:';
+        } else {
+          _beforeColon = _previous;
+        }
     }
     _annotationPending = false;
-    _previous = char;
+    _previous = token;
   }
 
   void _identifier() {
@@ -301,8 +467,7 @@ class _Lexer {
     }
     final word = source.substring(start, pos);
     if (_directives.contains(word) &&
-        _braces == 0 &&
-        _parens.isEmpty &&
+        _open.isEmpty &&
         (_previous == null ||
             _previous == ';' ||
             _previous == '}' ||
@@ -333,12 +498,25 @@ class _Lexer {
   void _string({required bool raw}) {
     final start = raw ? pos - 1 : pos;
     final skipped = _skipping;
+    final innermost = _open.isEmpty ? null : _open.last;
+    final textArgument =
+        (_previous == '(' && _textCalls.contains(innermost?.callee)) ||
+        (_previous == ':' && _textArguments.contains(_beforeColon)) ||
+        (_previous == 'string' && _lastLiteralTextArgument);
+    final branch =
+        _previous == '?' ||
+        _previous == '?:' ||
+        (_previous == '=>' && (innermost?.switchBody ?? false));
+
     final quote = source[pos];
     final triple = at(pos + 1) == quote && at(pos + 2) == quote;
     final delimiter = triple ? quote * 3 : quote;
     pos += delimiter.length;
     final rawStart = pos;
     final text = StringBuffer();
+    var glued = false;
+    var afterLetter = false;
+    var afterInterpolation = false;
 
     while (!atEnd) {
       if (source.startsWith(delimiter, pos)) break;
@@ -348,18 +526,30 @@ class _Lexer {
         final escaped = at(pos + 1);
         text.write(const {'n': ' ', 'r': ' ', 't': ' '}[escaped] ?? escaped);
         pos += 2;
+        afterLetter = afterInterpolation = false;
       } else if (!raw && char == r'$' && at(pos + 1) == '{') {
+        glued |= afterLetter;
         pos += 2;
-        _braces++;
+        _open.add(_Open(r'${', skip: skipped));
+        _previous = r'${';
         code(untilBrace: true);
+        afterLetter = false;
+        afterInterpolation = true;
       } else if (!raw && char == r'$' && _isIdentifierStart(at(pos + 1))) {
+        glued |= afterLetter;
         pos++;
         while (!atEnd && _isInterpolatedChar(source[pos])) {
           pos++;
         }
+        afterLetter = false;
+        afterInterpolation = true;
       } else {
+        final letter = _letter.hasMatch(char);
+        glued |= afterInterpolation && letter;
         text.write(char);
         pos++;
+        afterLetter = letter;
+        afterInterpolation = false;
       }
     }
 
@@ -370,12 +560,18 @@ class _Lexer {
         start,
         source.substring(rawStart, rawEnd),
         text.toString(),
-        skipped,
+        skipped: skipped,
+        textArgument: textArgument,
+        branch: branch,
+        glued: glued,
       ),
     );
+    _lastLiteralTextArgument = textArgument;
     _annotationPending = false;
     _previous = 'string';
   }
+
+  static final _letter = RegExp(r'\p{L}', unicode: true);
 
   static bool _isIdentifierStart(String char) =>
       char.isNotEmpty && RegExp(r'[A-Za-z_$]').hasMatch(char);
