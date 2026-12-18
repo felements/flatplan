@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../components/language_picker.dart';
 import '../components/period_load_warning.dart';
 import '../components/vault_banners.dart';
 import '../models/models.dart';
@@ -22,6 +24,7 @@ class SettingsView extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context);
     final currentPeriodAsync = ref.watch(currentPeriodProvider);
     final openVaultAsync = ref.watch(openVaultProvider);
     final aiStatsEnabled = ref.watch(aiStatsSettingsProvider).value ?? true;
@@ -130,6 +133,39 @@ class SettingsView extends HookConsumerWidget {
                     onPressed: () => context.go('/settings/vaults'),
                     icon: const Icon(Icons.inventory_2_outlined, size: 18),
                     label: const Text('Manage vaults'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 32),
+
+          // ─── Language ─────────────────────────────────────
+          _SectionHeader(
+            icon: Icons.translate_rounded,
+            title: l10n.settingsLanguageTitle,
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.3),
+                width: 0.5,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const LanguagePicker(),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.settingsLanguageHint,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
                 ),
               ],

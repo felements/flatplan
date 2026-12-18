@@ -1,0 +1,58 @@
+# Literals the hard-coded scan of tool/l10n/check.dart flags that are not UI
+# text: codes, formats, protocol strings, brand names, programming errors.
+# One entry per line:
+#   path:literal   the literal as the report shows it (between its quotes)
+#   path:*         every literal of the file (use sparingly)
+# Files still waiting for the extraction are in unmigrated.txt, not here.
+
+# The window title (a brand name) and the font families.
+lib/main.dart:FlatPlan
+lib/src/app_theme.dart:Outfit
+lib/src/views/vault_form_view.dart:monospace
+
+# The default base currency code.
+lib/src/logic/period_logic.dart:EUR
+
+# The AI stats file's regeneration line; the stats file stays English.
+lib/src/storage/period_stats_writer.dart:^- Generated: .*$
+
+# Programming errors: an unsafe file name, the in-memory workspace's miss.
+lib/src/storage/vault_workspace.dart:Not a plain file name
+lib/src/storage/vault_workspace.dart:File not found
+
+# The git object header hashed into a blob id.
+lib/src/sync/git_host/git_blob.dart:blob ${bytes.length}\x00
+
+# The commit message a push leaves on the server ("FlatPlan sync: 3 files")
+# stays English, and GitLab's commit action names are protocol words.
+lib/src/sync/gitea/gitea_remote_store.dart:file
+lib/src/sync/gitea/gitea_remote_store.dart:files
+lib/src/sync/github/github_remote_store.dart:file
+lib/src/sync/github/github_remote_store.dart:files
+lib/src/sync/gitlab/gitlab_remote_store.dart:file
+lib/src/sync/gitlab/gitlab_remote_store.dart:files
+lib/src/sync/gitlab/gitlab_remote_store.dart:create
+lib/src/sync/gitlab/gitlab_remote_store.dart:update
+
+# Example server addresses in the connect forms' address fields.
+lib/src/views/gitea_vault_form.dart:https://git.example.com
+lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com
+
+# Programming errors: the resolver reports a missing token before a provider
+# is asked to open the vault.
+lib/src/sync/gitea/gitea_provider.dart:The Gitea / Forgejo vault has no token in secure storage.
+lib/src/sync/github/github_provider.dart:The GitHub vault has no token in secure storage.
+lib/src/sync/gitlab/gitlab_provider.dart:The GitLab vault has no token in secure storage.
+
+# A brand name and a repository path; nothing to translate.
+lib/src/sync/github/github_settings.dart:GitHub · ${folder.isEmpty ? fullName : '$fullName/$folder'}
+lib/src/sync/gitlab/gitlab_settings.dart:GitLab
+
+# The name and description GitHub's token form is pre-filled with; text
+# created on the user's behalf on a server stays English.
+lib/src/sync/github/github_settings.dart:FlatPlan $stamp
+lib/src/sync/github/github_settings.dart:FlatPlan budget sync
+
+# The token-expiry header's format and its ISO rewrite.
+lib/src/sync/github/github_settings.dart:^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) UTC$
+lib/src/sync/github/github_settings.dart:${match[1]}T${match[2]}Z
