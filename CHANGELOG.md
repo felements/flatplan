@@ -33,7 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - On the category screen, a daily-allowance category's figures are one budget scale instead of lines of text under the Remaining badge. The headline figures (safe per shop, per day left) stand on the left; beside them a bar splits the budget into spent, the reserve for small purchases and the money left for shops, cut into the shops still to come, with the limit marked. A second bar shows where the period lands at last period's pace. Each part appears only when there is data for it. In a narrow window the figures sit above the bars, and the scale scrolls away with the lists so the quick-add row keeps its room.
 - A finished period's daily-allowance categories show how the period was paced, in red when spending ran ahead of plan, in place of a meaningless "/ day left": "averaged €35/day of €40/day planned" on the dashboard tile, and €35 averaged per day against €40 / day planned as the category screen's headline figure.
 - The start date in the Create First Period and Generate Next Period dialogs, and a planned expense's exact date in its editor, read like "May 26, 2026" instead of "2026-5-26" or "26/5/2026", as in Edit Period.
-- Dates and amounts on the budget screens and the vault screens are formatted for the language chosen in Settings → Language, and the first vault of a fresh install is named in it ("My budget" in English; existing vaults keep their names). English reads as before.
+- Dates and amounts on the budget screens, and dates on the vault screens, are formatted for the language chosen in Settings → Language. English reads as before.
+- The first vault of a fresh install is named in the app language ("My budget" in English); existing vaults keep their names.
 - The token expiry notice in the vault list reads like the app's other dates ("Token expires on Sep 19, 2026", "Token expired on Sep 1, 2026") instead of "2026-09-19".
 - Settings names a remote vault by its kind, "GitLab vault", "GitHub vault" or "Gitea / Forgejo vault", instead of the internal id ("gitlab vault").
 
@@ -49,8 +50,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The category editor accepts a limit or threshold typed with a decimal comma (500,50). Before, such a value was dropped and an existing limit was erased.
 - A vault wizard that cannot reach the server names the server once and says why: "Could not reach git.example.org: Connection refused". Gitea / Forgejo and GitLab used to show the address twice ("Could not reach https://git.example.org. Could not reach git.example.org: Connection refused") and GitHub only "Could not reach GitHub.", without the reason.
 - A sync that keeps conflicting with the server no longer reads "Bad state: The remote kept changing during sync; will retry later."; the "Bad state: " is gone.
-- A local folder whose access was refused (macOS) says so plainly: FlatPlan could not open "/x": access was denied. Choose the folder again in the vault settings. It used to quote the system's "FileSystemException".
-- A server that answers an error with no message no longer leaves an empty line in the GitLab wizard or a bare "Sync failed: "; the text shows the HTTP status ("HTTP 500").
+- A local folder whose access was refused (macOS) says so plainly, `FlatPlan could not open "/x": access was denied. Choose the folder again in the vault settings.`, where it used to quote the system's "FileSystemException".
+- A GitLab server that answers an error with an empty message no longer leaves an empty line in the vault wizard; the wizard shows the HTTP status ("HTTP 500"), and the vault's status line reads "Sync failed: HTTP 500" where it read only "Sync failed".
+- A vault wizard that meets a busy or rate-limited server (HTTP 429, 502, 503 or 504, or GitHub's rate limit) no longer says "will retry later", because the wizard does not retry: it reads "git.example.org answered 503. Try again in a moment." or "GitHub asked FlatPlan to slow down. Try again in a moment.". The sync status keeps "will retry later".
 
 ### Planned
 - Multi-currency support
