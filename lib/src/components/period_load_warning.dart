@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../storage/period_repository.dart';
 
 /// A one-line dashboard warning that some period files could not be read,
@@ -25,8 +26,7 @@ class PeriodLoadBanner extends StatelessWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final count = failures.length;
-    final noun = count == 1 ? 'period file' : 'period files';
+    final l10n = context.l10n;
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
@@ -45,7 +45,7 @@ class PeriodLoadBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$count $noun could not be read',
+              l10n.periodLoadBanner(count: failures.length),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onErrorContainer,
               ),
@@ -57,7 +57,7 @@ class PeriodLoadBanner extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: colorScheme.onErrorContainer,
             ),
-            child: const Text('View details'),
+            child: Text(l10n.periodLoadViewDetails),
           ),
         ],
       ),
@@ -101,9 +101,7 @@ class PeriodLoadFailureList extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'These files are in the periods folder but could not be '
-                  'read. They are left untouched — fix or remove them and '
-                  'restart the app.',
+                  context.l10n.periodLoadListHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onErrorContainer,
                   ),

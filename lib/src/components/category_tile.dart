@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../providers/period_stats_provider.dart';
 
 /// A category list tile with a heat-indicator progress bar,
@@ -56,6 +57,18 @@ class _CategoryTileState extends State<CategoryTile> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
+
+    // The daily figure, led or followed by the insight the category has:
+    // the safe size of a shop, or the typical purchase and its cadence.
+    final dailyAllowance = widget.dailyAllowanceAmount;
+    final String? dailyAllowanceLine = dailyAllowance == null
+        ? null
+        : widget.safeBasketAmount != null
+        ? '${l10n.categoryTileSafePerShop(amount: widget.safeBasketAmount!)} · ${l10n.categoryTileDailyLeft(amount: dailyAllowance)}'
+        : widget.typicalLine != null
+        ? '${l10n.categoryTileDailyLeft(amount: dailyAllowance)} · ${widget.typicalLine}'
+        : l10n.categoryTileDailyLeft(amount: dailyAllowance);
 
     final bool showCriticalExpense =
         !widget.isIncome && widget.heatPercentage >= 1.05;
@@ -142,9 +155,9 @@ class _CategoryTileState extends State<CategoryTile> {
                         ),
                         if (widget.plannedExceedsLimit) ...[
                           const SizedBox(width: 6),
-                          const Tooltip(
-                            message: 'Planned expenses exceed the limit',
-                            child: Icon(
+                          Tooltip(
+                            message: l10n.commonPlannedExceedsLimit,
+                            child: const Icon(
                               Icons.warning_amber_rounded,
                               size: 16,
                               color: Color(0xFFE0A030),
@@ -153,7 +166,7 @@ class _CategoryTileState extends State<CategoryTile> {
                         ],
                       ],
                     ),
-                    if (widget.dailyAllowanceAmount != null) ...[
+                    if (dailyAllowanceLine != null) ...[
                       const SizedBox(height: 6),
                       Row(
                         children: [
@@ -165,11 +178,7 @@ class _CategoryTileState extends State<CategoryTile> {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              widget.safeBasketAmount != null
-                                  ? '${widget.safeBasketAmount} safe per shop · ${widget.dailyAllowanceAmount} / day left'
-                                  : widget.typicalLine != null
-                                  ? '${widget.dailyAllowanceAmount} / day left · ${widget.typicalLine}'
-                                  : '${widget.dailyAllowanceAmount} / day left',
+                              dailyAllowanceLine,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w500,
@@ -246,22 +255,23 @@ class _CategoryTileState extends State<CategoryTile> {
                       const SizedBox(height: 8),
                       Row(
                         children: widget.plannedExpenseStatuses.map((status) {
-                          Color dotColor;
+                          final Color dotColor;
+                          final String statusLabel;
                           switch (status) {
                             case PlannedExpenseStatus.completed:
                               dotColor = const Color(0xFF6ABF69);
-                              break;
+                              statusLabel = l10n.categoryTilePlannedCompleted;
                             case PlannedExpenseStatus.pending:
                               dotColor = const Color(0xFFE0A030);
-                              break;
+                              statusLabel = l10n.categoryTilePlannedPending;
                             case PlannedExpenseStatus.overdue:
                               dotColor = colorScheme.error;
-                              break;
+                              statusLabel = l10n.categoryTilePlannedOverdue;
                           }
                           return Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: Tooltip(
-                              message: 'Planned Expense: ${status.name}',
+                              message: statusLabel,
                               child: Container(
                                 width: 8,
                                 height: 8,

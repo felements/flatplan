@@ -97,6 +97,66 @@ abstract class AppLocalizations {
   /// **'English'**
   String get languageName;
 
+  /// Sidebar item that opens the period covering today (or the dashboard when no period covers it).
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get shellNavToday;
+
+  /// Sidebar item that opens the Stats page, the charts of totals per period.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get shellNavStats;
+
+  /// Label of the sidebar's outlined button, next to a plus icon, that opens the dialog creating the next period.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get shellNextPeriod;
+
+  /// Sidebar item, anchored to the bottom, that opens the Settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get shellNavSettings;
+
+  /// Headline of the Settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Title of the section in Settings that shows the open vault, the folder or remote store holding the period files.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault'**
+  String get settingsVaultTitle;
+
+  /// Shown in the Vault section of Settings, in the error colour, when the open vault could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Error opening vault: {detail}'**
+  String settingsVaultOpenError({required String detail});
+
+  /// In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} vault'**
+  String settingsRemoteVaultLocation({required String kind});
+
+  /// Hint under the open vault in the Vault section of Settings; the vault switcher it points to sits at the bottom of the sidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'A vault is a folder of period files. Switch or manage vaults from the bottom of the sidebar.'**
+  String get settingsVaultHint;
+
+  /// Label of the button in the Vault section of Settings that opens the list of vaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage vaults'**
+  String get settingsManageVaults;
+
   /// Title of the Language setting in Settings.
   ///
   /// In en, this message translates to:
@@ -114,6 +174,1338 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'FlatPlan follows your system language unless you pick one here.'**
   String get settingsLanguageHint;
+
+  /// Title of the section in Settings about the stats file written for AI spending insights.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Insights Data'**
+  String get settingsAiTitle;
+
+  /// Label of the switch in the AI Insights Data section of Settings that turns the stats file on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate current period stats'**
+  String get settingsAiStatsToggle;
+
+  /// Hint under the stats switch in Settings. current_stats.md is the file's real name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes a current_stats.md snapshot next to your period files on every change, ready to feed AI spending insights. Disabling removes the file.'**
+  String get settingsAiStatsHint;
+
+  /// Title of the section in Settings that shows facts about the period being tracked today.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Tracking Instance'**
+  String get settingsTrackingTitle;
+
+  /// Heading of the Active Tracking Instance section in Settings when a period is being tracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Period: {name}'**
+  String settingsCurrentPeriod({required String name});
+
+  /// A row in the Active Tracking Instance section of Settings: the currency the current period's amounts are kept in. The value is set in a stronger style than the label.
+  ///
+  /// In en, this message translates to:
+  /// **'Base Currency: {value}'**
+  String settingsBaseCurrency({required String value});
+
+  /// A row in the Active Tracking Instance section of Settings: how many categories the current period has. The value is set in a stronger style than the label.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Categories: {value}'**
+  String settingsTotalCategories({required String value});
+
+  /// Heading of the Active Tracking Instance section in Settings when there is no current period.
+  ///
+  /// In en, this message translates to:
+  /// **'No active period found.'**
+  String get settingsNoPeriodTitle;
+
+  /// Hint under the heading shown in Settings when there is no current period.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to generate or load a period template to begin tracking.'**
+  String get settingsNoPeriodHint;
+
+  /// Title of the About section at the bottom of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAboutTitle;
+
+  /// One-line description of the app in the About section of Settings. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan is a local-first budgeting application.'**
+  String get settingsAboutDescription;
+
+  /// The app's version line in the About section of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Version: {version}'**
+  String settingsVersion({required String version});
+
+  /// Greeting at the top of the dashboard before noon; it opens the line that also tells when the period was last revised.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Morning'**
+  String get dashboardGreetingMorning;
+
+  /// Greeting at the top of the dashboard from noon until 5 pm; it opens the line that also tells when the period was last revised.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Afternoon'**
+  String get dashboardGreetingAfternoon;
+
+  /// Greeting at the top of the dashboard from 5 pm on; it opens the line that also tells when the period was last revised.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Evening'**
+  String get dashboardGreetingEvening;
+
+  /// The small line above the period's name on the dashboard: a greeting for the time of day and when the period was last changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting} • Last revised on {date}'**
+  String dashboardGreetingSubtitle({
+    required String greeting,
+    required String date,
+  });
+
+  /// The first and last day of the period, under its name on the dashboard; a bullet and the days remaining (or the period's length) follow it.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String dashboardPeriodDates({required String start, required String end});
+
+  /// Under the period's name on the dashboard, for a period that is running now: how many days are left, today included.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day remaining} other{{count} days remaining}}'**
+  String dashboardDaysRemaining({required int count});
+
+  /// Under the period's name on the dashboard, for a period that is not running now (finished or still to come): how many days it lasts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day} other{{count} days}}'**
+  String dashboardPeriodLength({required int count});
+
+  /// Tooltip of the three-dots button beside the period's name on the dashboard; it opens a menu with Edit Period and Manage Categories.
+  ///
+  /// In en, this message translates to:
+  /// **'Period actions'**
+  String get dashboardPeriodActions;
+
+  /// Item of the dashboard's period menu that opens the dialog to edit the period's name, start date and currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Period'**
+  String get dashboardEditPeriod;
+
+  /// Item of the dashboard's period menu that opens the list of the period's categories to add, edit or remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Categories'**
+  String get dashboardManageCategories;
+
+  /// Title of the first summary card on the dashboard: the sum of the planned expenses. (plan) says these are planned figures.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Budget (plan)'**
+  String get dashboardBudgetTitle;
+
+  /// Subtitle of the Total Budget card, under the planned expenses: they are measured against the planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount}'**
+  String dashboardBudgetOf({required String amount});
+
+  /// Tooltip of the Total Budget card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.'**
+  String get dashboardBudgetTooltip;
+
+  /// Title of the second summary card on the dashboard: what has really been spent so far. (fact) says these are actual figures, as opposed to the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Spent (fact)'**
+  String get dashboardSpentTitle;
+
+  /// Subtitle of the Total Spent card: the spending set against the income actually received.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {amount} income'**
+  String dashboardSpentVsIncome({required String amount});
+
+  /// Tooltip of the Total Spent card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.'**
+  String get dashboardSpentTooltip;
+
+  /// Title of the third summary card on the dashboard: how far spending is over the plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Over Budget'**
+  String get dashboardOverBudgetTitle;
+
+  /// Subtitle of the Over Budget card when no expense category has spent more than its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'all categories within limit'**
+  String get dashboardOverBudgetNone;
+
+  /// Subtitle of the Over Budget card when some expense categories have spent more than their limit. The number of categories decides the plural: 1 of 1 category, 1 of 2 categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, one{{over} of {total} category over limit} other{{over} of {total} categories over limit}}'**
+  String dashboardOverBudgetCount({required int over, required int total});
+
+  /// Tooltip of the Over Budget card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.'**
+  String get dashboardOverBudgetTooltip;
+
+  /// Title of the fourth summary card on the dashboard: the income received that the planned expenses do not claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Money'**
+  String get dashboardFreeMoneyTitle;
+
+  /// Subtitle of the Free Money card: how the figure is worked out, the income actually received minus the planned expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'fact income – plan expenses'**
+  String get dashboardFreeMoneySubtitle;
+
+  /// Tooltip of the Free Money card's info icon.
+  ///
+  /// In en, this message translates to:
+  /// **'The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.'**
+  String get dashboardFreeMoneyTooltip;
+
+  /// Heading of the dashboard's section of mandatory expense categories (rent, bills); the spent and planned totals of the section sit at its right.
+  ///
+  /// In en, this message translates to:
+  /// **'Mandatory Expenses'**
+  String get dashboardSectionMandatory;
+
+  /// Heading of the dashboard's section of optional expense categories (groceries, fun); the spent and planned totals of the section sit at its right.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional Living Pool'**
+  String get dashboardSectionOptional;
+
+  /// Heading of the dashboard's section of income categories; the received and planned totals of the section sit at its right.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomes'**
+  String get dashboardSectionIncomes;
+
+  /// Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.
+  ///
+  /// In en, this message translates to:
+  /// **'usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}'**
+  String dashboardTypicalLine({required String amount, required int days});
+
+  /// Insight line on a category tile of the dashboard: at the pace of the previous period the category will end over its limit. The line is in the error colour.
+  ///
+  /// In en, this message translates to:
+  /// **'averaging {rate}/day — heading {overshoot} over'**
+  String dashboardTrendOver({required String rate, required String overshoot});
+
+  /// Insight line on a category tile of the dashboard: at the pace of the previous period the category stays within its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'averaging {rate}/day — within budget'**
+  String dashboardTrendWithin({required String rate});
+
+  /// Line on a category tile of a finished period: what was spent per day on average against what the limit allowed per day.
+  ///
+  /// In en, this message translates to:
+  /// **'averaged {average}/day of {planned}/day planned'**
+  String dashboardPastPace({required String average, required String planned});
+
+  /// Line on a category tile of a finished period that had no daily plan: what was spent per day on average.
+  ///
+  /// In en, this message translates to:
+  /// **'averaged {average}/day'**
+  String dashboardPastPaceUnplanned({required String average});
+
+  /// Message of the banner above the dashboard when syncing the vault failed in a way the user must act on and the server gave no reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync needs your attention.'**
+  String get dashboardSyncAttention;
+
+  /// Headline of the dashboard's empty state, shown while the vault has no period. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to FlatPlan'**
+  String get dashboardWelcomeTitle;
+
+  /// Line under the empty state's headline on the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'No active tracking period found.'**
+  String get dashboardNoPeriod;
+
+  /// Label of the button on the dashboard's empty state that opens the dialog creating the vault's first period.
+  ///
+  /// In en, this message translates to:
+  /// **'Create first period'**
+  String get dashboardCreateFirstPeriod;
+
+  /// Headline shown in place of the dashboard when the selected vault cannot be opened; the reason is shown under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault unavailable'**
+  String get dashboardVaultUnavailable;
+
+  /// Label of the button under the Vault unavailable headline that opens the settings of the vault that cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vault settings'**
+  String get dashboardOpenVaultSettings;
+
+  /// Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned expenses exceed the limit'**
+  String get commonPlannedExceedsLimit;
+
+  /// Line on the tile of a category with a daily allowance: how much can be spent per day for the rest of the period. Other insights may follow it, set off by a bullet.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day left'**
+  String categoryTileDailyLeft({required String amount});
+
+  /// Insight on the tile of a category with a big-purchase threshold, shown before the amount left per day: how much one shopping trip can cost without endangering the rest of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} safe per shop'**
+  String categoryTileSafePerShop({required String amount});
+
+  /// Tooltip of a green dot on a category tile: a planned expense of the category that has been paid; also shown for a planned income that has been received.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expense: completed'**
+  String get categoryTilePlannedCompleted;
+
+  /// Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due; also shown for a planned income that is not yet received.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expense: pending'**
+  String get categoryTilePlannedPending;
+
+  /// Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid; also shown for a planned income that is past its due date and not received.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expense: overdue'**
+  String get categoryTilePlannedOverdue;
+
+  /// Warning banner above the dashboard when some of the vault's period files could not be read; a View details button follows it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} period file could not be read} other{{count} period files could not be read}}'**
+  String periodLoadBanner({required int count});
+
+  /// Label of the button in the period-file warning banner that opens Settings, where each unreadable file is listed.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get periodLoadViewDetails;
+
+  /// Explanation above the list of unreadable period files in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.'**
+  String get periodLoadListHint;
+
+  /// Shown in place of a payment's comment when the payment has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No comment'**
+  String get tagChipNoComment;
+
+  /// Title of the dashboard card listing the most-spent #tags of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'Top tags'**
+  String get topTagsTitle;
+
+  /// Tooltip of the info icon on the Top tags card. #tag is how a user marks a tag in a payment's comment: keep the # as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending per #tag in payment comments: in this period, and in total across every period. A payment with several tags counts in full under each of them.'**
+  String get topTagsTooltip;
+
+  /// Heading, a single short word, of the Top tags card's first amount column: what each tag cost in this period.
+  ///
+  /// In en, this message translates to:
+  /// **'period'**
+  String get topTagsPeriodColumn;
+
+  /// Heading, a single short word, of the Top tags card's second amount column: what each tag cost across all periods.
+  ///
+  /// In en, this message translates to:
+  /// **'total'**
+  String get topTagsTotalColumn;
+
+  /// Label of the button that closes a dialog without making its change.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// Label of the button that confirms a dialog that creates an item, such as a category or a planned expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get commonAdd;
+
+  /// Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {detail}'**
+  String commonLoadError({required String detail});
+
+  /// Shown in place of a category's own screen and of the Manage Categories page when the period they were opened for does not exist (any more).
+  ///
+  /// In en, this message translates to:
+  /// **'Period not found.'**
+  String get commonPeriodNotFound;
+
+  /// Shown in place of a category's own screen when the period has no category with that id (it was removed).
+  ///
+  /// In en, this message translates to:
+  /// **'Category not found.'**
+  String get categoryDetailCategoryNotFound;
+
+  /// Line under the name of an expense category, at the top of its own screen: what has been spent against the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent: {spent} / Limit: {limit}'**
+  String categoryDetailSummaryExpense({
+    required String spent,
+    required String limit,
+  });
+
+  /// Line under the name of an income category, at the top of its own screen: what has been received against what was expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Received: {received} / Expected: {expected}'**
+  String categoryDetailSummaryIncome({
+    required String received,
+    required String expected,
+  });
+
+  /// Badge at the top right of an income category's own screen once more has been received than expected: the surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra: {amount}'**
+  String categoryDetailExtra({required String amount});
+
+  /// Badge at the top right of a category's own screen: what is left of the limit (negative when the limit is exceeded) or, for an income, what is still to be received.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining: {amount}'**
+  String categoryDetailRemaining({required String amount});
+
+  /// Small line on a completed planned expense when the amount really paid differs from the planned one.
+  ///
+  /// In en, this message translates to:
+  /// **'paid {amount}'**
+  String categoryDetailPaidAmount({required String amount});
+
+  /// Small line on a completed planned income when the amount really received differs from the planned one.
+  ///
+  /// In en, this message translates to:
+  /// **'received {amount}'**
+  String categoryDetailReceivedAmount({required String amount});
+
+  /// Tooltip of the pencil button on a planned expense or income that opens its editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get categoryDetailEdit;
+
+  /// Tooltip of the cross button on a planned expense (or planned income), and the confirming button of the dialog that asks whether to remove it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get categoryDetailRemove;
+
+  /// Title of the dialog that asks for confirmation before a planned expense (or planned income) is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Planned Expense?'**
+  String get categoryDetailRemovePlannedTitle;
+
+  /// Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too. Also shown for a planned income, whose received payment goes too.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove \"{description}\" and any linked actual record.'**
+  String categoryDetailRemovePlannedBody({required String description});
+
+  /// Tooltip of the cross button on a received payment of an income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove income'**
+  String get categoryDetailRemoveIncome;
+
+  /// Tooltip of the cross button on a payment of an expense category.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove expense'**
+  String get categoryDetailRemoveExpense;
+
+  /// Label of the amount field in the row at the bottom of a category's own screen, where a payment is recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get categoryDetailAmountLabel;
+
+  /// Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment / Merchant (Optional)'**
+  String get categoryDetailCommentLabel;
+
+  /// Heading of the list of planned incomes of an income category, left (or, on a narrow screen, above) of the received payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Incomes'**
+  String get categoryDetailPlannedIncomesTitle;
+
+  /// Heading of the list of planned expenses of an expense category, left (or, on a narrow screen, above) of the payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expenses'**
+  String get categoryDetailPlannedExpensesTitle;
+
+  /// Heading of the list of payments really received in an income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual Income'**
+  String get categoryDetailActualIncomeTitle;
+
+  /// Heading of the list of payments really made in an expense category.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual Spending'**
+  String get categoryDetailActualSpendingTitle;
+
+  /// Shown in place of the list of planned incomes when an income category has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No planned incomes.'**
+  String get categoryDetailNoPlannedIncomes;
+
+  /// Shown in place of the list of planned expenses when an expense category has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No planned expenses.'**
+  String get categoryDetailNoPlannedExpenses;
+
+  /// Shown in place of the list of received payments when an income category has none yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual income yet.'**
+  String get categoryDetailNoActualIncome;
+
+  /// Shown in place of the list of payments when an expense category has none yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual spending yet.'**
+  String get categoryDetailNoActualSpending;
+
+  /// Label under the big figure of the budget scale (the infographic at the top of a daily-allowance category's own screen): how much can be spent per day for the rest of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'per day left'**
+  String get budgetScalePerDayLeft;
+
+  /// Label under the big figure of the budget scale of a finished period: what was spent per day on average.
+  ///
+  /// In en, this message translates to:
+  /// **'averaged per day'**
+  String get budgetScaleAveragedPerDay;
+
+  /// Line under the "averaged per day" figure of a finished period: what the limit allowed per day.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day planned'**
+  String budgetScalePlannedPerDay({required String amount});
+
+  /// An amount per day, in the budget scale's forecast sentence ("At last period's pace, {amount} / day → …"); it is set in a stronger style.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day'**
+  String budgetScaleAmountPerDay({required String amount});
+
+  /// In the budget scale when the limit is already exceeded, in the error colour: under the big figure and in the legend of the Budget bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over the limit'**
+  String budgetScaleOverLimit({required String amount});
+
+  /// Tooltip of the "safe per shop" figure in the budget scale: how much history the advice is drawn from. The history is never shorter than two periods.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Based on your last {count} period.} other{Based on your last {count} periods.}}'**
+  String budgetScaleBasedOnPeriods({required int count});
+
+  /// Label under the big figure of the budget scale: how much one shopping trip can cost without endangering the rest of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'safe per shop'**
+  String get budgetScaleSafePerShop;
+
+  /// Line under the "safe per shop" figure: what a shopping trip usually cost in the past, for comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'usual shop {amount}'**
+  String budgetScaleUsualShop({required String amount});
+
+  /// Label under the big figure of the budget scale for a category without a big-purchase threshold: the median size of a purchase in the past; the line under it says how often the budget left affords one.
+  ///
+  /// In en, this message translates to:
+  /// **'typical purchase'**
+  String get budgetScaleTypicalPurchase;
+
+  /// Label above the Budget bar of the budget scale, beside the mark showing where the limit lies.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit {amount}'**
+  String budgetScaleLimit({required String amount});
+
+  /// Label, a single short word, at the left of the first bar of the budget scale, which splits the limit into what is spent, held back and left.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get budgetScaleBudgetRow;
+
+  /// Label, a single short word, at the left of the second bar of the budget scale, which shows where the period lands at the previous period's pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast'**
+  String get budgetScaleForecastRow;
+
+  /// Sentence under the Forecast bar of the budget scale. The rate and the verdict are set in a stronger style, so each reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'At last period\'s pace, {rate} → {projected} · {verdict}'**
+  String budgetScaleForecast({
+    required String rate,
+    required String projected,
+    required String verdict,
+  });
+
+  /// The verdict of the forecast sentence when the period will end over its limit; it is set in the error colour.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over budget'**
+  String budgetScaleOverBudget({required String amount});
+
+  /// The verdict of the forecast sentence when the period will end within its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} under the limit'**
+  String budgetScaleUnderLimit({required String amount});
+
+  /// First item of the legend of the Budget bar: what has been spent so far. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {amount}'**
+  String budgetScaleSpent({required String amount});
+
+  /// Tooltip of the "Small purchases" item in the legend of the Budget bar: how much of the budget small purchases took in the past. The history is never shorter than two periods.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Small purchases took up to {share}% of the budget in your last {count} period.} other{Small purchases took up to {share}% of the budget in your last {count} periods.}}'**
+  String budgetScaleReserveTooltip({required int share, required int count});
+
+  /// Legend item of the Budget bar: the part of the budget held back for small purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Small purchases {amount} · {share}% of limit'**
+  String budgetScaleReserve({required String amount, required int share});
+
+  /// Legend item of the Budget bar when the money held back for small purchases has been spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Small purchases reserve used up'**
+  String get budgetScaleReserveUsedUp;
+
+  /// Legend item of the Budget bar: the part of the budget for shopping trips, as the number of trips left times the safe cost of one, and how often a trip comes. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops {amount} = {trips} × {basket} · {cadence}'**
+  String budgetScaleShops({
+    required String amount,
+    required String trips,
+    required String basket,
+    required String cadence,
+  });
+
+  /// How often something recurs in the budget scale: once in so many days. One message serves two referents, a shopping trip (in the Shops legend item) and a purchase (in the typical-purchase figure), so a translation must fit both: avoid a wording whose gender or agreement fits only one of them (a gendered "one"). The number is rounded to one decimal, so it may be fractional (2.5).
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{one every day} other{one every {days} days}}'**
+  String budgetScaleCadence({required num days});
+
+  /// Legend item of the Budget bar: the part of the budget still free to spend. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount}'**
+  String budgetScaleRemaining({required String amount});
+
+  /// Legend item of the Budget bar: the part of the budget still free to spend, as roughly so many typical purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount} ≈ {count} × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}'**
+  String budgetScaleRemainingTypical({
+    required String amount,
+    required int count,
+    required String typical,
+    required int purchases,
+  });
+
+  /// Legend item of the Budget bar like the one with ≈, for when the free money does not afford even one typical purchase. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount} < 1 × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}'**
+  String budgetScaleRemainingLessThanOne({
+    required String amount,
+    required String typical,
+    required int purchases,
+  });
+
+  /// Title of the dialog that opens when a planned expense is ticked off: it asks what was really paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as paid'**
+  String get plannedPaymentTitlePaid;
+
+  /// Title of the dialog that opens when a planned income is ticked off: it asks what was really received.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as received'**
+  String get plannedPaymentTitleReceived;
+
+  /// Line under the planned expense's description in the Mark as paid dialog: the amount that was planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned {amount}'**
+  String plannedPaymentPlanned({required String amount});
+
+  /// Label of the amount field in the Mark as paid dialog of a planned expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get plannedPaymentAmountPaid;
+
+  /// Label of the amount field in the Mark as received dialog of a planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get plannedPaymentAmountReceived;
+
+  /// Label of the confirming button of the Mark as paid dialog; it records the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark paid'**
+  String get plannedPaymentConfirmPaid;
+
+  /// Label of the confirming button of the Mark as received dialog; it records the income.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark received'**
+  String get plannedPaymentConfirmReceived;
+
+  /// Tooltip of the arrow button at the top left of the Manage Categories page; it returns to the period's dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Period'**
+  String get categoryEditorBackTooltip;
+
+  /// Headline of the page that lists a period's categories for editing; the period's name sits under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Categories'**
+  String get categoryEditorTitle;
+
+  /// Label of the button, beside a plus icon, at the top right of the Manage Categories page that opens the dialog creating a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Category'**
+  String get categoryEditorAddCategory;
+
+  /// Line under the headline of the Manage Categories page: how many categories the period has. The number decides the plural: 1 category, 2 categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} category configured} other{{count} categories configured}}'**
+  String categoryEditorCount({required int count});
+
+  /// Heading in the middle of the Manage Categories page when the period has no category.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet'**
+  String get categoryEditorEmptyTitle;
+
+  /// Hint under the No categories yet heading. It names the Add Category button, so it must use the same words as that button's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Add Category\" to get started.'**
+  String get categoryEditorEmptyHint;
+
+  /// Title of the dialog that asks for confirmation before a category is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Category'**
+  String get categoryEditorDeleteTitle;
+
+  /// Text of the dialog that asks for confirmation before an expense category (mandatory or optional) is deleted: its planned and recorded payments go with it.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"? All planned and recorded expenses in this category will be lost.'**
+  String categoryEditorDeleteBodyExpense({required String name});
+
+  /// Text of the dialog that asks for confirmation before an income category is deleted: its planned and recorded incomes go with it.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"? All planned and recorded incomes in this category will be lost.'**
+  String categoryEditorDeleteBodyIncome({required String name});
+
+  /// Label of the red button of the delete-category dialog that deletes the category.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get categoryEditorDeleteConfirm;
+
+  /// Snackbar shown after a category was deleted on the Manage Categories page.
+  ///
+  /// In en, this message translates to:
+  /// **'Category \"{name}\" deleted'**
+  String categoryEditorDeleted({required String name});
+
+  /// Small red badge at the left of a category's row on the Manage Categories page: the category is a mandatory expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Mandatory'**
+  String get categoryEditorBadgeMandatory;
+
+  /// Small badge at the left of a category's row on the Manage Categories page: the category is an optional expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get categoryEditorBadgeOptional;
+
+  /// Small green badge at the left of a category's row on the Manage Categories page: the category is an income.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get categoryEditorBadgeIncome;
+
+  /// Badge at the right of an expense category's row on the Manage Categories page: the spending limit set for the category.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} limit'**
+  String categoryEditorLimitBadge({required String amount});
+
+  /// Badge at the right of an income category's row on the Manage Categories page: the income expected for the category.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} expected'**
+  String categoryEditorExpectedBadge({required String amount});
+
+  /// Tooltip of the small calendar icon on a category's row on the Manage Categories page: the category shows a per-day budget.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily allowance enabled'**
+  String get categoryEditorDailyAllowanceTooltip;
+
+  /// Tooltip of the checklist icon and number on an expense category's row on the Manage Categories page: how many planned expenses the category has. The number decides the plural: 1 planned expense, 2 planned expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} planned expense} other{{count} planned expenses}}'**
+  String categoryEditorPlannedExpensesTooltip({required int count});
+
+  /// Tooltip of the checklist icon and number on an income category's row on the Manage Categories page: how many planned incomes the category has. The number decides the plural: 1 planned income, 2 planned incomes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} planned income} other{{count} planned incomes}}'**
+  String categoryEditorPlannedIncomesTooltip({required int count});
+
+  /// Tooltip of the trash button at the right of a category's row on the Manage Categories page; it opens the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get categoryEditorDeleteTooltip;
+
+  /// Title of the dialog that edits an existing category.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Category'**
+  String get categoryDialogTitleEdit;
+
+  /// Title of the dialog that creates a category.
+  ///
+  /// In en, this message translates to:
+  /// **'New Category'**
+  String get categoryDialogTitleNew;
+
+  /// Label of the name field of the category dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Category Name'**
+  String get categoryDialogNameLabel;
+
+  /// Hint inside the empty name field of the category dialog: two examples of category names.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Groceries, Rent'**
+  String get categoryDialogNameHint;
+
+  /// Label of the description field of the category dialog; the field may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get categoryDialogDescriptionLabel;
+
+  /// Label of the amount field of the category dialog for an expense category: the most the category should spend in a period; the field may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Limit (optional)'**
+  String get categoryDialogLimitLabel;
+
+  /// Label of the amount field of the category dialog for an income category: the income the category should bring in a period; the field may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Amount (optional)'**
+  String get categoryDialogExpectedLabel;
+
+  /// Hint inside the empty amount field of the category dialog: an example amount, written the way the language writes decimals.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 500.00'**
+  String get categoryDialogLimitHint;
+
+  /// Label above the drop-down list in the category dialog that picks what kind of category it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Category Type'**
+  String get categoryDialogTypeLabel;
+
+  /// Entry of the category type drop-down: spending that cannot be skipped (rent, bills).
+  ///
+  /// In en, this message translates to:
+  /// **'Mandatory Expense'**
+  String get categoryDialogTypeMandatory;
+
+  /// Entry of the category type drop-down: spending that is a choice (groceries, fun).
+  ///
+  /// In en, this message translates to:
+  /// **'Optional Expense'**
+  String get categoryDialogTypeOptional;
+
+  /// Entry of the category type drop-down: money coming in.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get categoryDialogTypeIncome;
+
+  /// Title of the switch in the category dialog that turns the per-day budget of the category on.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Allowance'**
+  String get categoryDialogDailyAllowance;
+
+  /// Line under the Daily Allowance switch of the category dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Show per-day remaining budget for this category.'**
+  String get categoryDialogDailyAllowanceHint;
+
+  /// Label of the field, shown once Daily Allowance is on, that sets the amount from which a payment counts as a shop (a big purchase).
+  ///
+  /// In en, this message translates to:
+  /// **'Big-purchase threshold'**
+  String get categoryDialogThresholdLabel;
+
+  /// Helper text under the big-purchase threshold field when there is no suggestion: what the threshold does.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.'**
+  String get categoryDialogThresholdHelper;
+
+  /// Helper text under the big-purchase threshold field when the app can suggest a value from the period's history: the suggestion first, then what the threshold does.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested from your history: {amount} — amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.'**
+  String categoryDialogThresholdHelperSuggested({required String amount});
+
+  /// Snackbar shown after an existing category was saved from the category dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Category \"{name}\" updated'**
+  String categoryDialogUpdated({required String name});
+
+  /// Snackbar shown after a new category was created from the category dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Category \"{name}\" added'**
+  String categoryDialogAdded({required String name});
+
+  /// Snackbar shown after the first period of a vault was created.
+  ///
+  /// In en, this message translates to:
+  /// **'Period \"{name}\" created!'**
+  String periodDialogCreated({required String name});
+
+  /// Snackbar shown after the next period was generated from the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Successfully rolled over to {name}!'**
+  String periodDialogRolledOver({required String name});
+
+  /// Snackbar shown after the Edit Period dialog saved a change to a period's name or start date.
+  ///
+  /// In en, this message translates to:
+  /// **'Period \"{name}\" updated.'**
+  String periodDialogUpdated({required String name});
+
+  /// Label, followed by a button showing the date, in the three period dialogs (create first, generate next, edit): the day the period starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Date:'**
+  String get periodDialogStartDate;
+
+  /// Title of the dialog that renames a period and moves its start date.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Period'**
+  String get periodDialogEditTitle;
+
+  /// Label of the name field of the Edit Period dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Period Name'**
+  String get periodDialogNameLabel;
+
+  /// Note with an info icon in the Edit Period dialog: where the period before this one ends.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous period will end the day before this start date.'**
+  String get periodDialogEditPreviousEnds;
+
+  /// Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.
+  ///
+  /// In en, this message translates to:
+  /// **'This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.'**
+  String periodDialogEditMovesPast({required String names});
+
+  /// A period's name in quotation marks, as the edit-period warning lists the periods a move passes. The quotation marks belong to the message so a language can use its own (« », „ “).
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\"'**
+  String periodDialogQuotedName({required String name});
+
+  /// Joins the last two items of a list of period names, which are already quoted: the items before them are separated by commas in the code, this message supplies the conjunction.
+  ///
+  /// In en, this message translates to:
+  /// **'{rest} and {last}'**
+  String periodDialogNamesAnd({required String rest, required String last});
+
+  /// Title of the dialog that creates the first period of an empty vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Create First Period'**
+  String get periodDialogCreateFirstTitle;
+
+  /// Label of the name field of the Create First Period dialog; the example in brackets names a month and a year, so use a month of your language.
+  ///
+  /// In en, this message translates to:
+  /// **'Period Name (e.g. February 2026)'**
+  String get periodDialogCreateFirstNameLabel;
+
+  /// Label of the currency field of the Create First Period dialog; the examples are ISO currency codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Base Currency (e.g. EUR, USD)'**
+  String get periodDialogCurrencyLabel;
+
+  /// Note with an info icon in the Create First Period dialog: how the period's end date is worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'End date is computed automatically: 30 days from start, or until the next period begins.'**
+  String get periodDialogCreateFirstEndDate;
+
+  /// Label of the confirming button of the Create First Period dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get periodDialogCreateConfirm;
+
+  /// Title of the dialog that creates the next period from the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate Next Period'**
+  String get periodDialogGenerateTitle;
+
+  /// Label of the name field of the Generate Next Period dialog; the example in brackets names a month and a year, so use a month of your language.
+  ///
+  /// In en, this message translates to:
+  /// **'New Period Name (e.g. March 2026)'**
+  String get periodDialogGenerateNameLabel;
+
+  /// Note with a copy icon in the Generate Next Period dialog: what the new period takes over from the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories and recurring planned payments are carried over from \"{template}\". One-off payments and spending are not.'**
+  String periodDialogGenerateCarriedOver({required String template});
+
+  /// Note with an info icon in the Generate Next Period dialog: where the current period ends once the new one starts.
+  ///
+  /// In en, this message translates to:
+  /// **'The previous period will automatically end the day before this start date.'**
+  String get periodDialogGeneratePreviousEnds;
+
+  /// Label of the confirming button of the Generate Next Period dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get periodDialogGenerateConfirm;
+
+  /// Due date of a planned expense that falls on the same day every month, in the category screen's list of planned payments. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.
+  ///
+  /// In en, this message translates to:
+  /// **'{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}'**
+  String plannedExpenseDueDayOfMonth({
+    required int day,
+    required String ordinal,
+  });
+
+  /// Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Planned Expense'**
+  String get plannedExpenseTitleEdit;
+
+  /// Title of the dialog that creates a planned expense; also shown for a planned income, which the same dialog creates.
+  ///
+  /// In en, this message translates to:
+  /// **'New Planned Expense'**
+  String get plannedExpenseTitleNew;
+
+  /// Label of the description field of the planned expense dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get plannedExpenseDescriptionLabel;
+
+  /// Hint inside the empty description field of the planned expense dialog: two examples of planned payments.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Rent, Insurance'**
+  String get plannedExpenseDescriptionHint;
+
+  /// Label of the amount field of the planned expense dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get plannedExpenseAmountLabel;
+
+  /// Hint inside the empty amount field of the planned expense dialog: an example amount, written the way the language writes decimals.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 150.00'**
+  String get plannedExpenseAmountHint;
+
+  /// Label above the two-way switch of the planned expense dialog that chooses how the due date is given.
+  ///
+  /// In en, this message translates to:
+  /// **'Due Date'**
+  String get plannedExpenseDueDateTitle;
+
+  /// Left segment of the switch in the planned expense dialog: the payment is due on the same day every month.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of Month'**
+  String get plannedExpenseDueTypeDayOfMonth;
+
+  /// Right segment of the switch in the planned expense dialog: the payment is due on one calendar date.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact Date'**
+  String get plannedExpenseDueTypeExact;
+
+  /// Label of the day field of the planned expense dialog, shown when the due date is a day of the month.
+  ///
+  /// In en, this message translates to:
+  /// **'Day (1-31)'**
+  String get plannedExpenseDayLabel;
+
+  /// Label of the date field of the planned expense dialog, shown when the due date is one exact date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get plannedExpenseDateLabel;
+
+  /// Shown in the date field of the planned expense dialog until a date has been picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a date'**
+  String get plannedExpenseDatePlaceholder;
+
+  /// Snackbar shown after an existing planned expense was saved from its dialog; also shown for a planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned expense \"{description}\" updated'**
+  String plannedExpenseUpdated({required String description});
+
+  /// Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned expense \"{description}\" added'**
+  String plannedExpenseAdded({required String description});
+
+  /// Title at the top of the Stats page, beside the chart icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get statsTitle;
+
+  /// Shown in place of the Stats page's list and chart while the vault has no period that has started.
+  ///
+  /// In en, this message translates to:
+  /// **'No periods to chart yet.'**
+  String get statsNoPeriods;
+
+  /// The Stats page's range, meaning no narrowing: the label of the button at the top right when no month range is set, and the first choice of the range dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'All periods'**
+  String get statsAllPeriods;
+
+  /// Label of the button at the top right of the Stats page when a month range is set: its first and last month. The en dash between them reads as "to"; a language may write the span in its own way.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String statsRangeSpan({required String start, required String end});
+
+  /// Title of the dialog opened by the range button of the Stats page, where the user picks which periods to chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Period range'**
+  String get statsRangeTitle;
+
+  /// Second choice of the range dialog: the user picks a first and a last month from the two month menus beneath it.
+  ///
+  /// In en, this message translates to:
+  /// **'From – to'**
+  String get statsRangeFromTo;
+
+  /// Label of the range dialog's button that applies the chosen range to the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get statsRangeApply;
+
+  /// Name of the first row of the Stats page's list of things to chart: everything spent and everything earned in each period, drawn as two lines. The list is narrow, so a short translation fits better.
+  ///
+  /// In en, this message translates to:
+  /// **'All (spent & earned)'**
+  String get statsSubjectAll;
+
+  /// Heading, shown in capitals, of the Stats list's group that holds the whole-period row. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTALS'**
+  String get statsGroupTotals;
+
+  /// Heading, shown in capitals, of the Stats list's group of expense categories. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'EXPENSES'**
+  String get statsGroupExpenses;
+
+  /// Heading, shown in capitals, of the Stats list's group of income categories. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'INCOME'**
+  String get statsGroupIncome;
+
+  /// Heading, shown in capitals, of the Stats list's group of payment tags. A language that does not capitalise may write it in its usual case.
+  ///
+  /// In en, this message translates to:
+  /// **'TAGS'**
+  String get statsGroupTags;
+
+  /// Hint of the search box above the Stats list, which filters the categories and tags by name.
+  ///
+  /// In en, this message translates to:
+  /// **'Search…'**
+  String get statsSearchHint;
+
+  /// Name of the line that charts everything spent in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get statsLineSpent;
+
+  /// Name of the line that charts everything earned in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned'**
+  String get statsLineEarned;
+
+  /// Shown in the Stats chart's place when the chosen month range holds no period that has started.
+  ///
+  /// In en, this message translates to:
+  /// **'No periods in this range.'**
+  String get statsNoPeriodsInRange;
+
+  /// Shown under the Stats chart when every ticked subject has nothing but zeros or gaps in the periods shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded for these subjects in this range.'**
+  String get statsNothingRecorded;
+
+  /// How many payments a picked dot on the Stats chart adds up, in the header of the payments list under the chart; an amount follows it after a bullet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} payment} other{{count} payments}}'**
+  String statsPaymentCount({required int count});
+
+  /// Shown in the payments list under the Stats chart when the picked dot has no payment behind it.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded in this period.'**
+  String get statsPaymentsEmpty;
+
+  /// Tooltip of the button that closes the payments list under the Stats chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get statsPaymentsClose;
+
+  /// Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
+  ///
+  /// In en, this message translates to:
+  /// **'limit  {amount}'**
+  String statsChartTooltipLimit({required String amount});
 }
 
 class _AppLocalizationsDelegate

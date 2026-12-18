@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
+import '../logic/amount_input.dart';
 import '../models/models.dart';
 
 /// Asks how much was actually paid — or received, for an income — when a
@@ -59,7 +61,7 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
   /// The typed amount, accepting a decimal comma; null unless it is a
   /// positive number, the same rule as the quick-add row.
   double? get _parsed {
-    final value = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
+    final value = parseAmount(_amount.text);
     return value != null && value.isFinite && value > 0 ? value : null;
   }
 
@@ -73,10 +75,15 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     final isIncome = widget.isIncome;
 
     return AlertDialog(
-      title: Text(isIncome ? 'Mark as received' : 'Mark as paid'),
+      title: Text(
+        isIncome
+            ? l10n.plannedPaymentTitleReceived
+            : l10n.plannedPaymentTitlePaid,
+      ),
       content: SizedBox(
         width: 360,
         child: Column(
@@ -92,7 +99,9 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
             ),
             const SizedBox(height: 2),
             Text(
-              'Planned ${widget.format.format(widget.planned.amount)}',
+              l10n.plannedPaymentPlanned(
+                amount: widget.format.format(widget.planned.amount),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -102,7 +111,9 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
               controller: _amount,
               autofocus: true,
               decoration: InputDecoration(
-                labelText: isIncome ? 'Amount received' : 'Amount paid',
+                labelText: isIncome
+                    ? l10n.plannedPaymentAmountReceived
+                    : l10n.plannedPaymentAmountPaid,
               ),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -117,11 +128,15 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         ElevatedButton(
           onPressed: _parsed == null ? null : _submit,
-          child: Text(isIncome ? 'Mark received' : 'Mark paid'),
+          child: Text(
+            isIncome
+                ? l10n.plannedPaymentConfirmReceived
+                : l10n.plannedPaymentConfirmPaid,
+          ),
         ),
       ],
     );

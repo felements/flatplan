@@ -6,6 +6,70 @@
     "description": "This language's own name, shown in the Language picker. Translate as the language calls itself (Русский, Čeština)."
   },
 
+  "shellNavToday": "Today",
+  "@shellNavToday": {
+    "description": "Sidebar item that opens the period covering today (or the dashboard when no period covers it)."
+  },
+
+  "shellNavStats": "Stats",
+  "@shellNavStats": {
+    "description": "Sidebar item that opens the Stats page, the charts of totals per period."
+  },
+
+  "shellNextPeriod": "Next period",
+  "@shellNextPeriod": {
+    "description": "Label of the sidebar's outlined button, next to a plus icon, that opens the dialog creating the next period."
+  },
+
+  "shellNavSettings": "Settings",
+  "@shellNavSettings": {
+    "description": "Sidebar item, anchored to the bottom, that opens the Settings page."
+  },
+
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Headline of the Settings page."
+  },
+
+  "settingsVaultTitle": "Vault",
+  "@settingsVaultTitle": {
+    "description": "Title of the section in Settings that shows the open vault, the folder or remote store holding the period files."
+  },
+
+  "settingsVaultOpenError": "Error opening vault: {detail}",
+  "@settingsVaultOpenError": {
+    "description": "Shown in the Vault section of Settings, in the error colour, when the open vault could not be opened.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no vault selected"
+      }
+    }
+  },
+
+  "settingsRemoteVaultLocation": "{kind} vault",
+  "@settingsRemoteVaultLocation": {
+    "description": "In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead.",
+    "placeholders": {
+      "kind": {
+        "type": "String",
+        "description": "The kind of remote vault, as the vault records it.",
+        "example": "gitlab"
+      }
+    }
+  },
+
+  "settingsVaultHint": "A vault is a folder of period files. Switch or manage vaults from the bottom of the sidebar.",
+  "@settingsVaultHint": {
+    "description": "Hint under the open vault in the Vault section of Settings; the vault switcher it points to sits at the bottom of the sidebar."
+  },
+
+  "settingsManageVaults": "Manage vaults",
+  "@settingsManageVaults": {
+    "description": "Label of the button in the Vault section of Settings that opens the list of vaults."
+  },
+
   "settingsLanguageTitle": "Language",
   "@settingsLanguageTitle": {
     "description": "Title of the Language setting in Settings."
@@ -25,5 +89,1689 @@
   "settingsLanguageHint": "FlatPlan follows your system language unless you pick one here.",
   "@settingsLanguageHint": {
     "description": "Hint under the Language setting explaining what the System option does."
+  },
+
+  "settingsAiTitle": "AI Insights Data",
+  "@settingsAiTitle": {
+    "description": "Title of the section in Settings about the stats file written for AI spending insights."
+  },
+
+  "settingsAiStatsToggle": "Generate current period stats",
+  "@settingsAiStatsToggle": {
+    "description": "Label of the switch in the AI Insights Data section of Settings that turns the stats file on or off."
+  },
+
+  "settingsAiStatsHint": "Writes a current_stats.md snapshot next to your period files on every change, ready to feed AI spending insights. Disabling removes the file.",
+  "@settingsAiStatsHint": {
+    "description": "Hint under the stats switch in Settings. current_stats.md is the file's real name: keep it as written."
+  },
+
+  "settingsTrackingTitle": "Active Tracking Instance",
+  "@settingsTrackingTitle": {
+    "description": "Title of the section in Settings that shows facts about the period being tracked today."
+  },
+
+  "settingsCurrentPeriod": "Current Period: {name}",
+  "@settingsCurrentPeriod": {
+    "description": "Heading of the Active Tracking Instance section in Settings when a period is being tracked.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name the user gave the current period.",
+        "example": "January 2026"
+      }
+    }
+  },
+
+  "settingsBaseCurrency": "Base Currency: {value}",
+  "@settingsBaseCurrency": {
+    "description": "A row in the Active Tracking Instance section of Settings: the currency the current period's amounts are kept in. The value is set in a stronger style than the label.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "description": "The currency code, shown in a stronger style; the app passes it in as a marker, so keep the placeholder as it is.",
+        "example": "EUR"
+      }
+    }
+  },
+
+  "settingsTotalCategories": "Total Categories: {value}",
+  "@settingsTotalCategories": {
+    "description": "A row in the Active Tracking Instance section of Settings: how many categories the current period has. The value is set in a stronger style than the label.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "description": "The number of categories, shown in a stronger style; the app passes it in as a marker, so keep the placeholder as it is.",
+        "example": "12"
+      }
+    }
+  },
+
+  "settingsNoPeriodTitle": "No active period found.",
+  "@settingsNoPeriodTitle": {
+    "description": "Heading of the Active Tracking Instance section in Settings when there is no current period."
+  },
+
+  "settingsNoPeriodHint": "You need to generate or load a period template to begin tracking.",
+  "@settingsNoPeriodHint": {
+    "description": "Hint under the heading shown in Settings when there is no current period."
+  },
+
+  "settingsAboutTitle": "About",
+  "@settingsAboutTitle": {
+    "description": "Title of the About section at the bottom of Settings."
+  },
+
+  "settingsAboutDescription": "FlatPlan is a local-first budgeting application.",
+  "@settingsAboutDescription": {
+    "description": "One-line description of the app in the About section of Settings. FlatPlan is the app's name: keep it as written."
+  },
+
+  "settingsVersion": "Version: {version}",
+  "@settingsVersion": {
+    "description": "The app's version line in the About section of Settings.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "description": "The version and build number, or an ellipsis while they are being read.",
+        "example": "1.4.0+12"
+      }
+    }
+  },
+
+  "dashboardGreetingMorning": "Good Morning",
+  "@dashboardGreetingMorning": {
+    "description": "Greeting at the top of the dashboard before noon; it opens the line that also tells when the period was last revised."
+  },
+
+  "dashboardGreetingAfternoon": "Good Afternoon",
+  "@dashboardGreetingAfternoon": {
+    "description": "Greeting at the top of the dashboard from noon until 5 pm; it opens the line that also tells when the period was last revised."
+  },
+
+  "dashboardGreetingEvening": "Good Evening",
+  "@dashboardGreetingEvening": {
+    "description": "Greeting at the top of the dashboard from 5 pm on; it opens the line that also tells when the period was last revised."
+  },
+
+  "dashboardGreetingSubtitle": "{greeting} • Last revised on {date}",
+  "@dashboardGreetingSubtitle": {
+    "description": "The small line above the period's name on the dashboard: a greeting for the time of day and when the period was last changed.",
+    "placeholders": {
+      "greeting": {
+        "type": "String",
+        "description": "One of the three greetings (morning, afternoon, evening), already translated.",
+        "example": "Good Morning"
+      },
+      "date": {
+        "type": "String",
+        "description": "The date and time the period was last changed, formatted for the language.",
+        "example": "December 26, 3:45 PM"
+      }
+    }
+  },
+
+  "dashboardPeriodDates": "{start} – {end}",
+  "@dashboardPeriodDates": {
+    "description": "The first and last day of the period, under its name on the dashboard; a bullet and the days remaining (or the period's length) follow it.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "description": "The period's first day, formatted for the language.",
+        "example": "Dec 1"
+      },
+      "end": {
+        "type": "String",
+        "description": "The period's last day, formatted for the language.",
+        "example": "Dec 31"
+      }
+    }
+  },
+
+  "dashboardDaysRemaining": "{count, plural, one{{count} day remaining} other{{count} days remaining}}",
+  "@dashboardDaysRemaining": {
+    "description": "Under the period's name on the dashboard, for a period that is running now: how many days are left, today included.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of days left.",
+        "example": "12"
+      }
+    }
+  },
+
+  "dashboardPeriodLength": "{count, plural, one{{count} day} other{{count} days}}",
+  "@dashboardPeriodLength": {
+    "description": "Under the period's name on the dashboard, for a period that is not running now (finished or still to come): how many days it lasts.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of days in the period.",
+        "example": "30"
+      }
+    }
+  },
+
+  "dashboardPeriodActions": "Period actions",
+  "@dashboardPeriodActions": {
+    "description": "Tooltip of the three-dots button beside the period's name on the dashboard; it opens a menu with Edit Period and Manage Categories."
+  },
+
+  "dashboardEditPeriod": "Edit Period",
+  "@dashboardEditPeriod": {
+    "description": "Item of the dashboard's period menu that opens the dialog to edit the period's name, start date and currency."
+  },
+
+  "dashboardManageCategories": "Manage Categories",
+  "@dashboardManageCategories": {
+    "description": "Item of the dashboard's period menu that opens the list of the period's categories to add, edit or remove."
+  },
+
+  "dashboardBudgetTitle": "Total Budget (plan)",
+  "@dashboardBudgetTitle": {
+    "description": "Title of the first summary card on the dashboard: the sum of the planned expenses. (plan) says these are planned figures."
+  },
+
+  "dashboardBudgetOf": "of {amount}",
+  "@dashboardBudgetOf": {
+    "description": "Subtitle of the Total Budget card, under the planned expenses: they are measured against the planned income.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The planned income, with its currency.",
+        "example": "€3,000"
+      }
+    }
+  },
+
+  "dashboardBudgetTooltip": "Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.",
+  "@dashboardBudgetTooltip": {
+    "description": "Tooltip of the Total Budget card's info icon."
+  },
+
+  "dashboardSpentTitle": "Total Spent (fact)",
+  "@dashboardSpentTitle": {
+    "description": "Title of the second summary card on the dashboard: what has really been spent so far. (fact) says these are actual figures, as opposed to the plan."
+  },
+
+  "dashboardSpentVsIncome": "vs {amount} income",
+  "@dashboardSpentVsIncome": {
+    "description": "Subtitle of the Total Spent card: the spending set against the income actually received.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The income actually received, with its currency.",
+        "example": "€3,000"
+      }
+    }
+  },
+
+  "dashboardSpentTooltip": "Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.",
+  "@dashboardSpentTooltip": {
+    "description": "Tooltip of the Total Spent card's info icon."
+  },
+
+  "dashboardOverBudgetTitle": "Over Budget",
+  "@dashboardOverBudgetTitle": {
+    "description": "Title of the third summary card on the dashboard: how far spending is over the plan."
+  },
+
+  "dashboardOverBudgetNone": "all categories within limit",
+  "@dashboardOverBudgetNone": {
+    "description": "Subtitle of the Over Budget card when no expense category has spent more than its limit."
+  },
+
+  "dashboardOverBudgetCount": "{total, plural, one{{over} of {total} category over limit} other{{over} of {total} categories over limit}}",
+  "@dashboardOverBudgetCount": {
+    "description": "Subtitle of the Over Budget card when some expense categories have spent more than their limit. The number of categories decides the plural: 1 of 1 category, 1 of 2 categories.",
+    "placeholders": {
+      "over": {
+        "type": "int",
+        "description": "How many expense categories are over their limit.",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "description": "How many expense categories the period has in all.",
+        "example": "9"
+      }
+    }
+  },
+
+  "dashboardOverBudgetTooltip": "How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.",
+  "@dashboardOverBudgetTooltip": {
+    "description": "Tooltip of the Over Budget card's info icon."
+  },
+
+  "dashboardFreeMoneyTitle": "Free Money",
+  "@dashboardFreeMoneyTitle": {
+    "description": "Title of the fourth summary card on the dashboard: the income received that the planned expenses do not claim."
+  },
+
+  "dashboardFreeMoneySubtitle": "fact income – plan expenses",
+  "@dashboardFreeMoneySubtitle": {
+    "description": "Subtitle of the Free Money card: how the figure is worked out, the income actually received minus the planned expenses."
+  },
+
+  "dashboardFreeMoneyTooltip": "The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.",
+  "@dashboardFreeMoneyTooltip": {
+    "description": "Tooltip of the Free Money card's info icon."
+  },
+
+  "dashboardSectionMandatory": "Mandatory Expenses",
+  "@dashboardSectionMandatory": {
+    "description": "Heading of the dashboard's section of mandatory expense categories (rent, bills); the spent and planned totals of the section sit at its right."
+  },
+
+  "dashboardSectionOptional": "Optional Living Pool",
+  "@dashboardSectionOptional": {
+    "description": "Heading of the dashboard's section of optional expense categories (groceries, fun); the spent and planned totals of the section sit at its right."
+  },
+
+  "dashboardSectionIncomes": "Incomes",
+  "@dashboardSectionIncomes": {
+    "description": "Heading of the dashboard's section of income categories; the received and planned totals of the section sit at its right."
+  },
+
+  "dashboardTypicalLine": "usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}",
+  "@dashboardTypicalLine": {
+    "description": "Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The usual size of a purchase, with its currency.",
+        "example": "€60"
+      },
+      "days": {
+        "type": "int",
+        "description": "How many days apart the budget left affords such purchases.",
+        "example": "4"
+      }
+    }
+  },
+
+  "dashboardTrendOver": "averaging {rate}/day — heading {overshoot} over",
+  "@dashboardTrendOver": {
+    "description": "Insight line on a category tile of the dashboard: at the pace of the previous period the category will end over its limit. The line is in the error colour.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, with its currency.",
+        "example": "€45"
+      },
+      "overshoot": {
+        "type": "String",
+        "description": "How far over the limit the category is heading, with its currency.",
+        "example": "€120"
+      }
+    }
+  },
+
+  "dashboardTrendWithin": "averaging {rate}/day — within budget",
+  "@dashboardTrendWithin": {
+    "description": "Insight line on a category tile of the dashboard: at the pace of the previous period the category stays within its limit.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, with its currency.",
+        "example": "€45"
+      }
+    }
+  },
+
+  "dashboardPastPace": "averaged {average}/day of {planned}/day planned",
+  "@dashboardPastPace": {
+    "description": "Line on a category tile of a finished period: what was spent per day on average against what the limit allowed per day.",
+    "placeholders": {
+      "average": {
+        "type": "String",
+        "description": "The average spending per day over the period, with its currency.",
+        "example": "€133"
+      },
+      "planned": {
+        "type": "String",
+        "description": "The spending per day the category's limit allowed, with its currency.",
+        "example": "€467"
+      }
+    }
+  },
+
+  "dashboardPastPaceUnplanned": "averaged {average}/day",
+  "@dashboardPastPaceUnplanned": {
+    "description": "Line on a category tile of a finished period that had no daily plan: what was spent per day on average.",
+    "placeholders": {
+      "average": {
+        "type": "String",
+        "description": "The average spending per day over the period, with its currency.",
+        "example": "€133"
+      }
+    }
+  },
+
+  "dashboardSyncAttention": "Sync needs your attention.",
+  "@dashboardSyncAttention": {
+    "description": "Message of the banner above the dashboard when syncing the vault failed in a way the user must act on and the server gave no reason."
+  },
+
+  "dashboardWelcomeTitle": "Welcome to FlatPlan",
+  "@dashboardWelcomeTitle": {
+    "description": "Headline of the dashboard's empty state, shown while the vault has no period. FlatPlan is the app's name: keep it as written."
+  },
+
+  "dashboardNoPeriod": "No active tracking period found.",
+  "@dashboardNoPeriod": {
+    "description": "Line under the empty state's headline on the dashboard."
+  },
+
+  "dashboardCreateFirstPeriod": "Create first period",
+  "@dashboardCreateFirstPeriod": {
+    "description": "Label of the button on the dashboard's empty state that opens the dialog creating the vault's first period."
+  },
+
+  "dashboardVaultUnavailable": "Vault unavailable",
+  "@dashboardVaultUnavailable": {
+    "description": "Headline shown in place of the dashboard when the selected vault cannot be opened; the reason is shown under it."
+  },
+
+  "dashboardOpenVaultSettings": "Open vault settings",
+  "@dashboardOpenVaultSettings": {
+    "description": "Label of the button under the Vault unavailable headline that opens the settings of the vault that cannot be opened."
+  },
+
+  "commonPlannedExceedsLimit": "Planned expenses exceed the limit",
+  "@commonPlannedExceedsLimit": {
+    "description": "Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name."
+  },
+
+  "categoryTileDailyLeft": "{amount} / day left",
+  "@categoryTileDailyLeft": {
+    "description": "Line on the tile of a category with a daily allowance: how much can be spent per day for the rest of the period. Other insights may follow it, set off by a bullet.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount left to spend per day, with its currency.",
+        "example": "€38"
+      }
+    }
+  },
+
+  "categoryTileSafePerShop": "{amount} safe per shop",
+  "@categoryTileSafePerShop": {
+    "description": "Insight on the tile of a category with a big-purchase threshold, shown before the amount left per day: how much one shopping trip can cost without endangering the rest of the period.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The safe size of one shopping trip, with its currency.",
+        "example": "€54"
+      }
+    }
+  },
+
+  "categoryTilePlannedCompleted": "Planned Expense: completed",
+  "@categoryTilePlannedCompleted": {
+    "description": "Tooltip of a green dot on a category tile: a planned expense of the category that has been paid; also shown for a planned income that has been received."
+  },
+
+  "categoryTilePlannedPending": "Planned Expense: pending",
+  "@categoryTilePlannedPending": {
+    "description": "Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due; also shown for a planned income that is not yet received."
+  },
+
+  "categoryTilePlannedOverdue": "Planned Expense: overdue",
+  "@categoryTilePlannedOverdue": {
+    "description": "Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid; also shown for a planned income that is past its due date and not received."
+  },
+
+  "periodLoadBanner": "{count, plural, one{{count} period file could not be read} other{{count} period files could not be read}}",
+  "@periodLoadBanner": {
+    "description": "Warning banner above the dashboard when some of the vault's period files could not be read; a View details button follows it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many period files could not be read.",
+        "example": "2"
+      }
+    }
+  },
+
+  "periodLoadViewDetails": "View details",
+  "@periodLoadViewDetails": {
+    "description": "Label of the button in the period-file warning banner that opens Settings, where each unreadable file is listed."
+  },
+
+  "periodLoadListHint": "These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.",
+  "@periodLoadListHint": {
+    "description": "Explanation above the list of unreadable period files in Settings."
+  },
+
+  "tagChipNoComment": "No comment",
+  "@tagChipNoComment": {
+    "description": "Shown in place of a payment's comment when the payment has none."
+  },
+
+  "topTagsTitle": "Top tags",
+  "@topTagsTitle": {
+    "description": "Title of the dashboard card listing the most-spent #tags of the period."
+  },
+
+  "topTagsTooltip": "Spending per #tag in payment comments: in this period, and in total across every period. A payment with several tags counts in full under each of them.",
+  "@topTagsTooltip": {
+    "description": "Tooltip of the info icon on the Top tags card. #tag is how a user marks a tag in a payment's comment: keep the # as written."
+  },
+
+  "topTagsPeriodColumn": "period",
+  "@topTagsPeriodColumn": {
+    "description": "Heading, a single short word, of the Top tags card's first amount column: what each tag cost in this period."
+  },
+
+  "topTagsTotalColumn": "total",
+  "@topTagsTotalColumn": {
+    "description": "Heading, a single short word, of the Top tags card's second amount column: what each tag cost across all periods."
+  },
+
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Label of the button that closes a dialog without making its change."
+  },
+
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Label of the button that confirms an edit dialog and saves the change (the dialogs that edit a category, a planned expense or a period)."
+  },
+
+  "commonAdd": "Add",
+  "@commonAdd": {
+    "description": "Label of the button that confirms a dialog that creates an item, such as a category or a planned expense."
+  },
+
+  "commonLoadError": "Error: {detail}",
+  "@commonLoadError": {
+    "description": "Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no period"
+      }
+    }
+  },
+
+  "commonPeriodNotFound": "Period not found.",
+  "@commonPeriodNotFound": {
+    "description": "Shown in place of a category's own screen and of the Manage Categories page when the period they were opened for does not exist (any more)."
+  },
+
+  "categoryDetailCategoryNotFound": "Category not found.",
+  "@categoryDetailCategoryNotFound": {
+    "description": "Shown in place of a category's own screen when the period has no category with that id (it was removed)."
+  },
+
+  "categoryDetailSummaryExpense": "Spent: {spent} / Limit: {limit}",
+  "@categoryDetailSummaryExpense": {
+    "description": "Line under the name of an expense category, at the top of its own screen: what has been spent against the limit.",
+    "placeholders": {
+      "spent": {
+        "type": "String",
+        "description": "What has been spent in the category so far, with its currency.",
+        "example": "€420"
+      },
+      "limit": {
+        "type": "String",
+        "description": "The category's limit for the period, with its currency.",
+        "example": "€600"
+      }
+    }
+  },
+
+  "categoryDetailSummaryIncome": "Received: {received} / Expected: {expected}",
+  "@categoryDetailSummaryIncome": {
+    "description": "Line under the name of an income category, at the top of its own screen: what has been received against what was expected.",
+    "placeholders": {
+      "received": {
+        "type": "String",
+        "description": "The income received in the category so far, with its currency.",
+        "example": "€2,400"
+      },
+      "expected": {
+        "type": "String",
+        "description": "The income the category expects for the period, with its currency.",
+        "example": "€3,000"
+      }
+    }
+  },
+
+  "categoryDetailExtra": "Extra: {amount}",
+  "@categoryDetailExtra": {
+    "description": "Badge at the top right of an income category's own screen once more has been received than expected: the surplus.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How much more was received than expected, with its currency.",
+        "example": "€150"
+      }
+    }
+  },
+
+  "categoryDetailRemaining": "Remaining: {amount}",
+  "@categoryDetailRemaining": {
+    "description": "Badge at the top right of a category's own screen: what is left of the limit (negative when the limit is exceeded) or, for an income, what is still to be received.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount left, with its currency; it may be negative.",
+        "example": "€180"
+      }
+    }
+  },
+
+  "categoryDetailPaidAmount": "paid {amount}",
+  "@categoryDetailPaidAmount": {
+    "description": "Small line on a completed planned expense when the amount really paid differs from the planned one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount really paid, with its currency.",
+        "example": "€62"
+      }
+    }
+  },
+
+  "categoryDetailReceivedAmount": "received {amount}",
+  "@categoryDetailReceivedAmount": {
+    "description": "Small line on a completed planned income when the amount really received differs from the planned one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount really received, with its currency.",
+        "example": "€2,900"
+      }
+    }
+  },
+
+  "categoryDetailEdit": "Edit",
+  "@categoryDetailEdit": {
+    "description": "Tooltip of the pencil button on a planned expense or income that opens its editor."
+  },
+
+  "categoryDetailRemove": "Remove",
+  "@categoryDetailRemove": {
+    "description": "Tooltip of the cross button on a planned expense (or planned income), and the confirming button of the dialog that asks whether to remove it."
+  },
+
+  "categoryDetailRemovePlannedTitle": "Remove Planned Expense?",
+  "@categoryDetailRemovePlannedTitle": {
+    "description": "Title of the dialog that asks for confirmation before a planned expense (or planned income) is removed."
+  },
+
+  "categoryDetailRemovePlannedBody": "This will remove \"{description}\" and any linked actual record.",
+  "@categoryDetailRemovePlannedBody": {
+    "description": "Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too. Also shown for a planned income, whose received payment goes too.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
+        "example": "Rent"
+      }
+    }
+  },
+
+  "categoryDetailRemoveIncome": "Remove income",
+  "@categoryDetailRemoveIncome": {
+    "description": "Tooltip of the cross button on a received payment of an income category."
+  },
+
+  "categoryDetailRemoveExpense": "Remove expense",
+  "@categoryDetailRemoveExpense": {
+    "description": "Tooltip of the cross button on a payment of an expense category."
+  },
+
+  "categoryDetailAmountLabel": "Amount",
+  "@categoryDetailAmountLabel": {
+    "description": "Label of the amount field in the row at the bottom of a category's own screen, where a payment is recorded."
+  },
+
+  "categoryDetailCommentLabel": "Comment / Merchant (Optional)",
+  "@categoryDetailCommentLabel": {
+    "description": "Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags."
+  },
+
+  "categoryDetailPlannedIncomesTitle": "Planned Incomes",
+  "@categoryDetailPlannedIncomesTitle": {
+    "description": "Heading of the list of planned incomes of an income category, left (or, on a narrow screen, above) of the received payments."
+  },
+
+  "categoryDetailPlannedExpensesTitle": "Planned Expenses",
+  "@categoryDetailPlannedExpensesTitle": {
+    "description": "Heading of the list of planned expenses of an expense category, left (or, on a narrow screen, above) of the payments."
+  },
+
+  "categoryDetailActualIncomeTitle": "Actual Income",
+  "@categoryDetailActualIncomeTitle": {
+    "description": "Heading of the list of payments really received in an income category."
+  },
+
+  "categoryDetailActualSpendingTitle": "Actual Spending",
+  "@categoryDetailActualSpendingTitle": {
+    "description": "Heading of the list of payments really made in an expense category."
+  },
+
+  "categoryDetailNoPlannedIncomes": "No planned incomes.",
+  "@categoryDetailNoPlannedIncomes": {
+    "description": "Shown in place of the list of planned incomes when an income category has none."
+  },
+
+  "categoryDetailNoPlannedExpenses": "No planned expenses.",
+  "@categoryDetailNoPlannedExpenses": {
+    "description": "Shown in place of the list of planned expenses when an expense category has none."
+  },
+
+  "categoryDetailNoActualIncome": "No actual income yet.",
+  "@categoryDetailNoActualIncome": {
+    "description": "Shown in place of the list of received payments when an income category has none yet."
+  },
+
+  "categoryDetailNoActualSpending": "No actual spending yet.",
+  "@categoryDetailNoActualSpending": {
+    "description": "Shown in place of the list of payments when an expense category has none yet."
+  },
+
+  "budgetScalePerDayLeft": "per day left",
+  "@budgetScalePerDayLeft": {
+    "description": "Label under the big figure of the budget scale (the infographic at the top of a daily-allowance category's own screen): how much can be spent per day for the rest of the period."
+  },
+
+  "budgetScaleAveragedPerDay": "averaged per day",
+  "@budgetScaleAveragedPerDay": {
+    "description": "Label under the big figure of the budget scale of a finished period: what was spent per day on average."
+  },
+
+  "budgetScalePlannedPerDay": "{amount} / day planned",
+  "@budgetScalePlannedPerDay": {
+    "description": "Line under the \"averaged per day\" figure of a finished period: what the limit allowed per day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The spending per day the limit allowed, with its currency.",
+        "example": "€467"
+      }
+    }
+  },
+
+  "budgetScaleAmountPerDay": "{amount} / day",
+  "@budgetScaleAmountPerDay": {
+    "description": "An amount per day, in the budget scale's forecast sentence (\"At last period's pace, {amount} / day → …\"); it is set in a stronger style.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, with its currency.",
+        "example": "€45"
+      }
+    }
+  },
+
+  "budgetScaleOverLimit": "{amount} over the limit",
+  "@budgetScaleOverLimit": {
+    "description": "In the budget scale when the limit is already exceeded, in the error colour: under the big figure and in the legend of the Budget bar.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How far over the limit the spending is, with its currency; an overshoot under one unit keeps its cents.",
+        "example": "€1,400"
+      }
+    }
+  },
+
+  "budgetScaleBasedOnPeriods": "{count, plural, one{Based on your last {count} period.} other{Based on your last {count} periods.}}",
+  "@budgetScaleBasedOnPeriods": {
+    "description": "Tooltip of the \"safe per shop\" figure in the budget scale: how much history the advice is drawn from. The history is never shorter than two periods.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many past periods the advice is based on.",
+        "example": "3"
+      }
+    }
+  },
+
+  "budgetScaleSafePerShop": "safe per shop",
+  "@budgetScaleSafePerShop": {
+    "description": "Label under the big figure of the budget scale: how much one shopping trip can cost without endangering the rest of the period."
+  },
+
+  "budgetScaleUsualShop": "usual shop {amount}",
+  "@budgetScaleUsualShop": {
+    "description": "Line under the \"safe per shop\" figure: what a shopping trip usually cost in the past, for comparison.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The usual cost of one shopping trip, with its currency.",
+        "example": "€62"
+      }
+    }
+  },
+
+  "budgetScaleTypicalPurchase": "typical purchase",
+  "@budgetScaleTypicalPurchase": {
+    "description": "Label under the big figure of the budget scale for a category without a big-purchase threshold: the median size of a purchase in the past; the line under it says how often the budget left affords one."
+  },
+
+  "budgetScaleLimit": "Limit {amount}",
+  "@budgetScaleLimit": {
+    "description": "Label above the Budget bar of the budget scale, beside the mark showing where the limit lies.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The category's limit for the period, with its currency.",
+        "example": "€25,000"
+      }
+    }
+  },
+
+  "budgetScaleBudgetRow": "Budget",
+  "@budgetScaleBudgetRow": {
+    "description": "Label, a single short word, at the left of the first bar of the budget scale, which splits the limit into what is spent, held back and left."
+  },
+
+  "budgetScaleForecastRow": "Forecast",
+  "@budgetScaleForecastRow": {
+    "description": "Label, a single short word, at the left of the second bar of the budget scale, which shows where the period lands at the previous period's pace."
+  },
+
+  "budgetScaleForecast": "At last period's pace, {rate} → {projected} · {verdict}",
+  "@budgetScaleForecast": {
+    "description": "Sentence under the Forecast bar of the budget scale. The rate and the verdict are set in a stronger style, so each reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, already worded (\"€45 / day\").",
+        "example": "€45 / day"
+      },
+      "projected": {
+        "type": "String",
+        "description": "Where the period's total lands at that pace, with its currency.",
+        "example": "€1,350"
+      },
+      "verdict": {
+        "type": "String",
+        "description": "How that total compares with the limit, already worded: \"€120 over budget\" in the error colour or \"€90 under the limit\".",
+        "example": "€120 over budget"
+      }
+    }
+  },
+
+  "budgetScaleOverBudget": "{amount} over budget",
+  "@budgetScaleOverBudget": {
+    "description": "The verdict of the forecast sentence when the period will end over its limit; it is set in the error colour.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How far over the limit the forecast lands, with its currency.",
+        "example": "€120"
+      }
+    }
+  },
+
+  "budgetScaleUnderLimit": "{amount} under the limit",
+  "@budgetScaleUnderLimit": {
+    "description": "The verdict of the forecast sentence when the period will end within its limit.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How far under the limit the forecast lands, with its currency.",
+        "example": "€90"
+      }
+    }
+  },
+
+  "budgetScaleSpent": "Spent {amount}",
+  "@budgetScaleSpent": {
+    "description": "First item of the legend of the Budget bar: what has been spent so far. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "What has been spent so far, with its currency.",
+        "example": "€6,157"
+      }
+    }
+  },
+
+  "budgetScaleReserveTooltip": "{count, plural, one{Small purchases took up to {share}% of the budget in your last {count} period.} other{Small purchases took up to {share}% of the budget in your last {count} periods.}}",
+  "@budgetScaleReserveTooltip": {
+    "description": "Tooltip of the \"Small purchases\" item in the legend of the Budget bar: how much of the budget small purchases took in the past. The history is never shorter than two periods.",
+    "placeholders": {
+      "share": {
+        "type": "int",
+        "description": "The highest share of the budget small purchases took, in percent.",
+        "example": "32"
+      },
+      "count": {
+        "type": "int",
+        "description": "How many past periods the figure is drawn from.",
+        "example": "3"
+      }
+    }
+  },
+
+  "budgetScaleReserve": "Small purchases {amount} · {share}% of limit",
+  "@budgetScaleReserve": {
+    "description": "Legend item of the Budget bar: the part of the budget held back for small purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The reserve held back for small purchases, with its currency.",
+        "example": "€7,299"
+      },
+      "share": {
+        "type": "int",
+        "description": "The reserve as a share of the limit, in percent.",
+        "example": "32"
+      }
+    }
+  },
+
+  "budgetScaleReserveUsedUp": "Small purchases reserve used up",
+  "@budgetScaleReserveUsedUp": {
+    "description": "Legend item of the Budget bar when the money held back for small purchases has been spent."
+  },
+
+  "budgetScaleShops": "Shops {amount} = {trips} × {basket} · {cadence}",
+  "@budgetScaleShops": {
+    "description": "Legend item of the Budget bar: the part of the budget for shopping trips, as the number of trips left times the safe cost of one, and how often a trip comes. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget for shopping trips, with its currency.",
+        "example": "€11,544"
+      },
+      "trips": {
+        "type": "String",
+        "description": "How many trips are left, with one decimal.",
+        "example": "14.3"
+      },
+      "basket": {
+        "type": "String",
+        "description": "The safe cost of one trip, with its currency.",
+        "example": "€810"
+      },
+      "cadence": {
+        "type": "String",
+        "description": "How often a trip comes, already worded (\"one every 2 days\").",
+        "example": "one every 2 days"
+      }
+    }
+  },
+
+  "budgetScaleCadence": "{days, plural, one{one every day} other{one every {days} days}}",
+  "@budgetScaleCadence": {
+    "description": "How often something recurs in the budget scale: once in so many days. One message serves two referents, a shopping trip (in the Shops legend item) and a purchase (in the typical-purchase figure), so a translation must fit both: avoid a wording whose gender or agreement fits only one of them (a gendered \"one\"). The number is rounded to one decimal, so it may be fractional (2.5).",
+    "placeholders": {
+      "days": {
+        "type": "num",
+        "format": "decimalPattern",
+        "description": "The number of days between two occurrences, at most one decimal.",
+        "example": "2.5"
+      }
+    }
+  },
+
+  "budgetScaleRemaining": "Remaining {amount}",
+  "@budgetScaleRemaining": {
+    "description": "Legend item of the Budget bar: the part of the budget still free to spend. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget still free, with its currency.",
+        "example": "€2,550"
+      }
+    }
+  },
+
+  "budgetScaleRemainingTypical": "Remaining {amount} ≈ {count} × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}",
+  "@budgetScaleRemainingTypical": {
+    "description": "Legend item of the Budget bar: the part of the budget still free to spend, as roughly so many typical purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget still free, with its currency.",
+        "example": "€2,550"
+      },
+      "count": {
+        "type": "int",
+        "description": "How many typical purchases the free money affords, rounded.",
+        "example": "9"
+      },
+      "typical": {
+        "type": "String",
+        "description": "The typical size of a purchase, with its currency.",
+        "example": "€280"
+      },
+      "purchases": {
+        "type": "int",
+        "description": "How many past purchases the typical size is drawn from.",
+        "example": "34"
+      }
+    }
+  },
+
+  "budgetScaleRemainingLessThanOne": "Remaining {amount} < 1 × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}",
+  "@budgetScaleRemainingLessThanOne": {
+    "description": "Legend item of the Budget bar like the one with ≈, for when the free money does not afford even one typical purchase. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget still free, with its currency.",
+        "example": "€200"
+      },
+      "typical": {
+        "type": "String",
+        "description": "The typical size of a purchase, with its currency.",
+        "example": "€280"
+      },
+      "purchases": {
+        "type": "int",
+        "description": "How many past purchases the typical size is drawn from.",
+        "example": "34"
+      }
+    }
+  },
+
+  "plannedPaymentTitlePaid": "Mark as paid",
+  "@plannedPaymentTitlePaid": {
+    "description": "Title of the dialog that opens when a planned expense is ticked off: it asks what was really paid."
+  },
+
+  "plannedPaymentTitleReceived": "Mark as received",
+  "@plannedPaymentTitleReceived": {
+    "description": "Title of the dialog that opens when a planned income is ticked off: it asks what was really received."
+  },
+
+  "plannedPaymentPlanned": "Planned {amount}",
+  "@plannedPaymentPlanned": {
+    "description": "Line under the planned expense's description in the Mark as paid dialog: the amount that was planned.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The planned amount, with its currency.",
+        "example": "€60"
+      }
+    }
+  },
+
+  "plannedPaymentAmountPaid": "Amount paid",
+  "@plannedPaymentAmountPaid": {
+    "description": "Label of the amount field in the Mark as paid dialog of a planned expense."
+  },
+
+  "plannedPaymentAmountReceived": "Amount received",
+  "@plannedPaymentAmountReceived": {
+    "description": "Label of the amount field in the Mark as received dialog of a planned income."
+  },
+
+  "plannedPaymentConfirmPaid": "Mark paid",
+  "@plannedPaymentConfirmPaid": {
+    "description": "Label of the confirming button of the Mark as paid dialog; it records the payment."
+  },
+
+  "plannedPaymentConfirmReceived": "Mark received",
+  "@plannedPaymentConfirmReceived": {
+    "description": "Label of the confirming button of the Mark as received dialog; it records the income."
+  },
+
+  "categoryEditorBackTooltip": "Back to Period",
+  "@categoryEditorBackTooltip": {
+    "description": "Tooltip of the arrow button at the top left of the Manage Categories page; it returns to the period's dashboard."
+  },
+
+  "categoryEditorTitle": "Manage Categories",
+  "@categoryEditorTitle": {
+    "description": "Headline of the page that lists a period's categories for editing; the period's name sits under it."
+  },
+
+  "categoryEditorAddCategory": "Add Category",
+  "@categoryEditorAddCategory": {
+    "description": "Label of the button, beside a plus icon, at the top right of the Manage Categories page that opens the dialog creating a category."
+  },
+
+  "categoryEditorCount": "{count, plural, one{{count} category configured} other{{count} categories configured}}",
+  "@categoryEditorCount": {
+    "description": "Line under the headline of the Manage Categories page: how many categories the period has. The number decides the plural: 1 category, 2 categories.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of categories in the period.",
+        "example": "5"
+      }
+    }
+  },
+
+  "categoryEditorEmptyTitle": "No categories yet",
+  "@categoryEditorEmptyTitle": {
+    "description": "Heading in the middle of the Manage Categories page when the period has no category."
+  },
+
+  "categoryEditorEmptyHint": "Tap \"Add Category\" to get started.",
+  "@categoryEditorEmptyHint": {
+    "description": "Hint under the No categories yet heading. It names the Add Category button, so it must use the same words as that button's label."
+  },
+
+  "categoryEditorDeleteTitle": "Delete Category",
+  "@categoryEditorDeleteTitle": {
+    "description": "Title of the dialog that asks for confirmation before a category is deleted."
+  },
+
+  "categoryEditorDeleteBodyExpense": "Are you sure you want to delete \"{name}\"? All planned and recorded expenses in this category will be lost.",
+  "@categoryEditorDeleteBodyExpense": {
+    "description": "Text of the dialog that asks for confirmation before an expense category (mandatory or optional) is deleted: its planned and recorded payments go with it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "categoryEditorDeleteBodyIncome": "Are you sure you want to delete \"{name}\"? All planned and recorded incomes in this category will be lost.",
+  "@categoryEditorDeleteBodyIncome": {
+    "description": "Text of the dialog that asks for confirmation before an income category is deleted: its planned and recorded incomes go with it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Salary"
+      }
+    }
+  },
+
+  "categoryEditorDeleteConfirm": "Delete",
+  "@categoryEditorDeleteConfirm": {
+    "description": "Label of the red button of the delete-category dialog that deletes the category."
+  },
+
+  "categoryEditorDeleted": "Category \"{name}\" deleted",
+  "@categoryEditorDeleted": {
+    "description": "Snackbar shown after a category was deleted on the Manage Categories page.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The deleted category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "categoryEditorBadgeMandatory": "Mandatory",
+  "@categoryEditorBadgeMandatory": {
+    "description": "Small red badge at the left of a category's row on the Manage Categories page: the category is a mandatory expense."
+  },
+
+  "categoryEditorBadgeOptional": "Optional",
+  "@categoryEditorBadgeOptional": {
+    "description": "Small badge at the left of a category's row on the Manage Categories page: the category is an optional expense."
+  },
+
+  "categoryEditorBadgeIncome": "Income",
+  "@categoryEditorBadgeIncome": {
+    "description": "Small green badge at the left of a category's row on the Manage Categories page: the category is an income."
+  },
+
+  "categoryEditorLimitBadge": "{amount} limit",
+  "@categoryEditorLimitBadge": {
+    "description": "Badge at the right of an expense category's row on the Manage Categories page: the spending limit set for the category.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The limit as a whole number, without a currency.",
+        "example": "500"
+      }
+    }
+  },
+
+  "categoryEditorExpectedBadge": "{amount} expected",
+  "@categoryEditorExpectedBadge": {
+    "description": "Badge at the right of an income category's row on the Manage Categories page: the income expected for the category.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The expected income as a whole number, without a currency.",
+        "example": "2500"
+      }
+    }
+  },
+
+  "categoryEditorDailyAllowanceTooltip": "Daily allowance enabled",
+  "@categoryEditorDailyAllowanceTooltip": {
+    "description": "Tooltip of the small calendar icon on a category's row on the Manage Categories page: the category shows a per-day budget."
+  },
+
+  "categoryEditorPlannedExpensesTooltip": "{count, plural, one{{count} planned expense} other{{count} planned expenses}}",
+  "@categoryEditorPlannedExpensesTooltip": {
+    "description": "Tooltip of the checklist icon and number on an expense category's row on the Manage Categories page: how many planned expenses the category has. The number decides the plural: 1 planned expense, 2 planned expenses.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of planned expenses in the category.",
+        "example": "3"
+      }
+    }
+  },
+
+  "categoryEditorPlannedIncomesTooltip": "{count, plural, one{{count} planned income} other{{count} planned incomes}}",
+  "@categoryEditorPlannedIncomesTooltip": {
+    "description": "Tooltip of the checklist icon and number on an income category's row on the Manage Categories page: how many planned incomes the category has. The number decides the plural: 1 planned income, 2 planned incomes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of planned incomes in the category.",
+        "example": "3"
+      }
+    }
+  },
+
+  "categoryEditorDeleteTooltip": "Delete category",
+  "@categoryEditorDeleteTooltip": {
+    "description": "Tooltip of the trash button at the right of a category's row on the Manage Categories page; it opens the delete confirmation."
+  },
+
+  "categoryDialogTitleEdit": "Edit Category",
+  "@categoryDialogTitleEdit": {
+    "description": "Title of the dialog that edits an existing category."
+  },
+
+  "categoryDialogTitleNew": "New Category",
+  "@categoryDialogTitleNew": {
+    "description": "Title of the dialog that creates a category."
+  },
+
+  "categoryDialogNameLabel": "Category Name",
+  "@categoryDialogNameLabel": {
+    "description": "Label of the name field of the category dialog."
+  },
+
+  "categoryDialogNameHint": "e.g. Groceries, Rent",
+  "@categoryDialogNameHint": {
+    "description": "Hint inside the empty name field of the category dialog: two examples of category names."
+  },
+
+  "categoryDialogDescriptionLabel": "Description (optional)",
+  "@categoryDialogDescriptionLabel": {
+    "description": "Label of the description field of the category dialog; the field may stay empty."
+  },
+
+  "categoryDialogLimitLabel": "Spending Limit (optional)",
+  "@categoryDialogLimitLabel": {
+    "description": "Label of the amount field of the category dialog for an expense category: the most the category should spend in a period; the field may stay empty."
+  },
+
+  "categoryDialogExpectedLabel": "Expected Amount (optional)",
+  "@categoryDialogExpectedLabel": {
+    "description": "Label of the amount field of the category dialog for an income category: the income the category should bring in a period; the field may stay empty."
+  },
+
+  "categoryDialogLimitHint": "e.g. 500.00",
+  "@categoryDialogLimitHint": {
+    "description": "Hint inside the empty amount field of the category dialog: an example amount, written the way the language writes decimals."
+  },
+
+  "categoryDialogTypeLabel": "Category Type",
+  "@categoryDialogTypeLabel": {
+    "description": "Label above the drop-down list in the category dialog that picks what kind of category it is."
+  },
+
+  "categoryDialogTypeMandatory": "Mandatory Expense",
+  "@categoryDialogTypeMandatory": {
+    "description": "Entry of the category type drop-down: spending that cannot be skipped (rent, bills)."
+  },
+
+  "categoryDialogTypeOptional": "Optional Expense",
+  "@categoryDialogTypeOptional": {
+    "description": "Entry of the category type drop-down: spending that is a choice (groceries, fun)."
+  },
+
+  "categoryDialogTypeIncome": "Income",
+  "@categoryDialogTypeIncome": {
+    "description": "Entry of the category type drop-down: money coming in."
+  },
+
+  "categoryDialogDailyAllowance": "Daily Allowance",
+  "@categoryDialogDailyAllowance": {
+    "description": "Title of the switch in the category dialog that turns the per-day budget of the category on."
+  },
+
+  "categoryDialogDailyAllowanceHint": "Show per-day remaining budget for this category.",
+  "@categoryDialogDailyAllowanceHint": {
+    "description": "Line under the Daily Allowance switch of the category dialog."
+  },
+
+  "categoryDialogThresholdLabel": "Big-purchase threshold",
+  "@categoryDialogThresholdLabel": {
+    "description": "Label of the field, shown once Daily Allowance is on, that sets the amount from which a payment counts as a shop (a big purchase)."
+  },
+
+  "categoryDialogThresholdHelper": "Amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.",
+  "@categoryDialogThresholdHelper": {
+    "description": "Helper text under the big-purchase threshold field when there is no suggestion: what the threshold does."
+  },
+
+  "categoryDialogThresholdHelperSuggested": "Suggested from your history: {amount} — amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.",
+  "@categoryDialogThresholdHelperSuggested": {
+    "description": "Helper text under the big-purchase threshold field when the app can suggest a value from the period's history: the suggestion first, then what the threshold does.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The suggested threshold as a whole number, without a currency.",
+        "example": "300"
+      }
+    }
+  },
+
+  "categoryDialogUpdated": "Category \"{name}\" updated",
+  "@categoryDialogUpdated": {
+    "description": "Snackbar shown after an existing category was saved from the category dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "categoryDialogAdded": "Category \"{name}\" added",
+  "@categoryDialogAdded": {
+    "description": "Snackbar shown after a new category was created from the category dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The category's name, as the user typed it; it is quoted in the message.",
+        "example": "Groceries"
+      }
+    }
+  },
+
+  "periodDialogCreated": "Period \"{name}\" created!",
+  "@periodDialogCreated": {
+    "description": "Snackbar shown after the first period of a vault was created.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The period's name, as the user typed it; it is quoted in the message.",
+        "example": "March 2026"
+      }
+    }
+  },
+
+  "periodDialogRolledOver": "Successfully rolled over to {name}!",
+  "@periodDialogRolledOver": {
+    "description": "Snackbar shown after the next period was generated from the current one.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The new period's name, as the user typed it.",
+        "example": "March 2026"
+      }
+    }
+  },
+
+  "periodDialogUpdated": "Period \"{name}\" updated.",
+  "@periodDialogUpdated": {
+    "description": "Snackbar shown after the Edit Period dialog saved a change to a period's name or start date.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The period's name, as the user typed it; it is quoted in the message.",
+        "example": "March 2026"
+      }
+    }
+  },
+
+  "periodDialogStartDate": "Start Date:",
+  "@periodDialogStartDate": {
+    "description": "Label, followed by a button showing the date, in the three period dialogs (create first, generate next, edit): the day the period starts."
+  },
+
+  "periodDialogEditTitle": "Edit Period",
+  "@periodDialogEditTitle": {
+    "description": "Title of the dialog that renames a period and moves its start date."
+  },
+
+  "periodDialogNameLabel": "Period Name",
+  "@periodDialogNameLabel": {
+    "description": "Label of the name field of the Edit Period dialog."
+  },
+
+  "periodDialogEditPreviousEnds": "The previous period will end the day before this start date.",
+  "@periodDialogEditPreviousEnds": {
+    "description": "Note with an info icon in the Edit Period dialog: where the period before this one ends."
+  },
+
+  "periodDialogEditMovesPast": "This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.",
+  "@periodDialogEditMovesPast": {
+    "description": "Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "description": "The names of the periods the move passes, each in quotes, joined as a list ending in the conjunction (see periodDialogNamesAnd).",
+        "example": "\"February\", \"March\" and \"April\""
+      }
+    }
+  },
+
+  "periodDialogQuotedName": "\"{name}\"",
+  "@periodDialogQuotedName": {
+    "description": "A period's name in quotation marks, as the edit-period warning lists the periods a move passes. The quotation marks belong to the message so a language can use its own (« », „ “).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name of the period, as its owner typed it.",
+        "example": "February"
+      }
+    }
+  },
+
+  "periodDialogNamesAnd": "{rest} and {last}",
+  "@periodDialogNamesAnd": {
+    "description": "Joins the last two items of a list of period names, which are already quoted: the items before them are separated by commas in the code, this message supplies the conjunction.",
+    "placeholders": {
+      "rest": {
+        "type": "String",
+        "description": "The items before the last one, separated by commas.",
+        "example": "\"February\", \"March\""
+      },
+      "last": {
+        "type": "String",
+        "description": "The last item.",
+        "example": "\"April\""
+      }
+    }
+  },
+
+  "periodDialogCreateFirstTitle": "Create First Period",
+  "@periodDialogCreateFirstTitle": {
+    "description": "Title of the dialog that creates the first period of an empty vault."
+  },
+
+  "periodDialogCreateFirstNameLabel": "Period Name (e.g. February 2026)",
+  "@periodDialogCreateFirstNameLabel": {
+    "description": "Label of the name field of the Create First Period dialog; the example in brackets names a month and a year, so use a month of your language."
+  },
+
+  "periodDialogCurrencyLabel": "Base Currency (e.g. EUR, USD)",
+  "@periodDialogCurrencyLabel": {
+    "description": "Label of the currency field of the Create First Period dialog; the examples are ISO currency codes."
+  },
+
+  "periodDialogCreateFirstEndDate": "End date is computed automatically: 30 days from start, or until the next period begins.",
+  "@periodDialogCreateFirstEndDate": {
+    "description": "Note with an info icon in the Create First Period dialog: how the period's end date is worked out."
+  },
+
+  "periodDialogCreateConfirm": "Create",
+  "@periodDialogCreateConfirm": {
+    "description": "Label of the confirming button of the Create First Period dialog."
+  },
+
+  "periodDialogGenerateTitle": "Generate Next Period",
+  "@periodDialogGenerateTitle": {
+    "description": "Title of the dialog that creates the next period from the current one."
+  },
+
+  "periodDialogGenerateNameLabel": "New Period Name (e.g. March 2026)",
+  "@periodDialogGenerateNameLabel": {
+    "description": "Label of the name field of the Generate Next Period dialog; the example in brackets names a month and a year, so use a month of your language."
+  },
+
+  "periodDialogGenerateCarriedOver": "Categories and recurring planned payments are carried over from \"{template}\". One-off payments and spending are not.",
+  "@periodDialogGenerateCarriedOver": {
+    "description": "Note with a copy icon in the Generate Next Period dialog: what the new period takes over from the current one.",
+    "placeholders": {
+      "template": {
+        "type": "String",
+        "description": "The name of the current period, the one the new period is made from; it is quoted in the message.",
+        "example": "February 2026"
+      }
+    }
+  },
+
+  "periodDialogGeneratePreviousEnds": "The previous period will automatically end the day before this start date.",
+  "@periodDialogGeneratePreviousEnds": {
+    "description": "Note with an info icon in the Generate Next Period dialog: where the current period ends once the new one starts."
+  },
+
+  "periodDialogGenerateConfirm": "Generate",
+  "@periodDialogGenerateConfirm": {
+    "description": "Label of the confirming button of the Generate Next Period dialog."
+  },
+
+  "plannedExpenseDueDayOfMonth": "{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}",
+  "@plannedExpenseDueDayOfMonth": {
+    "description": "Due date of a planned expense that falls on the same day every month, in the category screen's list of planned payments. English writes the day as an ordinal (1st, 2nd, 3rd, 4th, 11th, 21st). The case names one, two, few and other are the English ordinal categories (1st, 2nd, 3rd, and every other day), chosen by the app; all four cases must stay, but a language without such endings may give every case the same text.",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "description": "The day of the month, 1 to 31.",
+        "example": "21"
+      },
+      "ordinal": {
+        "type": "String",
+        "description": "How English ends the day's ordinal: one for 1st, 21st and 31st, two for 2nd and 22nd, few for 3rd and 23rd, other for every other day (4th, 11th, 12th, 13th).",
+        "example": "one"
+      }
+    }
+  },
+
+  "plannedExpenseTitleEdit": "Edit Planned Expense",
+  "@plannedExpenseTitleEdit": {
+    "description": "Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits."
+  },
+
+  "plannedExpenseTitleNew": "New Planned Expense",
+  "@plannedExpenseTitleNew": {
+    "description": "Title of the dialog that creates a planned expense; also shown for a planned income, which the same dialog creates."
+  },
+
+  "plannedExpenseDescriptionLabel": "Description",
+  "@plannedExpenseDescriptionLabel": {
+    "description": "Label of the description field of the planned expense dialog."
+  },
+
+  "plannedExpenseDescriptionHint": "e.g. Rent, Insurance",
+  "@plannedExpenseDescriptionHint": {
+    "description": "Hint inside the empty description field of the planned expense dialog: two examples of planned payments."
+  },
+
+  "plannedExpenseAmountLabel": "Amount",
+  "@plannedExpenseAmountLabel": {
+    "description": "Label of the amount field of the planned expense dialog."
+  },
+
+  "plannedExpenseAmountHint": "e.g. 150.00",
+  "@plannedExpenseAmountHint": {
+    "description": "Hint inside the empty amount field of the planned expense dialog: an example amount, written the way the language writes decimals."
+  },
+
+  "plannedExpenseDueDateTitle": "Due Date",
+  "@plannedExpenseDueDateTitle": {
+    "description": "Label above the two-way switch of the planned expense dialog that chooses how the due date is given."
+  },
+
+  "plannedExpenseDueTypeDayOfMonth": "Day of Month",
+  "@plannedExpenseDueTypeDayOfMonth": {
+    "description": "Left segment of the switch in the planned expense dialog: the payment is due on the same day every month."
+  },
+
+  "plannedExpenseDueTypeExact": "Exact Date",
+  "@plannedExpenseDueTypeExact": {
+    "description": "Right segment of the switch in the planned expense dialog: the payment is due on one calendar date."
+  },
+
+  "plannedExpenseDayLabel": "Day (1-31)",
+  "@plannedExpenseDayLabel": {
+    "description": "Label of the day field of the planned expense dialog, shown when the due date is a day of the month."
+  },
+
+  "plannedExpenseDateLabel": "Date",
+  "@plannedExpenseDateLabel": {
+    "description": "Label of the date field of the planned expense dialog, shown when the due date is one exact date."
+  },
+
+  "plannedExpenseDatePlaceholder": "Select a date",
+  "@plannedExpenseDatePlaceholder": {
+    "description": "Shown in the date field of the planned expense dialog until a date has been picked."
+  },
+
+  "plannedExpenseUpdated": "Planned expense \"{description}\" updated",
+  "@plannedExpenseUpdated": {
+    "description": "Snackbar shown after an existing planned expense was saved from its dialog; also shown for a planned income.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
+        "example": "Rent"
+      }
+    }
+  },
+
+  "plannedExpenseAdded": "Planned expense \"{description}\" added",
+  "@plannedExpenseAdded": {
+    "description": "Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
+        "example": "Rent"
+      }
+    }
+  },
+
+  "statsTitle": "Stats",
+  "@statsTitle": {
+    "description": "Title at the top of the Stats page, beside the chart icon."
+  },
+
+  "statsNoPeriods": "No periods to chart yet.",
+  "@statsNoPeriods": {
+    "description": "Shown in place of the Stats page's list and chart while the vault has no period that has started."
+  },
+
+  "statsAllPeriods": "All periods",
+  "@statsAllPeriods": {
+    "description": "The Stats page's range, meaning no narrowing: the label of the button at the top right when no month range is set, and the first choice of the range dialog."
+  },
+
+  "statsRangeSpan": "{start} – {end}",
+  "@statsRangeSpan": {
+    "description": "Label of the button at the top right of the Stats page when a month range is set: its first and last month. The en dash between them reads as \"to\"; a language may write the span in its own way.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "description": "The first month of the range, formatted for the language.",
+        "example": "Oct 2026"
+      },
+      "end": {
+        "type": "String",
+        "description": "The last month of the range, formatted for the language.",
+        "example": "Dec 2026"
+      }
+    }
+  },
+
+  "statsRangeTitle": "Period range",
+  "@statsRangeTitle": {
+    "description": "Title of the dialog opened by the range button of the Stats page, where the user picks which periods to chart."
+  },
+
+  "statsRangeFromTo": "From – to",
+  "@statsRangeFromTo": {
+    "description": "Second choice of the range dialog: the user picks a first and a last month from the two month menus beneath it."
+  },
+
+  "statsRangeApply": "Apply",
+  "@statsRangeApply": {
+    "description": "Label of the range dialog's button that applies the chosen range to the chart."
+  },
+
+  "statsSubjectAll": "All (spent & earned)",
+  "@statsSubjectAll": {
+    "description": "Name of the first row of the Stats page's list of things to chart: everything spent and everything earned in each period, drawn as two lines. The list is narrow, so a short translation fits better."
+  },
+
+  "statsGroupTotals": "TOTALS",
+  "@statsGroupTotals": {
+    "description": "Heading, shown in capitals, of the Stats list's group that holds the whole-period row. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsGroupExpenses": "EXPENSES",
+  "@statsGroupExpenses": {
+    "description": "Heading, shown in capitals, of the Stats list's group of expense categories. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsGroupIncome": "INCOME",
+  "@statsGroupIncome": {
+    "description": "Heading, shown in capitals, of the Stats list's group of income categories. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsGroupTags": "TAGS",
+  "@statsGroupTags": {
+    "description": "Heading, shown in capitals, of the Stats list's group of payment tags. A language that does not capitalise may write it in its usual case."
+  },
+
+  "statsSearchHint": "Search…",
+  "@statsSearchHint": {
+    "description": "Hint of the search box above the Stats list, which filters the categories and tags by name."
+  },
+
+  "statsLineSpent": "Spent",
+  "@statsLineSpent": {
+    "description": "Name of the line that charts everything spent in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart."
+  },
+
+  "statsLineEarned": "Earned",
+  "@statsLineEarned": {
+    "description": "Name of the line that charts everything earned in each period, in the Stats legend, the chart's tooltip and the title of the payments list under the chart."
+  },
+
+  "statsNoPeriodsInRange": "No periods in this range.",
+  "@statsNoPeriodsInRange": {
+    "description": "Shown in the Stats chart's place when the chosen month range holds no period that has started."
+  },
+
+  "statsNothingRecorded": "Nothing recorded for these subjects in this range.",
+  "@statsNothingRecorded": {
+    "description": "Shown under the Stats chart when every ticked subject has nothing but zeros or gaps in the periods shown."
+  },
+
+  "statsPaymentCount": "{count, plural, one{{count} payment} other{{count} payments}}",
+  "@statsPaymentCount": {
+    "description": "How many payments a picked dot on the Stats chart adds up, in the header of the payments list under the chart; an amount follows it after a bullet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of payments behind the dot.",
+        "example": "3"
+      }
+    }
+  },
+
+  "statsPaymentsEmpty": "Nothing recorded in this period.",
+  "@statsPaymentsEmpty": {
+    "description": "Shown in the payments list under the Stats chart when the picked dot has no payment behind it."
+  },
+
+  "statsPaymentsClose": "Close",
+  "@statsPaymentsClose": {
+    "description": "Tooltip of the button that closes the payments list under the Stats chart."
+  },
+
+  "statsChartTooltipLimit": "limit  {amount}",
+  "@statsChartTooltipLimit": {
+    "description": "Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The category's limit for the period, a whole number with the language's digit grouping.",
+        "example": "1,500"
+      }
+    }
   }
 }

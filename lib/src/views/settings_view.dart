@@ -5,9 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../l10n/app_localizations.dart';
+import '../../l10n/l10n.dart';
 import '../components/language_picker.dart';
 import '../components/period_load_warning.dart';
+import '../components/styled_message.dart';
 import '../components/vault_banners.dart';
 import '../models/models.dart';
 import '../providers/ai_stats_settings_provider.dart';
@@ -24,7 +25,7 @@ class SettingsView extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context);
+    final l10n = context.l10n;
     final currentPeriodAsync = ref.watch(currentPeriodProvider);
     final openVaultAsync = ref.watch(openVaultProvider);
     final aiStatsEnabled = ref.watch(aiStatsSettingsProvider).value ?? true;
@@ -45,7 +46,7 @@ class SettingsView extends HookConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 28),
             child: Text(
-              'Settings',
+              l10n.settingsTitle,
               style: theme.textTheme.headlineLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colorScheme.onSurface,
@@ -54,7 +55,10 @@ class SettingsView extends HookConsumerWidget {
           ),
 
           // ─── Vault ─────────────────────────────────────────
-          _SectionHeader(icon: Icons.folder_rounded, title: 'Vault'),
+          _SectionHeader(
+            icon: Icons.folder_rounded,
+            title: l10n.settingsVaultTitle,
+          ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(20),
@@ -72,7 +76,7 @@ class SettingsView extends HookConsumerWidget {
                 openVaultAsync.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Text(
-                    'Error opening vault: $e',
+                    l10n.settingsVaultOpenError(detail: '$e'),
                     style: TextStyle(color: colorScheme.error),
                   ),
                   data: (open) => Column(
@@ -98,7 +102,8 @@ class SettingsView extends HookConsumerWidget {
                         child: Text(
                           switch (open.vault.location) {
                             LocalVaultLocation(:final path) => path,
-                            RemoteVaultLocation(:final kind) => '$kind vault',
+                            RemoteVaultLocation(:final kind) =>
+                              l10n.settingsRemoteVaultLocation(kind: kind),
                           },
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
@@ -120,8 +125,7 @@ class SettingsView extends HookConsumerWidget {
                 ],
                 const SizedBox(height: 10),
                 Text(
-                  'A vault is a folder of period files. Switch or manage '
-                  'vaults from the bottom of the sidebar.',
+                  l10n.settingsVaultHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
@@ -132,7 +136,7 @@ class SettingsView extends HookConsumerWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => context.go('/settings/vaults'),
                     icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                    label: const Text('Manage vaults'),
+                    label: Text(l10n.settingsManageVaults),
                   ),
                 ),
               ],
@@ -177,7 +181,7 @@ class SettingsView extends HookConsumerWidget {
           // ─── AI Insights Data ─────────────────────────────
           _SectionHeader(
             icon: Icons.insights_rounded,
-            title: 'AI Insights Data',
+            title: l10n.settingsAiTitle,
           ),
           const SizedBox(height: 12),
           Container(
@@ -197,7 +201,7 @@ class SettingsView extends HookConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Generate current period stats',
+                        l10n.settingsAiStatsToggle,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                           color: colorScheme.onSurface,
@@ -214,9 +218,7 @@ class SettingsView extends HookConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Writes a current_stats.md snapshot next to your period '
-                  'files on every change, ready to feed AI spending insights. '
-                  'Disabling removes the file.',
+                  l10n.settingsAiStatsHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
@@ -230,7 +232,7 @@ class SettingsView extends HookConsumerWidget {
           // ─── Active Tracking Instance ─────────────────────
           _SectionHeader(
             icon: Icons.timer_rounded,
-            title: 'Active Tracking Instance',
+            title: l10n.settingsTrackingTitle,
           ),
           const SizedBox(height: 12),
           Container(
@@ -248,22 +250,26 @@ class SettingsView extends HookConsumerWidget {
               children: [
                 if (period != null) ...[
                   Text(
-                    'Current Period: ${period.name}',
+                    l10n.settingsCurrentPeriod(name: period.name),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 10),
-                  _InfoRow(label: 'Base Currency', value: period.baseCurrency),
+                  _InfoRow(
+                    message: (value) => l10n.settingsBaseCurrency(value: value),
+                    value: period.baseCurrency,
+                  ),
                   const SizedBox(height: 4),
                   _InfoRow(
-                    label: 'Total Categories',
+                    message: (value) =>
+                        l10n.settingsTotalCategories(value: value),
                     value: '${period.categories.length}',
                   ),
                 ] else ...[
                   Text(
-                    'No active period found.',
+                    l10n.settingsNoPeriodTitle,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
@@ -271,7 +277,7 @@ class SettingsView extends HookConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'You need to generate or load a period template to begin tracking.',
+                    l10n.settingsNoPeriodHint,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -284,7 +290,10 @@ class SettingsView extends HookConsumerWidget {
           const SizedBox(height: 32),
 
           // ─── About ────────────────────────────────────────
-          _SectionHeader(icon: Icons.info_outline_rounded, title: 'About'),
+          _SectionHeader(
+            icon: Icons.info_outline_rounded,
+            title: l10n.settingsAboutTitle,
+          ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(20),
@@ -300,7 +309,7 @@ class SettingsView extends HookConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'FlatPlan is a local-first budgeting application.',
+                  l10n.settingsAboutDescription,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -313,7 +322,7 @@ class SettingsView extends HookConsumerWidget {
                         ? '${snapshot.data!.version}+${snapshot.data!.buildNumber}'
                         : '...';
                     return Text(
-                      'Version: $version',
+                      l10n.settingsVersion(version: version),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant.withValues(
                           alpha: 0.7,
@@ -388,34 +397,39 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// A simple label → value information row.
+/// A simple "label: value" information row; the value stands out from the
+/// label.
+///
+/// [message] is the whole translated line, built around the marker the row
+/// passes for [value], so a translation may put the label's colon, or the
+/// value, where its language does.
 class _InfoRow extends StatelessWidget {
-  final String label;
+  final String Function(String value) message;
   final String value;
 
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({required this.message, required this.value});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Row(
-      children: [
-        Text(
-          '$label: ',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
+    const marker = '\u{E000}';
+    return Text.rich(
+      TextSpan(
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
         ),
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurface,
-            fontWeight: FontWeight.w500,
+        children: styledMessage(message(marker), {
+          marker: TextSpan(
+            text: value,
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
-      ],
+        }),
+      ),
     );
   }
 }

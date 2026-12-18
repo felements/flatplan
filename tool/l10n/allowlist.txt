@@ -10,8 +10,24 @@ lib/main.dart:FlatPlan
 lib/src/app_theme.dart:Outfit
 lib/src/views/vault_form_view.dart:monospace
 
+# The sidebar header's brand name, and the icon licence credit in Settings →
+# About: a brand name and a licence credit stay as written in every language.
+lib/src/views/app_shell.dart:FlatPlan
+lib/src/views/settings_view.dart:Budget icons created by Freepik - Flaticon
+
+# The date patterns AppFormats keeps for English, so "26 Dec" and "December 26,
+# 3:45 PM" read as they always did; `intl` pattern letters, not UI text.
+lib/l10n/formats.dart:d MMM
+lib/l10n/formats.dart:LLL yy
+lib/l10n/formats.dart:MMMM d, h:mm a
+lib/l10n/formats.dart:d MMM y
+
 # The default base currency code.
 lib/src/logic/period_logic.dart:EUR
+
+# The first-period dialog's pre-filled base currency and the code it falls back
+# to when the field is left empty: an ISO currency code, not UI text.
+lib/src/components/period_dialogs.dart:EUR
 
 # The AI stats file's regeneration line; the stats file stays English.
 lib/src/storage/period_stats_writer.dart:^- Generated: .*$

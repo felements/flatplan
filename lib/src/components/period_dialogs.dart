@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_logic.dart';
 import '../models/models.dart';
@@ -24,6 +24,10 @@ Future<void> _showCreateFirstPeriodDialog(
   BuildContext context,
   WidgetRef ref,
 ) async {
+  // The texts and the messenger are read before the dialog opens: nothing is
+  // read off the context after an await.
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
   final result =
       await showDialog<({String name, String currency, DateTime startDate})>(
         context: context,
@@ -39,9 +43,9 @@ Future<void> _showCreateFirstPeriodDialog(
 
   ref.read(currentPeriodProvider.notifier).setPeriod(newPeriod);
 
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text('Period "${result.name}" created!')));
+  messenger.showSnackBar(
+    SnackBar(content: Text(l10n.periodDialogCreated(name: result.name))),
+  );
 }
 
 Future<void> _showGenerateDialog(
@@ -49,6 +53,8 @@ Future<void> _showGenerateDialog(
   WidgetRef ref,
   Period currentPeriod,
 ) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
   final result = await showDialog<({String name, DateTime startDate})>(
     context: context,
     builder: (ctx) => _GeneratePeriodDialog(templateName: currentPeriod.name),
@@ -63,8 +69,8 @@ Future<void> _showGenerateDialog(
 
   ref.read(currentPeriodProvider.notifier).setPeriod(newPeriod);
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('Successfully rolled over to ${result.name}!')),
+  messenger.showSnackBar(
+    SnackBar(content: Text(l10n.periodDialogRolledOver(name: result.name))),
   );
 }
 
@@ -79,6 +85,8 @@ Future<void> showEditPeriodDialog(
   required Period period,
   required List<Period> allPeriods,
 }) async {
+  final l10n = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
   // Nothing on the dashboard watches this period's notifier. Holding it
   // while the dialog is open lets it load, and keeps it from being
   // disposed under the save below.
@@ -99,9 +107,9 @@ Future<void> showEditPeriodDialog(
         .read(periodProvider(period.id).notifier)
         .updateDetails(name: result.name, startDate: result.startDate);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Period "${result.name}" updated.')));
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.periodDialogUpdated(name: result.name))),
+    );
   } finally {
     subscription.close();
   }
@@ -164,6 +172,7 @@ class _EditPeriodDialogState extends State<_EditPeriodDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     final passed = periodsPassedBy(
       widget.period,
       _startDate,
@@ -171,22 +180,23 @@ class _EditPeriodDialogState extends State<_EditPeriodDialog> {
     );
 
     return AlertDialog(
-      title: const Text('Edit Period'),
+      title: Text(l10n.periodDialogEditTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Period Name'),
+            decoration: InputDecoration(labelText: l10n.periodDialogNameLabel),
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              const Text('Start Date: '),
+              Text(l10n.periodDialogStartDate),
+              const SizedBox(width: 4),
               TextButton(
                 onPressed: _pickStartDate,
-                child: Text(DateFormat.yMMMd().format(_startDate)),
+                child: Text(context.formats.fullDate().format(_startDate)),
               ),
             ],
           ),
@@ -202,8 +212,7 @@ class _EditPeriodDialogState extends State<_EditPeriodDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'The previous period will end the day before this start '
-                  'date.',
+                  l10n.periodDialogEditPreviousEnds,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -224,9 +233,9 @@ class _EditPeriodDialogState extends State<_EditPeriodDialog> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'This moves the period past ${_quotedNames(passed)}. '
-                    'Periods run in start-date order, so the sidebar order '
-                    'and the current period may change.',
+                    l10n.periodDialogEditMovesPast(
+                      names: _quotedNames(passed, l10n),
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.error,
                     ),
@@ -240,25 +249,30 @@ class _EditPeriodDialogState extends State<_EditPeriodDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         ValueListenableBuilder(
           valueListenable: _nameController,
           builder: (context, value, _) => ElevatedButton(
             onPressed: value.text.trim().isEmpty ? null : _submit,
-            child: const Text('Save'),
+            child: Text(l10n.commonSave),
           ),
         ),
       ],
     );
   }
 
-  /// `"A"`, `"A" and "B"`, `"A", "B" and "C"`.
-  static String _quotedNames(List<Period> periods) {
-    final names = periods.map((p) => '"${p.name}"').toList();
+  /// `"A"`, `"A" and "B"`, `"A", "B" and "C"`; the quotation marks come from
+  /// the translation, the commas between the items stay in code.
+  static String _quotedNames(List<Period> periods, AppLocalizations l10n) {
+    final names = [
+      for (final p in periods) l10n.periodDialogQuotedName(name: p.name),
+    ];
     if (names.length == 1) return names.single;
-    return '${names.sublist(0, names.length - 1).join(', ')} '
-        'and ${names.last}';
+    return l10n.periodDialogNamesAnd(
+      rest: names.sublist(0, names.length - 1).join(', '),
+      last: names.last,
+    );
   }
 }
 
@@ -303,29 +317,32 @@ class _CreateFirstPeriodDialogState extends State<_CreateFirstPeriodDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final formats = context.formats;
 
     return AlertDialog(
-      title: const Text('Create First Period'),
+      title: Text(l10n.periodDialogCreateFirstTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'Period Name (e.g. February 2026)',
+            decoration: InputDecoration(
+              labelText: l10n.periodDialogCreateFirstNameLabel,
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _currencyController,
-            decoration: const InputDecoration(
-              labelText: 'Base Currency (e.g. EUR, USD)',
+            decoration: InputDecoration(
+              labelText: l10n.periodDialogCurrencyLabel,
             ),
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              const Text('Start Date: '),
+              Text(l10n.periodDialogStartDate),
+              const SizedBox(width: 4),
               TextButton(
                 onPressed: () async {
                   final picked = await showDatePicker(
@@ -338,9 +355,7 @@ class _CreateFirstPeriodDialogState extends State<_CreateFirstPeriodDialog> {
                     setState(() => _startDate = picked);
                   }
                 },
-                child: Text(
-                  '${_startDate.year}-${_startDate.month}-${_startDate.day}',
-                ),
+                child: Text(formats.fullDate().format(_startDate)),
               ),
             ],
           ),
@@ -355,8 +370,7 @@ class _CreateFirstPeriodDialogState extends State<_CreateFirstPeriodDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'End date is computed automatically: 30 days from start, '
-                  'or until the next period begins.',
+                  l10n.periodDialogCreateFirstEndDate,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -369,9 +383,12 @@ class _CreateFirstPeriodDialogState extends State<_CreateFirstPeriodDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
-        ElevatedButton(onPressed: _submit, child: const Text('Create')),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(l10n.periodDialogCreateConfirm),
+        ),
       ],
     );
   }
@@ -413,22 +430,25 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final formats = context.formats;
 
     return AlertDialog(
-      title: const Text('Generate Next Period'),
+      title: Text(l10n.periodDialogGenerateTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'New Period Name (e.g. March 2026)',
+            decoration: InputDecoration(
+              labelText: l10n.periodDialogGenerateNameLabel,
             ),
           ),
           const SizedBox(height: 16),
           Row(
             children: [
-              const Text('Start Date: '),
+              Text(l10n.periodDialogStartDate),
+              const SizedBox(width: 4),
               TextButton(
                 onPressed: () async {
                   final picked = await showDatePicker(
@@ -441,9 +461,7 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
                     setState(() => _startDate = picked);
                   }
                 },
-                child: Text(
-                  '${_startDate.year}-${_startDate.month}-${_startDate.day}',
-                ),
+                child: Text(formats.fullDate().format(_startDate)),
               ),
             ],
           ),
@@ -459,9 +477,9 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Categories and recurring planned payments are carried '
-                  'over from "${widget.templateName}". One-off payments and '
-                  'spending are not.',
+                  l10n.periodDialogGenerateCarriedOver(
+                    template: widget.templateName,
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -481,8 +499,7 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'The previous period will automatically end '
-                  'the day before this start date.',
+                  l10n.periodDialogGeneratePreviousEnds,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -495,9 +512,12 @@ class _GeneratePeriodDialogState extends State<_GeneratePeriodDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
-        ElevatedButton(onPressed: _submit, child: const Text('Generate')),
+        ElevatedButton(
+          onPressed: _submit,
+          child: Text(l10n.periodDialogGenerateConfirm),
+        ),
       ],
     );
   }

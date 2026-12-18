@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../logic/payment_tags.dart';
 
 /// A payment `#tag` drawn as a small teal pill, without the `#`.
@@ -51,7 +52,7 @@ class TaggedComment extends StatelessWidget {
     final parsed = splitTags(description);
     if (parsed.tags.isEmpty) {
       return Text(
-        parsed.text.isEmpty ? 'No comment' : parsed.text,
+        parsed.text.isEmpty ? context.l10n.tagChipNoComment : parsed.text,
         style: style,
       );
     }

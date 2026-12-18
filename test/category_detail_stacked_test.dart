@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/localized_app.dart';
+
 DateTime _midnightDaysFromNow(int days) {
   final d = DateTime.now().add(Duration(days: days));
   return DateTime(d.year, d.month, d.day);
@@ -102,12 +104,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: MaterialApp(
+          child: localizedApp(
+            CategoryDetailView(periodId: 'current', categoryId: categoryId),
             theme: AppTheme.darkTheme,
-            home: CategoryDetailView(
-              periodId: 'current',
-              categoryId: categoryId,
-            ),
           ),
         ),
       );

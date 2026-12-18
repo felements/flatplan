@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/scale_fixtures.dart';
 
 const _card = Key('budget-scale-card');
@@ -26,9 +27,8 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: theme ?? AppTheme.darkTheme,
-      home: Scaffold(
+    localizedApp(
+      Scaffold(
         body: Align(
           alignment: Alignment.topLeft,
           child: SizedBox(
@@ -41,11 +41,44 @@ Future<void> _pump(
           ),
         ),
       ),
+      theme: theme ?? AppTheme.darkTheme,
     ),
   );
 }
 
 Finder _rich(String text) => find.text(text, findRichText: true);
+
+/// The basket state of the spec's first example, with the history [periods]
+/// long and a shop every [spacing] days.
+CategoryStats _basketStats({double spacing = 1.8, int periods = 3}) =>
+    scaleStats(
+      basket: BasketAdvice(
+        snackReserve: 7299,
+        basketBudget: 11544,
+        tripsLeft: 14.3,
+        safeBasket: 810,
+        stats: BasketStats(
+          snackShare: 0.32,
+          tripSpacingDays: spacing,
+          usualBasket: 1480,
+          periodsUsed: periods,
+        ),
+      ),
+    );
+
+/// The typical-purchase state, with [purchases] purchases behind the median
+/// and a purchase every [everyDays] days.
+CategoryStats _typicalStats({int everyDays = 2, int purchases = 34}) =>
+    scaleStats(
+      limit: 4000,
+      spent: 1450,
+      daily: 150,
+      typical: TypicalPurchase(
+        amount: 280,
+        everyDays: everyDays,
+        purchasesUsed: purchases,
+      ),
+    );
 
 void main() {
   // Widths decide where the limit label goes and when the legend wraps, so
@@ -143,6 +176,163 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('the cadence is a plural message', () {
+    for (final (days, text) in [
+      (1.0, 'one every day'),
+      (2.0, 'one every 2 days'),
+      (2.5, 'one every 2.5 days'),
+      (1.8, 'one every 1.8 days'),
+      // Rounded to one decimal before it is said, as before.
+      (2.33, 'one every 2.3 days'),
+      (2.04, 'one every 2 days'),
+      // A cadence that rounds to a day is a day, not "1.0 days".
+      (1.04, 'one every day'),
+    ]) {
+      testWidgets('$days days reads "$text"', (tester) async {
+        await _pump(tester, _basketStats(spacing: days));
+
+        expect(_rich('Shops Kč11,544 = 14.3 × Kč810 · $text'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a typical purchase every day and every 2 days', (
+      tester,
+    ) async {
+      await _pump(tester, _typicalStats(everyDays: 1));
+      expect(find.text('one every day'), findsOneWidget);
+
+      await _pump(tester, _typicalStats(everyDays: 2));
+      expect(find.text('one every 2 days'), findsOneWidget);
+    });
+  });
+
+  group('the history length is a plural message', () {
+    for (final (periods, tooltip, reserve) in [
+      (
+        1,
+        'Based on your last 1 period.',
+        'Small purchases took up to 32% of the budget in your last 1 period.',
+      ),
+      (
+        2,
+        'Based on your last 2 periods.',
+        'Small purchases took up to 32% of the budget in your last 2 periods.',
+      ),
+      (
+        3,
+        'Based on your last 3 periods.',
+        'Small purchases took up to 32% of the budget in your last 3 periods.',
+      ),
+    ]) {
+      testWidgets('$periods period(s)', (tester) async {
+        await _pump(tester, _basketStats(periods: periods));
+
+        expect(find.byTooltip(tooltip), findsOneWidget);
+        expect(find.byTooltip(reserve), findsOneWidget);
+      });
+    }
+  });
+
+  group('the purchases behind the typical purchase are a plural message', () {
+    for (final (purchases, text) in [
+      (1, 'Remaining Kč2,550 ≈ 9 × Kč280 · from 1 past purchase'),
+      (2, 'Remaining Kč2,550 ≈ 9 × Kč280 · from 2 past purchases'),
+      (34, 'Remaining Kč2,550 ≈ 9 × Kč280 · from 34 past purchases'),
+    ]) {
+      testWidgets('$purchases purchase(s)', (tester) async {
+        await _pump(tester, _typicalStats(purchases: purchases));
+
+        expect(_rich(text), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('styled figures keep their words and their style', (
+    tester,
+  ) async {
+    await _pump(tester, stateBasketOver);
+
+    List<TextSpan> spansOf(String start) {
+      final rich = tester.widget<RichText>(
+        find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().startsWith(start),
+        ),
+      );
+      // Text.rich wraps the span it is given in one of its own.
+      final inner = (rich.text as TextSpan).children!.single as TextSpan;
+      return inner.children!.cast<TextSpan>();
+    }
+
+    // The forecast sentence: the rate and the verdict are the strong parts.
+    final forecast = spansOf("At last period's pace");
+    expect(
+      [for (final span in forecast) span.text],
+      [
+        "At last period's pace, ",
+        'Kč1,026 / day',
+        ' → Kč32,825 · ',
+        'Kč7,825 over budget',
+      ],
+    );
+    expect(
+      [for (final span in forecast) span.style?.fontWeight],
+      [null, FontWeight.w600, null, FontWeight.w600],
+    );
+    expect(forecast[3].style?.color, AppTheme.darkTheme.colorScheme.error);
+
+    // A legend item: the amount is the strong part, the rest is plain.
+    final spent = spansOf('Spent');
+    expect([for (final span in spent) span.text], ['Spent ', 'Kč6,157']);
+    expect(spent[0].style, isNull);
+    expect(spent[1].style?.fontWeight, FontWeight.w600);
+
+    final shops = spansOf('Shops');
+    expect(
+      [for (final span in shops) span.text],
+      ['Shops ', 'Kč11,544', ' = 14.3 × Kč810 · one every 1.8 days'],
+    );
+    expect(shops[2].style, isNull);
+
+    // The Small purchases item: the amount is strong, the share is plain.
+    final reserve = spansOf('Small purchases');
+    expect(
+      [for (final span in reserve) span.text],
+      ['Small purchases ', 'Kč7,299', ' · 32% of limit'],
+    );
+    expect(reserve[0].style, isNull);
+    expect(reserve[1].style?.fontWeight, FontWeight.w600);
+    expect(reserve[2].style, isNull);
+
+    // Under the limit the verdict is strong but not red.
+    await _pump(tester, stateEarlyUnder);
+    final under = spansOf("At last period's pace");
+    expect(
+      [for (final span in under) span.text],
+      [
+        "At last period's pace, ",
+        'Kč760 / day',
+        ' → Kč23,280 · ',
+        'Kč1,720 under the limit',
+      ],
+    );
+    expect(under[3].style?.fontWeight, FontWeight.w600);
+    expect(
+      under[3].style?.color,
+      AppTheme.darkTheme.colorScheme.onSecondaryContainer,
+    );
+
+    // The Remaining item: its amount is strong, the rest of the sentence not.
+    await _pump(tester, stateTypical);
+    final remaining = spansOf('Remaining');
+    expect(
+      [for (final span in remaining) span.text],
+      ['Remaining ', 'Kč2,550', ' ≈ 9 × Kč280 · from 34 past purchases'],
+    );
+    expect(remaining[0].style, isNull);
+    expect(remaining[1].style?.fontWeight, FontWeight.w600);
+    expect(remaining[2].style, isNull);
   });
 
   testWidgets('no history shows one figure and one bar', (tester) async {

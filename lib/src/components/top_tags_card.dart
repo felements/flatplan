@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../logic/payment_tags.dart';
 import 'summary_card.dart';
 import 'tag_chip.dart';
@@ -29,7 +29,8 @@ class TopTagsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final format = NumberFormat.decimalPatternDigits(decimalDigits: 0);
+    final l10n = context.l10n;
+    final format = context.formats.wholeNumber();
     final labelStyle = theme.textTheme.bodySmall?.copyWith(
       color: colorScheme.onSurfaceVariant,
     );
@@ -84,7 +85,7 @@ class TopTagsCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          'Top tags',
+                          l10n.topTagsTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
@@ -96,11 +97,7 @@ class TopTagsCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Tooltip(
-                        message:
-                            'Spending per #tag in payment comments: in this '
-                            'period, and in total across every period. A '
-                            'payment with several tags counts in full under '
-                            'each of them.',
+                        message: l10n.topTagsTooltip,
                         triggerMode: TooltipTriggerMode.tap,
                         child: Icon(
                           Icons.info_outline_rounded,
@@ -111,9 +108,9 @@ class TopTagsCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                label('period'),
+                label(l10n.topTagsPeriodColumn),
                 const SizedBox(width: _columnGap),
-                label('total'),
+                label(l10n.topTagsTotalColumn),
               ],
             ),
           ),

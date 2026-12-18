@@ -824,7 +824,6 @@ void main() {
 
     test('keys, identifiers and formats are not', () {
       expect(literals("map['last_error']"), isEmpty);
-      expect(literals("DateFormat('yyyy-MM-dd')"), isEmpty);
       expect(literals("'application/json'"), isEmpty);
       expect(literals("'\$a/\$b'"), isEmpty);
       expect(literals("'x'"), isEmpty);
@@ -857,6 +856,24 @@ void main() {
       expect(literals("Icon(Icons.close, semanticLabel: 'close')"), ['close']);
       expect(literals("Text('could' 'not')"), ['could', 'not']);
     });
+
+    test(
+      'a lowercase word given to a prefix, suffix or picker text is a hit',
+      () {
+        expect(
+          literals("InputDecoration(prefixText: 'eur', suffixText: 'days')"),
+          ['eur', 'days'],
+        );
+        expect(
+          literals(
+            "showDatePicker(helpText: 'pick', cancelText: 'close', "
+            "confirmText: 'done')",
+          ),
+          ['pick', 'close', 'done'],
+        );
+        expect(literals("InputDecoration(suffixText: '%')"), isEmpty);
+      },
+    );
 
     test('Text and tooltips without a word are not', () {
       expect(literals("Text('x')"), isEmpty);
@@ -899,8 +916,8 @@ void main() {
       expect(literals("map[x ? 'a_b' : 'c-d']"), isEmpty);
       expect(literals("String get kind => 'gitlab';"), isEmpty);
       expect(literals("String kind() => 'gitlab';"), isEmpty);
-      expect(literals("final a = x ?? 'fallback';"), isEmpty);
-      expect(literals("final a = x?.y ?? 'fallback';"), isEmpty);
+      expect(literals("final a = x ?? 'a_b';"), isEmpty);
+      expect(literals("final a = x?.y ?? 'c-d';"), isEmpty);
       expect(literals("String? a = 'value';"), isEmpty);
       expect(literals("Map<String, int?> m = {'key': 1};"), isEmpty);
       expect(literals("switch (x) { case 'key': return; }"), isEmpty);
@@ -911,6 +928,195 @@ void main() {
       expect(literals("f(name: 'value', other: x ? a : b)"), isEmpty);
       expect(literals("{'key': x ? a : b, 'other': 'value'}"), isEmpty);
       expect(literals("final m = {'k': x ? 'a1' : 'b2'};"), isEmpty);
+    });
+
+    test('a word given to text:, label:, title: or subtitle: is a hit', () {
+      expect(literals("TextSpan(text: 'paid')"), ['paid']);
+      expect(literals("Tab(text: 'spent')"), ['spent']);
+      expect(literals("Semantics(label: 'chart')"), ['chart']);
+      expect(literals("_Header(title: 'vault')"), ['vault']);
+      expect(literals("ListTile(subtitle: 'synced')"), ['synced']);
+      expect(literals("TextSpan(text: 'paid' 'out')"), ['paid', 'out']);
+    });
+
+    test('a value that is not a text slot is not', () {
+      expect(literals("ValueKey('chart')"), isEmpty);
+      expect(literals("Tab(text: '-')"), isEmpty);
+      expect(literals("Semantics(label: x ? a : b)"), isEmpty);
+      expect(literals("f(context: 'chart')"), isEmpty);
+    });
+
+    test('a word right after ?? is a hit', () {
+      expect(literals("final a = x ?? 'none';"), ['none']);
+      expect(literals("final a = x?.y ?? 'none';"), ['none']);
+      expect(literals("final a = x ?? y ?? 'none';"), ['none']);
+      expect(literals("final a = x?.y ?? 0;"), isEmpty);
+      expect(literals("final a = x ?? y;"), isEmpty);
+      expect(literals("final a = x ?? 'a_b';"), isEmpty);
+    });
+
+    test('a word assigned with ??= is not a hit', () {
+      // Known gap: only `??` itself marks a fallback. Pinned so a change to
+      // it is deliberate.
+      expect(literals("x ??= 'none';"), isEmpty);
+    });
+
+    test('?? does not disturb a conditional around it', () {
+      expect(literals("final a = x ? (y ?? 'none') : 'other';"), [
+        'none',
+        'other',
+      ]);
+      expect(literals("final a = x ? 'one' : y ?? 'two';"), ['one', 'two']);
+    });
+
+    test('a word returned inside a switch statement is a hit', () {
+      expect(
+        literals("String f(Kind k) { switch (k) { case A: return 'spent'; } }"),
+        ['spent'],
+      );
+      expect(
+        literals(
+          "switch (k) {\n"
+          "  case A:\n    return 'spent';\n"
+          "  default:\n    return 'earned';\n"
+          "}",
+        ),
+        ['spent', 'earned'],
+      );
+    });
+
+    test('a return outside a switch statement body is not', () {
+      expect(literals("String f() { return 'id'; }"), isEmpty);
+      expect(literals("String f() { return 'spent'; }"), isEmpty);
+      expect(
+        literals("String f() { switch (k) { case A: break; } return 'x'; }"),
+        isEmpty,
+      );
+      // A braced case body is not a switch body of its own: a known gap,
+      // pinned so a change to it is deliberate.
+      expect(literals("switch (k) { case A: { return 'spent'; } }"), isEmpty);
+      expect(literals("switch (k) { case A: return 'id_1'; }"), isEmpty);
+      expect(literals("switch (k) { case A: return x; }"), isEmpty);
+    });
+
+    group('DateFormat and NumberFormat', () {
+      List<String> formats(String path, String source) =>
+          scanSource(path, source).map((hit) => hit.literal).toList();
+
+      const views = 'lib/src/views/a.dart';
+
+      test('a construction in a view is a hit, written as called', () {
+        expect(formats(views, "DateFormat('MMM d').format(d)"), [
+          'DateFormat(',
+        ]);
+        expect(formats(views, 'DateFormat.yMMMd().format(d)'), [
+          'DateFormat.yMMMd(',
+        ]);
+        expect(formats(views, 'NumberFormat.simpleCurrency(name: c)'), [
+          'NumberFormat.simpleCurrency(',
+        ]);
+        expect(formats(views, 'NumberFormat(pattern)'), ['NumberFormat(']);
+        expect(formats(views, 'NumberFormat.decimalPattern()'), [
+          'NumberFormat.decimalPattern(',
+        ]);
+      });
+
+      test('a component is checked too', () {
+        expect(formats('lib/src/components/a.dart', "DateFormat('MMM d')"), [
+          'DateFormat(',
+        ]);
+      });
+
+      test('a static field is a hit once, a type annotation is not', () {
+        expect(
+          formats(
+            views,
+            "static final DateFormat _day = DateFormat('d');\n"
+            'final NumberFormat format;\n'
+            'void f(NumberFormat format, DateFormat other) {}',
+          ),
+          ['DateFormat('],
+        );
+      });
+
+      test('a format inside an interpolation is a hit', () {
+        expect(formats(views, r"Text('${DateFormat.MMMd().format(d)}')"), [
+          'DateFormat.MMMd(',
+        ]);
+      });
+
+      test('comments, strings and log calls are not scanned', () {
+        expect(
+          formats(views, "/// a DateFormat('x') call\nvoid f() {}"),
+          isEmpty,
+        );
+        expect(formats(views, "// NumberFormat.simpleCurrency()\n"), isEmpty);
+        expect(formats(views, "/* DateFormat('x') */"), isEmpty);
+        expect(formats(views, r"final s = 'x_DateFormat(x)';"), isEmpty);
+        expect(formats(views, "log(DateFormat('x').format(d))"), isEmpty);
+      });
+
+      test('the import of a format is not a hit', () {
+        expect(
+          formats(views, "import 'package:intl/intl.dart' show DateFormat;"),
+          isEmpty,
+        );
+      });
+
+      test('other folders do not report the construction', () {
+        const source = "DateFormat('yMd').format(d)";
+        expect(formats('lib/src/logic/a.dart', source), isEmpty);
+        expect(formats('lib/src/storage/a.dart', source), isEmpty);
+        expect(formats('lib/src/providers/a.dart', source), isEmpty);
+        expect(formats('lib/l10n/formats.dart', source), isEmpty);
+        expect(formats('lib/src/viewsx/a.dart', source), isEmpty);
+      });
+
+      test('a format hit is reported with its line and can be allowlisted', () {
+        final hits = scanSource(views, "void f() {\n  DateFormat('x');\n}\n");
+        expect(hits.single, const HardcodedHit(views, 2, 'DateFormat('));
+        final allowlist = Allowlist.parse('$views:DateFormat(\n');
+        expect(
+          scanSource(views, "DateFormat('x')", allowlist: allowlist),
+          isEmpty,
+        );
+      });
+
+      test('where the construction is the hit, its pattern is not UI text', () {
+        // One hit for the construction, none for "MMM d" inside it.
+        expect(formats(views, "DateFormat('MMM d').format(d)"), [
+          'DateFormat(',
+        ]);
+        expect(formats('lib/src/components/a.dart', "DateFormat('MMM d')"), [
+          'DateFormat(',
+        ]);
+        expect(formats(views, "NumberFormat('#,##0 EUR')"), ['NumberFormat(']);
+      });
+
+      test('elsewhere the pattern is a literal like any other', () {
+        const source = "DateFormat('MMM d').format(d)";
+        expect(formats('lib/src/providers/a.dart', source), ['MMM d']);
+        expect(formats('lib/src/logic/a.dart', source), ['MMM d']);
+        expect(formats('lib/l10n/formats.dart', source), ['MMM d']);
+        expect(formats('lib/src/viewsx/a.dart', source), ['MMM d']);
+        // A pattern that is no text is still no hit.
+        expect(
+          formats('lib/src/logic/a.dart', "DateFormat('yyyy-MM-dd')"),
+          isEmpty,
+        );
+      });
+
+      test('a pattern literal elsewhere can be allowlisted', () {
+        final allowlist = Allowlist.parse('lib/l10n/formats.dart:d MMM\n');
+        expect(
+          scanSource(
+            'lib/l10n/formats.dart',
+            "DateFormat('d MMM', 'en')",
+            allowlist: allowlist,
+          ),
+          isEmpty,
+        );
+      });
     });
 
     test('an interpolation glued to letters is a hit', () {

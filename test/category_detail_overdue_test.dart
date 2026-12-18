@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flatplan/l10n/l10n.dart';
 import 'package:flatplan/src/components/planned_expense_dialog.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/category_detail_view.dart';
+
+import 'helpers/localized_app.dart';
 
 DateTime _midnightDaysFromNow(int days) {
   final d = DateTime.now().add(Duration(days: days));
@@ -105,11 +108,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: MaterialApp(
-            home: CategoryDetailView(
-              periodId: periodId,
-              categoryId: categoryId,
-            ),
+          child: localizedApp(
+            CategoryDetailView(periodId: periodId, categoryId: categoryId),
           ),
         ),
       );
@@ -121,8 +121,11 @@ void main() {
   }
 
   Color? dueLabelColor(WidgetTester tester, DateTime date) {
+    final context = tester.element(find.byType(Scaffold));
     final text = tester.widget<Text>(
-      find.text(formatDueDate(DueDate.exact(date: date))),
+      find.text(
+        formatDueDate(DueDate.exact(date: date), context.l10n, context.formats),
+      ),
     );
     return text.style?.color;
   }

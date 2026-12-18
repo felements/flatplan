@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flatplan/src/components/category_tile.dart';
 
+import 'helpers/localized_app.dart';
+
 Widget _tile({
   String? dailyAllowanceAmount = '400',
   String? safeBasketAmount,
@@ -10,8 +12,8 @@ Widget _tile({
   bool isOverProjected = false,
   String? pastPaceLine,
   bool isOverPace = false,
-}) => MaterialApp(
-  home: Scaffold(
+}) => localizedApp(
+  Scaffold(
     body: CategoryTile(
       title: 'Groceries',
       spentAmount: '2,000',

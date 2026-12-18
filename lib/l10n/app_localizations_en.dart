@@ -12,6 +12,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageName => 'English';
 
   @override
+  String get shellNavToday => 'Today';
+
+  @override
+  String get shellNavStats => 'Stats';
+
+  @override
+  String get shellNextPeriod => 'Next period';
+
+  @override
+  String get shellNavSettings => 'Settings';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsVaultTitle => 'Vault';
+
+  @override
+  String settingsVaultOpenError({required String detail}) {
+    return 'Error opening vault: $detail';
+  }
+
+  @override
+  String settingsRemoteVaultLocation({required String kind}) {
+    return '$kind vault';
+  }
+
+  @override
+  String get settingsVaultHint =>
+      'A vault is a folder of period files. Switch or manage vaults from the bottom of the sidebar.';
+
+  @override
+  String get settingsManageVaults => 'Manage vaults';
+
+  @override
   String get settingsLanguageTitle => 'Language';
 
   @override
@@ -22,4 +57,937 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsLanguageHint =>
       'FlatPlan follows your system language unless you pick one here.';
+
+  @override
+  String get settingsAiTitle => 'AI Insights Data';
+
+  @override
+  String get settingsAiStatsToggle => 'Generate current period stats';
+
+  @override
+  String get settingsAiStatsHint =>
+      'Writes a current_stats.md snapshot next to your period files on every change, ready to feed AI spending insights. Disabling removes the file.';
+
+  @override
+  String get settingsTrackingTitle => 'Active Tracking Instance';
+
+  @override
+  String settingsCurrentPeriod({required String name}) {
+    return 'Current Period: $name';
+  }
+
+  @override
+  String settingsBaseCurrency({required String value}) {
+    return 'Base Currency: $value';
+  }
+
+  @override
+  String settingsTotalCategories({required String value}) {
+    return 'Total Categories: $value';
+  }
+
+  @override
+  String get settingsNoPeriodTitle => 'No active period found.';
+
+  @override
+  String get settingsNoPeriodHint =>
+      'You need to generate or load a period template to begin tracking.';
+
+  @override
+  String get settingsAboutTitle => 'About';
+
+  @override
+  String get settingsAboutDescription =>
+      'FlatPlan is a local-first budgeting application.';
+
+  @override
+  String settingsVersion({required String version}) {
+    return 'Version: $version';
+  }
+
+  @override
+  String get dashboardGreetingMorning => 'Good Morning';
+
+  @override
+  String get dashboardGreetingAfternoon => 'Good Afternoon';
+
+  @override
+  String get dashboardGreetingEvening => 'Good Evening';
+
+  @override
+  String dashboardGreetingSubtitle({
+    required String greeting,
+    required String date,
+  }) {
+    return '$greeting • Last revised on $date';
+  }
+
+  @override
+  String dashboardPeriodDates({required String start, required String end}) {
+    return '$start – $end';
+  }
+
+  @override
+  String dashboardDaysRemaining({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days remaining',
+      one: '$count day remaining',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardPeriodLength({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardPeriodActions => 'Period actions';
+
+  @override
+  String get dashboardEditPeriod => 'Edit Period';
+
+  @override
+  String get dashboardManageCategories => 'Manage Categories';
+
+  @override
+  String get dashboardBudgetTitle => 'Total Budget (plan)';
+
+  @override
+  String dashboardBudgetOf({required String amount}) {
+    return 'of $amount';
+  }
+
+  @override
+  String get dashboardBudgetTooltip =>
+      'Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.';
+
+  @override
+  String get dashboardSpentTitle => 'Total Spent (fact)';
+
+  @override
+  String dashboardSpentVsIncome({required String amount}) {
+    return 'vs $amount income';
+  }
+
+  @override
+  String get dashboardSpentTooltip =>
+      'Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.';
+
+  @override
+  String get dashboardOverBudgetTitle => 'Over Budget';
+
+  @override
+  String get dashboardOverBudgetNone => 'all categories within limit';
+
+  @override
+  String dashboardOverBudgetCount({required int over, required int total}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$over of $total categories over limit',
+      one: '$over of $total category over limit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardOverBudgetTooltip =>
+      'How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.';
+
+  @override
+  String get dashboardFreeMoneyTitle => 'Free Money';
+
+  @override
+  String get dashboardFreeMoneySubtitle => 'fact income – plan expenses';
+
+  @override
+  String get dashboardFreeMoneyTooltip =>
+      'The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.';
+
+  @override
+  String get dashboardSectionMandatory => 'Mandatory Expenses';
+
+  @override
+  String get dashboardSectionOptional => 'Optional Living Pool';
+
+  @override
+  String get dashboardSectionIncomes => 'Incomes';
+
+  @override
+  String dashboardTypicalLine({required String amount, required int days}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'about one every $days days',
+      one: 'about one every $days day',
+    );
+    return 'usually $amount, $_temp0';
+  }
+
+  @override
+  String dashboardTrendOver({required String rate, required String overshoot}) {
+    return 'averaging $rate/day — heading $overshoot over';
+  }
+
+  @override
+  String dashboardTrendWithin({required String rate}) {
+    return 'averaging $rate/day — within budget';
+  }
+
+  @override
+  String dashboardPastPace({required String average, required String planned}) {
+    return 'averaged $average/day of $planned/day planned';
+  }
+
+  @override
+  String dashboardPastPaceUnplanned({required String average}) {
+    return 'averaged $average/day';
+  }
+
+  @override
+  String get dashboardSyncAttention => 'Sync needs your attention.';
+
+  @override
+  String get dashboardWelcomeTitle => 'Welcome to FlatPlan';
+
+  @override
+  String get dashboardNoPeriod => 'No active tracking period found.';
+
+  @override
+  String get dashboardCreateFirstPeriod => 'Create first period';
+
+  @override
+  String get dashboardVaultUnavailable => 'Vault unavailable';
+
+  @override
+  String get dashboardOpenVaultSettings => 'Open vault settings';
+
+  @override
+  String get commonPlannedExceedsLimit => 'Planned expenses exceed the limit';
+
+  @override
+  String categoryTileDailyLeft({required String amount}) {
+    return '$amount / day left';
+  }
+
+  @override
+  String categoryTileSafePerShop({required String amount}) {
+    return '$amount safe per shop';
+  }
+
+  @override
+  String get categoryTilePlannedCompleted => 'Planned Expense: completed';
+
+  @override
+  String get categoryTilePlannedPending => 'Planned Expense: pending';
+
+  @override
+  String get categoryTilePlannedOverdue => 'Planned Expense: overdue';
+
+  @override
+  String periodLoadBanner({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count period files could not be read',
+      one: '$count period file could not be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get periodLoadViewDetails => 'View details';
+
+  @override
+  String get periodLoadListHint =>
+      'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.';
+
+  @override
+  String get tagChipNoComment => 'No comment';
+
+  @override
+  String get topTagsTitle => 'Top tags';
+
+  @override
+  String get topTagsTooltip =>
+      'Spending per #tag in payment comments: in this period, and in total across every period. A payment with several tags counts in full under each of them.';
+
+  @override
+  String get topTagsPeriodColumn => 'period';
+
+  @override
+  String get topTagsTotalColumn => 'total';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String commonLoadError({required String detail}) {
+    return 'Error: $detail';
+  }
+
+  @override
+  String get commonPeriodNotFound => 'Period not found.';
+
+  @override
+  String get categoryDetailCategoryNotFound => 'Category not found.';
+
+  @override
+  String categoryDetailSummaryExpense({
+    required String spent,
+    required String limit,
+  }) {
+    return 'Spent: $spent / Limit: $limit';
+  }
+
+  @override
+  String categoryDetailSummaryIncome({
+    required String received,
+    required String expected,
+  }) {
+    return 'Received: $received / Expected: $expected';
+  }
+
+  @override
+  String categoryDetailExtra({required String amount}) {
+    return 'Extra: $amount';
+  }
+
+  @override
+  String categoryDetailRemaining({required String amount}) {
+    return 'Remaining: $amount';
+  }
+
+  @override
+  String categoryDetailPaidAmount({required String amount}) {
+    return 'paid $amount';
+  }
+
+  @override
+  String categoryDetailReceivedAmount({required String amount}) {
+    return 'received $amount';
+  }
+
+  @override
+  String get categoryDetailEdit => 'Edit';
+
+  @override
+  String get categoryDetailRemove => 'Remove';
+
+  @override
+  String get categoryDetailRemovePlannedTitle => 'Remove Planned Expense?';
+
+  @override
+  String categoryDetailRemovePlannedBody({required String description}) {
+    return 'This will remove \"$description\" and any linked actual record.';
+  }
+
+  @override
+  String get categoryDetailRemoveIncome => 'Remove income';
+
+  @override
+  String get categoryDetailRemoveExpense => 'Remove expense';
+
+  @override
+  String get categoryDetailAmountLabel => 'Amount';
+
+  @override
+  String get categoryDetailCommentLabel => 'Comment / Merchant (Optional)';
+
+  @override
+  String get categoryDetailPlannedIncomesTitle => 'Planned Incomes';
+
+  @override
+  String get categoryDetailPlannedExpensesTitle => 'Planned Expenses';
+
+  @override
+  String get categoryDetailActualIncomeTitle => 'Actual Income';
+
+  @override
+  String get categoryDetailActualSpendingTitle => 'Actual Spending';
+
+  @override
+  String get categoryDetailNoPlannedIncomes => 'No planned incomes.';
+
+  @override
+  String get categoryDetailNoPlannedExpenses => 'No planned expenses.';
+
+  @override
+  String get categoryDetailNoActualIncome => 'No actual income yet.';
+
+  @override
+  String get categoryDetailNoActualSpending => 'No actual spending yet.';
+
+  @override
+  String get budgetScalePerDayLeft => 'per day left';
+
+  @override
+  String get budgetScaleAveragedPerDay => 'averaged per day';
+
+  @override
+  String budgetScalePlannedPerDay({required String amount}) {
+    return '$amount / day planned';
+  }
+
+  @override
+  String budgetScaleAmountPerDay({required String amount}) {
+    return '$amount / day';
+  }
+
+  @override
+  String budgetScaleOverLimit({required String amount}) {
+    return '$amount over the limit';
+  }
+
+  @override
+  String budgetScaleBasedOnPeriods({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on your last $count periods.',
+      one: 'Based on your last $count period.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetScaleSafePerShop => 'safe per shop';
+
+  @override
+  String budgetScaleUsualShop({required String amount}) {
+    return 'usual shop $amount';
+  }
+
+  @override
+  String get budgetScaleTypicalPurchase => 'typical purchase';
+
+  @override
+  String budgetScaleLimit({required String amount}) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String get budgetScaleBudgetRow => 'Budget';
+
+  @override
+  String get budgetScaleForecastRow => 'Forecast';
+
+  @override
+  String budgetScaleForecast({
+    required String rate,
+    required String projected,
+    required String verdict,
+  }) {
+    return 'At last period\'s pace, $rate → $projected · $verdict';
+  }
+
+  @override
+  String budgetScaleOverBudget({required String amount}) {
+    return '$amount over budget';
+  }
+
+  @override
+  String budgetScaleUnderLimit({required String amount}) {
+    return '$amount under the limit';
+  }
+
+  @override
+  String budgetScaleSpent({required String amount}) {
+    return 'Spent $amount';
+  }
+
+  @override
+  String budgetScaleReserveTooltip({required int share, required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Small purchases took up to $share% of the budget in your last $count periods.',
+      one:
+          'Small purchases took up to $share% of the budget in your last $count period.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetScaleReserve({required String amount, required int share}) {
+    return 'Small purchases $amount · $share% of limit';
+  }
+
+  @override
+  String get budgetScaleReserveUsedUp => 'Small purchases reserve used up';
+
+  @override
+  String budgetScaleShops({
+    required String amount,
+    required String trips,
+    required String basket,
+    required String cadence,
+  }) {
+    return 'Shops $amount = $trips × $basket · $cadence';
+  }
+
+  @override
+  String budgetScaleCadence({required num days}) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'one every $daysString days',
+      one: 'one every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetScaleRemaining({required String amount}) {
+    return 'Remaining $amount';
+  }
+
+  @override
+  String budgetScaleRemainingTypical({
+    required String amount,
+    required int count,
+    required String typical,
+    required int purchases,
+  }) {
+    String _temp0 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases past purchases',
+      one: '$purchases past purchase',
+    );
+    return 'Remaining $amount ≈ $count × $typical · from $_temp0';
+  }
+
+  @override
+  String budgetScaleRemainingLessThanOne({
+    required String amount,
+    required String typical,
+    required int purchases,
+  }) {
+    String _temp0 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases past purchases',
+      one: '$purchases past purchase',
+    );
+    return 'Remaining $amount < 1 × $typical · from $_temp0';
+  }
+
+  @override
+  String get plannedPaymentTitlePaid => 'Mark as paid';
+
+  @override
+  String get plannedPaymentTitleReceived => 'Mark as received';
+
+  @override
+  String plannedPaymentPlanned({required String amount}) {
+    return 'Planned $amount';
+  }
+
+  @override
+  String get plannedPaymentAmountPaid => 'Amount paid';
+
+  @override
+  String get plannedPaymentAmountReceived => 'Amount received';
+
+  @override
+  String get plannedPaymentConfirmPaid => 'Mark paid';
+
+  @override
+  String get plannedPaymentConfirmReceived => 'Mark received';
+
+  @override
+  String get categoryEditorBackTooltip => 'Back to Period';
+
+  @override
+  String get categoryEditorTitle => 'Manage Categories';
+
+  @override
+  String get categoryEditorAddCategory => 'Add Category';
+
+  @override
+  String categoryEditorCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories configured',
+      one: '$count category configured',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryEditorEmptyTitle => 'No categories yet';
+
+  @override
+  String get categoryEditorEmptyHint => 'Tap \"Add Category\" to get started.';
+
+  @override
+  String get categoryEditorDeleteTitle => 'Delete Category';
+
+  @override
+  String categoryEditorDeleteBodyExpense({required String name}) {
+    return 'Are you sure you want to delete \"$name\"? All planned and recorded expenses in this category will be lost.';
+  }
+
+  @override
+  String categoryEditorDeleteBodyIncome({required String name}) {
+    return 'Are you sure you want to delete \"$name\"? All planned and recorded incomes in this category will be lost.';
+  }
+
+  @override
+  String get categoryEditorDeleteConfirm => 'Delete';
+
+  @override
+  String categoryEditorDeleted({required String name}) {
+    return 'Category \"$name\" deleted';
+  }
+
+  @override
+  String get categoryEditorBadgeMandatory => 'Mandatory';
+
+  @override
+  String get categoryEditorBadgeOptional => 'Optional';
+
+  @override
+  String get categoryEditorBadgeIncome => 'Income';
+
+  @override
+  String categoryEditorLimitBadge({required String amount}) {
+    return '$amount limit';
+  }
+
+  @override
+  String categoryEditorExpectedBadge({required String amount}) {
+    return '$amount expected';
+  }
+
+  @override
+  String get categoryEditorDailyAllowanceTooltip => 'Daily allowance enabled';
+
+  @override
+  String categoryEditorPlannedExpensesTooltip({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned expenses',
+      one: '$count planned expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoryEditorPlannedIncomesTooltip({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned incomes',
+      one: '$count planned income',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryEditorDeleteTooltip => 'Delete category';
+
+  @override
+  String get categoryDialogTitleEdit => 'Edit Category';
+
+  @override
+  String get categoryDialogTitleNew => 'New Category';
+
+  @override
+  String get categoryDialogNameLabel => 'Category Name';
+
+  @override
+  String get categoryDialogNameHint => 'e.g. Groceries, Rent';
+
+  @override
+  String get categoryDialogDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get categoryDialogLimitLabel => 'Spending Limit (optional)';
+
+  @override
+  String get categoryDialogExpectedLabel => 'Expected Amount (optional)';
+
+  @override
+  String get categoryDialogLimitHint => 'e.g. 500.00';
+
+  @override
+  String get categoryDialogTypeLabel => 'Category Type';
+
+  @override
+  String get categoryDialogTypeMandatory => 'Mandatory Expense';
+
+  @override
+  String get categoryDialogTypeOptional => 'Optional Expense';
+
+  @override
+  String get categoryDialogTypeIncome => 'Income';
+
+  @override
+  String get categoryDialogDailyAllowance => 'Daily Allowance';
+
+  @override
+  String get categoryDialogDailyAllowanceHint =>
+      'Show per-day remaining budget for this category.';
+
+  @override
+  String get categoryDialogThresholdLabel => 'Big-purchase threshold';
+
+  @override
+  String get categoryDialogThresholdHelper =>
+      'Amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.';
+
+  @override
+  String categoryDialogThresholdHelperSuggested({required String amount}) {
+    return 'Suggested from your history: $amount — amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.';
+  }
+
+  @override
+  String categoryDialogUpdated({required String name}) {
+    return 'Category \"$name\" updated';
+  }
+
+  @override
+  String categoryDialogAdded({required String name}) {
+    return 'Category \"$name\" added';
+  }
+
+  @override
+  String periodDialogCreated({required String name}) {
+    return 'Period \"$name\" created!';
+  }
+
+  @override
+  String periodDialogRolledOver({required String name}) {
+    return 'Successfully rolled over to $name!';
+  }
+
+  @override
+  String periodDialogUpdated({required String name}) {
+    return 'Period \"$name\" updated.';
+  }
+
+  @override
+  String get periodDialogStartDate => 'Start Date:';
+
+  @override
+  String get periodDialogEditTitle => 'Edit Period';
+
+  @override
+  String get periodDialogNameLabel => 'Period Name';
+
+  @override
+  String get periodDialogEditPreviousEnds =>
+      'The previous period will end the day before this start date.';
+
+  @override
+  String periodDialogEditMovesPast({required String names}) {
+    return 'This moves the period past $names. Periods run in start-date order, so the sidebar order and the current period may change.';
+  }
+
+  @override
+  String periodDialogQuotedName({required String name}) {
+    return '\"$name\"';
+  }
+
+  @override
+  String periodDialogNamesAnd({required String rest, required String last}) {
+    return '$rest and $last';
+  }
+
+  @override
+  String get periodDialogCreateFirstTitle => 'Create First Period';
+
+  @override
+  String get periodDialogCreateFirstNameLabel =>
+      'Period Name (e.g. February 2026)';
+
+  @override
+  String get periodDialogCurrencyLabel => 'Base Currency (e.g. EUR, USD)';
+
+  @override
+  String get periodDialogCreateFirstEndDate =>
+      'End date is computed automatically: 30 days from start, or until the next period begins.';
+
+  @override
+  String get periodDialogCreateConfirm => 'Create';
+
+  @override
+  String get periodDialogGenerateTitle => 'Generate Next Period';
+
+  @override
+  String get periodDialogGenerateNameLabel =>
+      'New Period Name (e.g. March 2026)';
+
+  @override
+  String periodDialogGenerateCarriedOver({required String template}) {
+    return 'Categories and recurring planned payments are carried over from \"$template\". One-off payments and spending are not.';
+  }
+
+  @override
+  String get periodDialogGeneratePreviousEnds =>
+      'The previous period will automatically end the day before this start date.';
+
+  @override
+  String get periodDialogGenerateConfirm => 'Generate';
+
+  @override
+  String plannedExpenseDueDayOfMonth({
+    required int day,
+    required String ordinal,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(ordinal, {
+      'one': '${day}st of month',
+      'two': '${day}nd of month',
+      'few': '${day}rd of month',
+      'other': '${day}th of month',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get plannedExpenseTitleEdit => 'Edit Planned Expense';
+
+  @override
+  String get plannedExpenseTitleNew => 'New Planned Expense';
+
+  @override
+  String get plannedExpenseDescriptionLabel => 'Description';
+
+  @override
+  String get plannedExpenseDescriptionHint => 'e.g. Rent, Insurance';
+
+  @override
+  String get plannedExpenseAmountLabel => 'Amount';
+
+  @override
+  String get plannedExpenseAmountHint => 'e.g. 150.00';
+
+  @override
+  String get plannedExpenseDueDateTitle => 'Due Date';
+
+  @override
+  String get plannedExpenseDueTypeDayOfMonth => 'Day of Month';
+
+  @override
+  String get plannedExpenseDueTypeExact => 'Exact Date';
+
+  @override
+  String get plannedExpenseDayLabel => 'Day (1-31)';
+
+  @override
+  String get plannedExpenseDateLabel => 'Date';
+
+  @override
+  String get plannedExpenseDatePlaceholder => 'Select a date';
+
+  @override
+  String plannedExpenseUpdated({required String description}) {
+    return 'Planned expense \"$description\" updated';
+  }
+
+  @override
+  String plannedExpenseAdded({required String description}) {
+    return 'Planned expense \"$description\" added';
+  }
+
+  @override
+  String get statsTitle => 'Stats';
+
+  @override
+  String get statsNoPeriods => 'No periods to chart yet.';
+
+  @override
+  String get statsAllPeriods => 'All periods';
+
+  @override
+  String statsRangeSpan({required String start, required String end}) {
+    return '$start – $end';
+  }
+
+  @override
+  String get statsRangeTitle => 'Period range';
+
+  @override
+  String get statsRangeFromTo => 'From – to';
+
+  @override
+  String get statsRangeApply => 'Apply';
+
+  @override
+  String get statsSubjectAll => 'All (spent & earned)';
+
+  @override
+  String get statsGroupTotals => 'TOTALS';
+
+  @override
+  String get statsGroupExpenses => 'EXPENSES';
+
+  @override
+  String get statsGroupIncome => 'INCOME';
+
+  @override
+  String get statsGroupTags => 'TAGS';
+
+  @override
+  String get statsSearchHint => 'Search…';
+
+  @override
+  String get statsLineSpent => 'Spent';
+
+  @override
+  String get statsLineEarned => 'Earned';
+
+  @override
+  String get statsNoPeriodsInRange => 'No periods in this range.';
+
+  @override
+  String get statsNothingRecorded =>
+      'Nothing recorded for these subjects in this range.';
+
+  @override
+  String statsPaymentCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsPaymentsEmpty => 'Nothing recorded in this period.';
+
+  @override
+  String get statsPaymentsClose => 'Close';
+
+  @override
+  String statsChartTooltipLimit({required String amount}) {
+    return 'limit  $amount';
+  }
 }
