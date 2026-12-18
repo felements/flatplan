@@ -97,6 +97,66 @@ abstract class AppLocalizations {
   /// **'English'**
   String get languageName;
 
+  /// Sidebar item that opens the period covering today (or the dashboard when no period covers it).
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get shellNavToday;
+
+  /// Sidebar item that opens the Stats page, the charts of totals per period.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get shellNavStats;
+
+  /// Label of the sidebar's outlined button, next to a plus icon, that opens the dialog creating the next period.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get shellNextPeriod;
+
+  /// Sidebar item, anchored to the bottom, that opens the Settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get shellNavSettings;
+
+  /// Headline of the Settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Title of the section in Settings that shows the open vault, the folder or remote store holding the period files.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault'**
+  String get settingsVaultTitle;
+
+  /// Shown in the Vault section of Settings, in the error colour, when the open vault could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Error opening vault: {detail}'**
+  String settingsVaultOpenError({required String detail});
+
+  /// In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind} vault'**
+  String settingsRemoteVaultLocation({required String kind});
+
+  /// Hint under the open vault in the Vault section of Settings; the vault switcher it points to sits at the bottom of the sidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'A vault is a folder of period files. Switch or manage vaults from the bottom of the sidebar.'**
+  String get settingsVaultHint;
+
+  /// Label of the button in the Vault section of Settings that opens the list of vaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage vaults'**
+  String get settingsManageVaults;
+
   /// Title of the Language setting in Settings.
   ///
   /// In en, this message translates to:
@@ -114,6 +174,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'FlatPlan follows your system language unless you pick one here.'**
   String get settingsLanguageHint;
+
+  /// Title of the section in Settings about the stats file written for AI spending insights.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Insights Data'**
+  String get settingsAiTitle;
+
+  /// Label of the switch in the AI Insights Data section of Settings that turns the stats file on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate current period stats'**
+  String get settingsAiStatsToggle;
+
+  /// Hint under the stats switch in Settings. current_stats.md is the file's real name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes a current_stats.md snapshot next to your period files on every change, ready to feed AI spending insights. Disabling removes the file.'**
+  String get settingsAiStatsHint;
+
+  /// Title of the section in Settings that shows facts about the period being tracked today.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Tracking Instance'**
+  String get settingsTrackingTitle;
+
+  /// Heading of the Active Tracking Instance section in Settings when a period is being tracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Period: {name}'**
+  String settingsCurrentPeriod({required String name});
+
+  /// A row in the Active Tracking Instance section of Settings: the currency the current period's amounts are kept in. The value is set in a stronger style than the label.
+  ///
+  /// In en, this message translates to:
+  /// **'Base Currency: {value}'**
+  String settingsBaseCurrency({required String value});
+
+  /// A row in the Active Tracking Instance section of Settings: how many categories the current period has. The value is set in a stronger style than the label.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Categories: {value}'**
+  String settingsTotalCategories({required String value});
+
+  /// Heading of the Active Tracking Instance section in Settings when there is no current period.
+  ///
+  /// In en, this message translates to:
+  /// **'No active period found.'**
+  String get settingsNoPeriodTitle;
+
+  /// Hint under the heading shown in Settings when there is no current period.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to generate or load a period template to begin tracking.'**
+  String get settingsNoPeriodHint;
+
+  /// Title of the About section at the bottom of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAboutTitle;
+
+  /// One-line description of the app in the About section of Settings. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan is a local-first budgeting application.'**
+  String get settingsAboutDescription;
+
+  /// The app's version line in the About section of Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Version: {version}'**
+  String settingsVersion({required String version});
 }
 
 class _AppLocalizationsDelegate

@@ -40,14 +40,12 @@ lib/src/sync/remote_store.dart
 lib/src/sync/sync_engine.dart
 lib/src/sync/sync_journal.dart
 lib/src/sync/sync_status.dart
-lib/src/views/app_shell.dart
 lib/src/views/category_detail_view.dart
 lib/src/views/category_editor_view.dart
 lib/src/views/dashboard_view.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart
 lib/src/views/gitlab_vault_form.dart
-lib/src/views/settings_view.dart
 lib/src/views/stats_view.dart
 lib/src/views/vault_form_view.dart
 lib/src/views/vault_kinds.dart

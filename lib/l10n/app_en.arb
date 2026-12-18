@@ -6,6 +6,70 @@
     "description": "This language's own name, shown in the Language picker. Translate as the language calls itself (Русский, Čeština)."
   },
 
+  "shellNavToday": "Today",
+  "@shellNavToday": {
+    "description": "Sidebar item that opens the period covering today (or the dashboard when no period covers it)."
+  },
+
+  "shellNavStats": "Stats",
+  "@shellNavStats": {
+    "description": "Sidebar item that opens the Stats page, the charts of totals per period."
+  },
+
+  "shellNextPeriod": "Next period",
+  "@shellNextPeriod": {
+    "description": "Label of the sidebar's outlined button, next to a plus icon, that opens the dialog creating the next period."
+  },
+
+  "shellNavSettings": "Settings",
+  "@shellNavSettings": {
+    "description": "Sidebar item, anchored to the bottom, that opens the Settings page."
+  },
+
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Headline of the Settings page."
+  },
+
+  "settingsVaultTitle": "Vault",
+  "@settingsVaultTitle": {
+    "description": "Title of the section in Settings that shows the open vault, the folder or remote store holding the period files."
+  },
+
+  "settingsVaultOpenError": "Error opening vault: {detail}",
+  "@settingsVaultOpenError": {
+    "description": "Shown in the Vault section of Settings, in the error colour, when the open vault could not be opened.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no vault selected"
+      }
+    }
+  },
+
+  "settingsRemoteVaultLocation": "{kind} vault",
+  "@settingsRemoteVaultLocation": {
+    "description": "In the Vault section of Settings, where a local vault shows its folder path: names the kind of a remote vault instead.",
+    "placeholders": {
+      "kind": {
+        "type": "String",
+        "description": "The kind of remote vault, as the vault records it.",
+        "example": "gitlab"
+      }
+    }
+  },
+
+  "settingsVaultHint": "A vault is a folder of period files. Switch or manage vaults from the bottom of the sidebar.",
+  "@settingsVaultHint": {
+    "description": "Hint under the open vault in the Vault section of Settings; the vault switcher it points to sits at the bottom of the sidebar."
+  },
+
+  "settingsManageVaults": "Manage vaults",
+  "@settingsManageVaults": {
+    "description": "Label of the button in the Vault section of Settings that opens the list of vaults."
+  },
+
   "settingsLanguageTitle": "Language",
   "@settingsLanguageTitle": {
     "description": "Title of the Language setting in Settings."
@@ -25,5 +89,93 @@
   "settingsLanguageHint": "FlatPlan follows your system language unless you pick one here.",
   "@settingsLanguageHint": {
     "description": "Hint under the Language setting explaining what the System option does."
+  },
+
+  "settingsAiTitle": "AI Insights Data",
+  "@settingsAiTitle": {
+    "description": "Title of the section in Settings about the stats file written for AI spending insights."
+  },
+
+  "settingsAiStatsToggle": "Generate current period stats",
+  "@settingsAiStatsToggle": {
+    "description": "Label of the switch in the AI Insights Data section of Settings that turns the stats file on or off."
+  },
+
+  "settingsAiStatsHint": "Writes a current_stats.md snapshot next to your period files on every change, ready to feed AI spending insights. Disabling removes the file.",
+  "@settingsAiStatsHint": {
+    "description": "Hint under the stats switch in Settings. current_stats.md is the file's real name: keep it as written."
+  },
+
+  "settingsTrackingTitle": "Active Tracking Instance",
+  "@settingsTrackingTitle": {
+    "description": "Title of the section in Settings that shows facts about the period being tracked today."
+  },
+
+  "settingsCurrentPeriod": "Current Period: {name}",
+  "@settingsCurrentPeriod": {
+    "description": "Heading of the Active Tracking Instance section in Settings when a period is being tracked.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name the user gave the current period.",
+        "example": "January 2026"
+      }
+    }
+  },
+
+  "settingsBaseCurrency": "Base Currency: {value}",
+  "@settingsBaseCurrency": {
+    "description": "A row in the Active Tracking Instance section of Settings: the currency the current period's amounts are kept in. The value is set in a stronger style than the label.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "description": "The currency code, shown in a stronger style; the app passes it in as a marker, so keep the placeholder as it is.",
+        "example": "EUR"
+      }
+    }
+  },
+
+  "settingsTotalCategories": "Total Categories: {value}",
+  "@settingsTotalCategories": {
+    "description": "A row in the Active Tracking Instance section of Settings: how many categories the current period has. The value is set in a stronger style than the label.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "description": "The number of categories, shown in a stronger style; the app passes it in as a marker, so keep the placeholder as it is.",
+        "example": "12"
+      }
+    }
+  },
+
+  "settingsNoPeriodTitle": "No active period found.",
+  "@settingsNoPeriodTitle": {
+    "description": "Heading of the Active Tracking Instance section in Settings when there is no current period."
+  },
+
+  "settingsNoPeriodHint": "You need to generate or load a period template to begin tracking.",
+  "@settingsNoPeriodHint": {
+    "description": "Hint under the heading shown in Settings when there is no current period."
+  },
+
+  "settingsAboutTitle": "About",
+  "@settingsAboutTitle": {
+    "description": "Title of the About section at the bottom of Settings."
+  },
+
+  "settingsAboutDescription": "FlatPlan is a local-first budgeting application.",
+  "@settingsAboutDescription": {
+    "description": "One-line description of the app in the About section of Settings. FlatPlan is the app's name: keep it as written."
+  },
+
+  "settingsVersion": "Version: {version}",
+  "@settingsVersion": {
+    "description": "The app's version line in the About section of Settings.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "description": "The version and build number, or an ellipsis while they are being read.",
+        "example": "1.4.0+12"
+      }
+    }
   }
 }

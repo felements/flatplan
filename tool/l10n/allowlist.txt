@@ -10,6 +10,11 @@ lib/main.dart:FlatPlan
 lib/src/app_theme.dart:Outfit
 lib/src/views/vault_form_view.dart:monospace
 
+# The sidebar header's brand name, and the icon licence credit in Settings →
+# About: a brand name and a licence credit stay as written in every language.
+lib/src/views/app_shell.dart:FlatPlan
+lib/src/views/settings_view.dart:Budget icons created by Freepik - Flaticon
+
 # The default base currency code.
 lib/src/logic/period_logic.dart:EUR
 
