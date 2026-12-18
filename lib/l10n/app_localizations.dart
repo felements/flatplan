@@ -478,11 +478,11 @@ abstract class AppLocalizations {
   /// **'Open vault settings'**
   String get dashboardOpenVaultSettings;
 
-  /// Tooltip of the warning icon on a category tile whose planned expenses add up to more than the category's limit.
+  /// Tooltip of the warning icon beside a category's name, on its tile on the dashboard and at the top of its own screen, when its planned expenses add up to more than the category's limit.
   ///
   /// In en, this message translates to:
   /// **'Planned expenses exceed the limit'**
-  String get categoryTilePlannedExceedsLimit;
+  String get commonPlannedExceedsLimit;
 
   /// Line on the tile of a category with a daily allowance: how much can be spent per day for the rest of the period. Other insights may follow it, set off by a bullet.
   ///
@@ -561,6 +561,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'total'**
   String get topTagsTotalColumn;
+
+  /// Label of the button that closes a dialog without making its change.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// Shown in place of a category's own screen when its period could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {detail}'**
+  String categoryDetailLoadError({required String detail});
+
+  /// Shown in place of a category's own screen when the period it belongs to does not exist (any more).
+  ///
+  /// In en, this message translates to:
+  /// **'Period not found.'**
+  String get categoryDetailPeriodNotFound;
+
+  /// Shown in place of a category's own screen when the period has no category with that id (it was removed).
+  ///
+  /// In en, this message translates to:
+  /// **'Category not found.'**
+  String get categoryDetailCategoryNotFound;
+
+  /// Line under the name of an expense category, at the top of its own screen: what has been spent against the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent: {spent} / Limit: {limit}'**
+  String categoryDetailSummaryExpense({
+    required String spent,
+    required String limit,
+  });
+
+  /// Line under the name of an income category, at the top of its own screen: what has been received against what was expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Received: {received} / Expected: {expected}'**
+  String categoryDetailSummaryIncome({
+    required String received,
+    required String expected,
+  });
+
+  /// Badge at the top right of an income category's own screen once more has been received than expected: the surplus.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra: {amount}'**
+  String categoryDetailExtra({required String amount});
+
+  /// Badge at the top right of a category's own screen: what is left of the limit (negative when the limit is exceeded) or, for an income, what is still to be received.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining: {amount}'**
+  String categoryDetailRemaining({required String amount});
+
+  /// Small line on a completed planned expense when the amount really paid differs from the planned one.
+  ///
+  /// In en, this message translates to:
+  /// **'paid {amount}'**
+  String categoryDetailPaidAmount({required String amount});
+
+  /// Small line on a completed planned income when the amount really received differs from the planned one.
+  ///
+  /// In en, this message translates to:
+  /// **'received {amount}'**
+  String categoryDetailReceivedAmount({required String amount});
+
+  /// Tooltip of the pencil button on a planned expense or income that opens its editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get categoryDetailEdit;
+
+  /// Tooltip of the cross button on a planned expense, and the confirming button of the dialog that asks whether to remove it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get categoryDetailRemove;
+
+  /// Title of the dialog that asks for confirmation before a planned expense (or planned income) is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Planned Expense?'**
+  String get categoryDetailRemovePlannedTitle;
+
+  /// Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove \"{description}\" and any linked actual record.'**
+  String categoryDetailRemovePlannedBody({required String description});
+
+  /// Tooltip of the cross button on a received payment of an income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove income'**
+  String get categoryDetailRemoveIncome;
+
+  /// Tooltip of the cross button on a payment of an expense category.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove expense'**
+  String get categoryDetailRemoveExpense;
+
+  /// Label of the amount field in the row at the bottom of a category's own screen, where a payment is recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get categoryDetailAmountLabel;
+
+  /// Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment / Merchant (Optional)'**
+  String get categoryDetailCommentLabel;
+
+  /// Heading of the list of planned incomes of an income category, left (or, on a narrow screen, above) of the received payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Incomes'**
+  String get categoryDetailPlannedIncomesTitle;
+
+  /// Heading of the list of planned expenses of an expense category, left (or, on a narrow screen, above) of the payments.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Expenses'**
+  String get categoryDetailPlannedExpensesTitle;
+
+  /// Heading of the list of payments really received in an income category.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual Income'**
+  String get categoryDetailActualIncomeTitle;
+
+  /// Heading of the list of payments really made in an expense category.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual Spending'**
+  String get categoryDetailActualSpendingTitle;
+
+  /// Shown in place of the list of planned incomes when an income category has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No planned incomes.'**
+  String get categoryDetailNoPlannedIncomes;
+
+  /// Shown in place of the list of planned expenses when an expense category has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No planned expenses.'**
+  String get categoryDetailNoPlannedExpenses;
+
+  /// Shown in place of the list of received payments when an income category has none yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual income yet.'**
+  String get categoryDetailNoActualIncome;
+
+  /// Shown in place of the list of payments when an expense category has none yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No actual spending yet.'**
+  String get categoryDetailNoActualSpending;
+
+  /// Label under the big figure of the budget scale (the infographic at the top of a daily-allowance category's own screen): how much can be spent per day for the rest of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'per day left'**
+  String get budgetScalePerDayLeft;
+
+  /// Label under the big figure of the budget scale of a finished period: what was spent per day on average.
+  ///
+  /// In en, this message translates to:
+  /// **'averaged per day'**
+  String get budgetScaleAveragedPerDay;
+
+  /// Line under the "averaged per day" figure of a finished period: what the limit allowed per day.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day planned'**
+  String budgetScalePlannedPerDay({required String amount});
+
+  /// An amount per day, in the budget scale's forecast sentence ("At last period's pace, {amount} / day → …"); it is set in a stronger style.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / day'**
+  String budgetScaleAmountPerDay({required String amount});
+
+  /// In the budget scale when the limit is already exceeded, in the error colour: under the big figure and in the legend of the Budget bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over the limit'**
+  String budgetScaleOverLimit({required String amount});
+
+  /// Tooltip of the "safe per shop" figure in the budget scale: how much history the advice is drawn from. The history is never shorter than two periods.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Based on your last {count} period.} other{Based on your last {count} periods.}}'**
+  String budgetScaleBasedOnPeriods({required int count});
+
+  /// Label under the big figure of the budget scale: how much one shopping trip can cost without endangering the rest of the period.
+  ///
+  /// In en, this message translates to:
+  /// **'safe per shop'**
+  String get budgetScaleSafePerShop;
+
+  /// Line under the "safe per shop" figure: what a shopping trip usually cost in the past, for comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'usual shop {amount}'**
+  String budgetScaleUsualShop({required String amount});
+
+  /// Label under the big figure of the budget scale for a category without a big-purchase threshold: the median size of a purchase in the past; the line under it says how often the budget left affords one.
+  ///
+  /// In en, this message translates to:
+  /// **'typical purchase'**
+  String get budgetScaleTypicalPurchase;
+
+  /// Label above the Budget bar of the budget scale, beside the mark showing where the limit lies.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit {amount}'**
+  String budgetScaleLimit({required String amount});
+
+  /// Label, a single short word, at the left of the first bar of the budget scale, which splits the limit into what is spent, held back and left.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get budgetScaleBudgetRow;
+
+  /// Label, a single short word, at the left of the second bar of the budget scale, which shows where the period lands at the previous period's pace.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast'**
+  String get budgetScaleForecastRow;
+
+  /// Sentence under the Forecast bar of the budget scale. The rate and the verdict are set in a stronger style, so each reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'At last period\'s pace, {rate} → {projected} · {verdict}'**
+  String budgetScaleForecast({
+    required String rate,
+    required String projected,
+    required String verdict,
+  });
+
+  /// The verdict of the forecast sentence when the period will end over its limit; it is set in the error colour.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over budget'**
+  String budgetScaleOverBudget({required String amount});
+
+  /// The verdict of the forecast sentence when the period will end within its limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} under the limit'**
+  String budgetScaleUnderLimit({required String amount});
+
+  /// First item of the legend of the Budget bar: what has been spent so far. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent {amount}'**
+  String budgetScaleSpent({required String amount});
+
+  /// Tooltip of the "Small purchases" item in the legend of the Budget bar: how much of the budget small purchases took in the past. The history is never shorter than two periods.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Small purchases took up to {share}% of the budget in your last {count} period.} other{Small purchases took up to {share}% of the budget in your last {count} periods.}}'**
+  String budgetScaleReserveTooltip({required int share, required int count});
+
+  /// Legend item of the Budget bar: the part of the budget held back for small purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Small purchases {amount} · {share}% of limit'**
+  String budgetScaleReserve({required String amount, required int share});
+
+  /// Legend item of the Budget bar when the money held back for small purchases has been spent.
+  ///
+  /// In en, this message translates to:
+  /// **'Small purchases reserve used up'**
+  String get budgetScaleReserveUsedUp;
+
+  /// Legend item of the Budget bar: the part of the budget for shopping trips, as the number of trips left times the safe cost of one, and how often a trip comes. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Shops {amount} = {trips} × {basket} · {cadence}'**
+  String budgetScaleShops({
+    required String amount,
+    required String trips,
+    required String basket,
+    required String cadence,
+  });
+
+  /// How often something recurs in the budget scale (a shopping trip, a typical purchase): once in so many days. The number is rounded to one decimal, so it may be fractional (2.5).
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{one every day} other{one every {days} days}}'**
+  String budgetScaleCadence({required num days});
+
+  /// Legend item of the Budget bar: the part of the budget still free to spend. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount}'**
+  String budgetScaleRemaining({required String amount});
+
+  /// Legend item of the Budget bar: the part of the budget still free to spend, as roughly so many typical purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount} ≈ {count} × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}'**
+  String budgetScaleRemainingTypical({
+    required String amount,
+    required int count,
+    required String typical,
+    required int purchases,
+  });
+
+  /// Legend item of the Budget bar like the one with ≈, for when the free money does not afford even one typical purchase. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {amount} < 1 × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}'**
+  String budgetScaleRemainingLessThanOne({
+    required String amount,
+    required String typical,
+    required int purchases,
+  });
+
+  /// Title of the dialog that opens when a planned expense is ticked off: it asks what was really paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as paid'**
+  String get plannedPaymentTitlePaid;
+
+  /// Title of the dialog that opens when a planned income is ticked off: it asks what was really received.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as received'**
+  String get plannedPaymentTitleReceived;
+
+  /// Line under the planned expense's description in the Mark as paid dialog: the amount that was planned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned {amount}'**
+  String plannedPaymentPlanned({required String amount});
+
+  /// Label of the amount field in the Mark as paid dialog of a planned expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get plannedPaymentAmountPaid;
+
+  /// Label of the amount field in the Mark as received dialog of a planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get plannedPaymentAmountReceived;
+
+  /// Label of the confirming button of the Mark as paid dialog; it records the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark paid'**
+  String get plannedPaymentConfirmPaid;
+
+  /// Label of the confirming button of the Mark as received dialog; it records the income.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark received'**
+  String get plannedPaymentConfirmReceived;
 }
 
 class _AppLocalizationsDelegate

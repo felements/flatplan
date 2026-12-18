@@ -37,6 +37,11 @@ class AppFormats {
   NumberFormat wholeNumber() =>
       NumberFormat.decimalPatternDigits(locale: locale, decimalDigits: 0);
 
+  /// A number with exactly one decimal and the locale's decimal separator:
+  /// `14.3`, `3.0`; a Russian or Czech reader gets `14,3`.
+  NumberFormat oneDecimal() =>
+      NumberFormat.decimalPatternDigits(locale: locale, decimalDigits: 1);
+
   /// Month and day, month first where the language puts it first: `May 26`.
   DateFormat monthDay() => DateFormat.MMMd(locale);
 

@@ -5,11 +5,9 @@
 # check names listed files that have no hits left). Never add a file to it:
 # new UI text goes into app_en.arb in the same PR.
 
-lib/src/components/category_budget_scale.dart
 lib/src/components/category_dialog.dart
 lib/src/components/period_dialogs.dart
 lib/src/components/planned_expense_dialog.dart
-lib/src/components/planned_payment_dialog.dart
 lib/src/components/remote_vault_form_parts.dart
 lib/src/components/stats_line_chart.dart
 lib/src/components/vault_banners.dart
@@ -36,7 +34,6 @@ lib/src/sync/remote_store.dart
 lib/src/sync/sync_engine.dart
 lib/src/sync/sync_journal.dart
 lib/src/sync/sync_status.dart
-lib/src/views/category_detail_view.dart
 lib/src/views/category_editor_view.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart

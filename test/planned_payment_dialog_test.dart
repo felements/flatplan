@@ -8,6 +8,8 @@ import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/category_detail_view.dart';
 
+import 'helpers/localized_app.dart';
+
 DateTime _midnightDaysFromNow(int days) {
   final d = DateTime.now().add(Duration(days: days));
   return DateTime(d.year, d.month, d.day);
@@ -76,8 +78,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: MaterialApp(
-            home: CategoryDetailView(periodId: 'current', categoryId: 'bills'),
+          child: localizedApp(
+            CategoryDetailView(periodId: 'current', categoryId: 'bills'),
           ),
         ),
       );

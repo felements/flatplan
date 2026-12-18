@@ -156,7 +156,7 @@ class _CategoryTileState extends State<CategoryTile> {
                         if (widget.plannedExceedsLimit) ...[
                           const SizedBox(width: 6),
                           Tooltip(
-                            message: l10n.categoryTilePlannedExceedsLimit,
+                            message: l10n.commonPlannedExceedsLimit,
                             child: const Icon(
                               Icons.warning_amber_rounded,
                               size: 16,

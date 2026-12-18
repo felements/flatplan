@@ -277,8 +277,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardOpenVaultSettings => 'Open vault settings';
 
   @override
-  String get categoryTilePlannedExceedsLimit =>
-      'Planned expenses exceed the limit';
+  String get commonPlannedExceedsLimit => 'Planned expenses exceed the limit';
 
   @override
   String categoryTileDailyLeft({required String amount}) {
@@ -332,4 +331,288 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topTagsTotalColumn => 'total';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String categoryDetailLoadError({required String detail}) {
+    return 'Error: $detail';
+  }
+
+  @override
+  String get categoryDetailPeriodNotFound => 'Period not found.';
+
+  @override
+  String get categoryDetailCategoryNotFound => 'Category not found.';
+
+  @override
+  String categoryDetailSummaryExpense({
+    required String spent,
+    required String limit,
+  }) {
+    return 'Spent: $spent / Limit: $limit';
+  }
+
+  @override
+  String categoryDetailSummaryIncome({
+    required String received,
+    required String expected,
+  }) {
+    return 'Received: $received / Expected: $expected';
+  }
+
+  @override
+  String categoryDetailExtra({required String amount}) {
+    return 'Extra: $amount';
+  }
+
+  @override
+  String categoryDetailRemaining({required String amount}) {
+    return 'Remaining: $amount';
+  }
+
+  @override
+  String categoryDetailPaidAmount({required String amount}) {
+    return 'paid $amount';
+  }
+
+  @override
+  String categoryDetailReceivedAmount({required String amount}) {
+    return 'received $amount';
+  }
+
+  @override
+  String get categoryDetailEdit => 'Edit';
+
+  @override
+  String get categoryDetailRemove => 'Remove';
+
+  @override
+  String get categoryDetailRemovePlannedTitle => 'Remove Planned Expense?';
+
+  @override
+  String categoryDetailRemovePlannedBody({required String description}) {
+    return 'This will remove \"$description\" and any linked actual record.';
+  }
+
+  @override
+  String get categoryDetailRemoveIncome => 'Remove income';
+
+  @override
+  String get categoryDetailRemoveExpense => 'Remove expense';
+
+  @override
+  String get categoryDetailAmountLabel => 'Amount';
+
+  @override
+  String get categoryDetailCommentLabel => 'Comment / Merchant (Optional)';
+
+  @override
+  String get categoryDetailPlannedIncomesTitle => 'Planned Incomes';
+
+  @override
+  String get categoryDetailPlannedExpensesTitle => 'Planned Expenses';
+
+  @override
+  String get categoryDetailActualIncomeTitle => 'Actual Income';
+
+  @override
+  String get categoryDetailActualSpendingTitle => 'Actual Spending';
+
+  @override
+  String get categoryDetailNoPlannedIncomes => 'No planned incomes.';
+
+  @override
+  String get categoryDetailNoPlannedExpenses => 'No planned expenses.';
+
+  @override
+  String get categoryDetailNoActualIncome => 'No actual income yet.';
+
+  @override
+  String get categoryDetailNoActualSpending => 'No actual spending yet.';
+
+  @override
+  String get budgetScalePerDayLeft => 'per day left';
+
+  @override
+  String get budgetScaleAveragedPerDay => 'averaged per day';
+
+  @override
+  String budgetScalePlannedPerDay({required String amount}) {
+    return '$amount / day planned';
+  }
+
+  @override
+  String budgetScaleAmountPerDay({required String amount}) {
+    return '$amount / day';
+  }
+
+  @override
+  String budgetScaleOverLimit({required String amount}) {
+    return '$amount over the limit';
+  }
+
+  @override
+  String budgetScaleBasedOnPeriods({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on your last $count periods.',
+      one: 'Based on your last $count period.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetScaleSafePerShop => 'safe per shop';
+
+  @override
+  String budgetScaleUsualShop({required String amount}) {
+    return 'usual shop $amount';
+  }
+
+  @override
+  String get budgetScaleTypicalPurchase => 'typical purchase';
+
+  @override
+  String budgetScaleLimit({required String amount}) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String get budgetScaleBudgetRow => 'Budget';
+
+  @override
+  String get budgetScaleForecastRow => 'Forecast';
+
+  @override
+  String budgetScaleForecast({
+    required String rate,
+    required String projected,
+    required String verdict,
+  }) {
+    return 'At last period\'s pace, $rate → $projected · $verdict';
+  }
+
+  @override
+  String budgetScaleOverBudget({required String amount}) {
+    return '$amount over budget';
+  }
+
+  @override
+  String budgetScaleUnderLimit({required String amount}) {
+    return '$amount under the limit';
+  }
+
+  @override
+  String budgetScaleSpent({required String amount}) {
+    return 'Spent $amount';
+  }
+
+  @override
+  String budgetScaleReserveTooltip({required int share, required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Small purchases took up to $share% of the budget in your last $count periods.',
+      one:
+          'Small purchases took up to $share% of the budget in your last $count period.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetScaleReserve({required String amount, required int share}) {
+    return 'Small purchases $amount · $share% of limit';
+  }
+
+  @override
+  String get budgetScaleReserveUsedUp => 'Small purchases reserve used up';
+
+  @override
+  String budgetScaleShops({
+    required String amount,
+    required String trips,
+    required String basket,
+    required String cadence,
+  }) {
+    return 'Shops $amount = $trips × $basket · $cadence';
+  }
+
+  @override
+  String budgetScaleCadence({required num days}) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'one every $daysString days',
+      one: 'one every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetScaleRemaining({required String amount}) {
+    return 'Remaining $amount';
+  }
+
+  @override
+  String budgetScaleRemainingTypical({
+    required String amount,
+    required int count,
+    required String typical,
+    required int purchases,
+  }) {
+    String _temp0 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases past purchases',
+      one: '$purchases past purchase',
+    );
+    return 'Remaining $amount ≈ $count × $typical · from $_temp0';
+  }
+
+  @override
+  String budgetScaleRemainingLessThanOne({
+    required String amount,
+    required String typical,
+    required int purchases,
+  }) {
+    String _temp0 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases past purchases',
+      one: '$purchases past purchase',
+    );
+    return 'Remaining $amount < 1 × $typical · from $_temp0';
+  }
+
+  @override
+  String get plannedPaymentTitlePaid => 'Mark as paid';
+
+  @override
+  String get plannedPaymentTitleReceived => 'Mark as received';
+
+  @override
+  String plannedPaymentPlanned({required String amount}) {
+    return 'Planned $amount';
+  }
+
+  @override
+  String get plannedPaymentAmountPaid => 'Amount paid';
+
+  @override
+  String get plannedPaymentAmountReceived => 'Amount received';
+
+  @override
+  String get plannedPaymentConfirmPaid => 'Mark paid';
+
+  @override
+  String get plannedPaymentConfirmReceived => 'Mark received';
 }

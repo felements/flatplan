@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../logic/budget_scale.dart';
 import '../logic/period_stats.dart';
+import '../logic/spending_trend.dart';
+import 'styled_message.dart';
 
 /// A daily-allowance category's figures as one infographic: the headline
 /// figures, and a card whose Budget bar splits the limit into what is spent,
@@ -33,7 +36,7 @@ class CategoryBudgetScale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = budgetScaleFor(stats);
-    final money = _Money(currency);
+    final money = _Money(context.formats, currency);
     final figures = _figures(context, scale, money);
 
     final Widget figuresBlock = stacked
@@ -93,10 +96,11 @@ class CategoryBudgetScale extends StatelessWidget {
     _Money money,
   ) {
     final error = Theme.of(context).colorScheme.error;
+    final l10n = context.l10n;
     final daily = stats.dailyAllowanceAmount;
     final perDayLeft = daily == null
         ? null
-        : _Figure(value: money(daily), label: 'per day left');
+        : _Figure(value: money(daily), label: l10n.budgetScalePerDayLeft);
 
     final average = stats.averageDailySpent;
     if (average != null) {
@@ -104,8 +108,10 @@ class CategoryBudgetScale extends StatelessWidget {
       return [
         _Figure(
           value: money(average),
-          label: 'averaged per day',
-          sub: planned == null ? null : '${money(planned)} / day planned',
+          label: l10n.budgetScaleAveragedPerDay,
+          sub: planned == null
+              ? null
+              : l10n.budgetScalePlannedPerDay(amount: money(planned)),
           tone: stats.isOverPace ? error : null,
         ),
       ];
@@ -116,8 +122,10 @@ class CategoryBudgetScale extends StatelessWidget {
       return [
         _Figure(
           value: money(daily ?? 0),
-          label: 'per day left',
-          sub: over == null ? null : '${money.exact(over)} over the limit',
+          label: l10n.budgetScalePerDayLeft,
+          sub: over == null
+              ? null
+              : l10n.budgetScaleOverLimit(amount: money.exact(over)),
           tone: error,
         ),
       ];
@@ -127,11 +135,15 @@ class CategoryBudgetScale extends StatelessWidget {
     if (basket != null) {
       return [
         Tooltip(
-          message: 'Based on your last ${basket.stats.periodsUsed} periods.',
+          message: l10n.budgetScaleBasedOnPeriods(
+            count: basket.stats.periodsUsed,
+          ),
           child: _Figure(
             value: money(basket.safeBasket),
-            label: 'safe per shop',
-            sub: 'usual shop ${money(basket.stats.usualBasket)}',
+            label: l10n.budgetScaleSafePerShop,
+            sub: l10n.budgetScaleUsualShop(
+              amount: money(basket.stats.usualBasket),
+            ),
           ),
         ),
         ?perDayLeft?.asSecond(),
@@ -144,8 +156,8 @@ class CategoryBudgetScale extends StatelessWidget {
         ?perDayLeft,
         _Figure(
           value: money(typical.amount),
-          label: 'typical purchase',
-          sub: _cadenceSentence(typical.everyDays.toDouble()),
+          label: l10n.budgetScaleTypicalPurchase,
+          sub: _cadenceSentence(l10n, typical.everyDays.toDouble()),
           second: perDayLeft != null,
         ),
       ];
@@ -159,9 +171,9 @@ class CategoryBudgetScale extends StatelessWidget {
 /// except that an amount under one unit keeps its cents where a warning
 /// names it, so a few cents over the limit do not read "Kč0 over the limit".
 class _Money {
-  _Money(String currency)
-    : _whole = NumberFormat.simpleCurrency(name: currency, decimalDigits: 0),
-      _cents = NumberFormat.simpleCurrency(name: currency, decimalDigits: 2);
+  _Money(AppFormats formats, String currency)
+    : _whole = formats.currency(currency, decimalDigits: 0),
+      _cents = formats.currency(currency, decimalDigits: 2);
 
   final NumberFormat _whole;
   final NumberFormat _cents;
@@ -256,6 +268,7 @@ class _ScaleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = context.l10n;
     // Sized for the text as scaled, so "Forecast" never breaks mid-word.
     final labelColumn = MediaQuery.textScalerOf(
       context,
@@ -302,14 +315,14 @@ class _ScaleCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _LimitLabel(
-            text: 'Limit ${money(scale.limit)}',
+            text: l10n.budgetScaleLimit(amount: money(scale.limit)),
             style: limitStyle,
             barStart: labelColumn + gap,
             limitFraction: scale.limitFraction,
           ),
           const SizedBox(height: 5),
           row(
-            'Budget',
+            l10n.budgetScaleBudgetRow,
             _Bar(
               segments: scale.budget,
               axisMax: scale.axisMax,
@@ -322,7 +335,7 @@ class _ScaleCard extends StatelessWidget {
           if (trend != null) ...[
             const SizedBox(height: 12),
             row(
-              'Forecast',
+              l10n.budgetScaleForecastRow,
               _Bar(
                 key: const Key('budget-scale-forecast'),
                 segments: scale.forecast,
@@ -336,34 +349,53 @@ class _ScaleCard extends StatelessWidget {
             row(
               null,
               Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: "At last period's pace, "),
-                    TextSpan(
-                      text: '${money(trend.recentDailyRate)} / day',
-                      style: _value(colors.onSurface),
-                    ),
-                    TextSpan(text: ' → ${money(trend.projectedTotal)} · '),
-                    if (trend.isOverProjected)
-                      TextSpan(
-                        text: '${money.exact(trend.overshoot)} over budget',
-                        style: _value(colors.error),
-                      )
-                    else
-                      TextSpan(
-                        text:
-                            '${money.exact(scale.forecastUnderLimit ?? 0)} '
-                            'under the limit',
-                        style: _value(colors.onSecondaryContainer),
-                      ),
-                  ],
-                ),
+                TextSpan(children: _forecastSentence(l10n, colors, trend)),
                 style: small,
               ),
             ),
           ],
         ],
       ),
+    );
+  }
+
+  /// The sentence under the Forecast bar: one message whose rate and verdict
+  /// are set in a stronger style, wherever the language puts them.
+  List<InlineSpan> _forecastSentence(
+    AppLocalizations l10n,
+    ColorScheme colors,
+    SpendingTrend trend,
+  ) {
+    const rateMarker = '\u{E000}';
+    const verdictMarker = '\u{E001}';
+    final verdict = trend.isOverProjected
+        ? TextSpan(
+            text: l10n.budgetScaleOverBudget(
+              amount: money.exact(trend.overshoot),
+            ),
+            style: _value(colors.error),
+          )
+        : TextSpan(
+            text: l10n.budgetScaleUnderLimit(
+              amount: money.exact(scale.forecastUnderLimit ?? 0),
+            ),
+            style: _value(colors.onSecondaryContainer),
+          );
+    return styledMessage(
+      l10n.budgetScaleForecast(
+        rate: rateMarker,
+        projected: money(trend.projectedTotal),
+        verdict: verdictMarker,
+      ),
+      {
+        rateMarker: TextSpan(
+          text: l10n.budgetScaleAmountPerDay(
+            amount: money(trend.recentDailyRate),
+          ),
+          style: _value(colors.onSurface),
+        ),
+        verdictMarker: verdict,
+      },
     );
   }
 
@@ -374,6 +406,7 @@ class _ScaleCard extends StatelessWidget {
     TextStyle? style,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final valueStyle = _value(colors.onSurface);
 
     Widget item(Color? dot, List<InlineSpan> spans) => _LegendItem(
@@ -381,13 +414,29 @@ class _ScaleCard extends StatelessWidget {
       text: Text.rich(TextSpan(children: spans), style: style),
     );
 
+    // A legend item is one message around its amount, which is set in a
+    // stronger style: the message gets a marker and the marker becomes the
+    // styled amount, wherever the language puts it.
+    const marker = '\u{E000}';
+    Widget valueItem(
+      Color? dot,
+      String Function(String amount) message,
+      String amount,
+    ) => item(
+      dot,
+      styledMessage(message(marker), {
+        marker: TextSpan(text: amount, style: valueStyle),
+      }),
+    );
+
     final basket = stats.basket;
     final typical = stats.typical;
     final items = <Widget>[
-      item(paints.spent, [
-        const TextSpan(text: 'Spent '),
-        TextSpan(text: money(stats.totalSpent), style: valueStyle),
-      ]),
+      valueItem(
+        paints.spent,
+        (amount) => l10n.budgetScaleSpent(amount: amount),
+        money(stats.totalSpent),
+      ),
     ];
 
     for (final segment in scale.budget) {
@@ -396,7 +445,9 @@ class _ScaleCard extends StatelessWidget {
           items.add(
             item(paints.overLimit, [
               TextSpan(
-                text: '${money.exact(segment.amount)} over the limit',
+                text: l10n.budgetScaleOverLimit(
+                  amount: money.exact(segment.amount),
+                ),
                 style: _value(colors.error),
               ),
             ]),
@@ -405,14 +456,16 @@ class _ScaleCard extends StatelessWidget {
           final share = (basket.stats.snackShare * 100).round();
           items.add(
             Tooltip(
-              message:
-                  'Small purchases took up to $share% of the budget in your '
-                  'last ${basket.stats.periodsUsed} periods.',
-              child: item(paints.reserve, [
-                const TextSpan(text: 'Small purchases '),
-                TextSpan(text: money(segment.amount), style: valueStyle),
-                TextSpan(text: ' · $share% of limit'),
-              ]),
+              message: l10n.budgetScaleReserveTooltip(
+                share: share,
+                count: basket.stats.periodsUsed,
+              ),
+              child: valueItem(
+                paints.reserve,
+                (amount) =>
+                    l10n.budgetScaleReserve(amount: amount, share: share),
+                money(segment.amount),
+              ),
             ),
           );
         case ScaleSegmentKind.shops when basket != null:
@@ -420,31 +473,38 @@ class _ScaleCard extends StatelessWidget {
           // divides by the unrounded shops left, and this line is how it is
           // checked by hand.
           items.add(
-            item(paints.money, [
-              const TextSpan(text: 'Shops '),
-              TextSpan(text: money(segment.amount), style: valueStyle),
-              TextSpan(
-                text:
-                    ' = ${basket.tripsLeft.toStringAsFixed(1)} × '
-                    '${money(basket.safeBasket)} · '
-                    '${_cadenceSentence(basket.stats.tripSpacingDays)}',
+            valueItem(
+              paints.money,
+              (amount) => l10n.budgetScaleShops(
+                amount: amount,
+                trips: context.formats.oneDecimal().format(basket.tripsLeft),
+                basket: money(basket.safeBasket),
+                cadence: _cadenceSentence(l10n, basket.stats.tripSpacingDays),
               ),
-            ]),
+              money(segment.amount),
+            ),
           );
         case ScaleSegmentKind.remaining:
           final left = scale.typicalPurchasesLeft;
           items.add(
-            item(paints.money, [
-              const TextSpan(text: 'Remaining '),
-              TextSpan(text: money(segment.amount), style: valueStyle),
-              if (left != null && typical != null)
-                TextSpan(
-                  text:
-                      ' ${left < 1 ? '< 1' : '≈ ${left.round()}'} × '
-                      '${money(typical.amount)} · '
-                      'from ${typical.purchasesUsed} past purchases',
-                ),
-            ]),
+            valueItem(
+              paints.money,
+              (amount) => left == null || typical == null
+                  ? l10n.budgetScaleRemaining(amount: amount)
+                  : left < 1
+                  ? l10n.budgetScaleRemainingLessThanOne(
+                      amount: amount,
+                      typical: money(typical.amount),
+                      purchases: typical.purchasesUsed,
+                    )
+                  : l10n.budgetScaleRemainingTypical(
+                      amount: amount,
+                      count: left.round(),
+                      typical: money(typical.amount),
+                      purchases: typical.purchasesUsed,
+                    ),
+              money(segment.amount),
+            ),
           );
         default:
           break;
@@ -452,9 +512,7 @@ class _ScaleCard extends StatelessWidget {
     }
 
     if (scale.reserveUsedUp) {
-      items.add(
-        item(null, [const TextSpan(text: 'Small purchases reserve used up')]),
-      );
+      items.add(item(null, [TextSpan(text: l10n.budgetScaleReserveUsedUp)]));
     }
     return items;
   }
@@ -841,10 +899,14 @@ List<double> scaleSegmentWidths({
 /// "one every day", "one every 2 days", "one every 2.5 days" — a decimal
 /// only when the cadence is not a whole number of days, so a one-day
 /// cadence does not read as "one every 1.0 days".
-String _cadenceSentence(double days) {
-  if (days == 1) return 'one every day';
-  final text = days == days.roundToDouble()
-      ? days.toStringAsFixed(0)
-      : days.toStringAsFixed(1);
-  return 'one every $text days';
+///
+/// The days are rounded to one decimal here, and passed as a whole number
+/// when they are one, so the plural message picks "one every day" for a day
+/// and says "2", not "2.0", for two.
+String _cadenceSentence(AppLocalizations l10n, double days) {
+  final rounded = (days * 10).round() / 10;
+  final num count = rounded == rounded.roundToDouble()
+      ? rounded.round()
+      : rounded;
+  return l10n.budgetScaleCadence(days: count);
 }

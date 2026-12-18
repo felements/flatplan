@@ -490,9 +490,9 @@
     "description": "Label of the button under the Vault unavailable headline that opens the settings of the vault that cannot be opened."
   },
 
-  "categoryTilePlannedExceedsLimit": "Planned expenses exceed the limit",
-  "@categoryTilePlannedExceedsLimit": {
-    "description": "Tooltip of the warning icon on a category tile whose planned expenses add up to more than the category's limit."
+  "commonPlannedExceedsLimit": "Planned expenses exceed the limit",
+  "@commonPlannedExceedsLimit": {
+    "description": "Tooltip of the warning icon beside a category's name, on its tile on the dashboard and at the top of its own screen, when its planned expenses add up to more than the category's limit."
   },
 
   "categoryTileDailyLeft": "{amount} / day left",
@@ -579,5 +579,542 @@
   "topTagsTotalColumn": "total",
   "@topTagsTotalColumn": {
     "description": "Heading, a single short word, of the Top tags card's second amount column: what each tag cost across all periods."
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Label of the button that closes a dialog without making its change."
+  },
+
+  "categoryDetailLoadError": "Error: {detail}",
+  "@categoryDetailLoadError": {
+    "description": "Shown in place of a category's own screen when its period could not be loaded.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What went wrong, as the error reports it.",
+        "example": "Bad state: no period"
+      }
+    }
+  },
+
+  "categoryDetailPeriodNotFound": "Period not found.",
+  "@categoryDetailPeriodNotFound": {
+    "description": "Shown in place of a category's own screen when the period it belongs to does not exist (any more)."
+  },
+
+  "categoryDetailCategoryNotFound": "Category not found.",
+  "@categoryDetailCategoryNotFound": {
+    "description": "Shown in place of a category's own screen when the period has no category with that id (it was removed)."
+  },
+
+  "categoryDetailSummaryExpense": "Spent: {spent} / Limit: {limit}",
+  "@categoryDetailSummaryExpense": {
+    "description": "Line under the name of an expense category, at the top of its own screen: what has been spent against the limit.",
+    "placeholders": {
+      "spent": {
+        "type": "String",
+        "description": "What has been spent in the category so far, with its currency.",
+        "example": "€420"
+      },
+      "limit": {
+        "type": "String",
+        "description": "The category's limit for the period, with its currency.",
+        "example": "€600"
+      }
+    }
+  },
+
+  "categoryDetailSummaryIncome": "Received: {received} / Expected: {expected}",
+  "@categoryDetailSummaryIncome": {
+    "description": "Line under the name of an income category, at the top of its own screen: what has been received against what was expected.",
+    "placeholders": {
+      "received": {
+        "type": "String",
+        "description": "The income received in the category so far, with its currency.",
+        "example": "€2,400"
+      },
+      "expected": {
+        "type": "String",
+        "description": "The income the category expects for the period, with its currency.",
+        "example": "€3,000"
+      }
+    }
+  },
+
+  "categoryDetailExtra": "Extra: {amount}",
+  "@categoryDetailExtra": {
+    "description": "Badge at the top right of an income category's own screen once more has been received than expected: the surplus.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How much more was received than expected, with its currency.",
+        "example": "€150"
+      }
+    }
+  },
+
+  "categoryDetailRemaining": "Remaining: {amount}",
+  "@categoryDetailRemaining": {
+    "description": "Badge at the top right of a category's own screen: what is left of the limit (negative when the limit is exceeded) or, for an income, what is still to be received.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount left, with its currency; it may be negative.",
+        "example": "€180"
+      }
+    }
+  },
+
+  "categoryDetailPaidAmount": "paid {amount}",
+  "@categoryDetailPaidAmount": {
+    "description": "Small line on a completed planned expense when the amount really paid differs from the planned one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount really paid, with its currency.",
+        "example": "€62"
+      }
+    }
+  },
+
+  "categoryDetailReceivedAmount": "received {amount}",
+  "@categoryDetailReceivedAmount": {
+    "description": "Small line on a completed planned income when the amount really received differs from the planned one.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount really received, with its currency.",
+        "example": "€2,900"
+      }
+    }
+  },
+
+  "categoryDetailEdit": "Edit",
+  "@categoryDetailEdit": {
+    "description": "Tooltip of the pencil button on a planned expense or income that opens its editor."
+  },
+
+  "categoryDetailRemove": "Remove",
+  "@categoryDetailRemove": {
+    "description": "Tooltip of the cross button on a planned expense, and the confirming button of the dialog that asks whether to remove it."
+  },
+
+  "categoryDetailRemovePlannedTitle": "Remove Planned Expense?",
+  "@categoryDetailRemovePlannedTitle": {
+    "description": "Title of the dialog that asks for confirmation before a planned expense (or planned income) is removed."
+  },
+
+  "categoryDetailRemovePlannedBody": "This will remove \"{description}\" and any linked actual record.",
+  "@categoryDetailRemovePlannedBody": {
+    "description": "Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
+        "example": "Rent"
+      }
+    }
+  },
+
+  "categoryDetailRemoveIncome": "Remove income",
+  "@categoryDetailRemoveIncome": {
+    "description": "Tooltip of the cross button on a received payment of an income category."
+  },
+
+  "categoryDetailRemoveExpense": "Remove expense",
+  "@categoryDetailRemoveExpense": {
+    "description": "Tooltip of the cross button on a payment of an expense category."
+  },
+
+  "categoryDetailAmountLabel": "Amount",
+  "@categoryDetailAmountLabel": {
+    "description": "Label of the amount field in the row at the bottom of a category's own screen, where a payment is recorded."
+  },
+
+  "categoryDetailCommentLabel": "Comment / Merchant (Optional)",
+  "@categoryDetailCommentLabel": {
+    "description": "Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags."
+  },
+
+  "categoryDetailPlannedIncomesTitle": "Planned Incomes",
+  "@categoryDetailPlannedIncomesTitle": {
+    "description": "Heading of the list of planned incomes of an income category, left (or, on a narrow screen, above) of the received payments."
+  },
+
+  "categoryDetailPlannedExpensesTitle": "Planned Expenses",
+  "@categoryDetailPlannedExpensesTitle": {
+    "description": "Heading of the list of planned expenses of an expense category, left (or, on a narrow screen, above) of the payments."
+  },
+
+  "categoryDetailActualIncomeTitle": "Actual Income",
+  "@categoryDetailActualIncomeTitle": {
+    "description": "Heading of the list of payments really received in an income category."
+  },
+
+  "categoryDetailActualSpendingTitle": "Actual Spending",
+  "@categoryDetailActualSpendingTitle": {
+    "description": "Heading of the list of payments really made in an expense category."
+  },
+
+  "categoryDetailNoPlannedIncomes": "No planned incomes.",
+  "@categoryDetailNoPlannedIncomes": {
+    "description": "Shown in place of the list of planned incomes when an income category has none."
+  },
+
+  "categoryDetailNoPlannedExpenses": "No planned expenses.",
+  "@categoryDetailNoPlannedExpenses": {
+    "description": "Shown in place of the list of planned expenses when an expense category has none."
+  },
+
+  "categoryDetailNoActualIncome": "No actual income yet.",
+  "@categoryDetailNoActualIncome": {
+    "description": "Shown in place of the list of received payments when an income category has none yet."
+  },
+
+  "categoryDetailNoActualSpending": "No actual spending yet.",
+  "@categoryDetailNoActualSpending": {
+    "description": "Shown in place of the list of payments when an expense category has none yet."
+  },
+
+  "budgetScalePerDayLeft": "per day left",
+  "@budgetScalePerDayLeft": {
+    "description": "Label under the big figure of the budget scale (the infographic at the top of a daily-allowance category's own screen): how much can be spent per day for the rest of the period."
+  },
+
+  "budgetScaleAveragedPerDay": "averaged per day",
+  "@budgetScaleAveragedPerDay": {
+    "description": "Label under the big figure of the budget scale of a finished period: what was spent per day on average."
+  },
+
+  "budgetScalePlannedPerDay": "{amount} / day planned",
+  "@budgetScalePlannedPerDay": {
+    "description": "Line under the \"averaged per day\" figure of a finished period: what the limit allowed per day.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The spending per day the limit allowed, with its currency.",
+        "example": "€467"
+      }
+    }
+  },
+
+  "budgetScaleAmountPerDay": "{amount} / day",
+  "@budgetScaleAmountPerDay": {
+    "description": "An amount per day, in the budget scale's forecast sentence (\"At last period's pace, {amount} / day → …\"); it is set in a stronger style.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, with its currency.",
+        "example": "€45"
+      }
+    }
+  },
+
+  "budgetScaleOverLimit": "{amount} over the limit",
+  "@budgetScaleOverLimit": {
+    "description": "In the budget scale when the limit is already exceeded, in the error colour: under the big figure and in the legend of the Budget bar.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How far over the limit the spending is, with its currency; an overshoot under one unit keeps its cents.",
+        "example": "€1,400"
+      }
+    }
+  },
+
+  "budgetScaleBasedOnPeriods": "{count, plural, one{Based on your last {count} period.} other{Based on your last {count} periods.}}",
+  "@budgetScaleBasedOnPeriods": {
+    "description": "Tooltip of the \"safe per shop\" figure in the budget scale: how much history the advice is drawn from. The history is never shorter than two periods.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many past periods the advice is based on.",
+        "example": "3"
+      }
+    }
+  },
+
+  "budgetScaleSafePerShop": "safe per shop",
+  "@budgetScaleSafePerShop": {
+    "description": "Label under the big figure of the budget scale: how much one shopping trip can cost without endangering the rest of the period."
+  },
+
+  "budgetScaleUsualShop": "usual shop {amount}",
+  "@budgetScaleUsualShop": {
+    "description": "Line under the \"safe per shop\" figure: what a shopping trip usually cost in the past, for comparison.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The usual cost of one shopping trip, with its currency.",
+        "example": "€62"
+      }
+    }
+  },
+
+  "budgetScaleTypicalPurchase": "typical purchase",
+  "@budgetScaleTypicalPurchase": {
+    "description": "Label under the big figure of the budget scale for a category without a big-purchase threshold: the median size of a purchase in the past; the line under it says how often the budget left affords one."
+  },
+
+  "budgetScaleLimit": "Limit {amount}",
+  "@budgetScaleLimit": {
+    "description": "Label above the Budget bar of the budget scale, beside the mark showing where the limit lies.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The category's limit for the period, with its currency.",
+        "example": "€25,000"
+      }
+    }
+  },
+
+  "budgetScaleBudgetRow": "Budget",
+  "@budgetScaleBudgetRow": {
+    "description": "Label, a single short word, at the left of the first bar of the budget scale, which splits the limit into what is spent, held back and left."
+  },
+
+  "budgetScaleForecastRow": "Forecast",
+  "@budgetScaleForecastRow": {
+    "description": "Label, a single short word, at the left of the second bar of the budget scale, which shows where the period lands at the previous period's pace."
+  },
+
+  "budgetScaleForecast": "At last period's pace, {rate} → {projected} · {verdict}",
+  "@budgetScaleForecast": {
+    "description": "Sentence under the Forecast bar of the budget scale. The rate and the verdict are set in a stronger style, so each reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "description": "The spending per day at the previous period's pace, already worded (\"€45 / day\").",
+        "example": "€45 / day"
+      },
+      "projected": {
+        "type": "String",
+        "description": "Where the period's total lands at that pace, with its currency.",
+        "example": "€1,350"
+      },
+      "verdict": {
+        "type": "String",
+        "description": "How that total compares with the limit, already worded: \"€120 over budget\" in the error colour or \"€90 under the limit\".",
+        "example": "€120 over budget"
+      }
+    }
+  },
+
+  "budgetScaleOverBudget": "{amount} over budget",
+  "@budgetScaleOverBudget": {
+    "description": "The verdict of the forecast sentence when the period will end over its limit; it is set in the error colour.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How far over the limit the forecast lands, with its currency.",
+        "example": "€120"
+      }
+    }
+  },
+
+  "budgetScaleUnderLimit": "{amount} under the limit",
+  "@budgetScaleUnderLimit": {
+    "description": "The verdict of the forecast sentence when the period will end within its limit.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "How far under the limit the forecast lands, with its currency.",
+        "example": "€90"
+      }
+    }
+  },
+
+  "budgetScaleSpent": "Spent {amount}",
+  "@budgetScaleSpent": {
+    "description": "First item of the legend of the Budget bar: what has been spent so far. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "What has been spent so far, with its currency.",
+        "example": "€6,157"
+      }
+    }
+  },
+
+  "budgetScaleReserveTooltip": "{count, plural, one{Small purchases took up to {share}% of the budget in your last {count} period.} other{Small purchases took up to {share}% of the budget in your last {count} periods.}}",
+  "@budgetScaleReserveTooltip": {
+    "description": "Tooltip of the \"Small purchases\" item in the legend of the Budget bar: how much of the budget small purchases took in the past. The history is never shorter than two periods.",
+    "placeholders": {
+      "share": {
+        "type": "int",
+        "description": "The highest share of the budget small purchases took, in percent.",
+        "example": "32"
+      },
+      "count": {
+        "type": "int",
+        "description": "How many past periods the figure is drawn from.",
+        "example": "3"
+      }
+    }
+  },
+
+  "budgetScaleReserve": "Small purchases {amount} · {share}% of limit",
+  "@budgetScaleReserve": {
+    "description": "Legend item of the Budget bar: the part of the budget held back for small purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The reserve held back for small purchases, with its currency.",
+        "example": "€7,299"
+      },
+      "share": {
+        "type": "int",
+        "description": "The reserve as a share of the limit, in percent.",
+        "example": "32"
+      }
+    }
+  },
+
+  "budgetScaleReserveUsedUp": "Small purchases reserve used up",
+  "@budgetScaleReserveUsedUp": {
+    "description": "Legend item of the Budget bar when the money held back for small purchases has been spent."
+  },
+
+  "budgetScaleShops": "Shops {amount} = {trips} × {basket} · {cadence}",
+  "@budgetScaleShops": {
+    "description": "Legend item of the Budget bar: the part of the budget for shopping trips, as the number of trips left times the safe cost of one, and how often a trip comes. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget for shopping trips, with its currency.",
+        "example": "€11,544"
+      },
+      "trips": {
+        "type": "String",
+        "description": "How many trips are left, with one decimal.",
+        "example": "14.3"
+      },
+      "basket": {
+        "type": "String",
+        "description": "The safe cost of one trip, with its currency.",
+        "example": "€810"
+      },
+      "cadence": {
+        "type": "String",
+        "description": "How often a trip comes, already worded (\"one every 2 days\").",
+        "example": "one every 2 days"
+      }
+    }
+  },
+
+  "budgetScaleCadence": "{days, plural, one{one every day} other{one every {days} days}}",
+  "@budgetScaleCadence": {
+    "description": "How often something recurs in the budget scale (a shopping trip, a typical purchase): once in so many days. The number is rounded to one decimal, so it may be fractional (2.5).",
+    "placeholders": {
+      "days": {
+        "type": "num",
+        "format": "decimalPattern",
+        "description": "The number of days between two occurrences, at most one decimal.",
+        "example": "2.5"
+      }
+    }
+  },
+
+  "budgetScaleRemaining": "Remaining {amount}",
+  "@budgetScaleRemaining": {
+    "description": "Legend item of the Budget bar: the part of the budget still free to spend. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget still free, with its currency.",
+        "example": "€2,550"
+      }
+    }
+  },
+
+  "budgetScaleRemainingTypical": "Remaining {amount} ≈ {count} × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}",
+  "@budgetScaleRemainingTypical": {
+    "description": "Legend item of the Budget bar: the part of the budget still free to spend, as roughly so many typical purchases. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget still free, with its currency.",
+        "example": "€2,550"
+      },
+      "count": {
+        "type": "int",
+        "description": "How many typical purchases the free money affords, rounded.",
+        "example": "9"
+      },
+      "typical": {
+        "type": "String",
+        "description": "The typical size of a purchase, with its currency.",
+        "example": "€280"
+      },
+      "purchases": {
+        "type": "int",
+        "description": "How many past purchases the typical size is drawn from.",
+        "example": "34"
+      }
+    }
+  },
+
+  "budgetScaleRemainingLessThanOne": "Remaining {amount} < 1 × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}",
+  "@budgetScaleRemainingLessThanOne": {
+    "description": "Legend item of the Budget bar like the one with ≈, for when the free money does not afford even one typical purchase. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The part of the budget still free, with its currency.",
+        "example": "€200"
+      },
+      "typical": {
+        "type": "String",
+        "description": "The typical size of a purchase, with its currency.",
+        "example": "€280"
+      },
+      "purchases": {
+        "type": "int",
+        "description": "How many past purchases the typical size is drawn from.",
+        "example": "34"
+      }
+    }
+  },
+
+  "plannedPaymentTitlePaid": "Mark as paid",
+  "@plannedPaymentTitlePaid": {
+    "description": "Title of the dialog that opens when a planned expense is ticked off: it asks what was really paid."
+  },
+
+  "plannedPaymentTitleReceived": "Mark as received",
+  "@plannedPaymentTitleReceived": {
+    "description": "Title of the dialog that opens when a planned income is ticked off: it asks what was really received."
+  },
+
+  "plannedPaymentPlanned": "Planned {amount}",
+  "@plannedPaymentPlanned": {
+    "description": "Line under the planned expense's description in the Mark as paid dialog: the amount that was planned.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The planned amount, with its currency.",
+        "example": "€60"
+      }
+    }
+  },
+
+  "plannedPaymentAmountPaid": "Amount paid",
+  "@plannedPaymentAmountPaid": {
+    "description": "Label of the amount field in the Mark as paid dialog of a planned expense."
+  },
+
+  "plannedPaymentAmountReceived": "Amount received",
+  "@plannedPaymentAmountReceived": {
+    "description": "Label of the amount field in the Mark as received dialog of a planned income."
+  },
+
+  "plannedPaymentConfirmPaid": "Mark paid",
+  "@plannedPaymentConfirmPaid": {
+    "description": "Label of the confirming button of the Mark as paid dialog; it records the payment."
+  },
+
+  "plannedPaymentConfirmReceived": "Mark received",
+  "@plannedPaymentConfirmReceived": {
+    "description": "Label of the confirming button of the Mark as received dialog; it records the income."
   }
 }

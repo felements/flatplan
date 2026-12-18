@@ -23,6 +23,12 @@ void main() {
       expect(formats.wholeNumber().format(12345), '12,345');
     });
 
+    test('oneDecimal keeps the decimal even for a whole number', () {
+      expect(formats.oneDecimal().format(14.3), '14.3');
+      expect(formats.oneDecimal().format(3), '3.0');
+      expect(formats.oneDecimal().format(1234.56), '1,234.6');
+    });
+
     test('dates', () {
       expect(formats.monthDay().format(may), 'May 26');
       expect(formats.dayMonth().format(december), '26 Dec');
@@ -54,6 +60,11 @@ void main() {
       expect(formats.currency('EUR').format(1234.5), '1\u00a0234,50\u00a0€');
     });
 
+    test('oneDecimal uses the decimal comma', () {
+      expect(formats.oneDecimal().format(14.3), '14,3');
+      expect(formats.oneDecimal().format(3), '3,0');
+    });
+
     test('dates', () {
       expect(formats.monthDay().format(may), '26 мая');
       expect(formats.dayMonth().format(december), '26 дек.');
@@ -71,6 +82,7 @@ void main() {
     final formats = AppFormats('de');
     expect(formats.currency('EUR').format(1234.5), '1.234,50\u00a0€');
     expect(formats.monthDay().format(may), '26. Mai');
+    expect(formats.oneDecimal().format(1234.5), '1.234,5');
   });
 
   test('cs', () {
