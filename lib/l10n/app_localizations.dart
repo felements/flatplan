@@ -1507,19 +1507,19 @@ abstract class AppLocalizations {
   /// **'limit  {amount}'**
   String statsChartTooltipLimit({required String amount});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The secure (TLS) connection to the vault's server could not be set up.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The secure (TLS) connection to the vault's server could not be set up.
   ///
   /// In en, this message translates to:
   /// **'Secure connection to {host} failed: {detail}'**
   String syncProblemTls({required String host, required String detail});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's server did not answer in time. The number of seconds decides the plural; the unit is the abbreviation for seconds.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The vault's server did not answer in time. The number of seconds decides the plural; the unit is the abbreviation for seconds.
   ///
   /// In en, this message translates to:
   /// **'{seconds, plural, one{{host} did not answer within {seconds} s.} other{{host} did not answer within {seconds} s.}}'**
   String syncProblemTimeout({required String host, required int seconds});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's server could not be reached: no network, a refused connection or an unknown host.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The vault's server could not be reached: no network, a refused connection or an unknown host.
   ///
   /// In en, this message translates to:
   /// **'Could not reach {host}: {detail}'**
@@ -1558,13 +1558,13 @@ abstract class AppLocalizations {
   /// **'The certificate of {host} is not trusted or has changed. Trust it in the vault settings.'**
   String syncProblemCertificate({required String host});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server refused a request and gave no message of its own, so only the HTTP status is shown. Keep "HTTP" as written.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The server refused a request and gave no message of its own, so only the HTTP status is shown. Keep "HTTP" as written.
   ///
   /// In en, this message translates to:
   /// **'HTTP {status}'**
   String syncProblemRequestStatus({required int status});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered something that could not be read.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The server answered something that could not be read.
   ///
   /// In en, this message translates to:
   /// **'{provider, select, gitlab{Unexpected answer from GitLab: {detail}} github{Unexpected answer from GitHub: {detail}} other{Unexpected answer from the server: {detail}}}'**
@@ -1579,7 +1579,7 @@ abstract class AppLocalizations {
   /// **'GitLab did not return a blob id for {path}'**
   String syncProblemBlobIdMissing({required String path});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered with a redirect to another address, which the app does not follow (the repository was probably renamed or moved).
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The server answered with a redirect to another address, which the app does not follow (the repository was probably renamed or moved).
   ///
   /// In en, this message translates to:
   /// **'{provider, select, github{GitHub redirects to {location}.} other{The server redirects to {location}.}}'**
@@ -1588,7 +1588,7 @@ abstract class AppLocalizations {
     required String location,
   });
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered with a redirect but did not say where to, so the app cannot follow it. Keep "HTTP" as written.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The server answered with a redirect but did not say where to, so the app cannot follow it. Keep "HTTP" as written.
   ///
   /// In en, this message translates to:
   /// **'{provider, select, github{GitHub answered HTTP {status} without saying where to.} other{The server answered HTTP {status} without saying where to.}}'**
@@ -1612,7 +1612,7 @@ abstract class AppLocalizations {
   /// **'{repository} has moved. Create a new vault for it.'**
   String syncProblemMoved({required String repository});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's repository does not exist on the server (for GitHub, also when the token has no access to it). Needs the user's attention.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The vault's repository does not exist on the server (for GitHub, also when the token has no access to it). Needs the user's attention.
   ///
   /// In en, this message translates to:
   /// **'{provider, select, github{Repository {repository} was not found, or the token cannot see it. It may have been renamed or deleted.} other{Repository {repository} was not found. It may have been renamed or deleted.}}'**
@@ -1621,7 +1621,7 @@ abstract class AppLocalizations {
     required String repository,
   });
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Another repository now lives at the path the vault was created with, so syncing could mix up two budgets. Needs the user's attention.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. Another repository now lives at the path the vault was created with, so syncing could mix up two budgets. Needs the user's attention.
   ///
   /// In en, this message translates to:
   /// **'{repository} is no longer the repository this vault was created with. Create a new vault.'**
@@ -1633,7 +1633,7 @@ abstract class AppLocalizations {
   /// **'{repository} is archived on GitHub, so nothing can be pushed to it.'**
   String syncProblemRepositoryArchived({required String repository});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's branch does not exist in the repository.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The vault's branch does not exist in the repository.
   ///
   /// In en, this message translates to:
   /// **'Branch \'{branch}\' was not found in {repository}.'**
@@ -1642,13 +1642,13 @@ abstract class AppLocalizations {
     required String repository,
   });
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's folder in the repository is a file.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The vault's folder in the repository is a file.
   ///
   /// In en, this message translates to:
   /// **'\'{path}\' is a file, not a folder.'**
   String syncProblemNotAFolder({required String path});
 
-  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. GitHub returned only part of the vault's folder, so syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
+  /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. GitHub returned only part of the vault's folder, so syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
   ///
   /// In en, this message translates to:
   /// **'GitHub listed \'{folder}\' only in part, so FlatPlan will not sync it.'**
@@ -1934,7 +1934,7 @@ abstract class AppLocalizations {
   /// Notice, in the error colour, under a remote vault in the list of vaults when the access token expires within the next two weeks, but not today or tomorrow. The number decides the plural; the English text never shows 1, but other languages may need the singular form.
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, one{Token expires in {days} days} other{Token expires in {days} days}}'**
+  /// **'{days, plural, one{Token expires in {days} day} other{Token expires in {days} days}}'**
   String vaultKindTokenExpiresInDays({required int days});
 
   /// Notice, in the normal text colour, under a remote vault in the list of vaults when the access token expires more than two weeks from now.
@@ -2059,6 +2059,18 @@ abstract class AppLocalizations {
     required String version,
     required int minimumMinor,
   });
+
+  /// Error under the Connect button or the Folder field of a remote vault's form. The server asked to come back later (an HTTP 502, 503 or 504 answer, or 429 for "too many requests"). The wizard does not retry on its own: the person tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} answered {status}. Try again in a moment.'**
+  String connectRemoteBusy({required String host, required int status});
+
+  /// Error under the Connect button or the Folder field of a remote vault's form. GitHub's rate limit was reached. The wizard does not retry on its own: the person tries again. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub asked FlatPlan to slow down. Try again in a moment.'**
+  String get connectRemoteRateLimited;
 
   /// Error under a remote vault's connect form for a failure the app has no wording for.
   ///

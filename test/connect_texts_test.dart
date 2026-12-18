@@ -126,6 +126,29 @@ const _cases = <_Case>[
     'HTTP 502',
     ['502'],
   ),
+  // A busy or rate-limited server: the wizard does not retry, so it does not
+  // say "will retry later" as the sync status does.
+  _Case(
+    ConnectRemoteFailed(
+      RemoteUnreachable(
+        reason: UnreachableReason.busy,
+        host: 'git.example.org',
+        status: 503,
+      ),
+    ),
+    'git.example.org answered 503. Try again in a moment.',
+    ['git.example.org', '503'],
+  ),
+  _Case(
+    ConnectRemoteFailed(
+      RemoteUnreachable(
+        reason: UnreachableReason.rateLimited,
+        host: 'api.github.com',
+      ),
+    ),
+    'GitHub asked FlatPlan to slow down. Try again in a moment.',
+    [],
+  ),
   _Case(
     ConnectRemoteFailed(
       RemoteRepositoryChanged(

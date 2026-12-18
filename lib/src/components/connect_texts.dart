@@ -1,6 +1,7 @@
 import '../../l10n/app_localizations.dart';
 import '../providers/connect_problem.dart';
 import '../providers/remote_connect.dart';
+import '../sync/sync_problem.dart';
 import 'sync_texts.dart';
 
 /// [problem] as one sentence in the language of [l10n].
@@ -29,6 +30,18 @@ String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
     ),
     ConnectServerTooOld(:final version, :final minimumMinor) =>
       l10n.connectServerTooOld(version: version, minimumMinor: minimumMinor),
+    ConnectRemoteFailed(
+      problem: RemoteUnreachable(
+        reason: UnreachableReason.busy,
+        :final host,
+        :final status,
+      ),
+    ) =>
+      l10n.connectRemoteBusy(host: host, status: status ?? 0),
+    ConnectRemoteFailed(
+      problem: RemoteUnreachable(reason: UnreachableReason.rateLimited),
+    ) =>
+      l10n.connectRemoteRateLimited,
     ConnectRemoteFailed(:final problem) => syncProblemText(l10n, problem),
     ConnectUnexpected(:final detail) => l10n.connectUnexpected(detail: detail),
   };

@@ -1377,7 +1377,7 @@ class AppLocalizationsEn extends AppLocalizations {
       days,
       locale: localeName,
       other: 'Token expires in $days days',
-      one: 'Token expires in $days days',
+      one: 'Token expires in $days day',
     );
     return '$_temp0';
   }
@@ -1474,6 +1474,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }) {
     return 'This server runs version $version; FlatPlan needs Gitea or Forgejo 1.$minimumMinor or newer.';
   }
+
+  @override
+  String connectRemoteBusy({required String host, required int status}) {
+    return '$host answered $status. Try again in a moment.';
+  }
+
+  @override
+  String get connectRemoteRateLimited =>
+      'GitHub asked FlatPlan to slow down. Try again in a moment.';
 
   @override
   String connectUnexpected({required String detail}) {

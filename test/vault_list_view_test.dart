@@ -198,7 +198,7 @@ void main() {
   test('the token expiry plural has a branch for one day', () {
     // English never shows it (one day is "tomorrow"), but a language that
     // inflects its plural needs it, with the number in both branches.
-    expect(enL10n.vaultKindTokenExpiresInDays(days: 1), 'Token expires in 1 days');
+    expect(enL10n.vaultKindTokenExpiresInDays(days: 1), 'Token expires in 1 day');
     expect(enL10n.vaultKindTokenExpiresInDays(days: 12), 'Token expires in 12 days');
   });
 
