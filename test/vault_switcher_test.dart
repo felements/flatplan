@@ -4,11 +4,13 @@ import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/sync_problem.dart';
 import 'package:flatplan/src/sync/sync_status.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 
 void main() {
@@ -49,8 +51,8 @@ void main() {
         ),
         currentSyncStatusProvider.overrideWith(() => _FixedStatus(status)),
       ],
-      child: MaterialApp(
-        home: Scaffold(
+      child: localizedApp(
+        Scaffold(
           body: SizedBox(
             width: 220,
             child: VaultSwitcher(onManage: () => manageTaps++),
@@ -94,7 +96,7 @@ void main() {
       status: const SyncStatus(
         state: SyncState.error,
         dirtyCount: 1,
-        lastError: 'GitLab rejected the token.',
+        lastProblem: RemoteAuthRejected(provider: RemoteProvider.gitlab),
         needsAttention: true,
       ),
     ));

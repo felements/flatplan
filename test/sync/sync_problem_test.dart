@@ -1,0 +1,247 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flatplan/src/sync/sync_problem.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// One of every variant, with a branch of each optional field.
+const _samples = <SyncProblem>[
+  RemoteUnreachable(
+    reason: UnreachableReason.tls,
+    host: 'git.example.org',
+    detail: 'Handshake error',
+  ),
+  RemoteUnreachable(
+    reason: UnreachableReason.timeout,
+    host: 'git.example.org',
+    seconds: 30,
+  ),
+  RemoteUnreachable(
+    reason: UnreachableReason.network,
+    host: 'git.example.org',
+    detail: 'Connection refused',
+  ),
+  RemoteUnreachable(
+    reason: UnreachableReason.busy,
+    host: 'git.example.org',
+    status: 503,
+  ),
+  RemoteUnreachable(
+    reason: UnreachableReason.rateLimited,
+    host: 'api.github.com',
+  ),
+  RemoteAuthRejected(provider: RemoteProvider.gitea),
+  RemoteAuthRejected(
+    provider: RemoteProvider.gitlab,
+    reason: 'Token is expired',
+  ),
+  CertificateRejected(
+    host: 'git.example.org',
+    subject: 'CN=git.example.org',
+    fingerprint: 'AA:BB:CC',
+  ),
+  RemoteRequestFailed(provider: RemoteProvider.github, status: 500),
+  RemoteRequestFailed(
+    provider: RemoteProvider.gitlab,
+    status: 400,
+    detail: 'Bad request',
+  ),
+  RemoteUnexpectedAnswer(
+    provider: RemoteProvider.gitea,
+    detail: 'Unexpected character',
+  ),
+  RemoteBlobIdMissing(path: '2026-05.yaml'),
+  RemoteRedirected(provider: RemoteProvider.github, status: 301),
+  RemoteRedirected(
+    provider: RemoteProvider.gitea,
+    status: 301,
+    location: 'https://git.example.org/new/budget',
+  ),
+  RemoteRepositoryChanged(
+    provider: RemoteProvider.gitea,
+    change: RepositoryChange.renamed,
+    repository: 'me/budget',
+    newName: 'me/budget-2',
+  ),
+  RemoteRepositoryChanged(
+    provider: RemoteProvider.github,
+    change: RepositoryChange.moved,
+    repository: 'me/budget',
+  ),
+  RemoteRepositoryChanged(
+    provider: RemoteProvider.github,
+    change: RepositoryChange.missing,
+    repository: 'me/budget',
+  ),
+  RemoteRepositoryChanged(
+    provider: RemoteProvider.gitlab,
+    change: RepositoryChange.replaced,
+    repository: 'me/budget',
+  ),
+  RemoteRepositoryArchived(repository: 'me/budget'),
+  RemoteBranchMissing(branch: 'main', repository: 'me/budget'),
+  RemoteNotAFolder(path: 'budget'),
+  RemotePartialListing(folder: 'budget'),
+  RemotePushRefused(
+    provider: RemoteProvider.gitlab,
+    branch: 'main',
+    detail: 'Token is expired',
+  ),
+  SyncKeptChanging(),
+  UnknownSyncProblem(detail: 'disk full'),
+  UnknownSyncProblem(),
+];
+
+void main() {
+  group('the stored form', () {
+    for (final problem in _samples) {
+      test(
+        '${problem.runtimeType} ${jsonEncode(problem.toJson())} round-trips',
+        () {
+          final stored = jsonDecode(jsonEncode(problem.toJson()));
+
+          final read = SyncProblem.fromJson(stored);
+
+          expect(read, isNotNull);
+          expect(read.runtimeType, problem.runtimeType);
+          expect(read!.toJson(), problem.toJson());
+          expect(read, problem);
+        },
+      );
+    }
+
+    test('names its kind, with snake_case fields and enums by name', () {
+      const problem = RemoteRepositoryChanged(
+        provider: RemoteProvider.gitea,
+        change: RepositoryChange.renamed,
+        repository: 'me/budget',
+        newName: 'me/budget-2',
+      );
+
+      expect(problem.toJson(), {
+        'kind': 'repository_changed',
+        'provider': 'gitea',
+        'change': 'renamed',
+        'repository': 'me/budget',
+        'new_name': 'me/budget-2',
+      });
+    });
+
+    test('every variant has a kind of its own', () {
+      final kinds = [for (final problem in _samples) problem.toJson()['kind']];
+
+      expect(kinds.toSet().length, 15);
+    });
+
+    test('null is no problem', () {
+      expect(SyncProblem.fromJson(null), isNull);
+    });
+
+    test(
+      'a string from a journal of today\'s release is the detail of an unknown problem',
+      () {
+        final problem = SyncProblem.fromJson('GitLab rejected the token.');
+
+        expect(problem, isA<UnknownSyncProblem>());
+        expect(
+          (problem! as UnknownSyncProblem).detail,
+          'GitLab rejected the token.',
+        );
+        expect(problem.needsAttention, isFalse);
+      },
+    );
+
+    test('a kind from a newer build is an unknown problem without detail', () {
+      final problem = SyncProblem.fromJson({
+        'kind': 'from_the_future',
+        'detail': 'x',
+      });
+
+      expect(problem, isA<UnknownSyncProblem>());
+      expect((problem! as UnknownSyncProblem).detail, isNull);
+    });
+
+    test(
+      'a known kind with a missing field is an unknown problem without detail',
+      () {
+        final problem = SyncProblem.fromJson({'kind': 'branch_missing'});
+
+        expect(problem, isA<UnknownSyncProblem>());
+        expect((problem! as UnknownSyncProblem).detail, isNull);
+      },
+    );
+
+    test(
+      'a field of the wrong type, an unknown enum name or a stranger never throws',
+      () {
+        for (final stored in <Object>[
+          {'kind': 'branch_missing', 'branch': 1, 'repository': 'me/budget'},
+          {'kind': 'unreachable', 'reason': 'volcano', 'host': 'h'},
+          {
+            'kind': 'unreachable',
+            'reason': 'busy',
+            'host': 'h',
+            'status': 'many',
+          },
+          {'kind': 7},
+          {'no_kind': true},
+          <Object?>[],
+          42,
+        ]) {
+          final problem = SyncProblem.fromJson(stored);
+
+          expect(problem, isA<UnknownSyncProblem>(), reason: '$stored');
+          expect(
+            (problem! as UnknownSyncProblem).detail,
+            isNull,
+            reason: '$stored',
+          );
+        }
+      },
+    );
+  });
+
+  group('needsAttention', () {
+    test('is true exactly for the problems only the user can fix', () {
+      const attention = {
+        RemoteAuthRejected,
+        CertificateRejected,
+        RemoteRepositoryChanged,
+        RemoteRepositoryArchived,
+      };
+
+      for (final problem in _samples) {
+        expect(
+          problem.needsAttention,
+          attention.contains(problem.runtimeType),
+          reason: '${problem.runtimeType}',
+        );
+        expect(problem is RemoteNeedsAttention, problem.needsAttention);
+      }
+    });
+  });
+
+  group('SyncProblem.of', () {
+    test('a problem is itself', () {
+      const problem = SyncKeptChanging();
+
+      expect(identical(SyncProblem.of(problem), problem), isTrue);
+    });
+
+    test('a raw exception becomes an unknown problem carrying its text', () {
+      final problem = SyncProblem.of(
+        const FileSystemException('disk full', '/m/a.yaml'),
+      );
+
+      expect(problem, isA<UnknownSyncProblem>());
+      expect((problem as UnknownSyncProblem).detail, contains('disk full'));
+      expect(problem.needsAttention, isFalse);
+    });
+
+    test('an error without a message still names its type', () {
+      final problem = SyncProblem.of(TypeError());
+
+      expect((problem as UnknownSyncProblem).detail, isNotEmpty);
+    });
+  });
+}

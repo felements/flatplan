@@ -1,11 +1,13 @@
 @Tags(['integration'])
 library;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/localized_app.dart';
 import 'support/gitea_admin.dart';
 import 'support/servers.dart';
 import 'support/sync_device.dart';
@@ -83,7 +85,7 @@ void main() {
           expect(afterRename, isNotNull);
           expect(afterRename!.needsAttention, isTrue);
           expect(afterRename.isOffline, isFalse);
-          expect(afterRename.message, contains('was renamed to ${server.username}/$newName'));
+          expect(syncProblemText(enL10n, afterRename.problem), contains('was renamed to ${server.username}/$newName'));
           expect(device.files.keys, ['2026-09-september.yaml']);
           expect(device.journal.baseline.keys, ['2026-09-september.yaml']);
 
@@ -92,7 +94,7 @@ void main() {
 
           expect(afterRecreate, isNotNull);
           expect(afterRecreate!.needsAttention, isTrue);
-          expect(afterRecreate.message, contains('is no longer the repository this vault was created with'));
+          expect(syncProblemText(enL10n, afterRecreate.problem), contains('is no longer the repository this vault was created with'));
           expect(device.files.keys, ['2026-09-september.yaml']);
           expect(device.journal.baseline.keys, ['2026-09-september.yaml']);
 

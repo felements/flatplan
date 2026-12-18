@@ -10,30 +10,25 @@ import 'sync_journal.dart';
 /// Why a pull or push did not complete. Nothing is lost either way: the
 /// journal keeps every dirty name and the next trigger tries again.
 class SyncFailure {
-  final String message;
+  final SyncProblem problem;
 
   /// True for connectivity problems, which the UI shows as "Offline"
   /// rather than as an error.
   final bool isOffline;
 
+  const SyncFailure({required this.problem, required this.isOffline});
+
   /// True when only the user can fix it (rejected token, untrusted
   /// certificate); see [RemoteNeedsAttention].
-  final bool needsAttention;
-
-  const SyncFailure({
-    required this.message,
-    required this.isOffline,
-    this.needsAttention = false,
-  });
+  bool get needsAttention => problem.needsAttention;
 
   factory SyncFailure.from(Object error) => SyncFailure(
-    message: error.toString(),
+    problem: SyncProblem.of(error),
     isOffline:
         error is RemoteUnreachable ||
         error is SocketException ||
         error is TimeoutException ||
         error is HttpException,
-    needsAttention: error is RemoteNeedsAttention,
   );
 }
 
@@ -75,7 +70,7 @@ class SyncEngine {
   Future<SyncFailure?> pull() async {
     try {
       await _pull();
-      journal.lastError = null;
+      journal.lastProblem = null;
       await journal.save();
       return null;
     } catch (e) {
@@ -102,16 +97,14 @@ class SyncEngine {
           continue;
         }
       }
-      return await _recordFailure(
-        StateError('The remote kept changing during sync; will retry later.'),
-      );
+      return await _recordFailure(const SyncKeptChanging());
     } catch (e) {
       return _recordFailure(e);
     }
   }
 
   Future<SyncFailure?> _succeed() async {
-    journal.lastError = null;
+    journal.lastProblem = null;
     await journal.save();
     return null;
   }
@@ -168,7 +161,7 @@ class SyncEngine {
 
   Future<SyncFailure> _recordFailure(Object error) async {
     final failure = SyncFailure.from(error);
-    journal.lastError = failure.message;
+    journal.lastProblem = failure.problem;
     await journal.save();
     return failure;
   }

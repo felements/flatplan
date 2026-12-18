@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/conflict_policy.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flatplan/src/sync/sync_journal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/localized_app.dart';
 import 'in_memory_remote_store.dart';
 
 final fixedNow = DateTime(2026, 9, 16, 14, 32);
@@ -95,7 +98,7 @@ void main() {
     expect(first, isNotNull);
     expect(first!.isOffline, isTrue);
     expect(journal.dirty, {'a.yaml', 'b.yaml'});
-    expect(journal.lastError, isNotNull);
+    expect(journal.lastProblem, isNotNull);
 
     remote.failAfterWrites = null;
     remote.calls.clear();
@@ -105,7 +108,7 @@ void main() {
     expect(remote.calls.last, 'writeBatch 1'); // only the file still missing
     expect(await remote.listTree(), hasLength(2));
     expect(journal.dirty, isEmpty);
-    expect(journal.lastError, isNull);
+    expect(journal.lastProblem, isNull);
   });
 
   test('a remote conflict triggers a re-pull and a second attempt', () async {
@@ -139,6 +142,13 @@ void main() {
     expect(failure!.isOffline, isFalse);
     expect(remote.calls.where((c) => c.startsWith('writeBatch')), hasLength(3));
     expect(journal.dirty, contains('a.yaml'));
+    // No "Bad state: " in front of the sentence any more.
+    expect(failure.problem, isA<SyncKeptChanging>());
+    expect(journal.lastProblem, isA<SyncKeptChanging>());
+    expect(
+      syncProblemText(enL10n, failure.problem),
+      'The remote kept changing during sync; will retry later.',
+    );
   });
 
   test('a local edit during the push keeps that file dirty', () async {

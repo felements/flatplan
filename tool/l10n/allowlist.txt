@@ -54,6 +54,12 @@ lib/src/sync/gitlab/gitlab_remote_store.dart:update
 lib/src/views/gitea_vault_form.dart:https://git.example.com
 lib/src/views/gitlab_vault_form.dart:https://gitlab.example.com
 
+# Debug forms and a developer's error, never shown: a conflict's toString, and
+# the error logged when sync.json is not a JSON object (the journal then
+# rescans).
+lib/src/sync/remote_store.dart:RemoteConflict(${names.join(', ')})
+lib/src/sync/sync_journal.dart:journal is not a JSON object
+
 # Programming errors: the resolver reports a missing token before a provider
 # is asked to open the vault.
 lib/src/sync/gitea/gitea_provider.dart:The Gitea / Forgejo vault has no token in secure storage.

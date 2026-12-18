@@ -990,4 +990,265 @@ class AppLocalizationsEn extends AppLocalizations {
   String statsChartTooltipLimit({required String amount}) {
     return 'limit  $amount';
   }
+
+  @override
+  String syncProblemTls({required String host, required String detail}) {
+    return 'Secure connection to $host failed: $detail';
+  }
+
+  @override
+  String syncProblemTimeout({required String host, required int seconds}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$host did not answer within $seconds s.',
+      one: '$host did not answer within $seconds s.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemNetwork({required String host, required String detail}) {
+    return 'Could not reach $host: $detail';
+  }
+
+  @override
+  String syncProblemBusy({required String host, required int status}) {
+    return '$host answered $status; will retry later.';
+  }
+
+  @override
+  String get syncProblemRateLimited =>
+      'GitHub asked FlatPlan to slow down; will retry later.';
+
+  @override
+  String syncProblemAuthRejected({required String provider}) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab': 'GitLab rejected the token. Replace it in the vault settings.',
+      'github': 'GitHub rejected the token. Replace it in the vault settings.',
+      'other':
+          'The server rejected the token. Replace it in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemAuthRejectedReason({
+    required String provider,
+    required String reason,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab':
+          'GitLab rejected the token: $reason. Replace it in the vault settings.',
+      'github':
+          'GitHub rejected the token: $reason. Replace it in the vault settings.',
+      'other':
+          'The server rejected the token: $reason. Replace it in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemCertificate({required String host}) {
+    return 'The certificate of $host is not trusted or has changed. Trust it in the vault settings.';
+  }
+
+  @override
+  String syncProblemRequestStatus({required int status}) {
+    return 'HTTP $status';
+  }
+
+  @override
+  String syncProblemUnexpectedAnswer({
+    required String provider,
+    required String detail,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab': 'Unexpected answer from GitLab: $detail',
+      'github': 'Unexpected answer from GitHub: $detail',
+      'other': 'Unexpected answer from the server: $detail',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemBlobIdMissing({required String path}) {
+    return 'GitLab did not return a blob id for $path';
+  }
+
+  @override
+  String syncProblemRedirected({
+    required String provider,
+    required String location,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github': 'GitHub redirects to $location.',
+      'other': 'The server redirects to $location.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemRedirectedNoLocation({
+    required String provider,
+    required int status,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github': 'GitHub answered HTTP $status without saying where to.',
+      'other': 'The server answered HTTP $status without saying where to.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemRenamed({
+    required String repository,
+    required String newName,
+  }) {
+    return '$repository was renamed to $newName. Create a new vault for it.';
+  }
+
+  @override
+  String syncProblemMoved({required String repository}) {
+    return '$repository has moved. Create a new vault for it.';
+  }
+
+  @override
+  String syncProblemRepositoryMissing({
+    required String provider,
+    required String repository,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github':
+          'Repository $repository was not found, or the token cannot see it. It may have been renamed or deleted.',
+      'other':
+          'Repository $repository was not found. It may have been renamed or deleted.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemRepositoryReplaced({required String repository}) {
+    return '$repository is no longer the repository this vault was created with. Create a new vault.';
+  }
+
+  @override
+  String syncProblemRepositoryArchived({required String repository}) {
+    return '$repository is archived on GitHub, so nothing can be pushed to it.';
+  }
+
+  @override
+  String syncProblemBranchMissing({
+    required String branch,
+    required String repository,
+  }) {
+    return 'Branch \'$branch\' was not found in $repository.';
+  }
+
+  @override
+  String syncProblemNotAFolder({required String path}) {
+    return '\'$path\' is a file, not a folder.';
+  }
+
+  @override
+  String syncProblemPartialListing({required String folder}) {
+    return 'GitHub listed \'$folder\' only in part, so FlatPlan will not sync it.';
+  }
+
+  @override
+  String syncProblemPushRefused({
+    required String provider,
+    required String branch,
+    required String detail,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab':
+          'GitLab refused the push to \'$branch\': $detail. Use another branch or a token with the Maintainer role.',
+      'github':
+          'GitHub refused the push to \'$branch\': $detail. Check that the token has Contents: Read and write and the branch is not protected.',
+      'other':
+          'The server refused the push to \'$branch\': $detail. Check that the token has write:repository and the branch is not protected.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get syncProblemKeptChanging =>
+      'The remote kept changing during sync; will retry later.';
+
+  @override
+  String get syncProblemUnknown => 'Something went wrong.';
+
+  @override
+  String get syncStatusSyncing => 'Syncing…';
+
+  @override
+  String get syncStatusOffline => 'Offline';
+
+  @override
+  String syncStatusPending({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes pending',
+      one: '$count change pending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusFailed => 'Sync failed';
+
+  @override
+  String syncStatusFailedWith({required String problem}) {
+    return 'Sync failed: $problem';
+  }
+
+  @override
+  String get syncStatusNever => 'Not synced yet';
+
+  @override
+  String get syncStatusSyncedNow => 'Synced just now';
+
+  @override
+  String syncStatusSyncedMinutes({required int minutes}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Synced $minutes min ago',
+      one: 'Synced $minutes min ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncStatusSyncedHours({required int hours}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Synced $hours h ago',
+      one: 'Synced $hours h ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncStatusSyncedDays({required int days}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Synced $days d ago',
+      one: 'Synced $days d ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vaultSwitcherNeedsAttention => 'Needs attention';
+
+  @override
+  String get vaultSwitcherTooltip => 'Switch vault';
+
+  @override
+  String get vaultSwitcherManage => 'Manage vaults…';
 }

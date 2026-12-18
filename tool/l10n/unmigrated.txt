@@ -7,7 +7,6 @@
 
 lib/src/components/remote_vault_form_parts.dart
 lib/src/components/vault_banners.dart
-lib/src/components/vault_switcher.dart
 lib/src/components/wizard_steps.dart
 lib/src/providers/gitea_connect_controller.dart
 lib/src/providers/github_connect_controller.dart
@@ -25,10 +24,6 @@ lib/src/sync/github/github_api.dart
 lib/src/sync/github/github_remote_store.dart
 lib/src/sync/gitlab/gitlab_api.dart
 lib/src/sync/gitlab/gitlab_remote_store.dart
-lib/src/sync/remote_store.dart
-lib/src/sync/sync_engine.dart
-lib/src/sync/sync_journal.dart
-lib/src/sync/sync_status.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart
 lib/src/views/gitlab_vault_form.dart

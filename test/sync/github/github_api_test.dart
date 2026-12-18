@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HandshakeException, SocketException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/git_host/git_blob.dart';
 import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/localized_app.dart';
 import 'fake_github.dart';
 
 /// A client that records every request and answers each with [status] and
@@ -39,8 +41,9 @@ Matcher throwsApi(int status, [Object? message]) => throwsA(
       .having((e) => e.message, 'message', message ?? anything),
 );
 
-Matcher throwsUnreachable([Object? message]) =>
-    throwsA(isA<RemoteUnreachable>().having((e) => e.message, 'message', message ?? anything));
+Matcher throwsUnreachable([Object? message]) => throwsA(
+  isA<RemoteUnreachable>().having((e) => syncProblemText(enL10n, e), 'text', message ?? anything),
+);
 
 void main() {
   late FakeGitHub github;
@@ -696,13 +699,43 @@ void main() {
       );
     });
 
+    test('a 401 names the provider', () async {
+      await expectLater(
+        apiFor(github, token: 'wrong').repo('alice', 'budget'),
+        throwsA(isA<RemoteAuthRejected>()
+            .having((e) => e.provider, 'provider', RemoteProvider.github)
+            .having((e) => e.reason, 'reason', isNull)),
+      );
+    });
+
+    test('the unreachable problems carry the host and the facts, not a sentence', () async {
+      final host = Uri.parse(FakeGitHub.baseUrl).host;
+
+      github.failWith['GET /repos/'] = (503, 'Bad gateway');
+      await expectLater(
+        api.repo('alice', 'budget'),
+        throwsA(isA<RemoteUnreachable>()
+            .having((e) => e.reason, 'reason', UnreachableReason.busy)
+            .having((e) => e.host, 'host', host)
+            .having((e) => e.status, 'status', 503)),
+      );
+
+      final limited = recording(status: 429, body: '{"message": "Too many requests"}');
+      await expectLater(
+        bare(limited.client).repo('alice', 'budget'),
+        throwsA(isA<RemoteUnreachable>()
+            .having((e) => e.reason, 'reason', UnreachableReason.rateLimited)
+            .having((e) => e.host, 'host', host)),
+      );
+    });
+
     test('401 becomes RemoteAuthRejected', () async {
       await expectLater(
         apiFor(github, token: 'wrong').repo('alice', 'budget'),
         throwsA(
           isA<RemoteAuthRejected>().having(
-            (e) => e.message,
-            'message',
+            (e) => syncProblemText(enL10n, e),
+            'text',
             'GitHub rejected the token. Replace it in the vault settings.',
           ),
         ),

@@ -416,7 +416,7 @@ class GitLabConnectController extends ChangeNotifier {
     } on RemoteAuthRejected {
       connectError = 'GitLab rejected this token. Check it and try again.';
     } on RemoteUnreachable catch (e) {
-      connectError = 'Could not reach $baseUrl. ${e.message}';
+      connectError = 'Could not reach $baseUrl. ${_unreachableMessage(e)}';
     } on GitLabApiException catch (e) {
       connectError = e.message;
     } catch (e) {
@@ -453,3 +453,14 @@ class GitLabConnectController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Interim, until the wizard names problems through the view (Task 6): the
+/// English sentence a [RemoteUnreachable] used to carry, rebuilt from its
+/// fields so the wizard's text stays as it was.
+String _unreachableMessage(RemoteUnreachable e) => switch (e.reason) {
+  UnreachableReason.tls => 'Secure connection to ${e.host} failed: ${e.detail}',
+  UnreachableReason.timeout => '${e.host} did not answer within ${e.seconds} s.',
+  UnreachableReason.network => 'Could not reach ${e.host}: ${e.detail}',
+  UnreachableReason.busy => '${e.host} answered ${e.status}; will retry later.',
+  UnreachableReason.rateLimited => 'GitHub asked FlatPlan to slow down; will retry later.',
+};

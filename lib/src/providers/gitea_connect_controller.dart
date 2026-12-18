@@ -542,7 +542,7 @@ class GiteaConnectController extends ChangeNotifier {
   /// covers every step.
   String _describe(Object error) => switch (error) {
     RemoteAuthRejected() => _tokenRejected,
-    RemoteUnreachable(:final message) => 'Could not reach $baseUrl. $message',
+    final RemoteUnreachable e => 'Could not reach $baseUrl. ${_unreachableMessage(e)}',
     GiteaApiException(:final message) => message,
     _ => 'Unexpected error: $error',
   };
@@ -567,3 +567,14 @@ class GiteaConnectController extends ChangeNotifier {
     super.dispose();
   }
 }
+
+/// Interim, until the wizard names problems through the view (Task 6): the
+/// English sentence a [RemoteUnreachable] used to carry, rebuilt from its
+/// fields so the wizard's text stays as it was.
+String _unreachableMessage(RemoteUnreachable e) => switch (e.reason) {
+  UnreachableReason.tls => 'Secure connection to ${e.host} failed: ${e.detail}',
+  UnreachableReason.timeout => '${e.host} did not answer within ${e.seconds} s.',
+  UnreachableReason.network => 'Could not reach ${e.host}: ${e.detail}',
+  UnreachableReason.busy => '${e.host} answered ${e.status}; will retry later.',
+  UnreachableReason.rateLimited => 'GitHub asked FlatPlan to slow down; will retry later.',
+};

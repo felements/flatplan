@@ -338,15 +338,15 @@ class GiteaApi {
     } on HandshakeException catch (e) {
       final rejected = takeRejectedCertificate?.call();
       if (rejected != null) throw rejected;
-      throw RemoteUnreachable('Secure connection to ${uri.host} failed: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
     } on TimeoutException {
-      throw RemoteUnreachable('${uri.host} did not answer within ${timeout.inSeconds} s.');
+      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
     } on http.ClientException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on SocketException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on HttpException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     }
 
     final status = response.statusCode;
@@ -355,10 +355,10 @@ class GiteaApi {
       throw RepositoryMoved(status, _resolveLocation(uri, response.headers['location']));
     }
     if (status == 401) {
-      throw const RemoteAuthRejected('The server rejected the token. Replace it in the vault settings.');
+      throw const RemoteAuthRejected(provider: RemoteProvider.gitea);
     }
     if (status == 429 || status == 502 || status == 503 || status == 504) {
-      throw RemoteUnreachable('${uri.host} answered $status; will retry later.');
+      throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
     throw GiteaApiException(status, _messageOf(response));
   }

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 
 void main() {
@@ -43,7 +44,7 @@ void main() {
           ),
         ),
       ],
-      child: const MaterialApp(home: VaultListView()),
+      child: localizedApp(const VaultListView()),
     );
   }
 
@@ -188,7 +189,7 @@ void main() {
                 OpenVault(vault: home, workspace: MemoryWorkspace()),
           ),
         ],
-        child: const MaterialApp(home: VaultListView()),
+        child: localizedApp(const VaultListView()),
       ),
     );
     await tester.pumpAndSettle();

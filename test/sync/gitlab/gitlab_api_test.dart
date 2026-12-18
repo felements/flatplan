@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:io' show HandshakeException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/localized_app.dart';
 import 'fake_gitlab.dart';
 
 void main() {
@@ -130,10 +132,69 @@ void main() {
     await expectLater(
       api.project(42),
       throwsA(isA<RemoteAuthRejected>().having(
-        (e) => e.message,
-        'message',
+        (e) => syncProblemText(enL10n, e),
+        'text',
         'GitLab rejected the token: Token is expired. Replace it in the vault settings.',
       )),
+    );
+  });
+
+  test('the problems carry the host and the facts, not a sentence', () async {
+    final host = Uri.parse(FakeGitLab.baseUrl).host;
+    Matcher unreachable(UnreachableReason reason) =>
+        throwsA(isA<RemoteUnreachable>().having((e) => e.reason, 'reason', reason).having((e) => e.host, 'host', host));
+
+    gitlab.failWith['/projects/42'] = 503;
+    await expectLater(
+      api.project(42),
+      throwsA(isA<RemoteUnreachable>()
+          .having((e) => e.reason, 'reason', UnreachableReason.busy)
+          .having((e) => e.host, 'host', host)
+          .having((e) => e.status, 'status', 503)),
+    );
+
+    final reset = MockClient((_) async => throw http.ClientException('reset'));
+    await expectLater(
+      GitLabApi(client: reset, baseUrl: FakeGitLab.baseUrl, token: 't').project(42),
+      throwsA(isA<RemoteUnreachable>()
+          .having((e) => e.reason, 'reason', UnreachableReason.network)
+          .having((e) => e.host, 'host', host)
+          .having((e) => e.detail, 'detail', 'reset')),
+    );
+
+    final slow = MockClient((_) => Completer<http.Response>().future);
+    await expectLater(
+      GitLabApi(client: slow, baseUrl: FakeGitLab.baseUrl, token: 't', timeout: const Duration(milliseconds: 20))
+          .project(42),
+      throwsA(isA<RemoteUnreachable>()
+          .having((e) => e.reason, 'reason', UnreachableReason.timeout)
+          .having((e) => e.host, 'host', host)
+          .having((e) => e.seconds, 'seconds', 0)),
+    );
+
+    gitlab.throwOnRequest = const HandshakeException('bad cert');
+    await expectLater(api.project(42), unreachable(UnreachableReason.tls));
+  });
+
+  test('a 401 carries the provider, and the reason when GitLab gives one', () async {
+    final plain = GitLabApi(client: gitlab.client, baseUrl: FakeGitLab.baseUrl, token: 'wrong');
+    await expectLater(
+      plain.project(42),
+      throwsA(isA<RemoteAuthRejected>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => e.reason, 'reason', isNull)),
+    );
+
+    final expired = MockClient((_) async => http.Response(
+      '{"error":"invalid_token","error_description":"Token is expired. You can either do re-authorization or token refresh."}',
+      401,
+      headers: {'content-type': 'application/json'},
+    ));
+    await expectLater(
+      GitLabApi(client: expired, baseUrl: FakeGitLab.baseUrl, token: 't').project(42),
+      throwsA(isA<RemoteAuthRejected>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => e.reason, 'reason', 'Token is expired')),
     );
   });
 

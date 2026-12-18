@@ -9,6 +9,7 @@ import '../components/category_tile.dart';
 import '../components/period_dialogs.dart';
 import '../components/period_load_warning.dart';
 import '../components/summary_card.dart';
+import '../components/sync_texts.dart';
 import '../components/top_tags_card.dart';
 import '../components/vault_banners.dart';
 import '../logic/payment_tags.dart';
@@ -484,7 +485,10 @@ class DashboardView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: SyncAttentionBanner(
-                message: syncStatus!.lastError ?? l10n.dashboardSyncAttention,
+                message: switch (syncStatus!.lastProblem) {
+                  final problem? => syncProblemText(l10n, problem),
+                  null => l10n.dashboardSyncAttention,
+                },
                 pendingChanges: syncStatus.dirtyCount,
                 onOpenSettings: () =>
                     context.go('/settings/vaults/$attentionVaultId/edit'),

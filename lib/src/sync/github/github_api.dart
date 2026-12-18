@@ -170,8 +170,6 @@ class GitHubApi {
   /// stops sending `next` cannot keep the picker waiting.
   static const _maxPages = 10;
 
-  static const _rateLimited = 'GitHub asked FlatPlan to slow down; will retry later.';
-
   final http.Client client;
   final String token;
   final String baseUrl;
@@ -441,15 +439,15 @@ class GitHubApi {
         return http.Response.fromStream(streamed);
       }).timeout(timeout);
     } on HandshakeException catch (e) {
-      throw RemoteUnreachable('Secure connection to ${uri.host} failed: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
     } on TimeoutException {
-      throw RemoteUnreachable('${uri.host} did not answer within ${timeout.inSeconds} s.');
+      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
     } on http.ClientException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on SocketException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on HttpException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     }
 
     final status = response.statusCode;
@@ -462,16 +460,16 @@ class GitHubApi {
       throw RepositoryMoved(status, _resolveLocation(uri, response.headers['location']));
     }
     if (status == 401) {
-      throw const RemoteAuthRejected('GitHub rejected the token. Replace it in the vault settings.');
+      throw const RemoteAuthRejected(provider: RemoteProvider.github);
     }
     if (status == 502 || status == 503 || status == 504) {
-      throw RemoteUnreachable('${uri.host} answered $status; will retry later.');
+      throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
     final message = _messageOf(response);
     final noRequestsLeft = response.headers['x-ratelimit-remaining']?.trim() == '0';
     final mentionsRateLimit = message?.toLowerCase().contains('rate limit') ?? false;
     if (status == 429 || (status == 403 && (noRequestsLeft || mentionsRateLimit))) {
-      throw const RemoteUnreachable(_rateLimited);
+      throw RemoteUnreachable(reason: UnreachableReason.rateLimited, host: uri.host);
     }
     throw GitHubApiException(status, message ?? 'HTTP $status');
   }

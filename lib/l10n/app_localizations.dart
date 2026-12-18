@@ -1506,6 +1506,253 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'limit  {amount}'**
   String statsChartTooltipLimit({required String amount});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The secure (TLS) connection to the vault's server could not be set up.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure connection to {host} failed: {detail}'**
+  String syncProblemTls({required String host, required String detail});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's server did not answer in time. The number of seconds decides the plural; the unit is the abbreviation for seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds, plural, one{{host} did not answer within {seconds} s.} other{{host} did not answer within {seconds} s.}}'**
+  String syncProblemTimeout({required String host, required int seconds});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's server could not be reached: no network, a refused connection or an unknown host.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach {host}: {detail}'**
+  String syncProblemNetwork({required String host, required String detail});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's server asked to come back later (an HTTP 502, 503 or 504 answer, or 429 for "too many requests"). The app retries on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} answered {status}; will retry later.'**
+  String syncProblemBusy({required String host, required int status});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. GitHub's rate limit was reached. The app retries on its own. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub asked FlatPlan to slow down; will retry later.'**
+  String get syncProblemRateLimited;
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server refused the vault's access token and gave no reason. The token is replaced in the vault settings.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, gitlab{GitLab rejected the token. Replace it in the vault settings.} github{GitHub rejected the token. Replace it in the vault settings.} other{The server rejected the token. Replace it in the vault settings.}}'**
+  String syncProblemAuthRejected({required String provider});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server refused the vault's access token and said why. The token is replaced in the vault settings.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, gitlab{GitLab rejected the token: {reason}. Replace it in the vault settings.} github{GitHub rejected the token: {reason}. Replace it in the vault settings.} other{The server rejected the token: {reason}. Replace it in the vault settings.}}'**
+  String syncProblemAuthRejectedReason({
+    required String provider,
+    required String reason,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server's TLS certificate is not trusted and does not match the one the vault pinned. The user decides in the vault settings whether to trust it.
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate of {host} is not trusted or has changed. Trust it in the vault settings.'**
+  String syncProblemCertificate({required String host});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server refused a request and gave no message of its own, so only the HTTP status is shown. Keep "HTTP" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP {status}'**
+  String syncProblemRequestStatus({required int status});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered something that could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, gitlab{Unexpected answer from GitLab: {detail}} github{Unexpected answer from GitHub: {detail}} other{Unexpected answer from the server: {detail}}}'**
+  String syncProblemUnexpectedAnswer({
+    required String provider,
+    required String detail,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. GitLab accepted a file but did not say which stored object it became. A blob id is the identifier git gives a file's content.
+  ///
+  /// In en, this message translates to:
+  /// **'GitLab did not return a blob id for {path}'**
+  String syncProblemBlobIdMissing({required String path});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered with a redirect to another address, which the app does not follow (the repository was probably renamed or moved).
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, github{GitHub redirects to {location}.} other{The server redirects to {location}.}}'**
+  String syncProblemRedirected({
+    required String provider,
+    required String location,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered with a redirect but did not say where to, so the app cannot follow it. Keep "HTTP" as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, github{GitHub answered HTTP {status} without saying where to.} other{The server answered HTTP {status} without saying where to.}}'**
+  String syncProblemRedirectedNoLocation({
+    required String provider,
+    required int status,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's repository was renamed on the server, so the vault no longer points at it. Needs the user's attention.
+  ///
+  /// In en, this message translates to:
+  /// **'{repository} was renamed to {newName}. Create a new vault for it.'**
+  String syncProblemRenamed({
+    required String repository,
+    required String newName,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's repository moved to another address, so the vault no longer points at it. Needs the user's attention.
+  ///
+  /// In en, this message translates to:
+  /// **'{repository} has moved. Create a new vault for it.'**
+  String syncProblemMoved({required String repository});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's repository does not exist on the server (for GitHub, also when the token has no access to it). Needs the user's attention.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, github{Repository {repository} was not found, or the token cannot see it. It may have been renamed or deleted.} other{Repository {repository} was not found. It may have been renamed or deleted.}}'**
+  String syncProblemRepositoryMissing({
+    required String provider,
+    required String repository,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Another repository now lives at the path the vault was created with, so syncing could mix up two budgets. Needs the user's attention.
+  ///
+  /// In en, this message translates to:
+  /// **'{repository} is no longer the repository this vault was created with. Create a new vault.'**
+  String syncProblemRepositoryReplaced({required String repository});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's GitHub repository is archived: it can be read but not changed. Needs the user's attention.
+  ///
+  /// In en, this message translates to:
+  /// **'{repository} is archived on GitHub, so nothing can be pushed to it.'**
+  String syncProblemRepositoryArchived({required String repository});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's branch does not exist in the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch \'{branch}\' was not found in {repository}.'**
+  String syncProblemBranchMissing({
+    required String branch,
+    required String repository,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's folder in the repository is a file.
+  ///
+  /// In en, this message translates to:
+  /// **'\'{path}\' is a file, not a folder.'**
+  String syncProblemNotAFolder({required String path});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. GitHub returned only part of the vault's folder, so syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub listed \'{folder}\' only in part, so FlatPlan will not sync it.'**
+  String syncProblemPartialListing({required String folder});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server refused to take the vault's changes: the branch is protected or the token may not write. Keep Maintainer, Contents: Read and write and write:repository as written: they are names in the server's own settings.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider, select, gitlab{GitLab refused the push to \'{branch}\': {detail}. Use another branch or a token with the Maintainer role.} github{GitHub refused the push to \'{branch}\': {detail}. Check that the token has Contents: Read and write and the branch is not protected.} other{The server refused the push to \'{branch}\': {detail}. Check that the token has write:repository and the branch is not protected.}}'**
+  String syncProblemPushRefused({
+    required String provider,
+    required String branch,
+    required String detail,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server's files changed on every attempt, so the push was given up for now. The app retries on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'The remote kept changing during sync; will retry later.'**
+  String get syncProblemKeptChanging;
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Shown when a sync failed and the error has no text of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong.'**
+  String get syncProblemUnknown;
+
+  /// Status line of a remote vault in the vault switcher and the vault list while a sync runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncStatusSyncing;
+
+  /// Status line of a remote vault whose server cannot be reached. When changes wait to be sent, the pending text follows it after a bullet.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get syncStatusOffline;
+
+  /// Status line of a remote vault with edits not sent yet, alone or after "Offline" and a bullet. The number decides the plural: 1 change, 2 changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} change pending} other{{count} changes pending}}'**
+  String syncStatusPending({required int count});
+
+  /// Status line of a remote vault whose last sync failed for a reason that has no text of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get syncStatusFailed;
+
+  /// Status line of a remote vault whose last sync failed, with the reason after the colon.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed: {problem}'**
+  String syncStatusFailedWith({required String problem});
+
+  /// Status line of a remote vault that has never been synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncStatusNever;
+
+  /// Status line of a remote vault that was synced less than a minute ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced just now'**
+  String get syncStatusSyncedNow;
+
+  /// Status line of a remote vault that was synced between one minute and one hour ago. The number decides the plural; "min" is the abbreviation for minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, one{Synced {minutes} min ago} other{Synced {minutes} min ago}}'**
+  String syncStatusSyncedMinutes({required int minutes});
+
+  /// Status line of a remote vault that was synced between one hour and one day ago. The number decides the plural; "h" is the abbreviation for hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, one{Synced {hours} h ago} other{Synced {hours} h ago}}'**
+  String syncStatusSyncedHours({required int hours});
+
+  /// Status line of a remote vault that was synced a day or more ago. The number decides the plural; "d" is the abbreviation for days.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{Synced {days} d ago} other{Synced {days} d ago}}'**
+  String syncStatusSyncedDays({required int days});
+
+  /// Second line of the vault switcher in the sidebar, in the error colour, when the open vault cannot be opened or its sync needs the user (a rejected token, a repository that changed).
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get vaultSwitcherNeedsAttention;
+
+  /// Tooltip of the vault switcher at the bottom of the sidebar, which opens a menu of the vaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch vault'**
+  String get vaultSwitcherTooltip;
+
+  /// Last item of the vault switcher's menu; it opens the list of vaults. The ellipsis tells that it opens another page.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage vaults…'**
+  String get vaultSwitcherManage;
 }
 
 class _AppLocalizationsDelegate

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show HandshakeException, SocketException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/git_host/git_blob.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/localized_app.dart';
 import 'fake_gitea.dart';
 
 /// A client that records every request and answers each with [status] and
@@ -312,12 +314,61 @@ void main() {
       });
     }
 
+    test('the unreachable problems carry the host and the facts, not a sentence', () async {
+      final host = Uri.parse(FakeGitea.baseUrl).host;
+
+      gitea.failWith['/api/v1/version'] = 503;
+      await expectLater(
+        api.version(),
+        throwsA(isA<RemoteUnreachable>()
+            .having((e) => e.reason, 'reason', UnreachableReason.busy)
+            .having((e) => e.host, 'host', host)
+            .having((e) => e.status, 'status', 503)),
+      );
+
+      gitea.failWith.clear();
+      gitea.throwOnRequest = const SocketException('connection refused');
+      await expectLater(
+        api.version(),
+        throwsA(isA<RemoteUnreachable>()
+            .having((e) => e.reason, 'reason', UnreachableReason.network)
+            .having((e) => e.host, 'host', host)
+            .having((e) => e.detail, 'detail', 'connection refused')),
+      );
+
+      gitea.throwOnRequest = const HandshakeException('bad cert');
+      await expectLater(
+        apiFor(gitea, takeRejectedCertificate: () => null).version(),
+        throwsA(isA<RemoteUnreachable>()
+            .having((e) => e.reason, 'reason', UnreachableReason.tls)
+            .having((e) => e.detail, 'detail', 'bad cert')),
+      );
+
+      gitea.throwOnRequest = null;
+      gitea.pauseSearch = Completer<void>();
+      await expectLater(
+        apiFor(gitea, timeout: const Duration(milliseconds: 10)).searchRepos(''),
+        throwsA(isA<RemoteUnreachable>()
+            .having((e) => e.reason, 'reason', UnreachableReason.timeout)
+            .having((e) => e.seconds, 'seconds', 0)),
+      );
+    });
+
+    test('a 401 names the provider', () async {
+      await expectLater(
+        apiFor(gitea, token: 'wrong').repo('alice', 'budget'),
+        throwsA(isA<RemoteAuthRejected>()
+            .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+            .having((e) => e.reason, 'reason', isNull)),
+      );
+    });
+
     test('401 becomes RemoteAuthRejected', () async {
       await expectLater(
         apiFor(gitea, token: 'wrong').repo('alice', 'budget'),
         throwsA(isA<RemoteAuthRejected>().having(
-          (e) => e.message,
-          'message',
+          (e) => syncProblemText(enL10n, e),
+          'text',
           'The server rejected the token. Replace it in the vault settings.',
         )),
       );

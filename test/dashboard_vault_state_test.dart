@@ -5,6 +5,7 @@ import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/sync_problem.dart';
 import 'package:flatplan/src/sync/sync_status.dart';
 import 'package:flatplan/src/views/dashboard_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,7 +127,7 @@ void main() {
               const SyncStatus(
                 state: SyncState.error,
                 dirtyCount: 2,
-                lastError: 'GitLab rejected the token: Token is expired. Replace it in the vault settings.',
+                lastProblem: RemoteAuthRejected(provider: RemoteProvider.gitlab, reason: 'Token is expired'),
                 needsAttention: true,
               ),
             ),
@@ -214,7 +215,7 @@ void main() {
           ),
           currentSyncStatusProvider.overrideWith(
             () => _FixedStatus(
-              const SyncStatus(state: SyncState.error, dirtyCount: 0, lastError: 'boom'),
+              const SyncStatus(state: SyncState.error, dirtyCount: 0, lastProblem: UnknownSyncProblem(detail: 'boom')),
             ),
           ),
         ],

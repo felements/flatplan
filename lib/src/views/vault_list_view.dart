@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/sync_texts.dart';
 import '../models/models.dart';
 import '../providers/open_vault_provider.dart';
 import '../providers/vaults_provider.dart';
@@ -14,6 +16,7 @@ class VaultListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final registry = ref.watch(vaultsProvider).value;
@@ -54,7 +57,7 @@ class VaultListView extends ConsumerWidget {
               accessError: vault.id == open?.vault.id ? open?.accessError : null,
               statusLine: vault.id == open?.vault.id &&
                       vault.location is RemoteVaultLocation
-                  ? status?.describe(DateTime.now())
+                  ? (status == null ? null : syncStatusText(l10n, status, DateTime.now()))
                   : null,
               canSyncNow: vault.id == open?.vault.id && open?.scheduler != null,
               canRemove: canRemove,
