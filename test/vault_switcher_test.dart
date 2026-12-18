@@ -2,6 +2,7 @@ import 'package:flatplan/src/components/vault_switcher.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/sync_problem.dart';
@@ -34,7 +35,7 @@ void main() {
   Widget app({
     required Vault selected,
     SyncStatus? status,
-    String? accessError,
+    VaultAccessProblem? accessError,
   }) {
     fakeVaults = FakeVaults(
       VaultRegistry(lastSelectedVaultId: selected.id, vaults: [home, work]),
@@ -84,7 +85,7 @@ void main() {
 
   testWidgets('shows a needs-attention line when the vault cannot open',
       (tester) async {
-    await tester.pumpWidget(app(selected: home, accessError: 'nope'));
+    await tester.pumpWidget(app(selected: home, accessError: const VaultOpenFailed()));
     await tester.pumpAndSettle();
 
     expect(find.text('Needs attention'), findsOneWidget);

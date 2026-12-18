@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/vault_texts.dart';
 import '../models/models.dart';
 import '../providers/vaults_provider.dart';
 
@@ -12,21 +14,21 @@ Future<bool> confirmRemoveVault(
   WidgetRef ref,
   Vault vault,
 ) async {
+  // Read before the first await: the language is not looked up after a gap.
+  final l10n = context.l10n;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('Remove "${vault.name}"?'),
-      content: const Text(
-        'FlatPlan will forget this vault. Your files are not deleted.',
-      ),
+      title: Text(l10n.vaultRemoveTitle(name: vault.name)),
+      content: Text(l10n.vaultRemoveBody),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Remove'),
+          child: Text(l10n.vaultRemoveConfirm),
         ),
       ],
     ),
@@ -38,7 +40,11 @@ Future<bool> confirmRemoveVault(
   } catch (e) {
     if (!context.mounted) return false;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Could not remove "${vault.name}": $e')),
+      SnackBar(
+        content: Text(
+          l10n.vaultRemoveFailed(name: vault.name, detail: errorText(l10n, e)),
+        ),
+      ),
     );
     return false;
   }

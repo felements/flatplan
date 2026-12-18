@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../components/category_dialog.dart';
+import '../components/vault_texts.dart';
 import '../models/models.dart';
 import '../providers/period_notifier_provider.dart';
 
@@ -25,8 +26,9 @@ class CategoryEditorView extends ConsumerWidget {
     return Scaffold(
       body: periodAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) =>
-            Center(child: Text(l10n.commonLoadError(detail: '$err'))),
+        error: (err, _) => Center(
+          child: Text(l10n.commonLoadError(detail: errorText(l10n, err))),
+        ),
         data: (period) {
           if (period == null) {
             return Center(

@@ -1753,6 +1753,111 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Manage vaults…'**
   String get vaultSwitcherManage;
+
+  /// The name of the first vault FlatPlan creates on a first launch, in the language the app shows at that moment. It is only the starting name: the user can rename the vault, and an existing vault keeps its name.
+  ///
+  /// In en, this message translates to:
+  /// **'My budget'**
+  String get vaultsDefaultName;
+
+  /// Why a vault cannot be removed when it is the only one left. It appears under the list of vaults, as the tooltip of the disabled Remove button on the vault's edit page, and in place of the removal failure's reason.
+  ///
+  /// In en, this message translates to:
+  /// **'The last vault cannot be removed.'**
+  String get vaultsLastNotRemovable;
+
+  /// Why the selected vault cannot be opened when it was made for a storage service this version of FlatPlan does not know (for example by a newer version). Shown in the red box of the Vault section in Settings and on the dashboard, and as the location line of such a vault in the list of vaults.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault type is not supported in this version.'**
+  String get vaultAccessKindUnsupported;
+
+  /// Why the selected remote vault cannot be opened: the access token it needs is no longer in the system's secure storage. Shown in the red box of the Vault section in Settings and on the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this vault again in its settings.'**
+  String get vaultAccessSecretMissing;
+
+  /// Why the selected vault cannot be opened: the folder the user picked for it is gone (moved, renamed or on a disk that is not connected). Shown in the red box of the Vault section in Settings and on the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder \"{path}\" could not be found. Choose it again in the vault settings.'**
+  String vaultAccessFolderMissing({required String path});
+
+  /// Why the selected vault cannot be opened: the system refused FlatPlan access to the folder the user picked (macOS asks for permission once per folder). Shown in the red box of the Vault section in Settings and on the dashboard. The sibling message with a reason is used when the system explains.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan could not open \"{path}\": access was denied. Choose the folder again in the vault settings.'**
+  String vaultAccessFolderDenied({required String path});
+
+  /// Why the selected vault cannot be opened: the system's permission to the folder the user picked no longer works (macOS keeps a bookmark that can go stale). Shown in the red box of the Vault section in Settings and on the dashboard. The reason is the system's own text, in brackets.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan could not open \"{path}\" ({detail}). Choose the folder again in the vault settings.'**
+  String vaultAccessFolderDeniedDetail({
+    required String path,
+    required String detail,
+  });
+
+  /// Why the selected vault cannot be opened when nothing more is known. Shown in the red box of the Vault section in Settings and on the dashboard. The sibling message with a reason is used when the storage service explains.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault could not be opened.'**
+  String get vaultAccessOpenFailed;
+
+  /// Why the selected vault cannot be opened, when the storage service for a remote vault reported a reason (a bad address, rejected credentials). Shown in the red box of the Vault section in Settings and on the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'This vault could not be opened: {detail}'**
+  String vaultAccessOpenFailedDetail({required String detail});
+
+  /// Banner at the top of the dashboard, shown once after the file that lists the vaults was damaged. FlatPlan set it aside under a new name and made a fresh list; the period files are not touched.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vault list could not be read. It was moved to {file} and a fresh list was created. Your period files are untouched.'**
+  String vaultBannerBrokenRegistry({required String file});
+
+  /// Button of the banner that reports a damaged vault list; it hides the banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get vaultBannerDismiss;
+
+  /// Second sentence of the dashboard banner that says the open remote vault's sync needs the user, after the sentence naming the problem: how many edits are not yet sent. The number decides the plural: 1 change, 2 changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} change is waiting to sync.} other{{count} changes are waiting to sync.}}'**
+  String vaultBannerPending({required int count});
+
+  /// Button of the dashboard banner that says the open remote vault's sync needs the user; it opens the vault's edit page, where the token or certificate can be replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vault settings'**
+  String get vaultBannerOpenSettings;
+
+  /// Title of the dialog that asks the user to confirm forgetting a vault, from the list of vaults or the vault's edit page.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\"?'**
+  String vaultRemoveTitle({required String name});
+
+  /// Text of the dialog that asks the user to confirm forgetting a vault: the vault leaves FlatPlan's list, but the period files in the folder or the repository stay where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan will forget this vault. Your files are not deleted.'**
+  String get vaultRemoveBody;
+
+  /// Label of the button that confirms the dialog that forgets a vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get vaultRemoveConfirm;
+
+  /// Message at the bottom of the screen when forgetting a vault failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove \"{name}\": {detail}'**
+  String vaultRemoveFailed({required String name, required String detail});
 }
 
 class _AppLocalizationsDelegate

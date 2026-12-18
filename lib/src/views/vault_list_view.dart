@@ -7,6 +7,7 @@ import '../components/sync_texts.dart';
 import '../models/models.dart';
 import '../providers/open_vault_provider.dart';
 import '../providers/vaults_provider.dart';
+import '../storage/vault_access_problem.dart';
 import 'vault_kinds.dart';
 import 'vault_remove.dart';
 
@@ -83,7 +84,7 @@ class VaultListView extends ConsumerWidget {
 class _VaultCard extends StatelessWidget {
   final Vault vault;
   final bool isCurrent;
-  final String? accessError;
+  final VaultAccessProblem? accessError;
   final String? statusLine;
   final bool canSyncNow;
   final bool canRemove;

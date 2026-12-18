@@ -151,3 +151,12 @@ lib/src/sync/github/github_settings.dart:FlatPlan budget sync
 # The token-expiry header's format and its ISO rewrite.
 lib/src/sync/github/github_settings.dart:^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) UTC$
 lib/src/sync/github/github_settings.dart:${match[1]}T${match[2]}Z
+
+# invariant guard, never shown: the open-vault provider's own StateErrors (no
+# vault selected, a build superseded by a newer selection).
+lib/src/providers/open_vault_provider.dart:No vault is configured.
+lib/src/providers/open_vault_provider.dart:Vault open superseded by a newer selection.
+
+# The FormatException that sends a vaults.json of the wrong shape down the
+# corrupt-registry path; it is only logged, never shown.
+lib/src/storage/vault_registry_service.dart:registry is not a JSON object

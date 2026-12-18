@@ -1,12 +1,16 @@
 import 'dart:io';
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../../l10n/delegates.dart';
 import '../models/models.dart';
 import '../storage/secure_vault_secrets.dart';
 import '../storage/vault_registry_service.dart';
 import '../storage/vault_secrets.dart';
 import 'app_paths_provider.dart';
+import 'locale_setting_provider.dart';
 import 'open_vault_provider.dart';
 
 part 'vaults_provider.g.dart';
@@ -22,13 +26,42 @@ Future<VaultRegistryService> vaultRegistryService(Ref ref) async {
 @Riverpod(keepAlive: true)
 VaultSecrets vaultSecrets(Ref ref) => SecureVaultSecrets();
 
+/// [Vaults.remove] refused: a registry always keeps one vault.
+class LastVaultNotRemovable implements Exception {
+  const LastVaultNotRemovable();
+
+  /// A debug form, never shown to a person.
+  @override
+  String toString() => '$runtimeType()';
+}
+
 /// The vault registry: every known vault and which one is selected.
 @Riverpod(keepAlive: true)
 class Vaults extends _$Vaults {
   @override
   Future<VaultRegistry> build() async {
     final service = await ref.watch(vaultRegistryServiceProvider.future);
-    return service.loadOrCreate();
+    return service.loadOrCreate(defaultVaultName: await _defaultVaultName());
+  }
+
+  /// The name of a first vault, in the language the app shows.
+  ///
+  /// Best effort and read once, never watched: the list of vaults must not
+  /// fail, wait or rebuild over the language, and an existing vault keeps the
+  /// name it was stored with. The stored choice is read through the language
+  /// store rather than `localeSettingProvider`, whose `future` never settles
+  /// while the provider retries a failing read.
+  Future<String> _defaultVaultName() async {
+    final chosen = await readInitialLocale(
+      ref.read(localeSettingsServiceProvider),
+    );
+    final Locale locale =
+        chosen ??
+        resolveAppLocale(
+          PlatformDispatcher.instance.locales,
+          AppLocalizations.supportedLocales,
+        );
+    return lookupAppLocalizations(locale).vaultsDefaultName;
   }
 
   /// Makes [id] the open vault. Unknown ids are ignored.
@@ -65,14 +98,14 @@ class Vaults extends _$Vaults {
   /// Forgets [id]. A remote vault also loses its secrets and its app-private
   /// area, which only mirrors the remote. A local vault loses nothing on
   /// disk, even when its folder lives inside that area: those files are the
-  /// user's only copy. Unknown ids are ignored; throws [StateError] for the
-  /// last vault.
+  /// user's only copy. Unknown ids are ignored; throws
+  /// [LastVaultNotRemovable] for the last vault.
   Future<void> remove(String id) async {
     final registry = await future;
     final vault = registry.byId(id);
     if (vault == null) return;
     if (registry.vaults.length <= 1) {
-      throw StateError('The last vault cannot be removed.');
+      throw const LastVaultNotRemovable();
     }
 
     // Order matters. The private area holds the mirror a remote vault syncs

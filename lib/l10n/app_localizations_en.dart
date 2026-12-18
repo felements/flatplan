@@ -1251,4 +1251,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vaultSwitcherManage => 'Manage vaults…';
+
+  @override
+  String get vaultsDefaultName => 'My budget';
+
+  @override
+  String get vaultsLastNotRemovable => 'The last vault cannot be removed.';
+
+  @override
+  String get vaultAccessKindUnsupported =>
+      'This vault type is not supported in this version.';
+
+  @override
+  String get vaultAccessSecretMissing =>
+      'Sign in to this vault again in its settings.';
+
+  @override
+  String vaultAccessFolderMissing({required String path}) {
+    return 'The folder \"$path\" could not be found. Choose it again in the vault settings.';
+  }
+
+  @override
+  String vaultAccessFolderDenied({required String path}) {
+    return 'FlatPlan could not open \"$path\": access was denied. Choose the folder again in the vault settings.';
+  }
+
+  @override
+  String vaultAccessFolderDeniedDetail({
+    required String path,
+    required String detail,
+  }) {
+    return 'FlatPlan could not open \"$path\" ($detail). Choose the folder again in the vault settings.';
+  }
+
+  @override
+  String get vaultAccessOpenFailed => 'This vault could not be opened.';
+
+  @override
+  String vaultAccessOpenFailedDetail({required String detail}) {
+    return 'This vault could not be opened: $detail';
+  }
+
+  @override
+  String vaultBannerBrokenRegistry({required String file}) {
+    return 'Your vault list could not be read. It was moved to $file and a fresh list was created. Your period files are untouched.';
+  }
+
+  @override
+  String get vaultBannerDismiss => 'Dismiss';
+
+  @override
+  String vaultBannerPending({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are waiting to sync.',
+      one: '$count change is waiting to sync.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vaultBannerOpenSettings => 'Open vault settings';
+
+  @override
+  String vaultRemoveTitle({required String name}) {
+    return 'Remove \"$name\"?';
+  }
+
+  @override
+  String get vaultRemoveBody =>
+      'FlatPlan will forget this vault. Your files are not deleted.';
+
+  @override
+  String get vaultRemoveConfirm => 'Remove';
+
+  @override
+  String vaultRemoveFailed({required String name, required String detail}) {
+    return 'Could not remove \"$name\": $detail';
+  }
 }

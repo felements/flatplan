@@ -12,6 +12,7 @@ import '../components/summary_card.dart';
 import '../components/sync_texts.dart';
 import '../components/top_tags_card.dart';
 import '../components/vault_banners.dart';
+import '../components/vault_texts.dart';
 import '../logic/payment_tags.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_stats.dart';
@@ -81,8 +82,14 @@ class DashboardView extends ConsumerWidget {
     final body = periodAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, stack) => err is VaultUnavailable
-          ? _buildVaultUnavailable(context, err.message, openVault?.vault.id)
-          : Center(child: Text(l10n.commonLoadError(detail: '$err'))),
+          ? _buildVaultUnavailable(
+              context,
+              vaultAccessProblemText(l10n, err.problem),
+              openVault?.vault.id,
+            )
+          : Center(
+              child: Text(l10n.commonLoadError(detail: errorText(l10n, err))),
+            ),
       data: (period) {
         if (period == null) {
           return _buildEmptyState(context, ref);

@@ -10,6 +10,7 @@ import '../components/language_picker.dart';
 import '../components/period_load_warning.dart';
 import '../components/styled_message.dart';
 import '../components/vault_banners.dart';
+import '../components/vault_texts.dart';
 import '../models/models.dart';
 import '../providers/ai_stats_settings_provider.dart';
 import '../providers/all_periods_provider.dart';
@@ -76,7 +77,7 @@ class SettingsView extends HookConsumerWidget {
                 openVaultAsync.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Text(
-                    l10n.settingsVaultOpenError(detail: '$e'),
+                    l10n.settingsVaultOpenError(detail: errorText(l10n, e)),
                     style: TextStyle(color: colorScheme.error),
                   ),
                   data: (open) => Column(
@@ -114,7 +115,12 @@ class SettingsView extends HookConsumerWidget {
                       ),
                       if (open.accessError != null) ...[
                         const SizedBox(height: 12),
-                        VaultAccessBanner(message: open.accessError!),
+                        VaultAccessBanner(
+                          message: vaultAccessProblemText(
+                            l10n,
+                            open.accessError!,
+                          ),
+                        ),
                       ],
                     ],
                   ),

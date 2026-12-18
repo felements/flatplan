@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 
 /// A [FakeVaults] whose registry is read-only: every mutation throws, so
@@ -233,7 +234,7 @@ void main() {
           vaultsProvider.overrideWith(() => fakeVaults),
           appPathsProvider.overrideWith((ref) async => paths),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: localizedRouterApp(router),
       ),
     );
     await tester.pumpAndSettle();
@@ -266,7 +267,7 @@ void main() {
         vaultsProvider.overrideWith(() => fakeVaults),
         appPathsProvider.overrideWith((ref) async => paths),
       ],
-      child: MaterialApp.router(routerConfig: router),
+      child: localizedRouterApp(router),
     );
   }
 

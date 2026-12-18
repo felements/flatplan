@@ -2205,5 +2205,156 @@
   "vaultSwitcherManage": "Manage vaults…",
   "@vaultSwitcherManage": {
     "description": "Last item of the vault switcher's menu; it opens the list of vaults. The ellipsis tells that it opens another page."
+  },
+
+  "vaultsDefaultName": "My budget",
+  "@vaultsDefaultName": {
+    "description": "The name of the first vault FlatPlan creates on a first launch, in the language the app shows at that moment. It is only the starting name: the user can rename the vault, and an existing vault keeps its name."
+  },
+
+  "vaultsLastNotRemovable": "The last vault cannot be removed.",
+  "@vaultsLastNotRemovable": {
+    "description": "Why a vault cannot be removed when it is the only one left. It appears under the list of vaults, as the tooltip of the disabled Remove button on the vault's edit page, and in place of the removal failure's reason."
+  },
+
+  "vaultAccessKindUnsupported": "This vault type is not supported in this version.",
+  "@vaultAccessKindUnsupported": {
+    "description": "Why the selected vault cannot be opened when it was made for a storage service this version of FlatPlan does not know (for example by a newer version). Shown in the red box of the Vault section in Settings and on the dashboard, and as the location line of such a vault in the list of vaults."
+  },
+
+  "vaultAccessSecretMissing": "Sign in to this vault again in its settings.",
+  "@vaultAccessSecretMissing": {
+    "description": "Why the selected remote vault cannot be opened: the access token it needs is no longer in the system's secure storage. Shown in the red box of the Vault section in Settings and on the dashboard."
+  },
+
+  "vaultAccessFolderMissing": "The folder \"{path}\" could not be found. Choose it again in the vault settings.",
+  "@vaultAccessFolderMissing": {
+    "description": "Why the selected vault cannot be opened: the folder the user picked for it is gone (moved, renamed or on a disk that is not connected). Shown in the red box of the Vault section in Settings and on the dashboard.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "description": "The folder's path, as the vault stores it.",
+        "example": "/home/anna/budget"
+      }
+    }
+  },
+
+  "vaultAccessFolderDenied": "FlatPlan could not open \"{path}\": access was denied. Choose the folder again in the vault settings.",
+  "@vaultAccessFolderDenied": {
+    "description": "Why the selected vault cannot be opened: the system refused FlatPlan access to the folder the user picked (macOS asks for permission once per folder). Shown in the red box of the Vault section in Settings and on the dashboard. The sibling message with a reason is used when the system explains.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "description": "The folder's path, as the vault stores it.",
+        "example": "/Users/anna/budget"
+      }
+    }
+  },
+
+  "vaultAccessFolderDeniedDetail": "FlatPlan could not open \"{path}\" ({detail}). Choose the folder again in the vault settings.",
+  "@vaultAccessFolderDeniedDetail": {
+    "description": "Why the selected vault cannot be opened: the system's permission to the folder the user picked no longer works (macOS keeps a bookmark that can go stale). Shown in the red box of the Vault section in Settings and on the dashboard. The reason is the system's own text, in brackets.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "description": "The folder's path, as the vault stores it.",
+        "example": "/Users/anna/budget"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The system's own words for what failed. It is not translated.",
+        "example": "FormatException: stale bookmark"
+      }
+    }
+  },
+
+  "vaultAccessOpenFailed": "This vault could not be opened.",
+  "@vaultAccessOpenFailed": {
+    "description": "Why the selected vault cannot be opened when nothing more is known. Shown in the red box of the Vault section in Settings and on the dashboard. The sibling message with a reason is used when the storage service explains."
+  },
+
+  "vaultAccessOpenFailedDetail": "This vault could not be opened: {detail}",
+  "@vaultAccessOpenFailedDetail": {
+    "description": "Why the selected vault cannot be opened, when the storage service for a remote vault reported a reason (a bad address, rejected credentials). Shown in the red box of the Vault section in Settings and on the dashboard.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "What the storage service reported. It is not translated.",
+        "example": "Bad state: bad endpoint"
+      }
+    }
+  },
+
+  "vaultBannerBrokenRegistry": "Your vault list could not be read. It was moved to {file} and a fresh list was created. Your period files are untouched.",
+  "@vaultBannerBrokenRegistry": {
+    "description": "Banner at the top of the dashboard, shown once after the file that lists the vaults was damaged. FlatPlan set it aside under a new name and made a fresh list; the period files are not touched.",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "description": "The full path of the damaged file after it was set aside. It is not translated.",
+        "example": "/home/anna/.local/share/flatplan/vaults.json.broken-20261218-094500"
+      }
+    }
+  },
+
+  "vaultBannerDismiss": "Dismiss",
+  "@vaultBannerDismiss": {
+    "description": "Button of the banner that reports a damaged vault list; it hides the banner."
+  },
+
+  "vaultBannerPending": "{count, plural, one{{count} change is waiting to sync.} other{{count} changes are waiting to sync.}}",
+  "@vaultBannerPending": {
+    "description": "Second sentence of the dashboard banner that says the open remote vault's sync needs the user, after the sentence naming the problem: how many edits are not yet sent. The number decides the plural: 1 change, 2 changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of changed files waiting to be sent. It is at least 1.",
+        "example": "2"
+      }
+    }
+  },
+
+  "vaultBannerOpenSettings": "Open vault settings",
+  "@vaultBannerOpenSettings": {
+    "description": "Button of the dashboard banner that says the open remote vault's sync needs the user; it opens the vault's edit page, where the token or certificate can be replaced."
+  },
+
+  "vaultRemoveTitle": "Remove \"{name}\"?",
+  "@vaultRemoveTitle": {
+    "description": "Title of the dialog that asks the user to confirm forgetting a vault, from the list of vaults or the vault's edit page.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The vault's name, as the user gave it.",
+        "example": "Family budget"
+      }
+    }
+  },
+
+  "vaultRemoveBody": "FlatPlan will forget this vault. Your files are not deleted.",
+  "@vaultRemoveBody": {
+    "description": "Text of the dialog that asks the user to confirm forgetting a vault: the vault leaves FlatPlan's list, but the period files in the folder or the repository stay where they are."
+  },
+
+  "vaultRemoveConfirm": "Remove",
+  "@vaultRemoveConfirm": {
+    "description": "Label of the button that confirms the dialog that forgets a vault."
+  },
+
+  "vaultRemoveFailed": "Could not remove \"{name}\": {detail}",
+  "@vaultRemoveFailed": {
+    "description": "Message at the bottom of the screen when forgetting a vault failed.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The vault's name, as the user gave it.",
+        "example": "Family budget"
+      },
+      "detail": {
+        "type": "String",
+        "description": "Why it failed, as the error reports it.",
+        "example": "The last vault cannot be removed."
+      }
+    }
   }
 }

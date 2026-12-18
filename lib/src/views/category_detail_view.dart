@@ -12,6 +12,7 @@ import '../components/category_dialog.dart';
 import '../components/planned_expense_dialog.dart';
 import '../components/planned_payment_dialog.dart';
 import '../components/tag_chip.dart';
+import '../components/vault_texts.dart';
 import '../logic/amount_input.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_stats.dart';
@@ -77,8 +78,13 @@ class CategoryDetailView extends HookConsumerWidget {
       child: Scaffold(
         body: periodAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) =>
-              Center(child: Text(context.l10n.commonLoadError(detail: '$err'))),
+          error: (err, stack) => Center(
+            child: Text(
+              context.l10n.commonLoadError(
+                detail: errorText(context.l10n, err),
+              ),
+            ),
+          ),
           data: (period) {
             if (period == null) {
               return Center(child: Text(context.l10n.commonPeriodNotFound));

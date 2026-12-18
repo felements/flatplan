@@ -6,22 +6,15 @@
 # new UI text goes into app_en.arb in the same PR.
 
 lib/src/components/remote_vault_form_parts.dart
-lib/src/components/vault_banners.dart
 lib/src/components/wizard_steps.dart
 lib/src/providers/gitea_connect_controller.dart
 lib/src/providers/github_connect_controller.dart
 lib/src/providers/gitlab_connect_controller.dart
-lib/src/providers/open_vault_provider.dart
 lib/src/providers/remote_connect.dart
-lib/src/providers/repository_provider.dart
-lib/src/providers/vaults_provider.dart
 lib/src/storage/period_repository.dart
-lib/src/storage/vault_registry_service.dart
-lib/src/storage/vault_resolver.dart
 lib/src/views/gitea_vault_form.dart
 lib/src/views/github_vault_form.dart
 lib/src/views/gitlab_vault_form.dart
 lib/src/views/vault_form_view.dart
 lib/src/views/vault_kinds.dart
 lib/src/views/vault_list_view.dart
-lib/src/views/vault_remove.dart

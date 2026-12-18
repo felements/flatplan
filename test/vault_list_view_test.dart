@@ -1,6 +1,7 @@
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/vault_kinds.dart';
@@ -29,7 +30,7 @@ void main() {
 
   late FakeVaults fakeVaults;
 
-  Widget app(List<Vault> vaults, {String? accessError}) {
+  Widget app(List<Vault> vaults, {VaultAccessProblem? accessError}) {
     fakeVaults = FakeVaults(
       VaultRegistry(lastSelectedVaultId: vaults.first.id, vaults: vaults),
     );
@@ -137,7 +138,7 @@ void main() {
 
   testWidgets('shows a needs-attention chip when the current vault cannot open',
       (tester) async {
-    await tester.pumpWidget(app([home, future], accessError: 'gone'));
+    await tester.pumpWidget(app([home, future], accessError: const VaultOpenFailed()));
     await tester.pumpAndSettle();
 
     expect(find.text('Needs attention'), findsOneWidget);
@@ -153,7 +154,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Remove "Future"?'), findsOneWidget);
-    expect(find.textContaining('not deleted'), findsOneWidget);
+    expect(
+      find.text('FlatPlan will forget this vault. Your files are not deleted.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
     await tester.pumpAndSettle();
@@ -202,8 +206,51 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Could not remove "Future"'), findsOneWidget);
+    expect(
+      find.text('Could not remove "Future": Bad state: disk is read-only'),
+      findsOneWidget,
+    );
   });
+
+  testWidgets('the refusal to remove the last vault is named in full', (
+    tester,
+  ) async {
+    final refusing = _RefusingVaults(
+      VaultRegistry(lastSelectedVaultId: home.id, vaults: [home, future]),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          vaultsProvider.overrideWith(() => refusing),
+          openVaultProvider.overrideWith(
+            (ref) async => OpenVault(vault: home, workspace: MemoryWorkspace()),
+          ),
+        ],
+        child: localizedApp(const VaultListView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+
+    // No "Bad state: " in front of the reason: the error is named, not printed.
+    expect(
+      find.text('Could not remove "Future": The last vault cannot be removed.'),
+      findsOneWidget,
+    );
+  });
+}
+
+class _RefusingVaults extends FakeVaults {
+  _RefusingVaults(super.registry);
+
+  @override
+  Future<void> remove(String id) async => throw const LastVaultNotRemovable();
 }
 
 class _ThrowingVaults extends FakeVaults {
