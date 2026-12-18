@@ -1,7 +1,9 @@
 // Finds string literals in app code that look like user-facing English, so a
 // text that never reached app_en.arb fails the check instead of shipping
-// untranslated, and imports of the translations where they do not belong. A
-// heuristic: machine text that trips it goes into tool/l10n/allowlist.txt.
+// untranslated, the number and date formats a view builds on its own instead
+// of reading them off the locale, and imports of the translations where they
+// do not belong. A heuristic: machine text that trips it goes into
+// tool/l10n/allowlist.txt.
 //
 // Plain Dart: no Flutter import, so the check script runs under `dart run`.
 import 'dart:convert';
@@ -28,6 +30,10 @@ bool isScannedFile(String path) {
       !(path.startsWith('lib/l10n/') && name.startsWith('app_localizations')) &&
       !unscannedFiles.contains(path);
 }
+
+/// The folders whose code shows text to a person: a `DateFormat` or
+/// `NumberFormat` built there bypasses the locale (`context.formats`).
+const formatCheckedFolders = ['lib/src/views/', 'lib/src/components/'];
 
 /// The layers that report typed values and leave the text to the views, so
 /// they must not import the translations.
@@ -132,6 +138,10 @@ const _textCalls = {'Text', 'SelectableText'};
 
 /// The named arguments that take a text a user reads.
 const _textArguments = {
+  'text',
+  'label',
+  'title',
+  'subtitle',
   'tooltip',
   'message',
   'labelText',
@@ -144,9 +154,11 @@ const _textArguments = {
 
 /// Whether [literal] is a hit: it [looksUserFacing]; or it is given straight
 /// to `Text(` or a text argument such as `tooltip:` and holds a word
-/// (`Text('paid')`); or it is a bare word one branch of a `?:` or a switch
-/// expression arm picks (`n == 1 ? 'day' : 'days'`); or an interpolation is
-/// glued to letters (`'${day}th'`), English grammar built in code.
+/// (`Text('paid')`); or it is a bare word one branch of a `?:`, a switch
+/// expression arm, a `??` or a `return` in a switch statement picks
+/// (`n == 1 ? 'day' : 'days'`, `x ?? 'none'`, `case A: return 'spent';`); or
+/// an interpolation is glued to letters (`'${day}th'`), English grammar built
+/// in code.
 bool _isHit(_Literal literal) =>
     looksUserFacing(literal.text) ||
     (literal.textArgument && _word.hasMatch(literal.text)) ||
@@ -155,9 +167,16 @@ bool _isHit(_Literal literal) =>
 
 /// The hits in one Dart [source], reported under [path].
 ///
+/// In a file under [formatCheckedFolders] every construction of a
+/// `DateFormat` or `NumberFormat` (`DateFormat('MMM d')`,
+/// `NumberFormat.simpleCurrency(name: c)`) is a hit too, with the call as
+/// written up to its `(` as the literal: a view reads its formats from the
+/// locale, so a pattern fixed in the view stays English.
+///
 /// Skipped: comments, `import` / `export` / `part` / `library` directives,
 /// the arguments of an annotation (`@JsonKey(name: 'x')`) and of a `log(`
-/// call, however many lines they span.
+/// call, however many lines they span, and the pattern a `DateFormat(` or
+/// `NumberFormat(` is given.
 List<HardcodedHit> scanSource(
   String path,
   String source, {
@@ -165,13 +184,18 @@ List<HardcodedHit> scanSource(
 }) {
   final allowed = allowlist ?? Allowlist.empty;
   final lexer = _Lexer(source)..code(untilBrace: false);
-  final literals = lexer.literals..sort((a, b) => a.offset.compareTo(b.offset));
+  final found = <({int offset, String literal})>[
+    for (final literal in lexer.literals)
+      if (!literal.skipped && _isHit(literal))
+        (offset: literal.offset, literal: literal.raw),
+    if (formatCheckedFolders.any(path.startsWith))
+      for (final call in lexer.formatCalls)
+        (offset: call.offset, literal: call.text),
+  ]..sort((a, b) => a.offset.compareTo(b.offset));
   return [
-    for (final literal in literals)
-      if (!literal.skipped &&
-          _isHit(literal) &&
-          !allowed.allows(path, literal.raw))
-        HardcodedHit(path, lexer.lineOf(literal.offset), literal.raw),
+    for (final (:offset, :literal) in found)
+      if (!allowed.allows(path, literal))
+        HardcodedHit(path, lexer.lineOf(offset), literal),
   ];
 }
 
@@ -286,18 +310,30 @@ class _Literal {
   /// The text with interpolations removed and escapes resolved roughly.
   final String text;
 
-  /// Inside a directive, an annotation's or a `log(` call's arguments.
+  /// Inside a directive, an annotation's or a `log(` call's arguments, or the
+  /// pattern given to a `DateFormat(` or `NumberFormat(`.
   final bool skipped;
 
   /// The first argument of `Text(` / `SelectableText(`, or the value of a
   /// named text argument (`tooltip:`, `labelText:`, …).
   final bool textArgument;
 
-  /// What one branch of a `?:` or a switch expression arm evaluates to.
+  /// What one branch of a `?:`, a switch expression arm, a `??` or a
+  /// `return` in a switch statement evaluates to.
   final bool branch;
 
   /// An interpolation sits right before or after a letter (`'${day}th'`).
   final bool glued;
+}
+
+/// A `DateFormat` or `NumberFormat` construction.
+class _FormatCall {
+  _FormatCall(this.offset, this.text);
+
+  final int offset;
+
+  /// The call as written up to its `(`: `DateFormat(`, `DateFormat.yMMMd(`.
+  final String text;
 }
 
 /// An open `(`, `[`, `{` or `${`.
@@ -323,6 +359,7 @@ class _Lexer {
   final String source;
   int pos = 0;
   final literals = <_Literal>[];
+  final formatCalls = <_FormatCall>[];
 
   /// Every bracket open at [pos], innermost last.
   final _open = <_Open>[];
@@ -335,7 +372,7 @@ class _Lexer {
   bool _annotationPending = false;
 
   /// The last token read: an identifier, a punctuation character, `=>`,
-  /// `?` for a conditional's question mark only, `?:` for its colon,
+  /// `??`, `?` for a conditional's question mark only, `?:` for its colon,
   /// `string` for a literal.
   String? _previous;
 
@@ -350,6 +387,12 @@ class _Lexer {
   bool _lastLiteralTextArgument = false;
 
   static const _directives = {'import', 'export', 'part', 'library'};
+  static const _formatTypes = {'DateFormat', 'NumberFormat'};
+
+  /// What follows the type's name in a construction: `(` or `.name(`, but
+  /// not a type annotation (`NumberFormat format`).
+  static final _formatCall = RegExp(r'\s*(?:\.\s*[A-Za-z_]\w*)?\s*\(');
+  static final _blank = RegExp(r'\s');
 
   bool get _skipping => _inDirective || (_open.isNotEmpty && _open.last.skip);
 
@@ -413,6 +456,10 @@ class _Lexer {
         pos += 2;
         _annotationPending = false;
         _previous = '=>';
+      } else if (char == '?' && next == '?') {
+        pos += 2;
+        _annotationPending = false;
+        _previous = '??';
       } else {
         // dart format writes a conditional's `?` between spaces; a nullable
         // type's (`String?`), `?.` and `??` never are.
@@ -493,6 +540,14 @@ class _Lexer {
     }
     _annotationPending = false;
     _previous = word;
+    if (_formatTypes.contains(word) && !_skipping) {
+      final call = _formatCall.matchAsPrefix(source, pos);
+      if (call != null) {
+        formatCalls.add(
+          _FormatCall(start, word + call.group(0)!.replaceAll(_blank, '')),
+        );
+      }
+    }
   }
 
   void _blockComment() {
@@ -514,8 +569,12 @@ class _Lexer {
   /// Reads a literal starting at its opening quote (after any `r`).
   void _string({required bool raw}) {
     final start = raw ? pos - 1 : pos;
-    final skipped = _skipping;
     final innermost = _open.isEmpty ? null : _open.last;
+    // The pattern of `DateFormat('MMM d')` is machine text; the construction
+    // itself is what a view's hit is made of (see [formatCalls]).
+    final skipped =
+        _skipping ||
+        (_previous == '(' && _formatTypes.contains(innermost?.callee));
     final textArgument =
         (_previous == '(' && _textCalls.contains(innermost?.callee)) ||
         (_previous == ':' && _textArguments.contains(_beforeColon)) ||
@@ -523,7 +582,9 @@ class _Lexer {
     final branch =
         _previous == '?' ||
         _previous == '?:' ||
-        (_previous == '=>' && (innermost?.switchBody ?? false));
+        _previous == '??' ||
+        ((_previous == '=>' || _previous == 'return') &&
+            (innermost?.switchBody ?? false));
 
     final quote = source[pos];
     final triple = at(pos + 1) == quote && at(pos + 2) == quote;
