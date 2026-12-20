@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'support/stats_fixtures.dart';
 
@@ -97,8 +98,8 @@ void main() {
             ),
             periodRepositoryProvider.overrideWith((ref) => repo),
           ],
-          child: MaterialApp.router(
-            routerConfig: router,
+          child: localizedRouterApp(
+            router,
             // The test font renders every glyph as a full square, which makes
             // the branding title overflow the 220 px sidebar; the real Outfit
             // face is far narrower.

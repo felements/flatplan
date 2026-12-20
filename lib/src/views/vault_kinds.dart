@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../models/models.dart';
 import '../sync/git_host/token_expiry.dart';
 import '../sync/gitea/gitea_settings.dart';
@@ -34,18 +35,28 @@ class VaultNotice {
 class VaultKindDescriptor {
   /// `local`, or a remote kind such as `gitlab`.
   final String kind;
-  final String label;
+
+  /// The kind's name in the language of `l10n`. A provider's brand name
+  /// ("GitLab", "GitHub", "Gitea / Forgejo") is the same in every language.
+  final String Function(AppLocalizations l10n) label;
   final IconData icon;
 
   /// One line describing where a vault of this kind lives.
-  final String Function(Vault vault) locationLine;
+  final String Function(Vault vault, AppLocalizations l10n) locationLine;
 
   /// Builds the form for creating or editing a vault of this kind. `null`
   /// existing means a new vault.
   final Widget Function(BuildContext context, Vault? existing) buildForm;
 
   /// Something the user should know about this vault right now, or null.
-  final VaultNotice? Function(Vault vault, DateTime now) notice;
+  /// Read `l10n` and `formats` from the context in `build`, then pass them in.
+  final VaultNotice? Function(
+    Vault vault,
+    DateTime now,
+    AppLocalizations l10n,
+    AppFormats formats,
+  )
+  notice;
 
   const VaultKindDescriptor({
     required this.kind,
@@ -57,16 +68,24 @@ class VaultKindDescriptor {
   });
 }
 
-VaultNotice? _noNotice(Vault vault, DateTime now) => null;
+VaultNotice? _noNotice(
+  Vault vault,
+  DateTime now,
+  AppLocalizations l10n,
+  AppFormats formats,
+) => null;
 
-String _localPath(Vault vault) => switch (vault.location) {
-  LocalVaultLocation(:final path) => path,
-  RemoteVaultLocation() => '',
-};
+String _localLabel(AppLocalizations l10n) => l10n.vaultKindLocal;
+
+String _localPath(Vault vault, AppLocalizations l10n) =>
+    switch (vault.location) {
+      LocalVaultLocation(:final path) => path,
+      RemoteVaultLocation() => '',
+    };
 
 const localVaultKind = VaultKindDescriptor(
   kind: 'local',
-  label: 'Local folder',
+  label: _localLabel,
   icon: Icons.folder_rounded,
   locationLine: _localPath,
   buildForm: _localForm,
@@ -78,11 +97,15 @@ const localVaultKind = VaultKindDescriptor(
 Widget _localForm(BuildContext context, Vault? existing) =>
     LocalVaultForm(key: ValueKey(existing?.id), existing: existing);
 
-String _gitLabLocation(Vault vault) => switch (vault.location) {
-  RemoteVaultLocation(:final settings) =>
-    GitLabSettings.fromSettings(settings).locationLine,
-  LocalVaultLocation() => '',
-};
+String _gitLabLabel(AppLocalizations l10n) => 'GitLab';
+
+String _gitLabLocation(Vault vault, AppLocalizations l10n) =>
+    switch (vault.location) {
+      RemoteVaultLocation(:final settings) => GitLabSettings.fromSettings(
+        settings,
+      ).locationLine,
+      LocalVaultLocation() => '',
+    };
 
 Widget _gitLabForm(BuildContext context, Vault? existing) =>
     GitLabVaultForm(key: ValueKey(existing?.id), existing: existing);
@@ -90,61 +113,86 @@ Widget _gitLabForm(BuildContext context, Vault? existing) =>
 /// Warns about the token's expiry: urgent within two weeks or once past,
 /// informational otherwise, nothing when the expiry is unknown. Any provider
 /// that keeps `token_expires_at` in its settings points its kind at this.
-VaultNotice? tokenExpiryNotice(Vault vault, DateTime now) {
+/// The day is written by [formats], as the app writes every date.
+VaultNotice? tokenExpiryNotice(
+  Vault vault,
+  DateTime now,
+  AppLocalizations l10n,
+  AppFormats formats,
+) {
   if (vault.location case RemoteVaultLocation(:final settings)) {
     final expiresAt = parseTokenExpiry(settings['token_expires_at']);
     if (expiresAt == null) return null;
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(expiresAt.year, expiresAt.month, expiresAt.day);
     final days = day.difference(today).inDays;
-    final date = formatTokenDate(day);
-    if (days < 0) return VaultNotice('Token expired on $date', urgent: true);
-    if (days == 0) return const VaultNotice('Token expires today', urgent: true);
-    if (days == 1) return const VaultNotice('Token expires tomorrow', urgent: true);
-    if (days <= 14) return VaultNotice('Token expires in $days days', urgent: true);
-    return VaultNotice('Token expires on $date', urgent: false);
+    final date = formats.fullDate().format(day);
+    if (days < 0) {
+      return VaultNotice(l10n.vaultKindTokenExpired(date: date), urgent: true);
+    }
+    if (days == 0) {
+      return VaultNotice(l10n.vaultKindTokenExpiresToday, urgent: true);
+    }
+    if (days == 1) {
+      return VaultNotice(l10n.vaultKindTokenExpiresTomorrow, urgent: true);
+    }
+    if (days <= 14) {
+      return VaultNotice(
+        l10n.vaultKindTokenExpiresInDays(days: days),
+        urgent: true,
+      );
+    }
+    return VaultNotice(l10n.vaultKindTokenExpiresOn(date: date), urgent: false);
   }
   return null;
 }
 
 const gitLabVaultKind = VaultKindDescriptor(
   kind: GitLabSettings.kind,
-  label: 'GitLab',
+  label: _gitLabLabel,
   icon: Icons.cloud_rounded,
   locationLine: _gitLabLocation,
   buildForm: _gitLabForm,
   notice: tokenExpiryNotice,
 );
 
-String _giteaLocation(Vault vault) => switch (vault.location) {
-  RemoteVaultLocation(:final settings) =>
-    GiteaSettings.fromSettings(settings).locationLine,
-  LocalVaultLocation() => '',
-};
+String _giteaLabel(AppLocalizations l10n) => 'Gitea / Forgejo';
+
+String _giteaLocation(Vault vault, AppLocalizations l10n) =>
+    switch (vault.location) {
+      RemoteVaultLocation(:final settings) => GiteaSettings.fromSettings(
+        settings,
+      ).locationLine,
+      LocalVaultLocation() => '',
+    };
 
 Widget _giteaForm(BuildContext context, Vault? existing) =>
     GiteaVaultForm(key: ValueKey(existing?.id), existing: existing);
 
 const giteaVaultKind = VaultKindDescriptor(
   kind: GiteaSettings.kind,
-  label: 'Gitea / Forgejo',
+  label: _giteaLabel,
   icon: Icons.dns_rounded,
   locationLine: _giteaLocation,
   buildForm: _giteaForm,
 );
 
-String _gitHubLocation(Vault vault) => switch (vault.location) {
-  RemoteVaultLocation(:final settings) =>
-    GitHubSettings.fromSettings(settings).locationLine,
-  LocalVaultLocation() => '',
-};
+String _gitHubLabel(AppLocalizations l10n) => 'GitHub';
+
+String _gitHubLocation(Vault vault, AppLocalizations l10n) =>
+    switch (vault.location) {
+      RemoteVaultLocation(:final settings) => GitHubSettings.fromSettings(
+        settings,
+      ).locationLine,
+      LocalVaultLocation() => '',
+    };
 
 Widget _gitHubForm(BuildContext context, Vault? existing) =>
     GitHubVaultForm(key: ValueKey(existing?.id), existing: existing);
 
 const gitHubVaultKind = VaultKindDescriptor(
   kind: GitHubSettings.kind,
-  label: 'GitHub',
+  label: _gitHubLabel,
   icon: Icons.hub_rounded,
   locationLine: _gitHubLocation,
   buildForm: _gitHubForm,
@@ -154,9 +202,9 @@ const gitHubVaultKind = VaultKindDescriptor(
 /// A remote kind this build does not know.
 VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
   kind: kind,
-  label: 'Unsupported ($kind)',
+  label: (l10n) => l10n.vaultKindUnsupported(kind: kind),
   icon: Icons.cloud_off_rounded,
-  locationLine: (_) => 'This vault type is not supported in this version.',
+  locationLine: (_, l10n) => l10n.vaultAccessKindUnsupported,
   buildForm: (context, existing) => const UnsupportedVaultNotice(),
 );
 

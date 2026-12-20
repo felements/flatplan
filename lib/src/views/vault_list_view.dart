@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/sync_texts.dart';
 import '../models/models.dart';
 import '../providers/open_vault_provider.dart';
 import '../providers/vaults_provider.dart';
+import '../storage/vault_access_problem.dart';
 import 'vault_kinds.dart';
 import 'vault_remove.dart';
 
@@ -14,6 +17,7 @@ class VaultListView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final registry = ref.watch(vaultsProvider).value;
@@ -32,7 +36,7 @@ class VaultListView extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Vaults',
+                    l10n.vaultListTitle,
                     style: theme.textTheme.headlineLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colorScheme.onSurface,
@@ -42,7 +46,7 @@ class VaultListView extends ConsumerWidget {
                 FilledButton.icon(
                   onPressed: () => context.go('/settings/vaults/new'),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('New vault'),
+                  label: Text(l10n.vaultListNewVault),
                 ),
               ],
             ),
@@ -54,7 +58,7 @@ class VaultListView extends ConsumerWidget {
               accessError: vault.id == open?.vault.id ? open?.accessError : null,
               statusLine: vault.id == open?.vault.id &&
                       vault.location is RemoteVaultLocation
-                  ? status?.describe(DateTime.now())
+                  ? (status == null ? null : syncStatusText(l10n, status, DateTime.now()))
                   : null,
               canSyncNow: vault.id == open?.vault.id && open?.scheduler != null,
               canRemove: canRemove,
@@ -66,7 +70,7 @@ class VaultListView extends ConsumerWidget {
           ],
           if (!canRemove)
             Text(
-              'The last vault cannot be removed.',
+              l10n.vaultsLastNotRemovable,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
@@ -80,7 +84,7 @@ class VaultListView extends ConsumerWidget {
 class _VaultCard extends StatelessWidget {
   final Vault vault;
   final bool isCurrent;
-  final String? accessError;
+  final VaultAccessProblem? accessError;
   final String? statusLine;
   final bool canSyncNow;
   final bool canRemove;
@@ -102,10 +106,11 @@ class _VaultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final kind = vaultKindFor(vault);
-    final notice = kind.notice(vault, DateTime.now());
+    final notice = kind.notice(vault, DateTime.now(), l10n, context.formats);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -140,17 +145,23 @@ class _VaultCard extends StatelessWidget {
                     ),
                     if (isCurrent) ...[
                       const SizedBox(width: 8),
-                      _Chip(label: 'Current', color: colorScheme.primary),
+                      _Chip(
+                        label: l10n.vaultListCurrent,
+                        color: colorScheme.primary,
+                      ),
                     ],
                     if (accessError != null) ...[
                       const SizedBox(width: 8),
-                      _Chip(label: 'Needs attention', color: colorScheme.error),
+                      _Chip(
+                        label: l10n.vaultListNeedsAttention,
+                        color: colorScheme.error,
+                      ),
                     ],
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  kind.locationLine(vault),
+                  kind.locationLine(vault, l10n),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                     fontFamily: 'monospace',
@@ -185,7 +196,7 @@ class _VaultCard extends StatelessWidget {
             TextButton.icon(
               onPressed: onSyncNow,
               icon: const Icon(Icons.sync_rounded, size: 18),
-              label: const Text('Sync now'),
+              label: Text(l10n.vaultListSyncNow),
             ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
@@ -194,11 +205,11 @@ class _VaultCard extends StatelessWidget {
             ),
             onSelected: (value) => value == 'edit' ? onEdit() : onRemove(),
             itemBuilder: (context) => [
-              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'edit', child: Text(l10n.vaultListEdit)),
               PopupMenuItem(
                 value: 'remove',
                 enabled: canRemove,
-                child: const Text('Remove'),
+                child: Text(l10n.vaultRemoveAction),
               ),
             ],
           ),

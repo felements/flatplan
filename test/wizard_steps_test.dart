@@ -2,11 +2,13 @@ import 'package:flatplan/src/components/wizard_steps.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/localized_app.dart';
+
 void main() {
   const labels = ['Connect', 'Repository', 'Location'];
 
-  Widget app(int current) => MaterialApp(
-    home: Scaffold(body: WizardSteps(labels: labels, current: current)),
+  Widget app(int current) => localizedApp(
+    Scaffold(body: WizardSteps(labels: labels, current: current)),
   );
 
   testWidgets('shows every label and numbers the steps', (tester) async {

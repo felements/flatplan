@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/stats_fixtures.dart';
 
 /// The left axis labels on screen: whole-number texts, which the period
@@ -48,9 +49,8 @@ void main() {
         ],
       );
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: Scaffold(
+        localizedApp(
+          Scaffold(
             body: SizedBox(
               width: 800,
               height: 300,
@@ -60,6 +60,7 @@ void main() {
               ),
             ),
           ),
+          theme: AppTheme.darkTheme,
         ),
       );
 

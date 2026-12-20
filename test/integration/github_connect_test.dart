@@ -9,6 +9,7 @@ import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/github/github_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/connect_english.dart';
 import 'support/github.dart';
 import 'support/github_admin.dart';
 
@@ -129,7 +130,7 @@ void main() {
       // The token reads: the repository is listed and can be picked.
       await controller.selectRepo(listed(controller));
 
-      expect(controller.connectError, _readOnlyToken);
+      expect(connectErrorEnglish(controller.connectError), _readOnlyToken);
       expect(controller.step, ConnectStep.project);
       expect(controller.repo, isNull);
       expect(controller.canSave, isFalse);
@@ -140,7 +141,7 @@ void main() {
 
       await controller.connect(_badToken);
 
-      expect(controller.connectError, _tokenRejected);
+      expect(connectErrorEnglish(controller.connectError), _tokenRejected);
       expect(controller.step, ConnectStep.token);
       expect(controller.token, isNull);
       expect(controller.tokenExpiresAt, isNull);
@@ -164,7 +165,7 @@ void main() {
       expect(controller.connectError, isNull);
       expect(controller.branch, testBranch);
       expect(controller.folder, 'budget');
-      expect(controller.folderCheck?.kind, FolderCheckKind.periodFiles, reason: controller.folderCheck?.message);
+      expect(controller.folderCheck?.kind, FolderCheckKind.periodFiles, reason: folderCheckEnglish(controller.folderCheck));
       expect(controller.folderCheck?.count, 2);
       expect(controller.folderCheck?.first, '2026-09-september');
       expect(controller.folderCheck?.last, '2026-10-october');

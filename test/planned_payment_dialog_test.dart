@@ -8,6 +8,8 @@ import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/category_detail_view.dart';
 
+import 'helpers/localized_app.dart';
+
 DateTime _midnightDaysFromNow(int days) {
   final d = DateTime.now().add(Duration(days: days));
   return DateTime(d.year, d.month, d.day);
@@ -76,8 +78,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-          child: MaterialApp(
-            home: CategoryDetailView(periodId: 'current', categoryId: 'bills'),
+          child: localizedApp(
+            CategoryDetailView(periodId: 'current', categoryId: 'bills'),
           ),
         ),
       );
@@ -125,6 +127,7 @@ void main() {
 
     expect(find.text('Mark as paid'), findsOneWidget);
     final field = tester.widget<TextField>(dialogField());
+    expect(field.decoration?.labelText, 'Amount paid');
     expect(field.controller!.text, '600.00');
     // Not paid until the amount is confirmed.
     expect(bills().plannedExpenses.first.isCompleted, isFalse);
@@ -247,6 +250,10 @@ void main() {
 
     expect(find.text('Mark as received'), findsOneWidget);
     expect(find.text('Mark received'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(dialogField()).decoration?.labelText,
+      'Amount received',
+    );
     expect(find.text('received €47.50'), findsOneWidget);
   });
 }

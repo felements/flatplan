@@ -3,6 +3,8 @@ import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/localized_app.dart';
+
 PeriodLoadFailure _failure(String fileName, String message) =>
     PeriodLoadFailure(
       fileName: fileName,
@@ -10,7 +12,7 @@ PeriodLoadFailure _failure(String fileName, String message) =>
       message: message,
     );
 
-Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+Widget _wrap(Widget child) => localizedApp(Scaffold(body: child));
 
 void main() {
   testWidgets('banner renders nothing when no files failed', (tester) async {
@@ -40,10 +42,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         PeriodLoadBanner(
-          failures: [
-            _failure('a.yaml', 'boom'),
-            _failure('b.yaml', 'boom'),
-          ],
+          failures: [_failure('a.yaml', 'boom'), _failure('b.yaml', 'boom')],
           onViewDetails: () => tapped++,
         ),
       ),
@@ -71,6 +70,13 @@ void main() {
       ),
     );
 
+    expect(
+      find.text(
+        'These files are in the periods folder but could not be read. '
+        'They are left untouched — fix or remove them and restart the app.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('2026-03-march.yaml'), findsOneWidget);
     expect(find.text('line 4, column 2: bad indentation'), findsOneWidget);
     expect(find.text('list.yaml'), findsOneWidget);

@@ -1,3 +1,6 @@
+import '../sync/sync_problem.dart';
+import 'connect_problem.dart';
+
 /// The step a remote vault provider's connect wizard is on.
 enum ConnectStep { server, token, project, target }
 
@@ -7,7 +10,10 @@ enum FolderCheckKind { checking, periodFiles, empty, missing, newRepository, err
 class FolderCheck {
   final FolderCheckKind kind;
   final int count;
-  final String? message;
+
+  /// Why the folder could not be read, for [FolderCheckKind.error]; null when
+  /// there is nothing to say beyond that. Named by `folderCheckText`.
+  final ConnectProblem? problem;
 
   /// First and last period file names (without `.yaml`), sorted; set for
   /// [FolderCheckKind.periodFiles] so a wrong path is caught before it is
@@ -18,31 +24,31 @@ class FolderCheck {
   const FolderCheck.checking()
     : kind = FolderCheckKind.checking,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
   const FolderCheck.periodFiles(this.count, {required this.first, required this.last})
     : kind = FolderCheckKind.periodFiles,
-      message = null;
+      problem = null;
   const FolderCheck.empty()
     : kind = FolderCheckKind.empty,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
   const FolderCheck.missing()
     : kind = FolderCheckKind.missing,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
   const FolderCheck.newRepository()
     : kind = FolderCheckKind.newRepository,
       count = 0,
-      message = null,
+      problem = null,
       first = null,
       last = null;
-  const FolderCheck.error(this.message)
+  const FolderCheck.error([this.problem])
     : kind = FolderCheckKind.error,
       count = 0,
       first = null,
@@ -61,18 +67,6 @@ class FolderCheck {
     return FolderCheck.periodFiles(periods.length, first: periods.first, last: periods.last);
   }
 
-  String describe() => switch (kind) {
-    FolderCheckKind.checking => 'Checking folder…',
-    FolderCheckKind.periodFiles =>
-      '$count period ${count == 1 ? 'file' : 'files'} found',
-    FolderCheckKind.empty =>
-      'No period files here yet, they will be created on first sync',
-    FolderCheckKind.missing => 'Folder not found, it will be created on first sync',
-    FolderCheckKind.newRepository =>
-      'New repository, the branch will be created on first sync',
-    FolderCheckKind.error => message ?? 'Could not read the folder',
-  };
-
   /// "first … last" for found period files, the one name when there is a
   /// single file, null otherwise.
   String? get detail {
@@ -82,3 +76,18 @@ class FolderCheck {
     return a == b ? a : '$a … $b';
   }
 }
+
+/// What a failure [error] is to the user of [provider]'s connect wizard.
+///
+/// A server answers a bad token with 401 on every endpoint (the version
+/// check included), so the token wording covers every step. A typed problem is
+/// named as the sync status names it; anything else (an exception from a
+/// plugin or the platform) is an unexpected error carrying its own text.
+///
+/// A [CertificateRejected] is not a failure to show: each controller catches
+/// it in front of this and offers the certificate for trust.
+ConnectProblem connectProblemOf(Object error, RemoteProvider provider) => switch (error) {
+  RemoteAuthRejected() => ConnectTokenRejected(provider),
+  final SyncProblem problem => ConnectRemoteFailed(problem),
+  _ => ConnectUnexpected('$error'),
+};

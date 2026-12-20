@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flatplan/l10n/app_localizations.dart';
 import 'package:flatplan/src/app_theme.dart';
 import 'package:flatplan/src/components/period_load_warning.dart';
 import 'package:flatplan/src/components/stats_line_chart.dart';
@@ -19,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/stats_fixtures.dart';
 
 /// The first day of the month [monthsAgo] before the one holding [now],
@@ -109,7 +111,7 @@ Future<PeriodRepository> _pump(
     await tester.pumpWidget(
       ProviderScope(
         overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
-        child: MaterialApp.router(theme: theme, routerConfig: router),
+        child: localizedRouterApp(router, theme: theme),
       ),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -123,9 +125,12 @@ Future<PeriodRepository> _pump(
 StatsChart _chart(WidgetTester tester) =>
     tester.widget<StatsLineChart>(find.byType(StatsLineChart)).chart;
 
-List<String> _labels(WidgetTester tester) => [
-  for (final line in _chart(tester).lines) line.label,
-];
+/// What the legend calls each line of the chart: the view names the role, the
+/// logic carries no English.
+List<String> _labels(WidgetTester tester) {
+  final l10n = AppLocalizations.of(tester.element(find.byType(StatsView)));
+  return [for (final line in _chart(tester).lines) statsLineLabel(l10n, line)];
+}
 
 Finder _row(String key) => find.byKey(ValueKey('stats-subject-$key'));
 
@@ -757,6 +762,21 @@ void main() {
                 .bottom,
           ),
         );
+      });
+
+      testWidgets('a dot with no payments behind it counts none and says so', (
+        tester,
+      ) async {
+        await _pump(tester, [
+          period('only', _monthStart(0), [category('Groceries')]),
+        ]);
+        await _tapRow(tester, 'expenseCategory-groceries');
+
+        await pick(tester, 0, 0);
+
+        final texts = cardTexts(tester);
+        expect(texts, contains('0 payments · €0.00'));
+        expect(texts, contains('Nothing recorded in this period.'));
       });
 
       testWidgets('the picked dot is ringed on the chart', (tester) async {

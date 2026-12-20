@@ -1,5 +1,6 @@
 import 'dart:io' show SocketException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/conflict_policy.dart';
 import 'package:flatplan/src/sync/git_host/git_blob.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/forward_request.dart';
+import '../../helpers/localized_app.dart';
 import 'fake_github.dart';
 
 final fixedNow = DateTime(2026, 9, 16, 14, 32);
@@ -155,7 +158,7 @@ void main() {
     expect(failure, isNotNull);
     expect(failure!.isOffline, isFalse);
     expect(failure.needsAttention, isTrue);
-    expect(failure.message, 'GitHub rejected the token. Replace it in the vault settings.');
+    expect(syncProblemText(enL10n, failure.problem), 'GitHub rejected the token. Replace it in the vault settings.');
     expect(journal.dirty, contains('a.yaml'));
   });
 
@@ -178,7 +181,7 @@ void main() {
     expect(failure, isNotNull);
     expect(failure!.needsAttention, isTrue);
     expect(failure.isOffline, isFalse);
-    expect(failure.message, 'alice/budget was renamed to alice/money. Create a new vault for it.');
+    expect(syncProblemText(enL10n, failure.problem), 'alice/budget was renamed to alice/money. Create a new vault for it.');
     expect(files.keys, ['a.yaml']);
     expect(journal.baseline.keys, ['a.yaml']);
   });
@@ -193,7 +196,7 @@ void main() {
     expect(failure, isNotNull);
     expect(failure!.needsAttention, isTrue);
     expect(
-      failure.message,
+      syncProblemText(enL10n, failure.problem),
       'alice/budget is no longer the repository this vault was created with. Create a new vault.',
     );
     expect(files.keys, ['a.yaml']);
@@ -217,7 +220,7 @@ void main() {
     final failure = await engine.push();
 
     expect(failure!.needsAttention, isTrue);
-    expect(failure.message, 'alice/budget is archived on GitHub, so nothing can be pushed to it.');
+    expect(syncProblemText(enL10n, failure.problem), 'alice/budget is archived on GitHub, so nothing can be pushed to it.');
     expect(writes(), isEmpty);
     expect(journal.dirty, contains('b.yaml'));
   });
@@ -251,10 +254,7 @@ void main() {
     var dropped = false;
     engine = engineOver(
       MockClient((request) async {
-        final copy = http.Request(request.method, request.url)
-          ..headers.addAll(request.headers)
-          ..bodyBytes = request.bodyBytes;
-        final answer = await http.Response.fromStream(await github.client.send(copy));
+        final answer = await forward(github.client, request);
         if (request.method == 'PUT' && !dropped) {
           dropped = true;
           throw http.ClientException('Connection closed while receiving data', request.url);

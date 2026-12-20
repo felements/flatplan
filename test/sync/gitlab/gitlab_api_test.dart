@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:io' show HandshakeException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../../helpers/localized_app.dart';
+import '../../helpers/unexpected_answer.dart';
 import 'fake_gitlab.dart';
 
 void main() {
@@ -107,11 +110,11 @@ void main() {
     expect(await api.branchExists(42, 'missing'), isFalse);
   });
 
-  test('branchExists rethrows other errors as GitLabApiException', () async {
+  test('branchExists rethrows other errors as RemoteRequestFailed', () async {
     gitlab.failWith['/projects/42/repository/branches/'] = 403;
     await expectLater(
       api.branchExists(42, 'main'),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 403)),
+      throwsA(isA<RemoteRequestFailed>().having((e) => e.status, 'status', 403)),
     );
   });
 
@@ -130,10 +133,69 @@ void main() {
     await expectLater(
       api.project(42),
       throwsA(isA<RemoteAuthRejected>().having(
-        (e) => e.message,
-        'message',
+        (e) => syncProblemText(enL10n, e),
+        'text',
         'GitLab rejected the token: Token is expired. Replace it in the vault settings.',
       )),
+    );
+  });
+
+  test('the problems carry the host and the facts, not a sentence', () async {
+    final host = Uri.parse(FakeGitLab.baseUrl).host;
+    Matcher unreachable(UnreachableReason reason) =>
+        throwsA(isA<RemoteUnreachable>().having((e) => e.reason, 'reason', reason).having((e) => e.host, 'host', host));
+
+    gitlab.failWith['/projects/42'] = 503;
+    await expectLater(
+      api.project(42),
+      throwsA(isA<RemoteUnreachable>()
+          .having((e) => e.reason, 'reason', UnreachableReason.busy)
+          .having((e) => e.host, 'host', host)
+          .having((e) => e.status, 'status', 503)),
+    );
+
+    final reset = MockClient((_) async => throw http.ClientException('reset'));
+    await expectLater(
+      GitLabApi(client: reset, baseUrl: FakeGitLab.baseUrl, token: 't').project(42),
+      throwsA(isA<RemoteUnreachable>()
+          .having((e) => e.reason, 'reason', UnreachableReason.network)
+          .having((e) => e.host, 'host', host)
+          .having((e) => e.detail, 'detail', 'reset')),
+    );
+
+    final slow = MockClient((_) => Completer<http.Response>().future);
+    await expectLater(
+      GitLabApi(client: slow, baseUrl: FakeGitLab.baseUrl, token: 't', timeout: const Duration(milliseconds: 20))
+          .project(42),
+      throwsA(isA<RemoteUnreachable>()
+          .having((e) => e.reason, 'reason', UnreachableReason.timeout)
+          .having((e) => e.host, 'host', host)
+          .having((e) => e.seconds, 'seconds', 0)),
+    );
+
+    gitlab.throwOnRequest = const HandshakeException('bad cert');
+    await expectLater(api.project(42), unreachable(UnreachableReason.tls));
+  });
+
+  test('a 401 carries the provider, and the reason when GitLab gives one', () async {
+    final plain = GitLabApi(client: gitlab.client, baseUrl: FakeGitLab.baseUrl, token: 'wrong');
+    await expectLater(
+      plain.project(42),
+      throwsA(isA<RemoteAuthRejected>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => e.reason, 'reason', isNull)),
+    );
+
+    final expired = MockClient((_) async => http.Response(
+      '{"error":"invalid_token","error_description":"Token is expired. You can either do re-authorization or token refresh."}',
+      401,
+      headers: {'content-type': 'application/json'},
+    ));
+    await expectLater(
+      GitLabApi(client: expired, baseUrl: FakeGitLab.baseUrl, token: 't').project(42),
+      throwsA(isA<RemoteAuthRejected>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => e.reason, 'reason', 'Token is expired')),
     );
   });
 
@@ -142,31 +204,58 @@ void main() {
     expect(rejected, isA<RemoteNeedsAttention>());
   });
 
-  test('403 keeps GitLab message in GitLabApiException', () async {
+  test('403 keeps GitLab message in RemoteRequestFailed', () async {
     gitlab.failWith['/projects/42/repository/tree'] = 403;
     await expectLater(
       api.tree(42, 'main', ''),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 403).having((e) => e.message, 'message', 'forced 403')),
+      throwsA(isA<RemoteRequestFailed>()
+          .having((e) => e.provider, 'provider', RemoteProvider.gitlab)
+          .having((e) => e.status, 'status', 403)
+          .having((e) => e.detail, 'detail', 'forced 403')
+          .having((e) => syncProblemText(enL10n, e), 'text', 'forced 403')),
     );
   });
 
-  test('a 2xx non-JSON body becomes GitLabApiException', () async {
+  test('an error answer without a message carries no detail and reads as its status', () async {
+    final client = MockClient((_) async => http.Response('<html>oops</html>', 500));
+    api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
+    await expectLater(
+      api.project(42),
+      throwsA(isA<RemoteRequestFailed>()
+          .having((e) => e.status, 'status', 500)
+          .having((e) => e.detail, 'detail', isNull)
+          .having((e) => syncProblemText(enL10n, e), 'text', 'HTTP 500')),
+    );
+  });
+
+  test('a 2xx non-JSON body becomes RemoteUnexpectedAnswer', () async {
     final client = MockClient((_) async => http.Response('<html>Log in to GitLab</html>', 200));
     api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
     await expectLater(
       api.project(42),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 200)),
+      throwsUnexpectedAnswer(RemoteProvider.gitlab),
     );
   });
 
-  test('a 2xx JSON body of the wrong shape becomes GitLabApiException', () async {
+  test('a 2xx JSON body of the wrong shape becomes RemoteUnexpectedAnswer', () async {
     final client = MockClient(
       (_) async => http.Response('{}', 200, headers: {'content-type': 'application/json'}),
     );
     api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
     await expectLater(
       api.branches(42),
-      throwsA(isA<GitLabApiException>().having((e) => e.status, 'status', 200)),
+      throwsUnexpectedAnswer(RemoteProvider.gitlab),
+    );
+  });
+
+  test('a file answered without a blob id header is RemoteBlobIdMissing', () async {
+    final client = MockClient((_) async => http.Response('id: p1\n', 200));
+    api = GitLabApi(client: client, baseUrl: FakeGitLab.baseUrl, token: 't');
+    await expectLater(
+      api.rawFile(42, 'main', 'budget/a.yaml'),
+      throwsA(isA<RemoteBlobIdMissing>()
+          .having((e) => e.path, 'path', 'budget/a.yaml')
+          .having((e) => syncProblemText(enL10n, e), 'text', 'GitLab did not return a blob id for budget/a.yaml')),
     );
   });
 

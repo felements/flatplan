@@ -8,6 +8,7 @@ import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../helpers/connect_english.dart';
 import 'support/gitea_admin.dart';
 import 'support/servers.dart';
 
@@ -60,7 +61,7 @@ void main() {
         Future<GiteaConnectController> connect(String token) async {
           final controller = newController();
           await controller.connect(token);
-          expect(controller.pendingCertificate, isNotNull, reason: controller.connectError);
+          expect(controller.pendingCertificate, isNotNull, reason: connectErrorEnglish(controller.connectError));
           await controller.trustCertificate();
           return controller;
         }
@@ -149,7 +150,7 @@ void main() {
         test('a bad token is rejected', () async {
           final controller = await connect('0' * 40);
 
-          expect(controller.connectError, _tokenRejected);
+          expect(connectErrorEnglish(controller.connectError), _tokenRejected);
           expect(controller.step, ConnectStep.token);
           expect(controller.token, isNull);
           expect(controller.serverLabel, isNull);
@@ -165,7 +166,7 @@ void main() {
           expect(controller.step, ConnectStep.project);
           await controller.selectRepo(listed(controller, repo));
 
-          expect(controller.connectError, _readOnlyToken);
+          expect(connectErrorEnglish(controller.connectError), _readOnlyToken);
           expect(controller.step, ConnectStep.project);
           expect(controller.repo, isNull);
           expect(controller.canSave, isFalse);

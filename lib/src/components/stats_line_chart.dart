@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../logic/stats_series.dart';
 import 'summary_card.dart';
 
@@ -44,6 +45,17 @@ List<Color> statsLineColors(StatsChart chart, ColorScheme scheme) {
   }
   return colors;
 }
+
+/// What the legend, the tooltip and the payments list call [line]: Spent or
+/// Earned for All's two lines, the user's own name for any other.
+///
+/// The logic names nothing (see [StatsLine]); the words come from [l10n].
+String statsLineLabel(AppLocalizations l10n, StatsLine line) =>
+    switch (line.role) {
+      StatsLineRole.spent => l10n.statsLineSpent,
+      StatsLineRole.earned => l10n.statsLineEarned,
+      StatsLineRole.value => line.subject.label,
+    };
 
 /// How many periods apart the x labels are, so they do not overlap: every
 /// period up to twelve, then every second, third and so on.
@@ -119,7 +131,9 @@ class StatsLineChart extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final cardColor = summaryCardDecoration(context).color!;
-    final format = NumberFormat.decimalPatternDigits(decimalDigits: 0);
+    final format = context.formats.wholeNumber();
+    final monthFormat = context.formats.monthShortYear();
+    final l10n = context.l10n;
     final labelStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -164,10 +178,7 @@ class StatsLineChart extends StatelessWidget {
                 final start = chart.periods[index].startDate;
                 return SideTitleWidget(
                   meta: meta,
-                  child: Text(
-                    DateFormat('MMM yy').format(start),
-                    style: labelStyle,
-                  ),
+                  child: Text(monthFormat.format(start), style: labelStyle),
                 );
               },
             ),
@@ -252,7 +263,8 @@ class StatsLineChart extends StatelessWidget {
               width: 0.5,
             ),
             getTooltipColor: (_) => scheme.surfaceContainerHigh,
-            getTooltipItems: (spots) => _tooltipItems(theme, format, spots),
+            getTooltipItems: (spots) =>
+                _tooltipItems(theme, l10n, format, spots),
           ),
         ),
       ),
@@ -451,6 +463,7 @@ class StatsLineChart extends StatelessWidget {
   /// The period is the one [_periodOf] finds; touching none gives no tooltip.
   List<LineTooltipItem?> _tooltipItems(
     ThemeData theme,
+    AppLocalizations l10n,
     NumberFormat format,
     List<LineBarSpot> spots,
   ) {
@@ -470,13 +483,14 @@ class StatsLineChart extends StatelessWidget {
           children: [
             const TextSpan(text: '\n'),
             TextSpan(
-              text: row.line.label,
+              text: statsLineLabel(l10n, row.line),
               style: TextStyle(color: color, fontWeight: FontWeight.w600),
             ),
             TextSpan(text: '  ${format.format(row.value)}'),
             if (row.limit case final limit?)
               TextSpan(
-                text: '\nlimit  ${format.format(limit)}',
+                text:
+                    '\n${l10n.statsChartTooltipLimit(amount: format.format(limit))}',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
           ],

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flatplan/src/components/vault_texts.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/all_periods_provider.dart';
 import 'package:flatplan/src/providers/app_paths_provider.dart';
@@ -11,6 +12,7 @@ import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/app_paths.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_registry_service.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
@@ -21,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/in_memory_remote_store.dart';
 
@@ -184,10 +187,34 @@ void main() {
 
     final open = await container.read(openVaultProvider.future);
 
-    expect(open.accessError, isNotNull);
+    expect(open.accessError, isA<VaultFolderMissing>());
     await expectLater(
       container.read(periodRepositoryProvider.future),
-      throwsA(isA<VaultUnavailable>().having((e) => e.message, 'message', open.accessError)),
+      throwsA(isA<VaultUnavailable>().having((e) => e.problem, 'problem', open.accessError)),
+    );
+  });
+
+  test('a vault with neither workspace nor reason still says it cannot open',
+      () async {
+    final nothing = localVault('n');
+    container = ProviderContainer(
+      overrides: [
+        openVaultProvider.overrideWith((ref) async => OpenVault(vault: nothing)),
+      ],
+    );
+
+    await expectLater(
+      container.read(periodRepositoryProvider.future),
+      throwsA(
+        isA<VaultUnavailable>()
+            .having((e) => e.problem, 'problem', const VaultOpenFailed())
+            // Fix 6: it used to read "The vault could not be opened."
+            .having(
+              (e) => vaultAccessProblemText(enL10n, e.problem),
+              'text',
+              'This vault could not be opened.',
+            ),
+      ),
     );
   });
 

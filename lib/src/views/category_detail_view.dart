@@ -6,11 +6,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
 import '../components/category_budget_scale.dart';
 import '../components/category_dialog.dart';
+import '../components/error_texts.dart';
 import '../components/planned_expense_dialog.dart';
 import '../components/planned_payment_dialog.dart';
 import '../components/tag_chip.dart';
+import '../logic/amount_input.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_stats.dart';
 import '../models/models.dart';
@@ -75,17 +78,25 @@ class CategoryDetailView extends HookConsumerWidget {
       child: Scaffold(
         body: periodAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(child: Text('Error: $err')),
+          error: (err, stack) => Center(
+            child: Text(
+              context.l10n.commonLoadError(
+                detail: errorText(context.l10n, err),
+              ),
+            ),
+          ),
           data: (period) {
             if (period == null) {
-              return const Center(child: Text('Period not found.'));
+              return Center(child: Text(context.l10n.commonPeriodNotFound));
             }
 
             final category = period.categories
                 .where((c) => c.id == categoryId)
                 .firstOrNull;
             if (category == null) {
-              return const Center(child: Text('Category not found.'));
+              return Center(
+                child: Text(context.l10n.categoryDetailCategoryNotFound),
+              );
             }
 
             // Stats for this specific period, not whichever one is current.
@@ -97,9 +108,7 @@ class CategoryDetailView extends HookConsumerWidget {
               now: DateTime.now(),
             );
 
-            final format = NumberFormat.simpleCurrency(
-              name: period.baseCurrency,
-            );
+            final format = context.formats.currency(period.baseCurrency);
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -217,6 +226,7 @@ class CategoryDetailView extends HookConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final headerWidth = constraints.maxWidth;
+          final l10n = context.l10n;
           final titleRow = Row(
             children: [
               // Back button
@@ -257,8 +267,16 @@ class CategoryDetailView extends HookConsumerWidget {
                         Flexible(
                           child: Text(
                             category.type == CategoryType.income
-                                ? 'Received: ${format.format(catStats.totalSpent)} / Expected: ${format.format(catStats.limit)}'
-                                : 'Spent: ${format.format(catStats.totalSpent)} / Limit: ${format.format(catStats.limit)}',
+                                ? l10n.categoryDetailSummaryIncome(
+                                    received: format.format(
+                                      catStats.totalSpent,
+                                    ),
+                                    expected: format.format(catStats.limit),
+                                  )
+                                : l10n.categoryDetailSummaryExpense(
+                                    spent: format.format(catStats.totalSpent),
+                                    limit: format.format(catStats.limit),
+                                  ),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -266,9 +284,9 @@ class CategoryDetailView extends HookConsumerWidget {
                         ),
                         if (catStats.plannedExceedsLimit) ...[
                           const SizedBox(width: 6),
-                          const Tooltip(
-                            message: 'Planned expenses exceed the limit',
-                            child: Icon(
+                          Tooltip(
+                            message: l10n.commonPlannedExceedsLimit,
+                            child: const Icon(
                               Icons.warning_amber_rounded,
                               size: 16,
                               color: Color(0xFFE0A030),
@@ -316,6 +334,7 @@ class CategoryDetailView extends HookConsumerWidget {
                         const SizedBox(width: 12),
                         Flexible(
                           child: _buildRemainingBadge(
+                            l10n,
                             theme,
                             colorScheme,
                             category,
@@ -380,6 +399,7 @@ class CategoryDetailView extends HookConsumerWidget {
   }
 
   Widget _buildRemainingBadge(
+    AppLocalizations l10n,
     ThemeData theme,
     ColorScheme colorScheme,
     Category category,
@@ -403,8 +423,12 @@ class CategoryDetailView extends HookConsumerWidget {
               : colorScheme.primary);
 
     final text = isSuccess
-        ? 'Extra: ${format.format(catStats.remaining.abs())}'
-        : 'Remaining: ${format.format(catStats.remaining)}';
+        ? l10n.categoryDetailExtra(
+            amount: format.format(catStats.remaining.abs()),
+          )
+        : l10n.categoryDetailRemaining(
+            amount: format.format(catStats.remaining),
+          );
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -431,6 +455,7 @@ class CategoryDetailView extends HookConsumerWidget {
     List<PlannedExpenseStatus> statuses,
     NumberFormat format,
   ) {
+    final l10n = context.l10n;
     return Expanded(
       flex: 1,
       child: Container(
@@ -454,7 +479,7 @@ class CategoryDetailView extends HookConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _plannedTitle(category),
+                      _plannedTitle(l10n, category),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: colorScheme.onSurface,
@@ -469,7 +494,7 @@ class CategoryDetailView extends HookConsumerWidget {
               child: category.plannedExpenses.isEmpty
                   ? Center(
                       child: Text(
-                        _noPlannedText(category),
+                        _noPlannedText(l10n, category),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -507,6 +532,7 @@ class CategoryDetailView extends HookConsumerWidget {
     bool isOverdue,
     NumberFormat format,
   ) {
+    final l10n = context.l10n;
     final dueColor = isOverdue
         ? colorScheme.error
         : colorScheme.onSurfaceVariant.withValues(alpha: 0.7);
@@ -590,8 +616,13 @@ class CategoryDetailView extends HookConsumerWidget {
                           ),
                           if (showPaid)
                             Text(
-                              '${isIncome ? 'received' : 'paid'} '
-                              '${format.format(paidAmount)}',
+                              isIncome
+                                  ? l10n.categoryDetailReceivedAmount(
+                                      amount: format.format(paidAmount),
+                                    )
+                                  : l10n.categoryDetailPaidAmount(
+                                      amount: format.format(paidAmount),
+                                    ),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
@@ -632,7 +663,7 @@ class CategoryDetailView extends HookConsumerWidget {
                     size: 16,
                     color: colorScheme.onSurfaceVariant,
                   ),
-                  tooltip: 'Edit',
+                  tooltip: l10n.categoryDetailEdit,
                   constraints: const BoxConstraints(
                     minWidth: 32,
                     minHeight: 32,
@@ -653,7 +684,7 @@ class CategoryDetailView extends HookConsumerWidget {
                     size: 16,
                     color: colorScheme.error.withValues(alpha: 0.7),
                   ),
-                  tooltip: 'Remove',
+                  tooltip: l10n.categoryDetailRemove,
                   constraints: const BoxConstraints(
                     minWidth: 32,
                     minHeight: 32,
@@ -663,18 +694,20 @@ class CategoryDetailView extends HookConsumerWidget {
                     final confirmed = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Remove Planned Expense?'),
+                        title: Text(l10n.categoryDetailRemovePlannedTitle),
                         content: Text(
-                          'This will remove "${planned.description}" and any linked actual record.',
+                          l10n.categoryDetailRemovePlannedBody(
+                            description: planned.description,
+                          ),
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('Cancel'),
+                            child: Text(l10n.commonCancel),
                           ),
                           ElevatedButton(
                             onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('Remove'),
+                            child: Text(l10n.categoryDetailRemove),
                           ),
                         ],
                       ),
@@ -744,7 +777,7 @@ class CategoryDetailView extends HookConsumerWidget {
       colorScheme,
       category,
       planned,
-      formatDueDate(planned.dueDate),
+      formatDueDate(planned.dueDate, context.l10n, context.formats),
       isOverdue,
       format,
     );
@@ -769,6 +802,7 @@ class CategoryDetailView extends HookConsumerWidget {
     GlobalKey quickAddKey, {
     Widget? lead,
   }) {
+    final l10n = context.l10n;
     Widget emptyText(String text) => SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -796,7 +830,7 @@ class CategoryDetailView extends HookConsumerWidget {
                       colorScheme: colorScheme,
                       icon: Icons.checklist_rounded,
                       accent: colorScheme.primary,
-                      title: _plannedTitle(category),
+                      title: _plannedTitle(l10n, category),
                       trailing: _buildAddPlannedButton(
                         context,
                         ref,
@@ -805,7 +839,7 @@ class CategoryDetailView extends HookConsumerWidget {
                     ),
                   ),
                   if (category.plannedExpenses.isEmpty)
-                    emptyText(_noPlannedText(category))
+                    emptyText(_noPlannedText(l10n, category))
                   else
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
@@ -833,17 +867,18 @@ class CategoryDetailView extends HookConsumerWidget {
                       colorScheme: colorScheme,
                       icon: Icons.receipt_long_rounded,
                       accent: colorScheme.secondary,
-                      title: _actualTitle(category),
+                      title: _actualTitle(l10n, category),
                     ),
                   ),
                   if (category.factExpenses.isEmpty)
-                    emptyText(_noActualText(category))
+                    emptyText(_noActualText(l10n, category))
                   else
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       sliver: SliverList.builder(
                         itemCount: category.factExpenses.length,
                         itemBuilder: (context, index) => _buildFactRow(
+                          context,
                           ref,
                           theme,
                           colorScheme,
@@ -859,6 +894,7 @@ class CategoryDetailView extends HookConsumerWidget {
           ),
         ),
         _buildQuickAddRow(
+          context,
           ref,
           colorScheme,
           amountController,
@@ -932,6 +968,7 @@ class CategoryDetailView extends HookConsumerWidget {
     ScrollController factScrollController,
     GlobalKey quickAddKey,
   ) {
+    final l10n = context.l10n;
     return Expanded(
       flex: 2,
       child: Column(
@@ -949,7 +986,7 @@ class CategoryDetailView extends HookConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    _actualTitle(category),
+                    _actualTitle(l10n, category),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       color: colorScheme.onSurface,
@@ -963,7 +1000,7 @@ class CategoryDetailView extends HookConsumerWidget {
             child: category.factExpenses.isEmpty
                 ? Center(
                     child: Text(
-                      _noActualText(category),
+                      _noActualText(l10n, category),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -974,6 +1011,7 @@ class CategoryDetailView extends HookConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     itemCount: category.factExpenses.length,
                     itemBuilder: (context, index) => _buildFactRow(
+                      context,
                       ref,
                       theme,
                       colorScheme,
@@ -985,6 +1023,7 @@ class CategoryDetailView extends HookConsumerWidget {
           ),
 
           _buildQuickAddRow(
+            context,
             ref,
             colorScheme,
             amountController,
@@ -1000,6 +1039,7 @@ class CategoryDetailView extends HookConsumerWidget {
 
   /// One recorded payment: amount, comment with its tag chips, remove button.
   Widget _buildFactRow(
+    BuildContext context,
     WidgetRef ref,
     ThemeData theme,
     ColorScheme colorScheme,
@@ -1025,8 +1065,8 @@ class CategoryDetailView extends HookConsumerWidget {
           color: colorScheme.error.withValues(alpha: 0.7),
         ),
         tooltip: category.type == CategoryType.income
-            ? 'Remove income'
-            : 'Remove expense',
+            ? context.l10n.categoryDetailRemoveIncome
+            : context.l10n.categoryDetailRemoveExpense,
         onPressed: () {
           ref
               .read(periodProvider(periodId).notifier)
@@ -1038,6 +1078,7 @@ class CategoryDetailView extends HookConsumerWidget {
 
   /// The amount, comment and + row that records a payment.
   Widget _buildQuickAddRow(
+    BuildContext context,
     WidgetRef ref,
     ColorScheme colorScheme,
     TextEditingController amountController,
@@ -1046,6 +1087,7 @@ class CategoryDetailView extends HookConsumerWidget {
     ScrollController factScrollController,
     Key key,
   ) {
+    final l10n = context.l10n;
     return Container(
       key: key,
       decoration: BoxDecoration(
@@ -1065,7 +1107,9 @@ class CategoryDetailView extends HookConsumerWidget {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(labelText: 'Amount'),
+              decoration: InputDecoration(
+                labelText: l10n.categoryDetailAmountLabel,
+              ),
               onSubmitted: (_) {
                 _submitExpense(
                   ref,
@@ -1082,8 +1126,8 @@ class CategoryDetailView extends HookConsumerWidget {
             flex: 2,
             child: TextField(
               controller: commentController,
-              decoration: const InputDecoration(
-                labelText: 'Comment / Merchant (Optional)',
+              decoration: InputDecoration(
+                labelText: l10n.categoryDetailCommentLabel,
               ),
               onSubmitted: (_) {
                 _submitExpense(
@@ -1117,8 +1161,7 @@ class CategoryDetailView extends HookConsumerWidget {
     TextEditingController commentCtrl, {
     ScrollController? scrollController,
   }) {
-    final text = amountCtrl.text.replaceAll(',', '.');
-    final amount = double.tryParse(text);
+    final amount = parseAmount(amountCtrl.text);
     if (amount == null || amount <= 0) return;
 
     final comment = commentCtrl.text.trim();
@@ -1168,16 +1211,22 @@ class CategoryDetailView extends HookConsumerWidget {
   }
 }
 
-String _plannedTitle(Category c) =>
-    c.type == CategoryType.income ? 'Planned Incomes' : 'Planned Expenses';
+String _plannedTitle(AppLocalizations l10n, Category c) =>
+    c.type == CategoryType.income
+    ? l10n.categoryDetailPlannedIncomesTitle
+    : l10n.categoryDetailPlannedExpensesTitle;
 
-String _actualTitle(Category c) =>
-    c.type == CategoryType.income ? 'Actual Income' : 'Actual Spending';
+String _actualTitle(AppLocalizations l10n, Category c) =>
+    c.type == CategoryType.income
+    ? l10n.categoryDetailActualIncomeTitle
+    : l10n.categoryDetailActualSpendingTitle;
 
-String _noPlannedText(Category c) => c.type == CategoryType.income
-    ? 'No planned incomes.'
-    : 'No planned expenses.';
+String _noPlannedText(AppLocalizations l10n, Category c) =>
+    c.type == CategoryType.income
+    ? l10n.categoryDetailNoPlannedIncomes
+    : l10n.categoryDetailNoPlannedExpenses;
 
-String _noActualText(Category c) => c.type == CategoryType.income
-    ? 'No actual income yet.'
-    : 'No actual spending yet.';
+String _noActualText(AppLocalizations l10n, Category c) =>
+    c.type == CategoryType.income
+    ? l10n.categoryDetailNoActualIncome
+    : l10n.categoryDetailNoActualSpending;

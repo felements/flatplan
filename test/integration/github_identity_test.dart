@@ -1,11 +1,13 @@
 @Tags(['integration'])
 library;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/localized_app.dart';
 import 'support/github.dart';
 import 'support/github_admin.dart';
 import 'support/sync_device.dart';
@@ -48,10 +50,12 @@ void main() {
       );
     }
 
-    Matcher renamedTo(GitHubRepo moved) => isA<RepositoryChanged>()
+    Matcher renamedTo(GitHubRepo moved) => isA<RemoteRepositoryChanged>()
+        .having((e) => e.provider, 'provider', RemoteProvider.github)
+        .having((e) => e.change, 'change', RepositoryChange.renamed)
         .having(
-          (e) => e.message,
-          'message',
+          (e) => syncProblemText(enL10n, e),
+          'text',
           '${repo.fullName} was renamed to ${moved.fullName}. Create a new vault for it.',
         )
         .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isTrue);
@@ -85,7 +89,7 @@ void main() {
       expect(pulled, isNotNull);
       expect(pulled!.needsAttention, isTrue);
       expect(pulled.isOffline, isFalse);
-      expect(pulled.message, contains('was renamed to ${moved.fullName}'));
+      expect(syncProblemText(enL10n, pulled.problem), contains('was renamed to ${moved.fullName}'));
       expect(device.files, mirror);
       expect(device.journal.baseline.keys, ['2026-09-september.yaml']);
 
@@ -95,7 +99,7 @@ void main() {
 
       expect(pushed, isNotNull);
       expect(pushed!.needsAttention, isTrue);
-      expect(pushed.message, contains('was renamed to ${moved.fullName}'));
+      expect(syncProblemText(enL10n, pushed.problem), contains('was renamed to ${moved.fullName}'));
       expect(device.files.keys, unorderedEquals(['2026-09-september.yaml', '2026-10-october.yaml']));
       expect(device.journal.dirty, contains('2026-10-october.yaml'));
       expect(await admin.headCommit('main', repo: moved), head, reason: 'nothing reached the renamed repository');

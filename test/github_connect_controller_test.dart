@@ -1,27 +1,22 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flatplan/src/providers/connect_problem.dart';
 import 'package:flatplan/src/providers/github_connect_controller.dart';
 import 'package:flatplan/src/providers/remote_connect.dart';
 import 'package:flatplan/src/sync/git_host/token_expiry.dart';
 import 'package:flatplan/src/sync/github/github_api.dart';
 import 'package:flatplan/src/sync/github/github_settings.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'helpers/connect_english.dart';
+import 'helpers/forward_request.dart';
+import 'helpers/unexpected_answer.dart';
 import 'sync/github/fake_github.dart';
-
-/// Sends a fresh copy of [request] to [inner]: a request a `MockClient`
-/// handed over is already finalized, and can only be finalized once.
-Future<http.Response> forward(http.Client inner, http.Request request) {
-  final copy = http.Request(request.method, request.url)
-    ..followRedirects = request.followRedirects
-    ..headers.addAll(request.headers)
-    ..bodyBytes = request.bodyBytes;
-  return inner.send(copy).then(http.Response.fromStream);
-}
 
 /// Wraps [inner] so any request matched by [when] waits for [gate].
 http.Client pausing(http.Client inner, {required bool Function(http.Request) when, required Completer<void> gate}) {
@@ -49,7 +44,8 @@ class ThrowingApi extends GitHubApi {
 }
 
 const tokenRejected = 'GitHub rejected this token. Check it and try again.';
-const unreachable = 'Could not reach GitHub.';
+/// Fix 2: the unreachable problem's own sentence (before: "Could not reach GitHub.").
+String unreachable(String why) => 'Could not reach api.github.test: $why';
 const noToken = 'Enter an access token first.';
 const classicWithoutRepo =
     'This classic token cannot reach private repositories. Create a fine-grained token with the button below.';
@@ -187,14 +183,14 @@ void main() {
   test('an empty token asks for one and sends nothing', () async {
     for (final blank in ['', '   ', ' \n']) {
       await controller.connect(blank);
-      expect(controller.connectError, noToken, reason: "'$blank'");
+      expect(connectErrorEnglish(controller.connectError), noToken, reason: "'$blank'");
       expect(controller.step, ConnectStep.token);
       expect(controller.token, isNull);
     }
 
     controller = make(existing: existing);
     await controller.verifyReplacementToken('  ');
-    expect(controller.connectError, noToken);
+    expect(connectErrorEnglish(controller.connectError), noToken);
     expect(controller.token, isNull);
     expect(controller.canSave, isFalse);
 
@@ -204,7 +200,7 @@ void main() {
   test('a rejected token', () async {
     await controller.connect('wrong');
 
-    expect(controller.connectError, tokenRejected);
+    expect(connectErrorEnglish(controller.connectError), tokenRejected);
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull);
     expect(controller.tokenExpiresAt, isNull);
@@ -216,7 +212,11 @@ void main() {
 
     await controller.connect(gitHub.validToken);
 
-    expect(controller.connectError, unreachable);
+    expect(connectErrorEnglish(controller.connectError), unreachable('connection refused'));
+    expect(
+      controller.connectError,
+      isA<ConnectRemoteFailed>().having((p) => p.problem, 'problem', isA<RemoteUnreachable>()),
+    );
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull);
   });
@@ -226,7 +226,7 @@ void main() {
 
     await controller.connect(gitHub.validToken);
 
-    expect(controller.connectError, 'Resource not accessible by personal access token');
+    expect(connectErrorEnglish(controller.connectError), 'Resource not accessible by personal access token');
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull);
   });
@@ -235,7 +235,7 @@ void main() {
     for (final scopes in ['gist, read:user', 'public_repo', '']) {
       gitHub.classicScopes = scopes;
       await controller.connect(gitHub.validToken);
-      expect(controller.connectError, classicWithoutRepo, reason: "scopes '$scopes'");
+      expect(connectErrorEnglish(controller.connectError), classicWithoutRepo, reason: "scopes '$scopes'");
       expect(controller.step, ConnectStep.token);
       expect(controller.token, isNull);
     }
@@ -289,14 +289,16 @@ void main() {
 
     expect(controller.step, ConnectStep.project);
     expect(controller.repos, isEmpty);
-    expect(controller.listHint, emptyListHint);
+    expect(controller.listHint, GitHubListHint.noPrivateRepositories);
+    expect(listHintEnglish(controller.listHint), emptyListHint);
   });
 
   test('a list with repositories shows the public hint', () async {
     await controller.connect(gitHub.validToken);
 
     expect(controller.repos, isNotEmpty);
-    expect(controller.listHint, publicHint);
+    expect(controller.listHint, GitHubListHint.publicRepository);
+    expect(listHintEnglish(controller.listHint), publicHint);
   });
 
   test('filter narrows by name and by full name, ignoring case, without a request', () async {
@@ -358,7 +360,7 @@ void main() {
     await controller.filter('bob/hidden');
 
     expect(controller.visibleRepos, isEmpty);
-    expect(controller.connectError, 'Repository access blocked');
+    expect(connectErrorEnglish(controller.connectError), 'Repository access blocked');
     expect(controller.busy, isFalse);
   });
 
@@ -492,7 +494,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, archived);
+    expect(connectErrorEnglish(controller.connectError), archived);
     expect(controller.step, ConnectStep.project);
     expect(controller.repo, isNull);
     expect(controller.canSave, isFalse);
@@ -508,7 +510,7 @@ void main() {
 
     await controller.selectRepo(controller.visibleRepos.single);
 
-    expect(controller.connectError, archived);
+    expect(connectErrorEnglish(controller.connectError), archived);
     expect(controller.step, ConnectStep.project);
   });
 
@@ -519,7 +521,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, noPush);
+    expect(connectErrorEnglish(controller.connectError), noPush);
     expect(controller.step, ConnectStep.project);
     expect(controller.repo, isNull);
     expect(controller.canSave, isFalse);
@@ -533,7 +535,7 @@ void main() {
 
     await controller.selectRepo(controller.repos.single);
 
-    expect(controller.connectError, readOnly);
+    expect(connectErrorEnglish(controller.connectError), readOnly);
     expect(controller.step, ConnectStep.project);
     expect(controller.repo, isNull);
     expect(controller.canSave, isFalse);
@@ -557,11 +559,108 @@ void main() {
     expect(controller.step, ConnectStep.target);
   });
 
+  test('a redirect on the write probe is inconclusive too', () async {
+    controller = make(
+      client: MockClient((request) async {
+        if (request.method == 'POST' && request.url.path == '/repos/alice/budget/git/blobs') {
+          return http.Response('', 307, headers: {'location': '/repositories/42/git/blobs'});
+        }
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(controller.connectError, isNull);
+    expect(controller.step, ConnectStep.target);
+  });
+
+  test('a redirect after the token was accepted is shown as where GitHub sent the request', () async {
+    await controller.connect(gitHub.validToken);
+    gitHub.renamedTo = 'alice/money';
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(connectErrorEnglish(controller.connectError), 'GitHub redirects to https://api.github.test/repositories/42.');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a redirect without a Location says so', () async {
+    var redirecting = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (redirecting && request.url.path == '/repos/alice/budget') return http.Response('', 302);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    redirecting = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(connectErrorEnglish(controller.connectError), 'GitHub answered HTTP 302 without saying where to.');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('an error answer without a message is shown as its status', () async {
+    var failing = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (failing && request.url.path == '/repos/alice/budget') return http.Response('', 500);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    failing = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expect(connectErrorEnglish(controller.connectError), 'HTTP 500');
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a malformed answer to a repository read is shown as GitHub\'s unexpected answer', () async {
+    var garbled = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (garbled && request.url.path == '/repos/alice/budget') return http.Response('<html>Sign in</html>', 200);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    garbled = true;
+
+    await controller.selectRepo(controller.repos.single);
+
+    expectUnexpectedAnswer(controller.connectError, RemoteProvider.github);
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a malformed folder answer is shown as the check\'s error', () async {
+    var garbled = false;
+    controller = make(
+      client: MockClient((request) async {
+        if (garbled && request.url.path.contains('/git/trees/')) return http.Response('<html>Sign in</html>', 200);
+        return forward(gitHub.client, request);
+      }),
+    );
+    await controller.connect(gitHub.validToken);
+    await controller.selectRepo(controller.repos.single);
+    garbled = true;
+
+    await controller.setFolder('budget');
+
+    expect(controller.folderCheck!.kind, FolderCheckKind.error);
+    expectUnexpectedAnswer(controller.folderCheck!.problem, RemoteProvider.github);
+    expect(controller.connectError, isNull);
+  });
+
   test('every action clears the last error', () async {
     await controller.connect(gitHub.validToken);
     gitHub.canPush = false;
     await controller.selectRepo(controller.repos.single);
-    expect(controller.connectError, noPush);
+    expect(connectErrorEnglish(controller.connectError), noPush);
 
     await controller.filter('');
 
@@ -644,12 +743,12 @@ void main() {
 
     await controller.setFolder('budget/notes.md');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, "'budget/notes.md' is a file, not a folder.");
+    expect(folderCheckEnglish(controller.folderCheck), "'budget/notes.md' is a file, not a folder.");
 
     gitHub.failWith['/repos/alice/budget/git/trees'] = (403, 'forced 403');
     await controller.setFolder('budget');
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, 'forced 403');
+    expect(folderCheckEnglish(controller.folderCheck), 'forced 403');
     expect(controller.connectError, isNull);
   });
 
@@ -674,7 +773,7 @@ void main() {
     await controller.selectRepo(controller.repos.single);
 
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, "GitHub listed 'budget' only in part, so FlatPlan will not sync it.");
+    expect(folderCheckEnglish(controller.folderCheck), "GitHub listed 'budget' only in part, so FlatPlan will not sync it.");
   });
 
   test('a branch that is gone shows in the folder status', () async {
@@ -685,7 +784,7 @@ void main() {
     await pumpEventQueue();
 
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, "Branch 'vanished' was not found in alice/budget.");
+    expect(folderCheckEnglish(controller.folderCheck), "Branch 'vanished' was not found in alice/budget.");
     expect(controller.connectError, isNull);
   });
 
@@ -718,7 +817,7 @@ void main() {
     offline = true;
     await controller.setFolder('budget');
     expect(controller.folderCheck!.kind, FolderCheckKind.error, reason: 'no spinner outlives the check');
-    expect(controller.folderCheck!.message, unreachable);
+    expect(folderCheckEnglish(controller.folderCheck), unreachable('network down'));
     expect(controller.connectError, isNull);
 
     offline = false;
@@ -732,7 +831,7 @@ void main() {
     controller.selectBranch('main');
     await pumpEventQueue();
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
-    expect(controller.folderCheck!.message, tokenRejected);
+    expect(folderCheckEnglish(controller.folderCheck), tokenRejected);
     expect(controller.connectError, isNull);
     expect(controller.busy, isFalse);
   });
@@ -874,7 +973,8 @@ void main() {
     expect(controller.tokenExpiresAt, isNotNull);
     expect(controller.repos, isNotEmpty);
     expect(controller.visibleRepos, isNotEmpty);
-    expect(controller.listHint, publicHint);
+    expect(controller.listHint, GitHubListHint.publicRepository);
+    expect(listHintEnglish(controller.listHint), publicHint);
     expect(controller.repo, isNotNull);
     expect(controller.folderCheck, isNull);
     expect(controller.canSave, isFalse);
@@ -932,14 +1032,14 @@ void main() {
     final first = controller.connect(gitHub.validToken);
     await Future<void>.delayed(Duration.zero);
     await controller.connect('wrong');
-    expect(controller.connectError, tokenRejected);
+    expect(connectErrorEnglish(controller.connectError), tokenRejected);
 
     gate.complete();
     await first;
 
     expect(controller.step, ConnectStep.token);
     expect(controller.token, isNull, reason: 'the earlier, slower answer must not become the connection');
-    expect(controller.connectError, tokenRejected);
+    expect(connectErrorEnglish(controller.connectError), tokenRejected);
     expect(controller.repos, isEmpty);
     expect(controller.busy, isFalse);
   });
@@ -974,7 +1074,7 @@ void main() {
 
     await controller.connect('t');
 
-    expect(controller.connectError, contains('Unexpected error'));
+    expect(connectErrorEnglish(controller.connectError), contains('Unexpected error'));
     expect(controller.busy, isFalse);
     expect(busyHistory.last, isFalse);
   });
@@ -1066,7 +1166,7 @@ void main() {
 
     await controller.verifyReplacementToken(gitHub.validToken);
 
-    expect(controller.connectError, differentRepository);
+    expect(connectErrorEnglish(controller.connectError), differentRepository);
     expect(controller.token, isNull);
     expect(controller.tokenExpiresAt, isNull);
     expect(controller.canSave, isFalse);
@@ -1077,23 +1177,23 @@ void main() {
     controller = make(existing: existing);
 
     await controller.verifyReplacementToken('wrong');
-    expect(controller.connectError, tokenRejected);
+    expect(connectErrorEnglish(controller.connectError), tokenRejected);
     expect(controller.token, isNull);
 
     gitHub.classicScopes = 'gist';
     await controller.verifyReplacementToken(gitHub.validToken);
-    expect(controller.connectError, classicWithoutRepo);
+    expect(connectErrorEnglish(controller.connectError), classicWithoutRepo);
     expect(controller.token, isNull);
     gitHub.classicScopes = null;
 
     gitHub.throwOnRequest[''] = const SocketException('network down');
     await controller.verifyReplacementToken(gitHub.validToken);
-    expect(controller.connectError, unreachable);
+    expect(connectErrorEnglish(controller.connectError), unreachable('network down'));
     expect(controller.token, isNull);
     gitHub.throwOnRequest.clear();
 
     await controller.verifyReplacementToken(gitHub.readOnlyToken);
-    expect(controller.connectError, readOnly);
+    expect(connectErrorEnglish(controller.connectError), readOnly);
     expect(controller.token, isNull);
     expect(controller.canSave, isFalse);
 
@@ -1109,7 +1209,7 @@ void main() {
 
     await controller.verifyReplacementToken(gitHub.validToken);
 
-    expect(controller.connectError, repositoryMissing);
+    expect(connectErrorEnglish(controller.connectError), repositoryMissing);
     expect(controller.token, isNull);
   });
 

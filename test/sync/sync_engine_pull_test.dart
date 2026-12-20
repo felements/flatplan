@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/conflict_policy.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flatplan/src/sync/sync_journal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/localized_app.dart';
 import 'in_memory_remote_store.dart';
 
 final fixedNow = DateTime(2026, 9, 16, 14, 32);
@@ -233,14 +236,25 @@ void main() {
 
     expect(failure, isNotNull);
     expect(failure!.isOffline, isTrue);
-    expect(journal.lastError, contains('no route'));
+    expect(journal.lastProblem, isA<UnknownSyncProblem>());
+    expect((journal.lastProblem! as UnknownSyncProblem).detail, contains('no route'));
   });
 
-  test('a successful pull clears the last error', () async {
-    journal.lastError = 'old';
+  test('a raw exception from the mirror is reported with its own text', () async {
+    remote.failure = const FileSystemException('disk full', '/m/a.yaml');
+
+    final failure = await engine.pull();
+
+    expect(failure!.isOffline, isFalse);
+    expect(syncProblemText(enL10n, failure.problem), contains('disk full'));
+    expect(syncProblemText(enL10n, journal.lastProblem!), contains('disk full'));
+  });
+
+  test('a successful pull clears the last problem', () async {
+    journal.lastProblem = const UnknownSyncProblem(detail: 'old');
 
     await engine.pull();
 
-    expect(journal.lastError, isNull);
+    expect(journal.lastProblem, isNull);
   });
 }

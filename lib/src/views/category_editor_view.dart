@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../components/category_dialog.dart';
+import '../components/error_texts.dart';
 import '../models/models.dart';
 import '../providers/period_notifier_provider.dart';
 
@@ -19,16 +21,19 @@ class CategoryEditorView extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final periodAsync = ref.watch(periodProvider(periodId));
+    final l10n = context.l10n;
 
     return Scaffold(
       body: periodAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+        error: (err, _) => Center(
+          child: Text(l10n.commonLoadError(detail: errorText(l10n, err))),
+        ),
         data: (period) {
           if (period == null) {
             return Center(
               child: Text(
-                'Period not found.',
+                l10n.commonPeriodNotFound,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -49,7 +54,7 @@ class CategoryEditorView extends ConsumerWidget {
                     IconButton(
                       onPressed: () => context.go('/period/$periodId'),
                       icon: const Icon(Icons.arrow_back_rounded),
-                      tooltip: 'Back to Period',
+                      tooltip: l10n.categoryEditorBackTooltip,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -57,7 +62,7 @@ class CategoryEditorView extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Manage Categories',
+                            l10n.categoryEditorTitle,
                             style: theme.textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: colorScheme.onSurface,
@@ -80,7 +85,7 @@ class CategoryEditorView extends ConsumerWidget {
                         periodId: periodId,
                       ),
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add Category'),
+                      label: Text(l10n.categoryEditorAddCategory),
                     ),
                   ],
                 ),
@@ -91,7 +96,7 @@ class CategoryEditorView extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
                 child: Text(
-                  '${categories.length} categor${categories.length == 1 ? 'y' : 'ies'} configured',
+                  l10n.categoryEditorCount(count: categories.length),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -116,14 +121,14 @@ class CategoryEditorView extends ConsumerWidget {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'No categories yet',
+                              l10n.categoryEditorEmptyTitle,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Tap "Add Category" to get started.',
+                              l10n.categoryEditorEmptyHint,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant.withValues(
                                   alpha: 0.6,
@@ -162,19 +167,21 @@ class CategoryEditorView extends ConsumerWidget {
   // ─── Delete confirmation ────────────────────────────────────────
 
   void _confirmDelete(BuildContext context, WidgetRef ref, Category category) {
+    final l10n = context.l10n;
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Delete Category'),
+          title: Text(l10n.categoryEditorDeleteTitle),
           content: Text(
-            'Are you sure you want to delete "${category.name}"? '
-            'All planned and recorded ${category.type == CategoryType.income ? "incomes" : "expenses"} in this category will be lost.',
+            category.type == CategoryType.income
+                ? l10n.categoryEditorDeleteBodyIncome(name: category.name)
+                : l10n.categoryEditorDeleteBodyExpense(name: category.name),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -189,11 +196,13 @@ class CategoryEditorView extends ConsumerWidget {
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Category "${category.name}" deleted'),
+                    content: Text(
+                      l10n.categoryEditorDeleted(name: category.name),
+                    ),
                   ),
                 );
               },
-              child: const Text('Delete'),
+              child: Text(l10n.categoryEditorDeleteConfirm),
             ),
           ],
         );
@@ -219,6 +228,7 @@ class _CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -256,10 +266,10 @@ class _CategoryCard extends StatelessWidget {
                   ),
                   child: Text(
                     category.type == CategoryType.mandatoryExpense
-                        ? 'Mandatory'
+                        ? l10n.categoryEditorBadgeMandatory
                         : category.type == CategoryType.income
-                        ? 'Income'
-                        : 'Optional',
+                        ? l10n.categoryEditorBadgeIncome
+                        : l10n.categoryEditorBadgeOptional,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: category.type == CategoryType.mandatoryExpense
                           ? colorScheme.error
@@ -314,7 +324,13 @@ class _CategoryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '${category.limit!.toStringAsFixed(0)} ${category.type == CategoryType.income ? "expected" : "limit"}',
+                      category.type == CategoryType.income
+                          ? l10n.categoryEditorExpectedBadge(
+                              amount: category.limit!.toStringAsFixed(0),
+                            )
+                          : l10n.categoryEditorLimitBadge(
+                              amount: category.limit!.toStringAsFixed(0),
+                            ),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colorScheme.primary,
                         fontWeight: FontWeight.w600,
@@ -326,7 +342,7 @@ class _CategoryCard extends StatelessWidget {
                 if (category.isDailyAllowance) ...[
                   const SizedBox(width: 8),
                   Tooltip(
-                    message: 'Daily allowance enabled',
+                    message: l10n.categoryEditorDailyAllowanceTooltip,
                     child: Icon(
                       Icons.today_rounded,
                       size: 18,
@@ -339,8 +355,13 @@ class _CategoryCard extends StatelessWidget {
 
                 // Planned expense count
                 Tooltip(
-                  message:
-                      '${category.plannedExpenses.length} planned ${category.type == CategoryType.income ? "income(s)" : "expense(s)"}',
+                  message: category.type == CategoryType.income
+                      ? l10n.categoryEditorPlannedIncomesTooltip(
+                          count: category.plannedExpenses.length,
+                        )
+                      : l10n.categoryEditorPlannedExpensesTooltip(
+                          count: category.plannedExpenses.length,
+                        ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -370,7 +391,7 @@ class _CategoryCard extends StatelessWidget {
                     color: colorScheme.error.withValues(alpha: 0.7),
                     size: 20,
                   ),
-                  tooltip: 'Delete category',
+                  tooltip: l10n.categoryEditorDeleteTooltip,
                 ),
               ],
             ),

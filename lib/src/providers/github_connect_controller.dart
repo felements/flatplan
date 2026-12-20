@@ -7,6 +7,7 @@ import '../sync/github/github_api.dart';
 import '../sync/github/github_provider.dart';
 import '../sync/github/github_settings.dart';
 import '../sync/remote_store.dart';
+import 'connect_problem.dart';
 import 'remote_connect.dart';
 
 part 'github_connect_controller.g.dart';
@@ -26,22 +27,6 @@ GitHubApiFactory gitHubApiFactory(Ref ref) =>
 class GitHubConnectController extends ChangeNotifier {
   static const searchDebounce = Duration(milliseconds: 300);
 
-  static const _noToken = 'Enter an access token first.';
-  static const _tokenRejected = 'GitHub rejected this token. Check it and try again.';
-  static const _unreachable = 'Could not reach GitHub.';
-  static const _classicWithoutRepo =
-      'This classic token cannot reach private repositories. '
-      'Create a fine-grained token with the button below.';
-  static const _noPush = 'You can read this repository but not push to it.';
-  static const _archived = 'This repository is archived, so nothing can be pushed to it.';
-  static const _readOnlyToken =
-      'This token can read but not write. '
-      'Create a token with Contents: Read and write.';
-  static const _publicHint = 'Public repository? Paste owner/repo.';
-  static const _emptyListHint =
-      'This token has no private repositories. Pick one under Repository '
-      'access when creating the token, or paste owner/repo.';
-
   /// `owner/repo`: an owner is letters, digits and hyphens, a repository
   /// also allows `_` and `.`. `.` and `..` are no repository names, and
   /// would be resolved as path segments rather than sent as one.
@@ -50,7 +35,7 @@ class GitHubConnectController extends ChangeNotifier {
   final GitHubApiFactory apiFactory;
 
   ConnectStep step = ConnectStep.token;
-  String? connectError;
+  ConnectProblem? connectError;
 
   /// Verified, trimmed token, kept only until the form saves it to secure
   /// storage.
@@ -69,7 +54,7 @@ class GitHubConnectController extends ChangeNotifier {
 
   /// The hint under the repository field: how to reach a public repository,
   /// or why the list is empty.
-  String? listHint;
+  GitHubListHint? listHint;
   GitHubRepo? repo;
   List<String> branches = const [];
   String? branch;
@@ -136,7 +121,7 @@ class GitHubConnectController extends ChangeNotifier {
       tokenExpiresAt = null;
       final trimmed = candidate.trim();
       if (trimmed.isEmpty) {
-        connectError = _noToken;
+        connectError = const ConnectTokenMissing();
         return;
       }
       final api = apiFactory(token: trimmed);
@@ -145,7 +130,7 @@ class GitHubConnectController extends ChangeNotifier {
       _cancelLookup();
       repos = found;
       visibleRepos = found;
-      listHint = found.isEmpty ? _emptyListHint : _publicHint;
+      listHint = found.isEmpty ? GitHubListHint.noPrivateRepositories : GitHubListHint.publicRepository;
       _api = api;
       token = trimmed;
       tokenExpiresAt = api.tokenExpiresAt;
@@ -161,7 +146,7 @@ class GitHubConnectController extends ChangeNotifier {
     final found = await api.listRepos();
     final scopes = api.oauthScopes;
     if (scopes != null && !scopes.contains('repo')) {
-      connectError = _classicWithoutRepo;
+      connectError = const ConnectClassicTokenWithoutRepo();
       return null;
     }
     return found;
@@ -202,7 +187,7 @@ class GitHubConnectController extends ChangeNotifier {
           final found = await api.repo(named[1]!, named[2]!);
           if (seq != _filterSeq || !identical(_api, api)) return;
           visibleRepos = [found];
-        } on GitHubApiException catch (e) {
+        } on RemoteRequestFailed catch (e) {
           if (e.status != 404) rethrow;
         }
       }, stale: () => seq != _filterSeq);
@@ -249,17 +234,17 @@ class GitHubConnectController extends ChangeNotifier {
       // describes the account, not the token: the probe below is what
       // catches a token that may only read.
       if (fresh.archived) {
-        connectError = _archived;
+        connectError = const ConnectRepositoryArchived();
         return;
       }
       if (!fresh.canPush) {
-        connectError = _noPush;
+        connectError = const ConnectCannotPush();
         return;
       }
       final denied = await _writeDenied(api, fresh);
       if (dropped()) return;
       if (denied) {
-        connectError = _readOnlyToken;
+        connectError = const ConnectTokenReadOnly(RemoteProvider.github);
         return;
       }
       final names = await api.branches(fresh.owner, fresh.name);
@@ -361,7 +346,7 @@ class GitHubConnectController extends ChangeNotifier {
       final result = await _readFolder(api, chosen, ref, path);
       if (!stale()) folderCheck = result;
     } catch (e) {
-      if (!stale()) folderCheck = FolderCheck.error(_describe(e));
+      if (!stale()) folderCheck = FolderCheck.error(connectProblemOf(e, RemoteProvider.github));
     }
   }
 
@@ -370,10 +355,12 @@ class GitHubConnectController extends ChangeNotifier {
     final String? head;
     try {
       head = await api.head(chosen.owner, chosen.name, ref);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // An empty repository answers 409, so the branch is really missing.
-      return FolderCheck.error("Branch '$ref' was not found in ${chosen.fullName}.");
+      return FolderCheck.error(
+        ConnectRemoteFailed(RemoteBranchMissing(branch: ref, repository: chosen.fullName)),
+      );
     }
     // No commit at all: the first sync creates the branch.
     if (head == null) return const FolderCheck.newRepository();
@@ -381,7 +368,7 @@ class GitHubConnectController extends ChangeNotifier {
     final FolderTree tree;
     try {
       tree = await api.folderTree(chosen.owner, chosen.name, head, path);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       return const FolderCheck.missing();
     }
@@ -389,7 +376,7 @@ class GitHubConnectController extends ChangeNotifier {
     // would take them for deleted.
     if (tree.truncated) {
       final listed = path.isEmpty ? chosen.fullName : path;
-      return FolderCheck.error("GitHub listed '$listed' only in part, so FlatPlan will not sync it.");
+      return FolderCheck.error(ConnectRemoteFailed(RemotePartialListing(folder: listed)));
     }
     return FolderCheck.fromFileNames([
       for (final e in tree.entries)
@@ -405,7 +392,7 @@ class GitHubConnectController extends ChangeNotifier {
     tokenExpiresAt = null;
     final trimmed = candidate.trim();
     if (trimmed.isEmpty) {
-      connectError = _noToken;
+      connectError = const ConnectTokenMissing();
       return;
     }
     final stored = repo!;
@@ -417,24 +404,32 @@ class GitHubConnectController extends ChangeNotifier {
     final GitHubRepo fresh;
     try {
       fresh = await api.repo(stored.owner, stored.name);
-    } on GitHubApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // GitHub answers 404 both for a missing repository and for one the
       // token was not given, and a fine-grained token made for another
       // repository is the likely mistake here.
-      connectError =
-          'Repository ${stored.fullName} was not found, or the token cannot '
-          'see it. It may have been renamed or deleted.';
+      connectError = ConnectRemoteFailed(
+        RemoteRepositoryChanged(
+          provider: RemoteProvider.github,
+          change: RepositoryChange.missing,
+          repository: stored.fullName,
+        ),
+      );
       return;
     }
     if (fresh.id != stored.id) {
-      connectError =
-          '${stored.fullName} is no longer the repository this vault was '
-          'created with. Create a new vault.';
+      connectError = ConnectRemoteFailed(
+        RemoteRepositoryChanged(
+          provider: RemoteProvider.github,
+          change: RepositoryChange.replaced,
+          repository: stored.fullName,
+        ),
+      );
       return;
     }
     if (await _writeDenied(api, fresh)) {
-      connectError = _readOnlyToken;
+      connectError = const ConnectTokenReadOnly(RemoteProvider.github);
       return;
     }
     _api = api;
@@ -473,7 +468,7 @@ class GitHubConnectController extends ChangeNotifier {
       // Fire-and-forget callers (a debounced lookup, a branch selection)
       // never await this future, so an untyped failure would otherwise
       // vanish and leave the form looking idle and fine.
-      if (!(stale?.call() ?? false)) connectError = _describe(e);
+      if (!(stale?.call() ?? false)) connectError = connectProblemOf(e, RemoteProvider.github);
     } finally {
       _inFlight--;
       // A plain call is fine in `finally` (only return/break/continue trip
@@ -482,15 +477,6 @@ class GitHubConnectController extends ChangeNotifier {
       _notify();
     }
   }
-
-  /// What a failure says to the user. A bad token answers 401 on every
-  /// endpoint, so the token wording covers every step.
-  String _describe(Object error) => switch (error) {
-    RemoteAuthRejected() => _tokenRejected,
-    RemoteUnreachable() => _unreachable,
-    GitHubApiException(:final message) => message,
-    _ => 'Unexpected error: $error',
-  };
 
   /// [notifyListeners] guarded against firing once disposed: a debounced
   /// lookup's timer callback, or an action it started, can still resolve

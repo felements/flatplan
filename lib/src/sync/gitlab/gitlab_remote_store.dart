@@ -22,7 +22,7 @@ class GitLabRemoteStore implements RemoteStore {
     final List<TreeEntry> entries;
     try {
       entries = await api.tree(settings.projectId, settings.branch, settings.folder);
-    } on GitLabApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status != 404) rethrow;
       // An empty answer makes the engine delete mirror files that are no
       // longer on the remote, so find out what is actually missing first.
@@ -31,10 +31,7 @@ class GitLabRemoteStore implements RemoteStore {
       if (await api.branchExists(settings.projectId, settings.branch)) {
         return const {}; // the folder does not exist yet
       }
-      throw GitLabApiException(
-        404,
-        "Branch '${settings.branch}' was not found in ${settings.projectPath}.",
-      );
+      throw RemoteBranchMissing(branch: settings.branch, repository: settings.projectPath);
     }
     final prefix = settings.folder.isEmpty ? '' : '${settings.folder}/';
     return {
@@ -93,13 +90,10 @@ class GitLabRemoteStore implements RemoteStore {
         commitMessage(actions.length),
         actions,
       );
-    } on GitLabApiException catch (e) {
-      if (e.status == 400 && _looksLikeRefusal(e.message)) {
-        throw GitLabApiException(
-          400,
-          "GitLab refused the push to '${settings.branch}': ${e.message}. "
-          'Use another branch or a token with the Maintainer role.',
-        );
+    } on RemoteRequestFailed catch (e) {
+      final detail = e.detail ?? '';
+      if (e.status == 400 && _looksLikeRefusal(detail)) {
+        throw RemotePushRefused(provider: RemoteProvider.gitlab, branch: settings.branch, detail: detail);
       }
       rethrow;
     }

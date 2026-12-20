@@ -12,6 +12,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageName => 'English';
 
   @override
+  String get shellNavToday => 'Today';
+
+  @override
+  String get shellNavStats => 'Stats';
+
+  @override
+  String get shellNextPeriod => 'Next period';
+
+  @override
+  String get shellNavSettings => 'Settings';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsVaultTitle => 'Vault';
+
+  @override
+  String settingsVaultOpenError({required String detail}) {
+    return 'Error opening vault: $detail';
+  }
+
+  @override
+  String settingsRemoteVaultLocation({required String kind}) {
+    return '$kind vault';
+  }
+
+  @override
+  String get settingsVaultHint =>
+      'A vault is a folder of period files. Switch or manage vaults from the bottom of the sidebar.';
+
+  @override
+  String get settingsManageVaults => 'Manage vaults';
+
+  @override
   String get settingsLanguageTitle => 'Language';
 
   @override
@@ -22,4 +57,1655 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsLanguageHint =>
       'FlatPlan follows your system language unless you pick one here.';
+
+  @override
+  String get settingsAiTitle => 'AI Insights Data';
+
+  @override
+  String get settingsAiStatsToggle => 'Generate current period stats';
+
+  @override
+  String get settingsAiStatsHint =>
+      'Writes a current_stats.md snapshot next to your period files on every change, ready to feed AI spending insights. Disabling removes the file.';
+
+  @override
+  String get settingsTrackingTitle => 'Active Tracking Instance';
+
+  @override
+  String settingsCurrentPeriod({required String name}) {
+    return 'Current Period: $name';
+  }
+
+  @override
+  String settingsBaseCurrency({required String value}) {
+    return 'Base Currency: $value';
+  }
+
+  @override
+  String settingsTotalCategories({required String value}) {
+    return 'Total Categories: $value';
+  }
+
+  @override
+  String get settingsNoPeriodTitle => 'No active period found.';
+
+  @override
+  String get settingsNoPeriodHint =>
+      'You need to generate or load a period template to begin tracking.';
+
+  @override
+  String get settingsAboutTitle => 'About';
+
+  @override
+  String get settingsAboutDescription =>
+      'FlatPlan is a local-first budgeting application.';
+
+  @override
+  String settingsVersion({required String version}) {
+    return 'Version: $version';
+  }
+
+  @override
+  String get dashboardGreetingMorning => 'Good Morning';
+
+  @override
+  String get dashboardGreetingAfternoon => 'Good Afternoon';
+
+  @override
+  String get dashboardGreetingEvening => 'Good Evening';
+
+  @override
+  String dashboardGreetingSubtitle({
+    required String greeting,
+    required String date,
+  }) {
+    return '$greeting • Last revised on $date';
+  }
+
+  @override
+  String dashboardPeriodDates({required String start, required String end}) {
+    return '$start – $end';
+  }
+
+  @override
+  String dashboardDaysRemaining({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days remaining',
+      one: '$count day remaining',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardPeriodLength({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardPeriodActions => 'Period actions';
+
+  @override
+  String get dashboardEditPeriod => 'Edit Period';
+
+  @override
+  String get dashboardManageCategories => 'Manage Categories';
+
+  @override
+  String get dashboardBudgetTitle => 'Total Budget (plan)';
+
+  @override
+  String dashboardBudgetOf({required String amount}) {
+    return 'of $amount';
+  }
+
+  @override
+  String get dashboardBudgetTooltip =>
+      'Your total planned expenses compared to your planned income. Colors indicate your planned budget safety margin.';
+
+  @override
+  String get dashboardSpentTitle => 'Total Spent (fact)';
+
+  @override
+  String dashboardSpentVsIncome({required String amount}) {
+    return 'vs $amount income';
+  }
+
+  @override
+  String get dashboardSpentTooltip =>
+      'Your actual total spending so far compared to your actual income received. Colors indicate your current spending safety margin.';
+
+  @override
+  String get dashboardOverBudgetTitle => 'Over Budget';
+
+  @override
+  String get dashboardOverBudgetNone => 'all categories within limit';
+
+  @override
+  String dashboardOverBudgetCount({required int over, required int total}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$over of $total categories over limit',
+      one: '$over of $total category over limit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardOverBudgetTooltip =>
+      'How far you are over plan: the sum of what each category has spent beyond its own limit. Categories still under their limit do not offset it, so this is the money you had to find beyond the plan.';
+
+  @override
+  String get dashboardFreeMoneyTitle => 'Free Money';
+
+  @override
+  String get dashboardFreeMoneySubtitle => 'fact income – plan expenses';
+
+  @override
+  String get dashboardFreeMoneyTooltip =>
+      'The absolute free balance strictly available to you right now. Calculated as actual income received minus total planned expenses required for the period.';
+
+  @override
+  String get dashboardSectionMandatory => 'Mandatory Expenses';
+
+  @override
+  String get dashboardSectionOptional => 'Optional Living Pool';
+
+  @override
+  String get dashboardSectionIncomes => 'Incomes';
+
+  @override
+  String dashboardTypicalLine({required String amount, required int days}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'about one every $days days',
+      one: 'about one every $days day',
+    );
+    return 'usually $amount, $_temp0';
+  }
+
+  @override
+  String dashboardTrendOver({required String rate, required String overshoot}) {
+    return 'averaging $rate/day — heading $overshoot over';
+  }
+
+  @override
+  String dashboardTrendWithin({required String rate}) {
+    return 'averaging $rate/day — within budget';
+  }
+
+  @override
+  String dashboardPastPace({required String average, required String planned}) {
+    return 'averaged $average/day of $planned/day planned';
+  }
+
+  @override
+  String dashboardPastPaceUnplanned({required String average}) {
+    return 'averaged $average/day';
+  }
+
+  @override
+  String get dashboardSyncAttention => 'Sync needs your attention.';
+
+  @override
+  String get dashboardWelcomeTitle => 'Welcome to FlatPlan';
+
+  @override
+  String get dashboardNoPeriod => 'No active tracking period found.';
+
+  @override
+  String get dashboardCreateFirstPeriod => 'Create first period';
+
+  @override
+  String get dashboardVaultUnavailable => 'Vault unavailable';
+
+  @override
+  String get dashboardOpenVaultSettings => 'Open vault settings';
+
+  @override
+  String get commonPlannedExceedsLimit => 'Planned expenses exceed the limit';
+
+  @override
+  String categoryTileDailyLeft({required String amount}) {
+    return '$amount / day left';
+  }
+
+  @override
+  String categoryTileSafePerShop({required String amount}) {
+    return '$amount safe per shop';
+  }
+
+  @override
+  String get categoryTilePlannedCompleted => 'Planned Expense: completed';
+
+  @override
+  String get categoryTilePlannedPending => 'Planned Expense: pending';
+
+  @override
+  String get categoryTilePlannedOverdue => 'Planned Expense: overdue';
+
+  @override
+  String periodLoadBanner({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count period files could not be read',
+      one: '$count period file could not be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get periodLoadViewDetails => 'View details';
+
+  @override
+  String get periodLoadListHint =>
+      'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.';
+
+  @override
+  String get tagChipNoComment => 'No comment';
+
+  @override
+  String get topTagsTitle => 'Top tags';
+
+  @override
+  String get topTagsTooltip =>
+      'Spending per #tag in payment comments: in this period, and in total across every period. A payment with several tags counts in full under each of them.';
+
+  @override
+  String get topTagsPeriodColumn => 'period';
+
+  @override
+  String get topTagsTotalColumn => 'total';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String commonLoadError({required String detail}) {
+    return 'Error: $detail';
+  }
+
+  @override
+  String get commonPeriodNotFound => 'Period not found.';
+
+  @override
+  String get categoryDetailCategoryNotFound => 'Category not found.';
+
+  @override
+  String categoryDetailSummaryExpense({
+    required String spent,
+    required String limit,
+  }) {
+    return 'Spent: $spent / Limit: $limit';
+  }
+
+  @override
+  String categoryDetailSummaryIncome({
+    required String received,
+    required String expected,
+  }) {
+    return 'Received: $received / Expected: $expected';
+  }
+
+  @override
+  String categoryDetailExtra({required String amount}) {
+    return 'Extra: $amount';
+  }
+
+  @override
+  String categoryDetailRemaining({required String amount}) {
+    return 'Remaining: $amount';
+  }
+
+  @override
+  String categoryDetailPaidAmount({required String amount}) {
+    return 'paid $amount';
+  }
+
+  @override
+  String categoryDetailReceivedAmount({required String amount}) {
+    return 'received $amount';
+  }
+
+  @override
+  String get categoryDetailEdit => 'Edit';
+
+  @override
+  String get categoryDetailRemove => 'Remove';
+
+  @override
+  String get categoryDetailRemovePlannedTitle => 'Remove Planned Expense?';
+
+  @override
+  String categoryDetailRemovePlannedBody({required String description}) {
+    return 'This will remove \"$description\" and any linked actual record.';
+  }
+
+  @override
+  String get categoryDetailRemoveIncome => 'Remove income';
+
+  @override
+  String get categoryDetailRemoveExpense => 'Remove expense';
+
+  @override
+  String get categoryDetailAmountLabel => 'Amount';
+
+  @override
+  String get categoryDetailCommentLabel => 'Comment / Merchant (Optional)';
+
+  @override
+  String get categoryDetailPlannedIncomesTitle => 'Planned Incomes';
+
+  @override
+  String get categoryDetailPlannedExpensesTitle => 'Planned Expenses';
+
+  @override
+  String get categoryDetailActualIncomeTitle => 'Actual Income';
+
+  @override
+  String get categoryDetailActualSpendingTitle => 'Actual Spending';
+
+  @override
+  String get categoryDetailNoPlannedIncomes => 'No planned incomes.';
+
+  @override
+  String get categoryDetailNoPlannedExpenses => 'No planned expenses.';
+
+  @override
+  String get categoryDetailNoActualIncome => 'No actual income yet.';
+
+  @override
+  String get categoryDetailNoActualSpending => 'No actual spending yet.';
+
+  @override
+  String get budgetScalePerDayLeft => 'per day left';
+
+  @override
+  String get budgetScaleAveragedPerDay => 'averaged per day';
+
+  @override
+  String budgetScalePlannedPerDay({required String amount}) {
+    return '$amount / day planned';
+  }
+
+  @override
+  String budgetScaleAmountPerDay({required String amount}) {
+    return '$amount / day';
+  }
+
+  @override
+  String budgetScaleOverLimit({required String amount}) {
+    return '$amount over the limit';
+  }
+
+  @override
+  String budgetScaleBasedOnPeriods({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on your last $count periods.',
+      one: 'Based on your last $count period.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get budgetScaleSafePerShop => 'safe per shop';
+
+  @override
+  String budgetScaleUsualShop({required String amount}) {
+    return 'usual shop $amount';
+  }
+
+  @override
+  String get budgetScaleTypicalPurchase => 'typical purchase';
+
+  @override
+  String budgetScaleLimit({required String amount}) {
+    return 'Limit $amount';
+  }
+
+  @override
+  String get budgetScaleBudgetRow => 'Budget';
+
+  @override
+  String get budgetScaleForecastRow => 'Forecast';
+
+  @override
+  String budgetScaleForecast({
+    required String rate,
+    required String projected,
+    required String verdict,
+  }) {
+    return 'At last period\'s pace, $rate → $projected · $verdict';
+  }
+
+  @override
+  String budgetScaleOverBudget({required String amount}) {
+    return '$amount over budget';
+  }
+
+  @override
+  String budgetScaleUnderLimit({required String amount}) {
+    return '$amount under the limit';
+  }
+
+  @override
+  String budgetScaleSpent({required String amount}) {
+    return 'Spent $amount';
+  }
+
+  @override
+  String budgetScaleReserveTooltip({required int share, required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Small purchases took up to $share% of the budget in your last $count periods.',
+      one:
+          'Small purchases took up to $share% of the budget in your last $count period.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetScaleReserve({required String amount, required int share}) {
+    return 'Small purchases $amount · $share% of limit';
+  }
+
+  @override
+  String get budgetScaleReserveUsedUp => 'Small purchases reserve used up';
+
+  @override
+  String budgetScaleShops({
+    required String amount,
+    required String trips,
+    required String basket,
+    required String cadence,
+  }) {
+    return 'Shops $amount = $trips × $basket · $cadence';
+  }
+
+  @override
+  String budgetScaleCadence({required num days}) {
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String daysString = daysNumberFormat.format(days);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'one every $daysString days',
+      one: 'one every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String budgetScaleRemaining({required String amount}) {
+    return 'Remaining $amount';
+  }
+
+  @override
+  String budgetScaleRemainingTypical({
+    required String amount,
+    required int count,
+    required String typical,
+    required int purchases,
+  }) {
+    String _temp0 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases past purchases',
+      one: '$purchases past purchase',
+    );
+    return 'Remaining $amount ≈ $count × $typical · from $_temp0';
+  }
+
+  @override
+  String budgetScaleRemainingLessThanOne({
+    required String amount,
+    required String typical,
+    required int purchases,
+  }) {
+    String _temp0 = intl.Intl.pluralLogic(
+      purchases,
+      locale: localeName,
+      other: '$purchases past purchases',
+      one: '$purchases past purchase',
+    );
+    return 'Remaining $amount < 1 × $typical · from $_temp0';
+  }
+
+  @override
+  String get plannedPaymentTitlePaid => 'Mark as paid';
+
+  @override
+  String get plannedPaymentTitleReceived => 'Mark as received';
+
+  @override
+  String plannedPaymentPlanned({required String amount}) {
+    return 'Planned $amount';
+  }
+
+  @override
+  String get plannedPaymentAmountPaid => 'Amount paid';
+
+  @override
+  String get plannedPaymentAmountReceived => 'Amount received';
+
+  @override
+  String get plannedPaymentConfirmPaid => 'Mark paid';
+
+  @override
+  String get plannedPaymentConfirmReceived => 'Mark received';
+
+  @override
+  String get categoryEditorBackTooltip => 'Back to Period';
+
+  @override
+  String get categoryEditorTitle => 'Manage Categories';
+
+  @override
+  String get categoryEditorAddCategory => 'Add Category';
+
+  @override
+  String categoryEditorCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories configured',
+      one: '$count category configured',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryEditorEmptyTitle => 'No categories yet';
+
+  @override
+  String get categoryEditorEmptyHint => 'Tap \"Add Category\" to get started.';
+
+  @override
+  String get categoryEditorDeleteTitle => 'Delete Category';
+
+  @override
+  String categoryEditorDeleteBodyExpense({required String name}) {
+    return 'Are you sure you want to delete \"$name\"? All planned and recorded expenses in this category will be lost.';
+  }
+
+  @override
+  String categoryEditorDeleteBodyIncome({required String name}) {
+    return 'Are you sure you want to delete \"$name\"? All planned and recorded incomes in this category will be lost.';
+  }
+
+  @override
+  String get categoryEditorDeleteConfirm => 'Delete';
+
+  @override
+  String categoryEditorDeleted({required String name}) {
+    return 'Category \"$name\" deleted';
+  }
+
+  @override
+  String get categoryEditorBadgeMandatory => 'Mandatory';
+
+  @override
+  String get categoryEditorBadgeOptional => 'Optional';
+
+  @override
+  String get categoryEditorBadgeIncome => 'Income';
+
+  @override
+  String categoryEditorLimitBadge({required String amount}) {
+    return '$amount limit';
+  }
+
+  @override
+  String categoryEditorExpectedBadge({required String amount}) {
+    return '$amount expected';
+  }
+
+  @override
+  String get categoryEditorDailyAllowanceTooltip => 'Daily allowance enabled';
+
+  @override
+  String categoryEditorPlannedExpensesTooltip({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned expenses',
+      one: '$count planned expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoryEditorPlannedIncomesTooltip({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned incomes',
+      one: '$count planned income',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get categoryEditorDeleteTooltip => 'Delete category';
+
+  @override
+  String get categoryDialogTitleEdit => 'Edit Category';
+
+  @override
+  String get categoryDialogTitleNew => 'New Category';
+
+  @override
+  String get categoryDialogNameLabel => 'Category Name';
+
+  @override
+  String get categoryDialogNameHint => 'e.g. Groceries, Rent';
+
+  @override
+  String get categoryDialogDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get categoryDialogLimitLabel => 'Spending Limit (optional)';
+
+  @override
+  String get categoryDialogExpectedLabel => 'Expected Amount (optional)';
+
+  @override
+  String get categoryDialogLimitHint => 'e.g. 500.00';
+
+  @override
+  String get categoryDialogTypeLabel => 'Category Type';
+
+  @override
+  String get categoryDialogTypeMandatory => 'Mandatory Expense';
+
+  @override
+  String get categoryDialogTypeOptional => 'Optional Expense';
+
+  @override
+  String get categoryDialogTypeIncome => 'Income';
+
+  @override
+  String get categoryDialogDailyAllowance => 'Daily Allowance';
+
+  @override
+  String get categoryDialogDailyAllowanceHint =>
+      'Show per-day remaining budget for this category.';
+
+  @override
+  String get categoryDialogThresholdLabel => 'Big-purchase threshold';
+
+  @override
+  String get categoryDialogThresholdHelper =>
+      'Amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.';
+
+  @override
+  String categoryDialogThresholdHelperSuggested({required String amount}) {
+    return 'Suggested from your history: $amount — amounts at or above this count as a shop; below it as small incidental spending. Leave empty to skip the per-shop advice.';
+  }
+
+  @override
+  String categoryDialogUpdated({required String name}) {
+    return 'Category \"$name\" updated';
+  }
+
+  @override
+  String categoryDialogAdded({required String name}) {
+    return 'Category \"$name\" added';
+  }
+
+  @override
+  String periodDialogCreated({required String name}) {
+    return 'Period \"$name\" created!';
+  }
+
+  @override
+  String periodDialogRolledOver({required String name}) {
+    return 'Successfully rolled over to $name!';
+  }
+
+  @override
+  String periodDialogUpdated({required String name}) {
+    return 'Period \"$name\" updated.';
+  }
+
+  @override
+  String get periodDialogStartDate => 'Start Date:';
+
+  @override
+  String get periodDialogEditTitle => 'Edit Period';
+
+  @override
+  String get periodDialogNameLabel => 'Period Name';
+
+  @override
+  String get periodDialogEditPreviousEnds =>
+      'The previous period will end the day before this start date.';
+
+  @override
+  String periodDialogEditMovesPast({required String names}) {
+    return 'This moves the period past $names. Periods run in start-date order, so the sidebar order and the current period may change.';
+  }
+
+  @override
+  String periodDialogQuotedName({required String name}) {
+    return '\"$name\"';
+  }
+
+  @override
+  String periodDialogNamesAnd({required String rest, required String last}) {
+    return '$rest and $last';
+  }
+
+  @override
+  String get periodDialogCreateFirstTitle => 'Create First Period';
+
+  @override
+  String get periodDialogCreateFirstNameLabel =>
+      'Period Name (e.g. February 2026)';
+
+  @override
+  String get periodDialogCurrencyLabel => 'Base Currency (e.g. EUR, USD)';
+
+  @override
+  String get periodDialogCreateFirstEndDate =>
+      'End date is computed automatically: 30 days from start, or until the next period begins.';
+
+  @override
+  String get periodDialogCreateConfirm => 'Create';
+
+  @override
+  String get periodDialogGenerateTitle => 'Generate Next Period';
+
+  @override
+  String get periodDialogGenerateNameLabel =>
+      'New Period Name (e.g. March 2026)';
+
+  @override
+  String periodDialogGenerateCarriedOver({required String template}) {
+    return 'Categories and recurring planned payments are carried over from \"$template\". One-off payments and spending are not.';
+  }
+
+  @override
+  String get periodDialogGeneratePreviousEnds =>
+      'The previous period will automatically end the day before this start date.';
+
+  @override
+  String get periodDialogGenerateConfirm => 'Generate';
+
+  @override
+  String plannedExpenseDueDayOfMonth({
+    required int day,
+    required String ordinal,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(ordinal, {
+      'one': '${day}st of month',
+      'two': '${day}nd of month',
+      'few': '${day}rd of month',
+      'other': '${day}th of month',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get plannedExpenseTitleEdit => 'Edit Planned Expense';
+
+  @override
+  String get plannedExpenseTitleNew => 'New Planned Expense';
+
+  @override
+  String get plannedExpenseDescriptionLabel => 'Description';
+
+  @override
+  String get plannedExpenseDescriptionHint => 'e.g. Rent, Insurance';
+
+  @override
+  String get plannedExpenseAmountLabel => 'Amount';
+
+  @override
+  String get plannedExpenseAmountHint => 'e.g. 150.00';
+
+  @override
+  String get plannedExpenseDueDateTitle => 'Due Date';
+
+  @override
+  String get plannedExpenseDueTypeDayOfMonth => 'Day of Month';
+
+  @override
+  String get plannedExpenseDueTypeExact => 'Exact Date';
+
+  @override
+  String get plannedExpenseDayLabel => 'Day (1-31)';
+
+  @override
+  String get plannedExpenseDateLabel => 'Date';
+
+  @override
+  String get plannedExpenseDatePlaceholder => 'Select a date';
+
+  @override
+  String plannedExpenseUpdated({required String description}) {
+    return 'Planned expense \"$description\" updated';
+  }
+
+  @override
+  String plannedExpenseAdded({required String description}) {
+    return 'Planned expense \"$description\" added';
+  }
+
+  @override
+  String get statsTitle => 'Stats';
+
+  @override
+  String get statsNoPeriods => 'No periods to chart yet.';
+
+  @override
+  String get statsAllPeriods => 'All periods';
+
+  @override
+  String statsRangeSpan({required String start, required String end}) {
+    return '$start – $end';
+  }
+
+  @override
+  String get statsRangeTitle => 'Period range';
+
+  @override
+  String get statsRangeFromTo => 'From – to';
+
+  @override
+  String get statsRangeApply => 'Apply';
+
+  @override
+  String get statsSubjectAll => 'All (spent & earned)';
+
+  @override
+  String get statsGroupTotals => 'TOTALS';
+
+  @override
+  String get statsGroupExpenses => 'EXPENSES';
+
+  @override
+  String get statsGroupIncome => 'INCOME';
+
+  @override
+  String get statsGroupTags => 'TAGS';
+
+  @override
+  String get statsSearchHint => 'Search…';
+
+  @override
+  String get statsLineSpent => 'Spent';
+
+  @override
+  String get statsLineEarned => 'Earned';
+
+  @override
+  String get statsNoPeriodsInRange => 'No periods in this range.';
+
+  @override
+  String get statsNothingRecorded =>
+      'Nothing recorded for these subjects in this range.';
+
+  @override
+  String statsPaymentCount({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count payments',
+      one: '$count payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsPaymentsEmpty => 'Nothing recorded in this period.';
+
+  @override
+  String get statsPaymentsClose => 'Close';
+
+  @override
+  String statsChartTooltipLimit({required String amount}) {
+    return 'limit  $amount';
+  }
+
+  @override
+  String syncProblemTls({required String host, required String detail}) {
+    return 'Secure connection to $host failed: $detail';
+  }
+
+  @override
+  String syncProblemTimeout({required String host, required int seconds}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$host did not answer within $seconds s.',
+      one: '$host did not answer within $seconds s.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemNetwork({required String host, required String detail}) {
+    return 'Could not reach $host: $detail';
+  }
+
+  @override
+  String syncProblemBusy({required String host, required int status}) {
+    return '$host answered $status; will retry later.';
+  }
+
+  @override
+  String get syncProblemRateLimited =>
+      'GitHub asked FlatPlan to slow down; will retry later.';
+
+  @override
+  String syncProblemAuthRejected({required String provider}) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab': 'GitLab rejected the token. Replace it in the vault settings.',
+      'github': 'GitHub rejected the token. Replace it in the vault settings.',
+      'other':
+          'The server rejected the token. Replace it in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemAuthRejectedReason({
+    required String provider,
+    required String reason,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab':
+          'GitLab rejected the token: $reason. Replace it in the vault settings.',
+      'github':
+          'GitHub rejected the token: $reason. Replace it in the vault settings.',
+      'other':
+          'The server rejected the token: $reason. Replace it in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemCertificate({required String host}) {
+    return 'The certificate of $host is not trusted or has changed. Trust it in the vault settings.';
+  }
+
+  @override
+  String syncProblemRequestStatus({required int status}) {
+    return 'HTTP $status';
+  }
+
+  @override
+  String syncProblemUnexpectedAnswer({
+    required String provider,
+    required String detail,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab': 'Unexpected answer from GitLab: $detail',
+      'github': 'Unexpected answer from GitHub: $detail',
+      'other': 'Unexpected answer from the server: $detail',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemBlobIdMissing({required String path}) {
+    return 'GitLab did not return a blob id for $path';
+  }
+
+  @override
+  String syncProblemRedirected({
+    required String provider,
+    required String location,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github': 'GitHub redirects to $location.',
+      'other': 'The server redirects to $location.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemRedirectedNoLocation({
+    required String provider,
+    required int status,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github': 'GitHub answered HTTP $status without saying where to.',
+      'other': 'The server answered HTTP $status without saying where to.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemRenamed({
+    required String repository,
+    required String newName,
+  }) {
+    return '$repository was renamed to $newName. Create a new vault for it.';
+  }
+
+  @override
+  String syncProblemMoved({required String repository}) {
+    return '$repository has moved. Create a new vault for it.';
+  }
+
+  @override
+  String syncProblemRepositoryMissing({
+    required String provider,
+    required String repository,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github':
+          'Repository $repository was not found, or the token cannot see it. It may have been renamed or deleted.',
+      'other':
+          'Repository $repository was not found. It may have been renamed or deleted.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemRepositoryReplaced({required String repository}) {
+    return '$repository is no longer the repository this vault was created with. Create a new vault.';
+  }
+
+  @override
+  String syncProblemRepositoryArchived({required String repository}) {
+    return '$repository is archived on GitHub, so nothing can be pushed to it.';
+  }
+
+  @override
+  String syncProblemBranchMissing({
+    required String branch,
+    required String repository,
+  }) {
+    return 'Branch \'$branch\' was not found in $repository.';
+  }
+
+  @override
+  String syncProblemNotAFolder({required String path}) {
+    return '\'$path\' is a file, not a folder.';
+  }
+
+  @override
+  String syncProblemPartialListing({required String folder}) {
+    return 'GitHub listed \'$folder\' only in part, so FlatPlan will not sync it.';
+  }
+
+  @override
+  String syncProblemPushRefused({
+    required String provider,
+    required String branch,
+    required String detail,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab':
+          'GitLab refused the push to \'$branch\': $detail. Use another branch or a token with the Maintainer role.',
+      'github':
+          'GitHub refused the push to \'$branch\': $detail. Check that the token has Contents: Read and write and the branch is not protected.',
+      'other':
+          'The server refused the push to \'$branch\': $detail. Check that the token has write:repository and the branch is not protected.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get syncProblemKeptChanging =>
+      'The remote kept changing during sync; will retry later.';
+
+  @override
+  String get syncProblemUnknown => 'Something went wrong.';
+
+  @override
+  String get syncStatusSyncing => 'Syncing…';
+
+  @override
+  String get syncStatusOffline => 'Offline';
+
+  @override
+  String syncStatusPending({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes pending',
+      one: '$count change pending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syncStatusFailed => 'Sync failed';
+
+  @override
+  String syncStatusFailedWith({required String problem}) {
+    return 'Sync failed: $problem';
+  }
+
+  @override
+  String get syncStatusNever => 'Not synced yet';
+
+  @override
+  String get syncStatusSyncedNow => 'Synced just now';
+
+  @override
+  String syncStatusSyncedMinutes({required int minutes}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Synced $minutes min ago',
+      one: 'Synced $minutes min ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncStatusSyncedHours({required int hours}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'Synced $hours h ago',
+      one: 'Synced $hours h ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncStatusSyncedDays({required int days}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Synced $days d ago',
+      one: 'Synced $days d ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vaultSwitcherNeedsAttention => 'Needs attention';
+
+  @override
+  String get vaultSwitcherTooltip => 'Switch vault';
+
+  @override
+  String get vaultSwitcherManage => 'Manage vaults…';
+
+  @override
+  String get vaultsDefaultName => 'My budget';
+
+  @override
+  String get vaultsLastNotRemovable => 'The last vault cannot be removed.';
+
+  @override
+  String get vaultAccessKindUnsupported =>
+      'This vault type is not supported in this version.';
+
+  @override
+  String get vaultAccessSecretMissing =>
+      'Sign in to this vault again in its settings.';
+
+  @override
+  String vaultAccessFolderMissing({required String path}) {
+    return 'The folder \"$path\" could not be found. Choose it again in the vault settings.';
+  }
+
+  @override
+  String vaultAccessFolderDenied({required String path}) {
+    return 'FlatPlan could not open \"$path\": access was denied. Choose the folder again in the vault settings.';
+  }
+
+  @override
+  String vaultAccessFolderDeniedDetail({
+    required String path,
+    required String detail,
+  }) {
+    return 'FlatPlan could not open \"$path\" ($detail). Choose the folder again in the vault settings.';
+  }
+
+  @override
+  String get vaultAccessOpenFailed => 'This vault could not be opened.';
+
+  @override
+  String vaultAccessOpenFailedDetail({required String detail}) {
+    return 'This vault could not be opened: $detail';
+  }
+
+  @override
+  String vaultBannerBrokenRegistry({required String file}) {
+    return 'Your vault list could not be read. It was moved to $file and a fresh list was created. Your period files are untouched.';
+  }
+
+  @override
+  String get vaultBannerDismiss => 'Dismiss';
+
+  @override
+  String vaultBannerPending({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are waiting to sync.',
+      one: '$count change is waiting to sync.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get vaultBannerOpenSettings => 'Open vault settings';
+
+  @override
+  String vaultRemoveTitle({required String name}) {
+    return 'Remove \"$name\"?';
+  }
+
+  @override
+  String get vaultRemoveBody =>
+      'FlatPlan will forget this vault. Your files are not deleted.';
+
+  @override
+  String get vaultRemoveConfirm => 'Remove';
+
+  @override
+  String vaultRemoveFailed({required String name, required String detail}) {
+    return 'Could not remove \"$name\": $detail';
+  }
+
+  @override
+  String get vaultRemoveAction => 'Remove';
+
+  @override
+  String get vaultListTitle => 'Vaults';
+
+  @override
+  String get vaultListNewVault => 'New vault';
+
+  @override
+  String get vaultListCurrent => 'Current';
+
+  @override
+  String get vaultListNeedsAttention => 'Needs attention';
+
+  @override
+  String get vaultListSyncNow => 'Sync now';
+
+  @override
+  String get vaultListEdit => 'Edit';
+
+  @override
+  String get vaultKindLocal => 'Local folder';
+
+  @override
+  String vaultKindUnsupported({required String kind}) {
+    return 'Unsupported ($kind)';
+  }
+
+  @override
+  String vaultKindTokenExpired({required String date}) {
+    return 'Token expired on $date';
+  }
+
+  @override
+  String get vaultKindTokenExpiresToday => 'Token expires today';
+
+  @override
+  String get vaultKindTokenExpiresTomorrow => 'Token expires tomorrow';
+
+  @override
+  String vaultKindTokenExpiresInDays({required int days}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Token expires in $days days',
+      one: 'Token expires in $days day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vaultKindTokenExpiresOn({required String date}) {
+    return 'Token expires on $date';
+  }
+
+  @override
+  String get vaultFormTitleNew => 'New vault';
+
+  @override
+  String get vaultFormTitleEdit => 'Edit vault';
+
+  @override
+  String get vaultFormMissing => 'This vault no longer exists.';
+
+  @override
+  String get vaultFormUnsupported =>
+      'This vault type is not supported in this version. Update FlatPlan to open it.';
+
+  @override
+  String get vaultFormSelectFolder => 'Select vault folder';
+
+  @override
+  String get vaultFormFolderDefault =>
+      'Stored inside the app until you choose a folder.';
+
+  @override
+  String get vaultFormChooseFolder => 'Choose folder…';
+
+  @override
+  String get vaultFormStoredOnDevice =>
+      'This vault is stored inside the app on this device.';
+
+  @override
+  String get connectAddressMissing => 'Enter the server address first.';
+
+  @override
+  String get connectTokenMissing => 'Enter an access token first.';
+
+  @override
+  String connectTokenRejected({required String provider}) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'gitlab': 'GitLab rejected this token. Check it and try again.',
+      'github': 'GitHub rejected this token. Check it and try again.',
+      'other': 'The server rejected this token. Check it and try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get connectCannotPush =>
+      'You can read this repository but not push to it.';
+
+  @override
+  String get connectRepositoryArchived =>
+      'This repository is archived, so nothing can be pushed to it.';
+
+  @override
+  String connectTokenReadOnly({required String provider}) {
+    String _temp0 = intl.Intl.selectLogic(provider, {
+      'github':
+          'This token can read but not write. Create a token with Contents: Read and write.',
+      'other':
+          'This token can read but not write. Create a token with Repository: Read and Write.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get connectClassicTokenWithoutRepo =>
+      'This classic token cannot reach private repositories. Create a fine-grained token with the button below.';
+
+  @override
+  String get connectLegacyTokenWithoutApi =>
+      'This legacy token needs the \"api\" scope. Create a new token with that scope, or a fine-grained token with the permissions listed below.';
+
+  @override
+  String connectNoGiteaApi({required String address}) {
+    return 'No Gitea or Forgejo API found at $address. Check the address.';
+  }
+
+  @override
+  String connectServerRedirects({required String server}) {
+    return 'The server redirects to $server. Use that address instead.';
+  }
+
+  @override
+  String connectServerTooOld({
+    required String version,
+    required int minimumMinor,
+  }) {
+    return 'This server runs version $version; FlatPlan needs Gitea or Forgejo 1.$minimumMinor or newer.';
+  }
+
+  @override
+  String connectRemoteBusy({required String host, required int status}) {
+    return '$host answered $status. Try again in a moment.';
+  }
+
+  @override
+  String get connectRemoteRateLimited =>
+      'GitHub asked FlatPlan to slow down. Try again in a moment.';
+
+  @override
+  String connectUnexpected({required String detail}) {
+    return 'Unexpected error: $detail';
+  }
+
+  @override
+  String get connectFolderChecking => 'Checking folder…';
+
+  @override
+  String connectFolderPeriodFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count period files found',
+      one: '$count period file found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectFolderEmpty =>
+      'No period files here yet, they will be created on first sync';
+
+  @override
+  String get connectFolderMissing =>
+      'Folder not found, it will be created on first sync';
+
+  @override
+  String get connectFolderNewRepository =>
+      'New repository, the branch will be created on first sync';
+
+  @override
+  String get connectFolderUnreadable => 'Could not read the folder';
+
+  @override
+  String get connectListHintPublicRepository =>
+      'Public repository? Paste owner/repo.';
+
+  @override
+  String get connectListHintNoPrivateRepositories =>
+      'This token has no private repositories. Pick one under Repository access when creating the token, or paste owner/repo.';
+
+  @override
+  String get remoteFormConnect => 'Connect';
+
+  @override
+  String get remoteFormTokenStored => 'Token stored';
+
+  @override
+  String get remoteFormReplaceToken => 'Replace token';
+
+  @override
+  String get remoteFormConnected => 'Connected';
+
+  @override
+  String get remoteFormTokenVerified => 'Token verified';
+
+  @override
+  String get remoteFormHttpAllowed =>
+      'http:// is allowed for internal servers.';
+
+  @override
+  String get remoteFormTokenHelpTitle => 'How to create a token';
+
+  @override
+  String get remoteFormStepToken => 'Token';
+
+  @override
+  String get remoteFormStepRepository => 'Repository';
+
+  @override
+  String get remoteFormStepLocation => 'Location';
+
+  @override
+  String get remoteFormLocation => 'Location';
+
+  @override
+  String get remoteFormChangeLocationHint =>
+      'To use a different repository or folder, create a new vault.';
+
+  @override
+  String get remoteFormTrustedCertificate => 'Trusted certificate';
+
+  @override
+  String get remoteFormTrustAgain => 'Trust again';
+
+  @override
+  String get remoteFormBranch => 'Branch';
+
+  @override
+  String get remoteFormBranchWillBeCreated => 'Will be created on first sync';
+
+  @override
+  String get remoteFormRepository => 'Repository';
+
+  @override
+  String get remoteFormFolder => 'Folder';
+
+  @override
+  String get remoteFormFolderHelper => 'Empty means the repository root.';
+
+  @override
+  String get vaultFormName => 'Name';
+
+  @override
+  String get vaultFormNameRequired => 'Give the vault a name.';
+
+  @override
+  String get vaultFormCreateVault => 'Create vault';
+
+  @override
+  String get remoteFormBack => 'Back';
+
+  @override
+  String vaultFormSaveFailed({required String detail}) {
+    return 'Could not save the vault: $detail';
+  }
+
+  @override
+  String remoteFormStoredTokenUnreadable({required String detail}) {
+    return 'Could not read the stored token: $detail';
+  }
+
+  @override
+  String get remoteFormTrustTitle => 'Trust this certificate?';
+
+  @override
+  String remoteFormTrustIntro({required String host}) {
+    return '$host presented a certificate your system does not trust.';
+  }
+
+  @override
+  String remoteFormTrustSubject({required String subject}) {
+    return 'Subject: $subject';
+  }
+
+  @override
+  String remoteFormTrustFingerprint({required String fingerprint}) {
+    return 'SHA-256: $fingerprint';
+  }
+
+  @override
+  String get remoteFormTrustWarning =>
+      'Only this exact certificate will be accepted. Compare the fingerprint with your server before trusting it.';
+
+  @override
+  String get remoteFormTrustConfirm => 'Trust';
+
+  @override
+  String get gitlabFormSelfHosted => 'Self-hosted instance';
+
+  @override
+  String get gitlabFormInstanceUrl => 'Instance URL';
+
+  @override
+  String get gitlabFormProject => 'Project';
+
+  @override
+  String get gitlabFormProjectHint => 'Type to search, or paste group/repo';
+
+  @override
+  String get gitlabFormAvatarsForbidden =>
+      'Project logos need the Avatar: Read permission on the token; initials are shown instead.';
+
+  @override
+  String get gitlabFormFineGrainedTitle => 'Fine-grained token (recommended)';
+
+  @override
+  String get gitlabFormFineGrainedHelp =>
+      'User settings → Access → Personal access tokens → Generate token → Fine-grained. Under \"Group and project access\" pick the vault repository, then grant Project: Read, Branch: Read, Repository: Read and Commit: Create; add Avatar: Read to see project logos. Under the User tab grant Project: Read. Available on every tier from GitLab 19.2.';
+
+  @override
+  String get gitlabFormLegacyTitle => 'Legacy token';
+
+  @override
+  String get gitlabFormLegacyHelp =>
+      'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.';
+
+  @override
+  String get giteaFormServerUrl => 'Server URL';
+
+  @override
+  String get giteaFormToken => 'Access token';
+
+  @override
+  String giteaFormConnectedTo({required String server}) {
+    return 'Connected to $server';
+  }
+
+  @override
+  String get giteaFormRepositoryHint => 'Type to search, or paste owner/repo';
+
+  @override
+  String get giteaFormPublicRepositoryHint =>
+      'Public repository? Type its name or paste owner/repo.';
+
+  @override
+  String get giteaFormTokenHelp =>
+      'In User settings → Applications, generate a new token. Give it a name, set \"Repository and organization access\" to \"All\" (or, where the server offers it, the repositories the vault needs), and set the \"repository\" permission to read and write. Nothing else is needed. The token is shown once; copy it before leaving the page.';
+
+  @override
+  String get githubFormCreateToken => 'Create a token on GitHub';
+
+  @override
+  String get githubFormConnected => 'Connected to GitHub';
+
+  @override
+  String get githubFormRepositoryHint => 'Filter, or paste owner/repo';
+
+  @override
+  String get githubFormTokenHelpTitle => 'What the token needs';
+
+  @override
+  String get githubFormTokenHelp =>
+      'Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.';
+
+  @override
+  String wizardStepOf({
+    required int number,
+    required int count,
+    required String label,
+  }) {
+    return 'Step $number of $count: $label';
+  }
 }

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
+import '../logic/amount_input.dart';
 import '../logic/basket_insight.dart';
 import '../models/models.dart';
 import '../providers/all_periods_provider.dart';
@@ -46,16 +48,6 @@ void showCategoryDialog(
     }
   }
 
-  const thresholdExplanation =
-      'Amounts at or above this count as a shop; below it as small '
-      'incidental spending. Leave empty to skip the per-shop advice.';
-  final thresholdHelper = suggestedThreshold == null
-      ? thresholdExplanation
-      : 'Suggested from your history: '
-            '${suggestedThreshold.toStringAsFixed(0)} — '
-            'amounts at or above this count as a shop; below it as small '
-            'incidental spending. Leave empty to skip the per-shop advice.';
-
   showDialog(
     context: context,
     builder: (ctx) {
@@ -63,9 +55,19 @@ void showCategoryDialog(
         builder: (context, setState) {
           final theme = Theme.of(context);
           final colorScheme = theme.colorScheme;
+          final l10n = context.l10n;
+          final thresholdHelper = suggestedThreshold == null
+              ? l10n.categoryDialogThresholdHelper
+              : l10n.categoryDialogThresholdHelperSuggested(
+                  amount: suggestedThreshold.toStringAsFixed(0),
+                );
 
           return AlertDialog(
-            title: Text(isEditing ? 'Edit Category' : 'New Category'),
+            title: Text(
+              isEditing
+                  ? l10n.categoryDialogTitleEdit
+                  : l10n.categoryDialogTitleNew,
+            ),
             content: SizedBox(
               width: 400,
               child: SingleChildScrollView(
@@ -75,17 +77,17 @@ void showCategoryDialog(
                   children: [
                     TextField(
                       controller: nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Category Name',
-                        hintText: 'e.g. Groceries, Rent',
+                      decoration: InputDecoration(
+                        labelText: l10n.categoryDialogNameLabel,
+                        hintText: l10n.categoryDialogNameHint,
                       ),
                       autofocus: true,
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: descCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Description (optional)',
+                      decoration: InputDecoration(
+                        labelText: l10n.categoryDialogDescriptionLabel,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -93,9 +95,9 @@ void showCategoryDialog(
                       controller: limitCtrl,
                       decoration: InputDecoration(
                         labelText: type == CategoryType.income
-                            ? 'Expected Amount (optional)'
-                            : 'Spending Limit (optional)',
-                        hintText: 'e.g. 500.00',
+                            ? l10n.categoryDialogExpectedLabel
+                            : l10n.categoryDialogLimitLabel,
+                        hintText: l10n.categoryDialogLimitHint,
                       ),
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -104,7 +106,7 @@ void showCategoryDialog(
                     const SizedBox(height: 16),
                     const SizedBox(height: 16),
                     Text(
-                      'Category Type',
+                      l10n.categoryDialogTypeLabel,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
@@ -118,31 +120,31 @@ void showCategoryDialog(
                           setState(() => type = newValue);
                         }
                       },
-                      dropdownMenuEntries: const [
+                      dropdownMenuEntries: [
                         DropdownMenuEntry(
                           value: CategoryType.mandatoryExpense,
-                          label: 'Mandatory Expense',
+                          label: l10n.categoryDialogTypeMandatory,
                         ),
                         DropdownMenuEntry(
                           value: CategoryType.optionalExpense,
-                          label: 'Optional Expense',
+                          label: l10n.categoryDialogTypeOptional,
                         ),
                         DropdownMenuEntry(
                           value: CategoryType.income,
-                          label: 'Income',
+                          label: l10n.categoryDialogTypeIncome,
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     SwitchListTile(
                       title: Text(
-                        'Daily Allowance',
+                        l10n.categoryDialogDailyAllowance,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: colorScheme.onSurface,
                         ),
                       ),
                       subtitle: Text(
-                        'Show per-day remaining budget for this category.',
+                        l10n.categoryDialogDailyAllowanceHint,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -155,7 +157,7 @@ void showCategoryDialog(
                       TextField(
                         controller: thresholdCtrl,
                         decoration: InputDecoration(
-                          labelText: 'Big-purchase threshold',
+                          labelText: l10n.categoryDialogThresholdLabel,
                           helperText: thresholdHelper,
                           helperMaxLines: 3,
                         ),
@@ -168,14 +170,14 @@ void showCategoryDialog(
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: Text(l10n.commonCancel),
               ),
               ElevatedButton(
                 onPressed: () {
                   final name = nameCtrl.text.trim();
                   if (name.isEmpty) return;
 
-                  final limit = double.tryParse(limitCtrl.text.trim());
+                  final limit = parseAmount(limitCtrl.text);
                   final desc = descCtrl.text.trim();
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
@@ -189,7 +191,7 @@ void showCategoryDialog(
                         limit: limit,
                         isDailyAllowance: isDailyAllowance,
                         bigPurchaseThreshold: isDailyAllowance
-                            ? double.tryParse(thresholdCtrl.text.trim())
+                            ? parseAmount(thresholdCtrl.text)
                             : null,
                       ),
                     );
@@ -203,7 +205,7 @@ void showCategoryDialog(
                         limit: limit,
                         isDailyAllowance: isDailyAllowance,
                         bigPurchaseThreshold: isDailyAllowance
-                            ? double.tryParse(thresholdCtrl.text.trim())
+                            ? parseAmount(thresholdCtrl.text)
                             : null,
                       ),
                     );
@@ -215,13 +217,13 @@ void showCategoryDialog(
                     SnackBar(
                       content: Text(
                         isEditing
-                            ? 'Category "$name" updated'
-                            : 'Category "$name" added',
+                            ? l10n.categoryDialogUpdated(name: name)
+                            : l10n.categoryDialogAdded(name: name),
                       ),
                     ),
                   );
                 },
-                child: Text(isEditing ? 'Save' : 'Add'),
+                child: Text(isEditing ? l10n.commonSave : l10n.commonAdd),
               ),
             ],
           );

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 
 void main() {
@@ -43,11 +44,13 @@ void main() {
             (ref) => PeriodRepository(workspace: MemoryWorkspace()),
           ),
         ],
-        child: const MaterialApp(home: DashboardView()),
+        child: localizedApp(const DashboardView()),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Welcome to FlatPlan'), findsOneWidget);
+    expect(find.text('No active tracking period found.'), findsOneWidget);
     expect(find.text('Go to Settings to Generate Period'), findsNothing);
     await tester.tap(find.text('Create first period'));
     await tester.pumpAndSettle();

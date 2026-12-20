@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../l10n/l10n.dart';
 import '../components/period_dialogs.dart';
 import '../components/vault_switcher.dart';
 import '../logic/period_extensions.dart';
@@ -100,7 +100,7 @@ class AppShell extends ConsumerWidget {
                 // that period is viewed, not only on the bare dashboard route.
                 _SidebarItem(
                   icon: Icons.calendar_today_rounded,
-                  label: 'Today',
+                  label: context.l10n.shellNavToday,
                   isSelected:
                       selectedIndex == 0 &&
                       (activePeriodId == null ||
@@ -120,7 +120,7 @@ class AppShell extends ConsumerWidget {
                 // ─── Stats ────────────────────────────────────────
                 _SidebarItem(
                   icon: Icons.show_chart_rounded,
-                  label: 'Stats',
+                  label: context.l10n.shellNavStats,
                   isSelected: selectedIndex == 2,
                   onTap: () => navigationShell.goBranch(
                     2,
@@ -153,7 +153,7 @@ class AppShell extends ConsumerWidget {
 
                     return Column(
                       children: historyPeriods.map((period) {
-                        final label = _formatPeriodLabel(period);
+                        final label = _formatPeriodLabel(context, period);
                         final isViewed = activePeriodId == period.id;
                         final isCurrent = todayPeriod?.id == period.id;
                         return _PeriodSubItem(
@@ -176,7 +176,7 @@ class AppShell extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 16),
                   child: _SidebarItem(
                     icon: Icons.settings_rounded,
-                    label: 'Settings',
+                    label: context.l10n.shellNavSettings,
                     isSelected: selectedIndex == 1,
                     onTap: () => navigationShell.goBranch(
                       1,
@@ -209,9 +209,10 @@ class AppShell extends ConsumerWidget {
     return null;
   }
 
-  /// Formats period start date as "Mon YY" (e.g. "Feb 26").
-  String _formatPeriodLabel(Period period) {
-    return DateFormat('MMM yy').format(period.startDate);
+  /// Formats period start date as "Mon YY" (e.g. "Feb 26"), the month in the
+  /// shape the active language names a month on its own.
+  String _formatPeriodLabel(BuildContext context, Period period) {
+    return context.formats.monthShortYear().format(period.startDate);
   }
 }
 
@@ -309,13 +310,16 @@ class _NextPeriodButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, size: 18),
-              SizedBox(width: 4),
+              const Icon(Icons.add_rounded, size: 18),
+              const SizedBox(width: 4),
               Flexible(
-                child: Text('Next period', overflow: TextOverflow.ellipsis),
+                child: Text(
+                  context.l10n.shellNextPeriod,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
