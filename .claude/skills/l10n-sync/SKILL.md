@@ -175,7 +175,7 @@ For every locale whose report, from the check re-run after step 3, has
 6. Fonts: Outfit covers Latin, including Czech, Slovak, Polish, German,
    Italian, Spanish, Portuguese and Turkish. Google Sans, the companion after
    it in the theme's fallback (`lib/src/app_fonts.dart`), covers Cyrillic,
-   Georgian and ₽ ₴ ₾ ₺ №. A language in another script (Greek, Armenian,
+   Georgian, the combining accents and ₽ ₴ ₾ ₺ №. A language in another script (Greek, Armenian,
    Hebrew, …) needs its range added to `UNICODES` in
    `tool/fonts/build_companion.sh`, a rebuild, and its letters in the
    coverage test in `test/app_fonts_test.dart`; without that its text shows in

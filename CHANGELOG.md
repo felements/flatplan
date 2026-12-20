@@ -38,7 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The first vault of a fresh install is named in the app language ("My budget" in English); existing vaults keep their names.
 - The token expiry notice in the vault list reads like the app's other dates ("Token expires on Sep 19, 2026", "Token expired on Sep 1, 2026") instead of "2026-09-19".
 - Settings names a remote vault by its kind, "GitLab vault", "GitHub vault" or "Gitea / Forgejo vault", instead of the internal id ("gitlab vault").
-- Cyrillic and Georgian text, such as a period or category named in Russian, Ukrainian or Georgian, draws in Google Sans, chosen to sit well beside Outfit, instead of whichever font the system falls back to. Georgian text no longer needs a Georgian font on the computer. Latin text and all digits stay in Outfit.
+- Cyrillic and Georgian text, such as a period or category named in Russian, Ukrainian or Georgian, draws in Google Sans, chosen to sit well beside Outfit, instead of whichever font the system falls back to, and its lines are as tall as Latin ones. Georgian text no longer needs a Georgian font on the computer. Latin text and all digits stay in Outfit.
 
 ### Fixed
 - A category whose payments add up to exactly its limit no longer shows as over budget when the sum lands a fraction of a cent above it in floating point (0.10 + 0.20 against a limit of 0.30). Spending is now compared to the limit in whole cents, on the dashboard and in the AI stats export alike.
