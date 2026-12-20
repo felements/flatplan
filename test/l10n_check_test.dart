@@ -704,15 +704,6 @@ void main() {
         ('lib/src/views/a_view.dart', 1, 'Sync failed'),
       ]);
       expect(runChecks(repo).exitCode, 1);
-
-      writeDart(
-        'tool/l10n/unmigrated.txt',
-        '# PR 2\nlib/main.dart\nlib/src/routing/router.dart\n'
-            'lib/src/views/a_view.dart\n',
-      );
-      final report = runChecks(repo);
-      expect(report.hardcoded, hasLength(3));
-      expect(report.exitCode, 0);
     });
 
     test('storage, sync and logic must not import the translations', () {
@@ -1179,40 +1170,13 @@ void main() {
       expect(literals("Text('Sync failed')", allowlist: allowlist), isEmpty);
     });
 
-    test('a file listed in unmigrated.txt is reported but not a bug', () {
+    test('a hard-coded text is a bug', () {
       const hit = HardcodedHit('lib/src/views/x.dart', 1, 'Sync failed');
-      final listed = runReport(
-        hardcoded: [hit],
-        unmigrated: {'lib/src/views/x.dart'},
-      );
-      expect(listed.hardcoded, [hit]);
-      expect(listed.hasBugs, isFalse);
-      expect(listed.exitCode, 0);
-
-      final unlisted = runReport(hardcoded: [hit]);
-      expect(unlisted.hasBugs, isTrue);
-      expect(unlisted.exitCode, 1);
-    });
-
-    test('a file unmigrated.txt lists without a hit is a bug', () {
-      const hit = HardcodedHit('lib/src/views/x.dart', 1, 'Sync failed');
-      final report = runReport(
-        hardcoded: [hit],
-        unmigrated: {'lib/src/views/x.dart', 'lib/src/views/clean.dart'},
-      );
-      expect(report.unmigratedWithoutHits, ['lib/src/views/clean.dart']);
+      final report = runReport(hardcoded: [hit]);
       expect(report.bugs, [
-        'tool/l10n/unmigrated.txt lists lib/src/views/clean.dart, which has '
-            'no hard-coded text left: drop the line',
+        "lib/src/views/x.dart:1: hard-coded text 'Sync failed'",
       ]);
       expect(report.exitCode, 1);
-    });
-
-    test('unmigrated.txt ignores comments and blank lines', () {
-      expect(parsePathList('# header\n\nlib/a.dart\n  lib/b.dart  \n'), {
-        'lib/a.dart',
-        'lib/b.dart',
-      });
     });
   });
 
@@ -1275,23 +1239,13 @@ void main() {
           'a': englishHash('Sync broke'),
         },
       });
-      write('lib/src/views/v.dart', "final a = Text('Sync failed');\n");
-      write('tool/l10n/unmigrated.txt', 'lib/src/views/v.dart\n');
 
       final (code, out, err) = run(['--json']);
 
       expect((code, err), (0, ''));
       final json = jsonDecode(out) as Map<String, Object?>;
       expect(json['bugs'], 0);
-      expect(json['unmigratedWithoutHits'], isEmpty);
-      expect(json['hardcoded'], [
-        {
-          'file': 'lib/src/views/v.dart',
-          'line': 1,
-          'literal': 'Sync failed',
-          'unmigrated': true,
-        },
-      ]);
+      expect(json['hardcoded'], isEmpty);
       final ru = (json['locales'] as Map)['ru'] as Map;
       expect(ru['missing'], ['b']);
       expect(ru['stale'], ['a']);
@@ -1302,14 +1256,20 @@ void main() {
 
     test('exit 1 on a bug, with the bug counted in the JSON', () {
       writeArbs({'a': 'Sync failed'}, {'a': 'Ошибка', 'gone': 'Нет'});
-      write('tool/l10n/unmigrated.txt', 'lib/src/views/clean.dart\n');
+      write('lib/src/views/v.dart', "final a = Text('Sync failed');\n");
 
       final (code, out, _) = run(['--json']);
 
       expect(code, 1);
       final json = jsonDecode(out) as Map<String, Object?>;
       expect(json['bugs'], 2);
-      expect(json['unmigratedWithoutHits'], ['lib/src/views/clean.dart']);
+      expect(json['hardcoded'], [
+        {
+          'file': 'lib/src/views/v.dart',
+          'line': 1,
+          'literal': 'Sync failed',
+        },
+      ]);
       expect(((json['locales'] as Map)['ru'] as Map)['orphaned'], ['gone']);
       expect(run([]).$2, contains('FAILED: 2 bugs.'));
     });
@@ -1543,13 +1503,11 @@ CheckReport runReport({
   Arb? template,
   List<Arb> translations = const [],
   List<HardcodedHit> hardcoded = const [],
-  Set<String> unmigrated = const {},
 }) {
   return buildReport(
     template: template ?? english({}),
     translations: translations,
     state: const {},
     hardcoded: hardcoded,
-    unmigrated: unmigrated,
   );
 }

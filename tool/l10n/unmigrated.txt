@@ -1,8 +1,0 @@
-# Files under lib/src whose user-facing text has not been moved into
-# lib/l10n/app_en.arb yet. tool/l10n/check.dart reports their hard-coded
-# strings but does not count them as bugs. The extraction (i18n PR 2) drains
-# this list file by file; a file leaves it once its scan comes back clean (the
-# check names listed files that have no hits left). Never add a file to it:
-# new UI text goes into app_en.arb in the same PR.
-
-lib/src/storage/period_repository.dart

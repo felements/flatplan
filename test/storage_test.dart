@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/storage/period_load_problem.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,13 @@ class _FailingWritesWorkspace extends MemoryWorkspace {
   Future<void> writeString(String name, String content) => failWrites
       ? Future.error(StateError('disk full'))
       : super.writeString(name, content);
+}
+
+/// Holds files the system refuses to read.
+class _UnreadableWorkspace extends MemoryWorkspace {
+  @override
+  Future<String> readString(String name) =>
+      Future.error(FileSystemException('Permission denied', name));
 }
 
 void main() {
@@ -105,6 +114,63 @@ void main() {
       expect(await ws.listFiles(), ['2026-03-uuid-1111.yaml']);
     });
 
+    group('names a new file in ASCII', () {
+      test('for a Cyrillic name', () async {
+        await repo.savePeriod(
+          _period(
+            id: 'uuid',
+            name: 'Декабрь 2026',
+            startDate: DateTime(2026, 12),
+          ),
+        );
+
+        expect(await ws.listFiles(), ['2026-12-dekabr_2026.yaml']);
+      });
+
+      test('numbering two names that fold to the same letters', () async {
+        for (final name in ['Září', 'Zari']) {
+          await repo.savePeriod(
+            _period(id: name, name: name, startDate: DateTime(2026, 9)),
+          );
+        }
+
+        expect(repo.filenameForPeriod('Září'), '2026-09-zari.yaml');
+        expect(repo.filenameForPeriod('Zari'), '2026-09-zari-2.yaml');
+      });
+
+      test('but keeps the name of a file that already exists', () async {
+        final period = _period(
+          id: 'uuid',
+          name: 'Декабрь 2026',
+          startDate: DateTime(2026, 12),
+        );
+        await repo.savePeriod(period);
+        await ws.writeString(
+          '2026-12-2026.yaml',
+          await ws.readString('2026-12-dekabr_2026.yaml'),
+        );
+        await ws.delete('2026-12-dekabr_2026.yaml');
+
+        final reopened = PeriodRepository(workspace: ws);
+        await reopened.loadAll();
+        await reopened.savePeriod(period.copyWith(baseCurrency: 'CZK'));
+
+        expect(await ws.listFiles(), ['2026-12-2026.yaml']);
+      });
+
+      test('falling back to the id for a script it cannot spell', () async {
+        await repo.savePeriod(
+          _period(
+            id: 'uuid-1111',
+            name: 'दिसंबर',
+            startDate: DateTime(2026, 12),
+          ),
+        );
+
+        expect(await ws.listFiles(), ['2026-12-uuid-1111.yaml']);
+      });
+    });
+
     test('loadAll reports malformed YAML and still returns valid periods',
         () async {
       await repo.savePeriod(_period(id: 'good-uuid', name: 'March 2026'));
@@ -116,7 +182,14 @@ void main() {
       expect(result.failures.length, 1);
       expect(result.failures.single.fileName, 'broken.yaml');
       expect(result.failures.single.location, 'in-memory/broken.yaml');
-      expect(result.failures.single.message, contains('line 1'));
+      expect(
+        result.failures.single.problem,
+        const PeriodYamlInvalid(
+          line: 1,
+          column: 11,
+          detail: "While parsing a flow sequence, expected ',' or ']'.",
+        ),
+      );
     });
 
     test('loadAll reports a document whose top level is not a mapping',
@@ -127,19 +200,119 @@ void main() {
 
       expect(result.periods, isEmpty);
       expect(result.failures.single.fileName, 'list.yaml');
-      expect(result.failures.single.message, contains('not a mapping'));
+      expect(result.failures.single.problem, const PeriodNotAMapping());
     });
 
-    test('loadAll reports a period with an invalid field', () async {
-      await ws.writeString(
-        'bad_field.yaml',
-        'id: x\nname: y\nstart_date: not-a-date\n',
+    group('loadAll names the field that cannot be read and its line', () {
+      /// The problem of a period file that is [lines].
+      Future<PeriodLoadProblem> problemIn(List<String> lines) async {
+        await ws.writeString('bad_field.yaml', lines.join('\n'));
+
+        final result = await repo.loadAll();
+
+        expect(result.periods, isEmpty);
+        expect(result.failures.single.fileName, 'bad_field.yaml');
+        return result.failures.single.problem;
+      }
+
+      const valid = [
+        'base_currency: EUR',
+        'id: x',
+        'last_modified: "2026-03-01"',
+        'name: March',
+        'start_date: "2026-03-01"',
+      ];
+
+      /// [valid] with the line of [field] replaced by [line].
+      List<String> having(String field, String line) => [
+        for (final original in valid)
+          original.startsWith('$field:') ? line : original,
+      ];
+
+      test('when it is empty', () async {
+        expect(
+          await problemIn(having('name', 'name:')),
+          const PeriodFieldMissing('name', line: 4),
+        );
+      });
+
+      test('when it is missing, where its entry starts', () async {
+        expect(
+          await problemIn([
+            '# My budget',
+            ...valid.where((line) => !line.startsWith('name:')),
+          ]),
+          const PeriodFieldMissing('name', line: 2),
+        );
+      });
+
+      test('when it does not parse, with the reason', () async {
+        expect(
+          await problemIn(having('start_date', 'start_date: not-a-date')),
+          isA<PeriodFieldInvalid>()
+              .having((p) => p.field, 'field', 'start_date')
+              .having((p) => p.line, 'line', 5)
+              .having((p) => p.detail, 'detail', contains('Invalid date')),
+        );
+      });
+
+      test('when it is of another type', () async {
+        expect(
+          await problemIn(having('name', 'name: 2026')),
+          isA<PeriodFieldInvalid>()
+              .having((p) => p.field, 'field', 'name')
+              .having((p) => p.line, 'line', 4)
+              .having((p) => p.detail, 'detail', isNotEmpty),
+        );
+      });
+
+      test('in the category it belongs to', () async {
+        expect(
+          await problemIn([
+            ...valid,
+            'categories:',
+            '  - id: food',
+            '    name: Food',
+            '  - id: rent',
+            '    limit: 500',
+          ]),
+          const PeriodFieldMissing('name', line: 9),
+        );
+      });
+
+      test('in a payment of a category', () async {
+        expect(
+          await problemIn([
+            ...valid,
+            'categories:',
+            '  - id: food',
+            '    name: Food',
+            '    planned_expenses:',
+            '      - id: shop',
+            '        description: Weekly shop',
+            '        amount: much',
+          ]),
+          isA<PeriodFieldInvalid>()
+              .having((p) => p.field, 'field', 'amount')
+              .having((p) => p.line, 'line', 12),
+        );
+      });
+    });
+
+    test('loadAll reports a file the system would not let it read', () async {
+      final unreadable = _UnreadableWorkspace();
+      await unreadable.writeString('locked.yaml', 'id: x\n');
+
+      final result = await PeriodRepository(workspace: unreadable).loadAll();
+
+      expect(
+        result.failures.single.problem,
+        isA<PeriodUnreadable>().having(
+          (p) => p.detail,
+          'detail',
+          contains('Permission denied'),
+        ),
       );
-
-      final result = await repo.loadAll();
-
-      expect(result.periods, isEmpty);
-      expect(result.failures.single.fileName, 'bad_field.yaml');
     });
 
     test('loadAll ignores files that are not yaml', () async {

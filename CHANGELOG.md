@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A local folder whose access was refused (macOS) says so plainly, `FlatPlan could not open "/x": access was denied. Choose the folder again in the vault settings.`, where it used to quote the system's "FileSystemException".
 - A GitLab server that answers an error with an empty message no longer leaves an empty line in the vault wizard; the wizard shows the HTTP status ("HTTP 500"), and the vault's status line reads "Sync failed: HTTP 500" where it read only "Sync failed".
 - A vault wizard that meets a busy or rate-limited server (HTTP 429, 502, 503 or 504, or GitHub's rate limit) no longer says "will retry later", because the wizard does not retry: it reads "git.example.org answered 503. Try again in a moment." or "GitHub asked FlatPlan to slow down. Try again in a moment.". The sync status keeps "will retry later".
+- A new period named in Russian, Ukrainian, Georgian or with accented Latin letters gets a readable file name: "Декабрь 2026" is saved as `2026-12-dekabr_2026.yaml` and "Září" as `2026-09-zari.yaml`. Those letters used to be dropped (`2026-12-2026.yaml`, `2026-09-z.yaml`). Files that already exist keep their names.
+- A period file with a missing or wrong field says which one, and on which line, in Settings (`line 9: missing field "name"`, `line 5: invalid field "start_date": Invalid date format`), where it used to show "type 'Null' is not a subtype of type 'String' in type cast".
 
 ### Planned
 - Multi-currency support

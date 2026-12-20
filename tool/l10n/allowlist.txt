@@ -3,7 +3,6 @@
 # One entry per line:
 #   path:literal   the literal as the report shows it (between its quotes)
 #   path:*         every literal of the file (use sparingly)
-# Files still waiting for the extraction are in unmigrated.txt, not here.
 
 # The window title (a brand name) and the font families.
 lib/main.dart:FlatPlan

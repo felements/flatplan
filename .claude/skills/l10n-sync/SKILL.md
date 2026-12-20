@@ -29,7 +29,6 @@ Design: `docs/superpowers/specs/2026-12-18-internationalization-design.md`.
 | `lib/l10n/GLOSSARY.md` | terms per language, form of address, style rules | you, reviewed by the author in the PR |
 | `lib/l10n/translation_state.json` | locale → key → hash of the English each translation was made from | `--record` only |
 | `tool/l10n/allowlist.txt` | machine text the hard-coded scan ignores | you, machine text only |
-| `tool/l10n/unmigrated.txt` | files whose text is not extracted yet | only ever shrinks |
 
 ## The loop
 
@@ -60,22 +59,18 @@ Run from the repository root:
 ```bash
 mkdir -p build    # git-ignored; holds this run's report and PR body
 dart run tool/l10n/check.dart --json > build/l10n_check.json; echo "exit $?"
-jq '{bugs, template, locales, unmigratedWithoutHits, l10nImports,
-  hardcoded: [.hardcoded[] | select(.unmigrated | not)]}' build/l10n_check.json
+jq '{bugs, template, locales, l10nImports, hardcoded}' build/l10n_check.json
 ```
 
 Exit 0: no bug. Exit 1: bugs, sorted out by the table below. Exit 2: a usage
 error, an input file the check cannot read (the one line on stderr names it)
-or not the repository root; the file then holds no JSON. The `jq` filter
-drops hits in files `unmigrated.txt` lists: they are not bugs and not this
-skill's work.
+or not the repository root; the file then holds no JSON.
 
 | Report entry | Action |
 |--------------|--------|
 | `locales.<loc>.missing`, `.stale` | the work queue: step 4 |
-| `hardcoded` (after the filter) | step 3 |
+| `hardcoded` | step 3 |
 | `locales.<loc>.orphaned` | delete those keys in step 4 |
-| `unmigratedWithoutHits` | delete those lines from `unmigrated.txt` |
 | a locale's `placeholderMismatch` or `pluralGaps` on a key that is also in its `stale` | an English edit broke that translation: handle it as "Changing English text that already has translations" (below) says, then translate the key again in step 4 |
 | any other bug: `template.noDescription`, `.malformed`, `.pluralGaps`, `.pluralErrors`; a locale's `placeholderMismatch` or `pluralGaps` on a key not in its `stale`, `empty`, `pluralErrors`, `noLanguageName`; `l10nImports` | **stop and report to the user.** `flutter test` fails on these, so `main` should never hold them; find out how one got in before translating on top of it |
 
@@ -91,17 +86,15 @@ For each remaining `hardcoded` hit:
   - counts as ICU plurals (`{count, plural, one{{count} payment} other{{count} payments}}`,
     `count` typed `int`), never `count == 1 ? … : …` in Dart; choices by
     type as ICU `select`;
-  - amounts and dates formatted in Dart with
-    `AppLocalizations.of(context).localeName` and passed in as `String`
-    placeholders.
-- **In a view or component**, replace the literal with
-  `AppLocalizations.of(context).<key>`.
+  - amounts and dates formatted in Dart with `context.formats`
+    (`AppFormats`) and passed in as `String` placeholders.
+- **In a view or component**, replace the literal with `context.l10n.<key>`.
 - **Born outside a view** (`sync/`, `storage/`, `providers/`, `logic/`): those
   layers never build UI text, so no `AppLocalizations` and no widgets there.
   Report a typed value (an enum, a sealed class, a typed exception with its
   arguments) and add its case to the view-side renderer that turns it into
-  text. The typed messages and their renderers arrive with the extraction PR
-  (i18n PR 2).
+  text (`lib/src/components/`: `sync_texts.dart`, `vault_texts.dart`,
+  `connect_texts.dart`, `period_texts.dart`, `error_texts.dart`).
 - **Machine text** (codes, formats, protocol strings, a bare brand name,
   `StateError` / `ArgumentError` programming errors) goes into
   `tool/l10n/allowlist.txt` as `path:literal`, under a `#` comment saying why.
@@ -240,7 +233,7 @@ come back as `missing`, and the next `l10n-sync` run translates them.
 | "Too long for the button or the sidebar, I'll shorten it" | Keep the right translation and fix the layout (wrapping, `Flexible`, an ellipsis with a tooltip). |
 | "`--record --all` every locale so the report comes back clean", or "name every stale key so `--record` stops refusing" | Name only keys you re-translated in this run. A recorded key never shows as stale again, so recording a translation nobody updated hides it for good. |
 | "Copy the English in for now, so `missing` goes away" (or so an orphaned or mismatched key passes) | Leave it missing, or delete the broken key: English shows at runtime and the next run finds it. A copied text gets recorded as translated and never comes back. |
-| "List the file in `unmigrated.txt` to make the check pass" | Extract the text (step 3), or allowlist it if it is machine text. |
+| "Allowlist the text to make the check pass" | Extract it (step 3). `allowlist.txt` is for machine text a user never reads as a sentence. |
 | "Edit `translation_state.json` or `app_localizations*.dart` by hand" | `--record` and `flutter gen-l10n` write them. |
 | "`=1{…}` reads nicer than `one{…}`" | Use `one`. With both, Russian and Ukrainian 21 break. |
 | "Translate GitHub's menu path or the permission names" | Text quoted from a provider's page stays English, as the provider shows it. |

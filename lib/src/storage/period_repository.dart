@@ -5,6 +5,8 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:yaml/yaml.dart';
 
 import '../models/models.dart';
+import 'file_slug.dart';
+import 'period_load_problem.dart';
 import 'period_yaml.dart';
 import 'vault_workspace.dart';
 
@@ -19,14 +21,13 @@ class PeriodLoadFailure {
   /// the vault's display path plus the file name.
   final String location;
 
-  /// A human-readable reason the file could not be read, including the
-  /// line and column when the YAML parser reported one.
-  final String message;
+  /// Why the file could not be read.
+  final PeriodLoadProblem problem;
 
   const PeriodLoadFailure({
     required this.fileName,
     required this.location,
-    required this.message,
+    required this.problem,
   });
 
   @override
@@ -34,10 +35,10 @@ class PeriodLoadFailure {
       other is PeriodLoadFailure &&
       other.fileName == fileName &&
       other.location == location &&
-      other.message == message;
+      other.problem == problem;
 
   @override
-  int get hashCode => Object.hash(fileName, location, message);
+  int get hashCode => Object.hash(fileName, location, problem);
 }
 
 /// The outcome of reading every period file in the vault:
@@ -92,35 +93,40 @@ class PeriodRepository {
     final idToFilename = <String, String>{};
     final failedFilenames = <String>{};
 
+    void fail(String fileName, PeriodLoadProblem problem) {
+      final location = '${workspace.displayPath}/$fileName';
+      failedFilenames.add(fileName);
+      failures.add(
+        PeriodLoadFailure(
+          fileName: fileName,
+          location: location,
+          problem: problem,
+        ),
+      );
+      log(
+        'Failed to load period from $location: $problem',
+        name: 'flatplan.storage',
+      );
+    }
+
     for (final fileName in await workspace.listFiles()) {
       if (!fileName.endsWith('.yaml') || isConflictFile(fileName)) continue;
+      final sources = Map<Map<String, dynamic>, YamlMap>.identity();
       try {
         final content = await workspace.readString(fileName);
         if (content.trim().isEmpty) continue;
 
         final yamlDoc = loadYaml(content);
         if (yamlDoc is! YamlMap) {
-          throw const FormatException('top level is not a mapping');
+          fail(fileName, const PeriodNotAMapping());
+          continue;
         }
-        final map = _cloneYamlNode(yamlDoc) as Map<String, dynamic>;
+        final map = _cloneYamlNode(yamlDoc, sources) as Map<String, dynamic>;
         final period = Period.fromJson(map);
         idToFilename[period.id] = fileName;
         periods.add(period);
       } catch (e) {
-        final message = _describeLoadError(e);
-        final location = '${workspace.displayPath}/$fileName';
-        failedFilenames.add(fileName);
-        failures.add(
-          PeriodLoadFailure(
-            fileName: fileName,
-            location: location,
-            message: message,
-          ),
-        );
-        log(
-          'Failed to load period from $location: $message',
-          name: 'flatplan.storage',
-        );
+        fail(fileName, _problemOf(e, sources));
       }
     }
 
@@ -135,27 +141,38 @@ class PeriodRepository {
     return PeriodLoadResult(periods: periods, failures: failures);
   }
 
-  /// Turns a load error into a message a user can act on.
-  String _describeLoadError(Object error) {
-    if (error is YamlException) {
-      final span = error.span;
-      if (span != null) {
-        return 'line ${span.start.line + 1}, '
-            'column ${span.start.column + 1}: ${error.message}';
-      }
-      return error.message;
+  /// The [error] that stopped a file from loading, as a typed problem.
+  ///
+  /// [sources] holds the YAML each map handed to the models was made from; it
+  /// tells on which line a field is.
+  static PeriodLoadProblem _problemOf(
+    Object error,
+    Map<Map<String, dynamic>, YamlMap> sources,
+  ) {
+    switch (error) {
+      case YamlException(:final message, span: final span?):
+        return PeriodYamlInvalid(
+          line: span.start.line + 1,
+          column: span.start.column + 1,
+          detail: message,
+        );
+      case CheckedFromJsonException(:final map, key: final field?)
+          when sources[map] != null:
+        final entry = sources[map]!;
+        final value = entry.nodes[field];
+        final line = (value ?? entry).span.start.line + 1;
+        return value?.value == null
+            ? PeriodFieldMissing(field, line: line)
+            : PeriodFieldInvalid(
+                field,
+                line: line,
+                detail: error.message ?? '${error.innerError}',
+              );
+      case FormatException(:final message):
+        return PeriodUnreadable(detail: message);
+      default:
+        return PeriodUnreadable(detail: '$error');
     }
-    if (error is CheckedFromJsonException) {
-      final field = error.key;
-      final detail = error.message ?? error.innerError?.toString() ?? '';
-      return field == null
-          ? 'invalid period data: $detail'
-          : 'invalid or missing field "$field": $detail';
-    }
-    if (error is FormatException) {
-      return error.message;
-    }
-    return error.toString();
   }
 
   /// Saves a period to its YAML file.
@@ -228,22 +245,16 @@ class PeriodRepository {
   }
 
   Future<String> _newFilename(Period period) async {
-    var sanitizedName = period.name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
-        .replaceAll(RegExp(r'^_+|_+$'), '');
-
-    if (sanitizedName.isEmpty) {
-      sanitizedName = period.id;
-    }
+    var slug = asciiSlug(period.name);
+    if (slug.isEmpty) slug = period.id;
 
     final String base;
-    if (sanitizedName.contains('template')) {
-      base = sanitizedName;
+    if (slug.contains('template')) {
+      base = slug;
     } else {
       final yyyy = period.startDate.year.toString();
       final mm = period.startDate.month.toString().padLeft(2, '0');
-      base = '$yyyy-$mm-$sanitizedName';
+      base = '$yyyy-$mm-$slug';
     }
 
     return _freeFilename(base);
@@ -279,16 +290,21 @@ class PeriodRepository {
     return null;
   }
 
-  /// recursively converts YamlMap/YamlList to standard Dart Map/List
-  dynamic _cloneYamlNode(dynamic node) {
+  /// Recursively converts YamlMap/YamlList to standard Dart Map/List, noting
+  /// in [sources] which YamlMap each new map came from.
+  dynamic _cloneYamlNode(
+    dynamic node,
+    Map<Map<String, dynamic>, YamlMap> sources,
+  ) {
     if (node is YamlMap) {
       final map = <String, dynamic>{};
       node.forEach((key, value) {
-        map[key.toString()] = _cloneYamlNode(value);
+        map[key.toString()] = _cloneYamlNode(value, sources);
       });
+      sources[map] = node;
       return map;
     } else if (node is YamlList) {
-      return node.map((e) => _cloneYamlNode(e)).toList();
+      return node.map((e) => _cloneYamlNode(e, sources)).toList();
     } else {
       return node;
     }

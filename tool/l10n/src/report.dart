@@ -1,6 +1,6 @@
-// The whole check: reads the ARB files, the translation state, the
-// allowlist and the unmigrated list from a repository, and reports what is
-// a bug (exit 1) and what is the l10n-sync skill's work queue (exit 0).
+// The whole check: reads the ARB files, the translation state and the
+// allowlist from a repository, and reports what is a bug (exit 1) and what is
+// the l10n-sync skill's work queue (exit 0).
 //
 // Plain Dart: no Flutter import, so the check script runs under `dart run`.
 import 'dart:convert';
@@ -21,17 +21,12 @@ const arbFolder = 'lib/l10n';
 /// made from, relative to the repository root.
 const translationStatePath = 'lib/l10n/translation_state.json';
 
-/// The files the extraction still has to migrate, relative to the repository
-/// root. A hard-coded hit in one of them is reported but is not a bug.
-const unmigratedPath = 'tool/l10n/unmigrated.txt';
-
 /// Everything one run of the check found.
 class CheckReport {
   CheckReport({
     required this.template,
     required this.locales,
     required this.hardcoded,
-    required this.unmigrated,
     this.l10nImports = const [],
   });
 
@@ -41,11 +36,8 @@ class CheckReport {
   /// One report per translation, by locale name, sorted.
   final Map<String, LocaleReport> locales;
 
-  /// Every hard-coded hit, sorted by file and line.
+  /// Every hard-coded hit, sorted by file and line (bugs).
   final List<HardcodedHit> hardcoded;
-
-  /// The files listed in `unmigrated.txt`.
-  final Set<String> unmigrated;
 
   /// Imports of the translations in storage, sync or logic code, sorted by
   /// file and line (bugs).
@@ -54,35 +46,12 @@ class CheckReport {
   List<String> get noDescription => template.noDescription;
   List<PluralGap> get templatePluralGaps => template.pluralGaps;
 
-  /// Hits in files `unmigrated.txt` lists: known, not bugs.
-  List<HardcodedHit> get unmigratedHits => [
-    for (final hit in hardcoded)
-      if (unmigrated.contains(hit.file)) hit,
-  ];
-
-  /// Hits anywhere else: bugs.
-  List<HardcodedHit> get hardcodedBugs => [
-    for (final hit in hardcoded)
-      if (!unmigrated.contains(hit.file)) hit,
-  ];
-
-  /// Files `unmigrated.txt` lists that no longer have a hit (bugs): a file
-  /// leaves the list once its text is extracted, or once it is gone.
-  List<String> get unmigratedWithoutHits {
-    final withHits = {for (final hit in hardcoded) hit.file};
-    return unmigrated.where((file) => !withHits.contains(file)).toList()
-      ..sort();
-  }
-
   /// One line per bug.
   List<String> get bugs => [
     ...template.bugLines,
     for (final report in locales.values) ...report.bugLines,
-    for (final hit in hardcodedBugs)
+    for (final hit in hardcoded)
       '${hit.file}:${hit.line}: hard-coded text \'${hit.literal}\'',
-    for (final file in unmigratedWithoutHits)
-      '$unmigratedPath lists $file, which has no hard-coded text left: '
-          'drop the line',
     for (final import in l10nImports)
       '${import.file}:${import.line}: imports ${import.uri}; storage, sync '
           'and logic report typed values and leave the text to the views',
@@ -99,11 +68,7 @@ class CheckReport {
       for (final MapEntry(key: locale, value: report) in locales.entries)
         locale: report.toJson(),
     },
-    'hardcoded': [
-      for (final hit in hardcoded)
-        {...hit.toJson(), 'unmigrated': unmigrated.contains(hit.file)},
-    ],
-    'unmigratedWithoutHits': unmigratedWithoutHits,
+    'hardcoded': [for (final hit in hardcoded) hit.toJson()],
     'l10nImports': [for (final import in l10nImports) import.toJson()],
     'bugs': bugs.length,
   };
@@ -117,7 +82,7 @@ class CheckReport {
       for (final line in bugLines) {
         out.writeln('  $line');
       }
-      if (hardcodedBugs.isNotEmpty) {
+      if (hardcoded.isNotEmpty) {
         out.writeln(
           '  Move UI text into $arbFolder/app_$templateLocale.arb; '
           'list machine text in $allowlistPath.',
@@ -141,13 +106,7 @@ class CheckReport {
       );
     }
 
-    final unmigratedFiles = {for (final hit in unmigratedHits) hit.file};
-    out.writeln(
-      'Hard-coded strings: '
-      '${unmigratedHits.length} in ${unmigratedFiles.length} unmigrated '
-      'files ($unmigratedPath), '
-      '${countOf(hardcodedBugs.length, 'bug')} elsewhere',
-    );
+    out.writeln('Hard-coded strings: ${hardcoded.length}');
 
     out.write(
       bugLines.isEmpty
@@ -167,7 +126,6 @@ CheckReport buildReport({
   required List<Arb> translations,
   required Map<String, Map<String, String>> state,
   required List<HardcodedHit> hardcoded,
-  required Set<String> unmigrated,
   List<L10nImport> l10nImports = const [],
 }) {
   final sorted = [...translations]
@@ -183,7 +141,6 @@ CheckReport buildReport({
         ),
     },
     hardcoded: hardcoded,
-    unmigrated: unmigrated,
     l10nImports: l10nImports,
   );
 }
@@ -205,12 +162,6 @@ CheckReport runChecks(Directory repoRoot) {
     translations: arbs.values.toList(),
     state: readTranslationState(repoRoot),
     hardcoded: scanHardcoded(repoRoot),
-    unmigrated: readCheckInput(
-      File(p.join(repoRoot.path, unmigratedPath)),
-      unmigratedPath,
-      parsePathList,
-      orElse: const <String>{},
-    ),
     l10nImports: scanL10nImports(repoRoot),
   );
 }
