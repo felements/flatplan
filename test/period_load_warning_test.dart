@@ -1,16 +1,19 @@
 import 'package:flatplan/src/components/period_load_warning.dart';
+import 'package:flatplan/src/storage/period_load_problem.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/localized_app.dart';
 
-PeriodLoadFailure _failure(String fileName, String message) =>
-    PeriodLoadFailure(
-      fileName: fileName,
-      location: '/periods/$fileName',
-      message: message,
-    );
+PeriodLoadFailure _failure(
+  String fileName, [
+  PeriodLoadProblem problem = const PeriodNotAMapping(),
+]) => PeriodLoadFailure(
+  fileName: fileName,
+  location: '/periods/$fileName',
+  problem: problem,
+);
 
 Widget _wrap(Widget child) => localizedApp(Scaffold(body: child));
 
@@ -28,7 +31,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         PeriodLoadBanner(
-          failures: [_failure('broken.yaml', 'line 1, column 1: bad')],
+          failures: [_failure('broken.yaml')],
           onViewDetails: () {},
         ),
       ),
@@ -42,7 +45,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         PeriodLoadBanner(
-          failures: [_failure('a.yaml', 'boom'), _failure('b.yaml', 'boom')],
+          failures: [_failure('a.yaml'), _failure('b.yaml')],
           onViewDetails: () => tapped++,
         ),
       ),
@@ -63,8 +66,15 @@ void main() {
       _wrap(
         PeriodLoadFailureList(
           failures: [
-            _failure('2026-03-march.yaml', 'line 4, column 2: bad indentation'),
-            _failure('list.yaml', 'top level is not a mapping'),
+            _failure(
+              '2026-03-march.yaml',
+              const PeriodYamlInvalid(
+                line: 4,
+                column: 2,
+                detail: 'bad indentation',
+              ),
+            ),
+            _failure('list.yaml', const PeriodNotAMapping()),
           ],
         ),
       ),

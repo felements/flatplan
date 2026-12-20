@@ -5,4 +5,3 @@
 # check names listed files that have no hits left). Never add a file to it:
 # new UI text goes into app_en.arb in the same PR.
 
-lib/src/storage/period_repository.dart

@@ -6,26 +6,54 @@ part of 'category.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_Category _$CategoryFromJson(Map<String, dynamic> json) => _Category(
-  id: json['id'] as String,
-  name: json['name'] as String,
-  description: json['description'] as String?,
-  type:
-      $enumDecodeNullable(_$CategoryTypeEnumMap, json['type']) ??
-      CategoryType.optionalExpense,
-  limit: (json['limit'] as num?)?.toDouble(),
-  isDailyAllowance: json['is_daily_allowance'] as bool? ?? false,
-  bigPurchaseThreshold: (json['big_purchase_threshold'] as num?)?.toDouble(),
-  plannedExpenses:
-      (json['planned_expenses'] as List<dynamic>?)
-          ?.map((e) => PlannedExpense.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
-  factExpenses:
-      (json['fact_expenses'] as List<dynamic>?)
-          ?.map((e) => FactExpense.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
+_Category _$CategoryFromJson(Map<String, dynamic> json) => $checkedCreate(
+  '_Category',
+  json,
+  ($checkedConvert) {
+    final val = _Category(
+      id: $checkedConvert('id', (v) => v as String),
+      name: $checkedConvert('name', (v) => v as String),
+      description: $checkedConvert('description', (v) => v as String?),
+      type: $checkedConvert(
+        'type',
+        (v) =>
+            $enumDecodeNullable(_$CategoryTypeEnumMap, v) ??
+            CategoryType.optionalExpense,
+      ),
+      limit: $checkedConvert('limit', (v) => (v as num?)?.toDouble()),
+      isDailyAllowance: $checkedConvert(
+        'is_daily_allowance',
+        (v) => v as bool? ?? false,
+      ),
+      bigPurchaseThreshold: $checkedConvert(
+        'big_purchase_threshold',
+        (v) => (v as num?)?.toDouble(),
+      ),
+      plannedExpenses: $checkedConvert(
+        'planned_expenses',
+        (v) =>
+            (v as List<dynamic>?)
+                ?.map((e) => PlannedExpense.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            const [],
+      ),
+      factExpenses: $checkedConvert(
+        'fact_expenses',
+        (v) =>
+            (v as List<dynamic>?)
+                ?.map((e) => FactExpense.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            const [],
+      ),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'isDailyAllowance': 'is_daily_allowance',
+    'bigPurchaseThreshold': 'big_purchase_threshold',
+    'plannedExpenses': 'planned_expenses',
+    'factExpenses': 'fact_expenses',
+  },
 );
 
 Map<String, dynamic> _$CategoryToJson(_Category instance) => <String, dynamic>{

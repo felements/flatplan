@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/storage/period_load_problem.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,13 @@ class _FailingWritesWorkspace extends MemoryWorkspace {
   Future<void> writeString(String name, String content) => failWrites
       ? Future.error(StateError('disk full'))
       : super.writeString(name, content);
+}
+
+/// Holds files the system refuses to read.
+class _UnreadableWorkspace extends MemoryWorkspace {
+  @override
+  Future<String> readString(String name) =>
+      Future.error(FileSystemException('Permission denied', name));
 }
 
 void main() {
@@ -173,7 +182,14 @@ void main() {
       expect(result.failures.length, 1);
       expect(result.failures.single.fileName, 'broken.yaml');
       expect(result.failures.single.location, 'in-memory/broken.yaml');
-      expect(result.failures.single.message, contains('line 1'));
+      expect(
+        result.failures.single.problem,
+        const PeriodYamlInvalid(
+          line: 1,
+          column: 11,
+          detail: "While parsing a flow sequence, expected ',' or ']'.",
+        ),
+      );
     });
 
     test('loadAll reports a document whose top level is not a mapping',
@@ -184,19 +200,91 @@ void main() {
 
       expect(result.periods, isEmpty);
       expect(result.failures.single.fileName, 'list.yaml');
-      expect(result.failures.single.message, contains('not a mapping'));
+      expect(result.failures.single.problem, const PeriodNotAMapping());
     });
 
-    test('loadAll reports a period with an invalid field', () async {
-      await ws.writeString(
-        'bad_field.yaml',
-        'id: x\nname: y\nstart_date: not-a-date\n',
+    group('loadAll names the field that cannot be read', () {
+      /// The problem of a period file whose lines are [changes] over a valid
+      /// period; a null value leaves the line out.
+      Future<PeriodLoadProblem> problemWith(Map<String, String?> changes) async {
+        final lines = {
+          'id': 'x',
+          'name': 'y',
+          'start_date': '"2026-03-01"',
+          'base_currency': 'EUR',
+          'last_modified': '"2026-03-01"',
+          ...changes,
+        };
+        await ws.writeString('bad_field.yaml', [
+          for (final MapEntry(:key, :value) in lines.entries)
+            if (value != null) '$key: $value\n',
+        ].join());
+
+        final result = await repo.loadAll();
+
+        expect(result.periods, isEmpty);
+        expect(result.failures.single.fileName, 'bad_field.yaml');
+        return result.failures.single.problem;
+      }
+
+      test('when it is missing', () async {
+        expect(
+          await problemWith({'name': null}),
+          const PeriodFieldMissing('name'),
+        );
+      });
+
+      test('when it is empty', () async {
+        expect(
+          await problemWith({'name': ''}),
+          const PeriodFieldMissing('name'),
+        );
+      });
+
+      test('when it does not parse, with the reason', () async {
+        expect(
+          await problemWith({'start_date': 'not-a-date'}),
+          isA<PeriodFieldInvalid>()
+              .having((p) => p.field, 'field', 'start_date')
+              .having((p) => p.detail, 'detail', contains('Invalid date')),
+        );
+      });
+
+      test('when it is of another type', () async {
+        expect(
+          await problemWith({'name': '2026'}),
+          isA<PeriodFieldInvalid>()
+              .having((p) => p.field, 'field', 'name')
+              .having((p) => p.detail, 'detail', isNotEmpty),
+        );
+      });
+
+      test('inside a category', () async {
+        expect(
+          await problemWith({'categories': '[{id: c}]'}),
+          const PeriodFieldMissing('name'),
+        );
+        expect(
+          await problemWith({'categories': '[{id: c, name: n, limit: much}]'}),
+          isA<PeriodFieldInvalid>().having((p) => p.field, 'field', 'limit'),
+        );
+      });
+    });
+
+    test('loadAll reports a file the system would not let it read', () async {
+      final unreadable = _UnreadableWorkspace();
+      await unreadable.writeString('locked.yaml', 'id: x\n');
+
+      final result = await PeriodRepository(workspace: unreadable).loadAll();
+
+      expect(
+        result.failures.single.problem,
+        isA<PeriodUnreadable>().having(
+          (p) => p.detail,
+          'detail',
+          contains('Permission denied'),
+        ),
       );
-
-      final result = await repo.loadAll();
-
-      expect(result.periods, isEmpty);
-      expect(result.failures.single.fileName, 'bad_field.yaml');
     });
 
     test('loadAll ignores files that are not yaml', () async {

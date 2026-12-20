@@ -6,17 +6,38 @@ part of 'period.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_Period _$PeriodFromJson(Map<String, dynamic> json) => _Period(
-  id: json['id'] as String,
-  name: json['name'] as String,
-  startDate: DateTime.parse(json['start_date'] as String),
-  baseCurrency: json['base_currency'] as String,
-  lastModified: DateTime.parse(json['last_modified'] as String),
-  categories:
-      (json['categories'] as List<dynamic>?)
-          ?.map((e) => Category.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const [],
+_Period _$PeriodFromJson(Map<String, dynamic> json) => $checkedCreate(
+  '_Period',
+  json,
+  ($checkedConvert) {
+    final val = _Period(
+      id: $checkedConvert('id', (v) => v as String),
+      name: $checkedConvert('name', (v) => v as String),
+      startDate: $checkedConvert(
+        'start_date',
+        (v) => DateTime.parse(v as String),
+      ),
+      baseCurrency: $checkedConvert('base_currency', (v) => v as String),
+      lastModified: $checkedConvert(
+        'last_modified',
+        (v) => DateTime.parse(v as String),
+      ),
+      categories: $checkedConvert(
+        'categories',
+        (v) =>
+            (v as List<dynamic>?)
+                ?.map((e) => Category.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            const [],
+      ),
+    );
+    return val;
+  },
+  fieldKeyMap: const {
+    'startDate': 'start_date',
+    'baseCurrency': 'base_currency',
+    'lastModified': 'last_modified',
+  },
 );
 
 Map<String, dynamic> _$PeriodToJson(_Period instance) => <String, dynamic>{

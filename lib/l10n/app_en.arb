@@ -545,6 +545,62 @@
     "description": "Explanation above the list of unreadable period files in Settings."
   },
 
+  "periodLoadYamlInvalid": "line {line}, column {column}: {detail}",
+  "@periodLoadYamlInvalid": {
+    "description": "Under the name of an unreadable period file in Settings: where in the file the error is and what it is. A short technical note, not a sentence, so it starts in lower case.",
+    "placeholders": {
+      "line": {
+        "type": "int",
+        "description": "Line number in the file, counted from 1.",
+        "example": "4"
+      },
+      "column": {
+        "type": "int",
+        "description": "Column number in that line, counted from 1.",
+        "example": "2"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The YAML parser's own message, always in English.",
+        "example": "While parsing a flow sequence, expected ',' or ']'."
+      }
+    }
+  },
+
+  "periodLoadNotAMapping": "top level is not a mapping",
+  "@periodLoadNotAMapping": {
+    "description": "Under the name of an unreadable period file in Settings: the file is valid YAML but not a set of \"key: value\" lines (\"mapping\" is YAML's word for that). A short technical note that starts in lower case."
+  },
+
+  "periodLoadFieldMissing": "missing field \"{field}\"",
+  "@periodLoadFieldMissing": {
+    "description": "Under the name of an unreadable period file in Settings: a field the file must have is absent or empty. A short technical note that starts in lower case.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "The field's name as the file spells it; never translated.",
+        "example": "start_date"
+      }
+    }
+  },
+
+  "periodLoadFieldInvalid": "invalid field \"{field}\": {detail}",
+  "@periodLoadFieldInvalid": {
+    "description": "Under the name of an unreadable period file in Settings: a field holds a value that does not fit it. A short technical note that starts in lower case.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "The field's name as the file spells it; never translated.",
+        "example": "start_date"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The reason as the app's code reported it, always in English.",
+        "example": "Invalid date format"
+      }
+    }
+  },
+
   "tagChipNoComment": "No comment",
   "@tagChipNoComment": {
     "description": "Shown in place of a payment's comment when the payment has none."

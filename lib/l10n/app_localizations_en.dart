@@ -312,6 +312,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.';
 
   @override
+  String periodLoadYamlInvalid({
+    required int line,
+    required int column,
+    required String detail,
+  }) {
+    return 'line $line, column $column: $detail';
+  }
+
+  @override
+  String get periodLoadNotAMapping => 'top level is not a mapping';
+
+  @override
+  String periodLoadFieldMissing({required String field}) {
+    return 'missing field \"$field\"';
+  }
+
+  @override
+  String periodLoadFieldInvalid({
+    required String field,
+    required String detail,
+  }) {
+    return 'invalid field \"$field\": $detail';
+  }
+
+  @override
   String get tagChipNoComment => 'No comment';
 
   @override

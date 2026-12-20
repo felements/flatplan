@@ -6,6 +6,7 @@ import 'package:yaml/yaml.dart';
 
 import '../models/models.dart';
 import 'file_slug.dart';
+import 'period_load_problem.dart';
 import 'period_yaml.dart';
 import 'vault_workspace.dart';
 
@@ -20,14 +21,13 @@ class PeriodLoadFailure {
   /// the vault's display path plus the file name.
   final String location;
 
-  /// A human-readable reason the file could not be read, including the
-  /// line and column when the YAML parser reported one.
-  final String message;
+  /// Why the file could not be read.
+  final PeriodLoadProblem problem;
 
   const PeriodLoadFailure({
     required this.fileName,
     required this.location,
-    required this.message,
+    required this.problem,
   });
 
   @override
@@ -35,10 +35,10 @@ class PeriodLoadFailure {
       other is PeriodLoadFailure &&
       other.fileName == fileName &&
       other.location == location &&
-      other.message == message;
+      other.problem == problem;
 
   @override
-  int get hashCode => Object.hash(fileName, location, message);
+  int get hashCode => Object.hash(fileName, location, problem);
 }
 
 /// The outcome of reading every period file in the vault:
@@ -93,6 +93,22 @@ class PeriodRepository {
     final idToFilename = <String, String>{};
     final failedFilenames = <String>{};
 
+    void fail(String fileName, PeriodLoadProblem problem) {
+      final location = '${workspace.displayPath}/$fileName';
+      failedFilenames.add(fileName);
+      failures.add(
+        PeriodLoadFailure(
+          fileName: fileName,
+          location: location,
+          problem: problem,
+        ),
+      );
+      log(
+        'Failed to load period from $location: $problem',
+        name: 'flatplan.storage',
+      );
+    }
+
     for (final fileName in await workspace.listFiles()) {
       if (!fileName.endsWith('.yaml') || isConflictFile(fileName)) continue;
       try {
@@ -101,27 +117,15 @@ class PeriodRepository {
 
         final yamlDoc = loadYaml(content);
         if (yamlDoc is! YamlMap) {
-          throw const FormatException('top level is not a mapping');
+          fail(fileName, const PeriodNotAMapping());
+          continue;
         }
         final map = _cloneYamlNode(yamlDoc) as Map<String, dynamic>;
         final period = Period.fromJson(map);
         idToFilename[period.id] = fileName;
         periods.add(period);
       } catch (e) {
-        final message = _describeLoadError(e);
-        final location = '${workspace.displayPath}/$fileName';
-        failedFilenames.add(fileName);
-        failures.add(
-          PeriodLoadFailure(
-            fileName: fileName,
-            location: location,
-            message: message,
-          ),
-        );
-        log(
-          'Failed to load period from $location: $message',
-          name: 'flatplan.storage',
-        );
+        fail(fileName, _problemOf(e));
       }
     }
 
@@ -136,28 +140,23 @@ class PeriodRepository {
     return PeriodLoadResult(periods: periods, failures: failures);
   }
 
-  /// Turns a load error into a message a user can act on.
-  String _describeLoadError(Object error) {
-    if (error is YamlException) {
-      final span = error.span;
-      if (span != null) {
-        return 'line ${span.start.line + 1}, '
-            'column ${span.start.column + 1}: ${error.message}';
-      }
-      return error.message;
-    }
-    if (error is CheckedFromJsonException) {
-      final field = error.key;
-      final detail = error.message ?? error.innerError?.toString() ?? '';
-      return field == null
-          ? 'invalid period data: $detail'
-          : 'invalid or missing field "$field": $detail';
-    }
-    if (error is FormatException) {
-      return error.message;
-    }
-    return error.toString();
-  }
+  /// The [error] that stopped a file from loading, as a typed problem.
+  static PeriodLoadProblem _problemOf(Object error) => switch (error) {
+    YamlException(:final message, span: final span?) => PeriodYamlInvalid(
+      line: span.start.line + 1,
+      column: span.start.column + 1,
+      detail: message,
+    ),
+    CheckedFromJsonException(:final map, key: final field?) =>
+      map[field] == null
+          ? PeriodFieldMissing(field)
+          : PeriodFieldInvalid(
+              field,
+              detail: error.message ?? '${error.innerError}',
+            ),
+    FormatException(:final message) => PeriodUnreadable(detail: message),
+    _ => PeriodUnreadable(detail: '$error'),
+  };
 
   /// Saves a period to its YAML file.
   ///

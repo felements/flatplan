@@ -5,3 +5,6 @@ targets:
         options:
           field_rename: snake
           explicit_to_json: true
+          # fromJson names the field it could not read, so an unreadable period
+          # file can say which one is wrong.
+          checked: true

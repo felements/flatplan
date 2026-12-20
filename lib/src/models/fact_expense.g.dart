@@ -6,13 +6,21 @@ part of 'fact_expense.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_FactExpense _$FactExpenseFromJson(Map<String, dynamic> json) => _FactExpense(
-  id: json['id'] as String,
-  amount: (json['amount'] as num).toDouble(),
-  description: json['description'] as String?,
-  timestamp: DateTime.parse(json['timestamp'] as String),
-  linkedPlannedExpenseId: json['linked_planned_expense_id'] as String?,
-);
+_FactExpense _$FactExpenseFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate('_FactExpense', json, ($checkedConvert) {
+  final val = _FactExpense(
+    id: $checkedConvert('id', (v) => v as String),
+    amount: $checkedConvert('amount', (v) => (v as num).toDouble()),
+    description: $checkedConvert('description', (v) => v as String?),
+    timestamp: $checkedConvert('timestamp', (v) => DateTime.parse(v as String)),
+    linkedPlannedExpenseId: $checkedConvert(
+      'linked_planned_expense_id',
+      (v) => v as String?,
+    ),
+  );
+  return val;
+}, fieldKeyMap: const {'linkedPlannedExpenseId': 'linked_planned_expense_id'});
 
 Map<String, dynamic> _$FactExpenseToJson(_FactExpense instance) =>
     <String, dynamic>{

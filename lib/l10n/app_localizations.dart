@@ -526,6 +526,37 @@ abstract class AppLocalizations {
   /// **'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.'**
   String get periodLoadListHint;
 
+  /// Under the name of an unreadable period file in Settings: where in the file the error is and what it is. A short technical note, not a sentence, so it starts in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'line {line}, column {column}: {detail}'**
+  String periodLoadYamlInvalid({
+    required int line,
+    required int column,
+    required String detail,
+  });
+
+  /// Under the name of an unreadable period file in Settings: the file is valid YAML but not a set of "key: value" lines ("mapping" is YAML's word for that). A short technical note that starts in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'top level is not a mapping'**
+  String get periodLoadNotAMapping;
+
+  /// Under the name of an unreadable period file in Settings: a field the file must have is absent or empty. A short technical note that starts in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'missing field \"{field}\"'**
+  String periodLoadFieldMissing({required String field});
+
+  /// Under the name of an unreadable period file in Settings: a field holds a value that does not fit it. A short technical note that starts in lower case.
+  ///
+  /// In en, this message translates to:
+  /// **'invalid field \"{field}\": {detail}'**
+  String periodLoadFieldInvalid({
+    required String field,
+    required String detail,
+  });
+
   /// Shown in place of a payment's comment when the payment has none.
   ///
   /// In en, this message translates to:

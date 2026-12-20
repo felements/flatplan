@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../storage/period_repository.dart';
+import 'period_texts.dart';
 
 /// A one-line dashboard warning that some period files could not be read,
 /// pointing the user at Settings for the per-file details.
@@ -117,7 +118,7 @@ class PeriodLoadFailureList extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    failure.message,
+                    periodLoadProblemText(context.l10n, failure.problem),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onErrorContainer.withValues(
                         alpha: 0.8,

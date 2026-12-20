@@ -6,14 +6,21 @@ part of 'planned_expense.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_PlannedExpense _$PlannedExpenseFromJson(Map<String, dynamic> json) =>
-    _PlannedExpense(
-      id: json['id'] as String,
-      description: json['description'] as String,
-      amount: (json['amount'] as num).toDouble(),
-      dueDate: DueDate.fromJson(json['due_date'] as Map<String, dynamic>),
-      isCompleted: json['is_completed'] as bool? ?? false,
-    );
+_PlannedExpense _$PlannedExpenseFromJson(
+  Map<String, dynamic> json,
+) => $checkedCreate('_PlannedExpense', json, ($checkedConvert) {
+  final val = _PlannedExpense(
+    id: $checkedConvert('id', (v) => v as String),
+    description: $checkedConvert('description', (v) => v as String),
+    amount: $checkedConvert('amount', (v) => (v as num).toDouble()),
+    dueDate: $checkedConvert(
+      'due_date',
+      (v) => DueDate.fromJson(v as Map<String, dynamic>),
+    ),
+    isCompleted: $checkedConvert('is_completed', (v) => v as bool? ?? false),
+  );
+  return val;
+}, fieldKeyMap: const {'dueDate': 'due_date', 'isCompleted': 'is_completed'});
 
 Map<String, dynamic> _$PlannedExpenseToJson(_PlannedExpense instance) =>
     <String, dynamic>{
