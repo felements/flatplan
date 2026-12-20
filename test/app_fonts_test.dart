@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import 'package:flatplan/src/app_fonts.dart';
+import 'package:flatplan/src/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yaml/yaml.dart';
 
 import 'helpers/font_tables.dart';
@@ -73,5 +76,39 @@ void main() {
     for (final path in [outfitAsset, companionAsset, outfitLicense, companionLicense]) {
       expect(File(path).existsSync(), isTrue, reason: path);
     }
+  });
+
+  List<TextStyle> styles(TextTheme theme) => [
+    for (final style in [
+      theme.displayLarge, theme.displayMedium, theme.displaySmall,
+      theme.headlineLarge, theme.headlineMedium, theme.headlineSmall,
+      theme.titleLarge, theme.titleMedium, theme.titleSmall,
+      theme.bodyLarge, theme.bodyMedium, theme.bodySmall,
+      theme.labelLarge, theme.labelMedium, theme.labelSmall,
+    ])
+      style!,
+  ];
+
+  test('every text style of both themes draws Outfit first and Google Sans after it', () {
+    for (final theme in [AppTheme.darkTheme, AppTheme.lightTheme]) {
+      for (final style in styles(theme.textTheme)) {
+        expect(style.fontFamily, 'Outfit');
+        expect(style.fontFamilyFallback, ['Google Sans']);
+      }
+      for (final style in styles(theme.primaryTextTheme)) {
+        expect(style.fontFamilyFallback, ['Google Sans']);
+      }
+    }
+  });
+
+  test("the theme's families are the ones pubspec declares", () {
+    final declared = declaredFamilies().keys;
+    expect(declared, contains(AppFonts.primary));
+    expect(declared, containsAll(AppFonts.fallback));
+  });
+
+  test('a monospace style keeps the companion', () {
+    final mono = AppTheme.darkTheme.textTheme.bodyMedium!.copyWith(fontFamily: 'monospace');
+    expect(mono.fontFamilyFallback, ['Google Sans']);
   });
 }
