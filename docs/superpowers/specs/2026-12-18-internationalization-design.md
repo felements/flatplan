@@ -283,6 +283,14 @@ shown early, so that if the author has picked by then, the fonts land before
 the first wave of translations; if not, the first wave ships on the system
 fallback and the fonts follow.
 
+**Picked (2026-12-20): Google Sans for both scripts.** Of the candidates
+(Cyrillic: Google Sans, SN Pro, Commissioner; Georgian: Google Sans, Noto Sans
+Georgian, FiraGO) it has the shapes closest to Outfit's, covers both scripts
+and ₽ ₴ ₾ ₺, and is the closest Georgian in height (3 % above Outfit). It is
+bundled cut down to Cyrillic, Georgian and those signs, weights 400–700
+(`tool/fonts/build_companion.sh`); `doc/08_design_guidelines.md` records the
+pairing.
+
 ### Layout
 
 German and Georgian run long. Every screen and dialog is checked in `de` and
