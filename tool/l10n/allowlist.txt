@@ -4,14 +4,18 @@
 #   path:literal   the literal as the report shows it (between its quotes)
 #   path:*         every literal of the file (use sparingly)
 
-# The window title (a brand name) and the font families.
+# The window title (a brand name) and the font families (names pubspec.yaml
+# declares, not UI text).
 lib/main.dart:FlatPlan
-lib/src/app_theme.dart:Outfit
+lib/src/app_fonts.dart:Outfit
+lib/src/app_fonts.dart:Google Sans
 lib/src/views/vault_form_view.dart:monospace
 
-# The sidebar header's brand name, and the icon licence credit in Settings →
-# About: a brand name and a licence credit stay as written in every language.
+# The sidebar header's brand name, the brand name the licence page shows, and
+# the icon licence credit in Settings → About: a brand name and a licence
+# credit stay as written in every language.
 lib/src/views/app_shell.dart:FlatPlan
+lib/src/views/settings_view.dart:FlatPlan
 lib/src/views/settings_view.dart:Budget icons created by Freepik - Flaticon
 
 # The date patterns AppFormats keeps for English, so "26 Dec" and "December 26,

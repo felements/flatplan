@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
 /// The font families FlatPlan bundles (`fonts:` in `pubspec.yaml`).
 ///
 /// Outfit draws Latin letters and every digit. Google Sans, cut down to
@@ -15,4 +18,24 @@ abstract final class AppFonts {
 
   /// The families after [primary], in order.
   static const fallback = [companion];
+
+  /// Each bundled family's licence text, an asset (`assets:` in
+  /// `pubspec.yaml`). The SIL Open Font License asks for it to travel with
+  /// the font.
+  static const licenses = {
+    primary: 'assets/fonts/OFL-Outfit.txt',
+    companion: 'assets/fonts/OFL-GoogleSans.txt',
+  };
+}
+
+/// Adds the bundled fonts' licences to [LicenseRegistry], which the licence
+/// page (Settings → About) lists beside the packages'. The texts are read
+/// from [bundle] (the app's assets by default) only when the page asks.
+void registerFontLicenses({AssetBundle? bundle}) {
+  LicenseRegistry.addLicense(() async* {
+    final assets = bundle ?? rootBundle;
+    for (final MapEntry(key: family, value: asset) in AppFonts.licenses.entries) {
+      yield LicenseEntryWithLineBreaks([family], await assets.loadString(asset));
+    }
+  });
 }

@@ -179,6 +179,10 @@
       }
     }
   },
+  "settingsLicenses": "Open-source licenses",
+  "@settingsLicenses": {
+    "description": "Link in the About section of Settings that opens the licence page: the licences of the open-source packages and of the bundled fonts the app uses. 'Licenses' matches the title of the page it opens."
+  },
 
   "dashboardGreetingMorning": "Good Morning",
   "@dashboardGreetingMorning": {

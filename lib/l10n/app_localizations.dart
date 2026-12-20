@@ -247,6 +247,12 @@ abstract class AppLocalizations {
   /// **'Version: {version}'**
   String settingsVersion({required String version});
 
+  /// Link in the About section of Settings that opens the licence page: the licences of the open-source packages and of the bundled fonts the app uses. 'Licenses' matches the title of the page it opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get settingsLicenses;
+
   /// Greeting at the top of the dashboard before noon; it opens the line that also tells when the period was last revised.
   ///
   /// In en, this message translates to:

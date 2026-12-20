@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flatplan/src/app_fonts.dart';
 import 'package:flatplan/src/app_theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yaml/yaml.dart';
@@ -110,5 +111,24 @@ void main() {
   test('a monospace style keeps the companion', () {
     final mono = AppTheme.darkTheme.textTheme.bodyMedium!.copyWith(fontFamily: 'monospace');
     expect(mono.fontFamilyFallback, ['Google Sans']);
+  });
+
+  group('registerFontLicenses', () {
+    setUp(TestWidgetsFlutterBinding.ensureInitialized);
+    tearDown(LicenseRegistry.reset);
+
+    test("adds both fonts' OFL texts from the bundled assets", () async {
+      registerFontLicenses();
+
+      final entries = await LicenseRegistry.licenses.toList();
+      for (final family in ['Outfit', 'Google Sans']) {
+        final entry = entries.singleWhere(
+          (e) => e.packages.length == 1 && e.packages.single == family,
+          orElse: () => fail('no licence registered for $family'),
+        );
+        final text = entry.paragraphs.map((p) => p.text).join('\n');
+        expect(text, contains('SIL Open Font License'), reason: family);
+      }
+    });
   });
 }

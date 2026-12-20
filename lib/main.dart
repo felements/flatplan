@@ -3,6 +3,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'l10n/app_localizations.dart';
 import 'l10n/delegates.dart';
+import 'src/app_fonts.dart';
 import 'src/app_theme.dart';
 import 'src/components/sync_lifecycle_bridge.dart';
 import 'src/providers/locale_setting_provider.dart';
@@ -10,6 +11,7 @@ import 'src/routing/app_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   // Read the stored language before the first frame, so a chosen language
   // shows from the start instead of the system one for a frame.
   final initialLocale = await readInitialLocale(appLocaleSettingsService());
