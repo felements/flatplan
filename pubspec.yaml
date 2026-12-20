@@ -120,10 +120,21 @@ flutter:
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/to/asset-from-package
 
+  # The bundled fonts' licences, registered with LicenseRegistry at startup
+  # (lib/src/app_fonts.dart) and shown from Settings → About.
+  assets:
+    - assets/fonts/OFL-Outfit.txt
+    - assets/fonts/OFL-GoogleSans.txt
+
   fonts:
     - family: Outfit
       fonts:
         - asset: assets/fonts/Outfit-VariableFont_wght.ttf
+    # Draws only what Outfit lacks: Cyrillic, Georgian, ₽ ₴ ₾ ₺ №.
+    # Built by tool/fonts/build_companion.sh.
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSans-Companion-VariableFont_wght.ttf
 
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
