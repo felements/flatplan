@@ -324,16 +324,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get periodLoadNotAMapping => 'top level is not a mapping';
 
   @override
-  String periodLoadFieldMissing({required String field}) {
-    return 'missing field \"$field\"';
+  String periodLoadFieldMissing({required int line, required String field}) {
+    return 'line $line: missing field \"$field\"';
   }
 
   @override
   String periodLoadFieldInvalid({
+    required int line,
     required String field,
     required String detail,
   }) {
-    return 'invalid field \"$field\": $detail';
+    return 'line $line: invalid field \"$field\": $detail';
   }
 
   @override

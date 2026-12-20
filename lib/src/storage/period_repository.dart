@@ -111,6 +111,7 @@ class PeriodRepository {
 
     for (final fileName in await workspace.listFiles()) {
       if (!fileName.endsWith('.yaml') || isConflictFile(fileName)) continue;
+      final sources = Map<Map<String, dynamic>, YamlMap>.identity();
       try {
         final content = await workspace.readString(fileName);
         if (content.trim().isEmpty) continue;
@@ -120,12 +121,12 @@ class PeriodRepository {
           fail(fileName, const PeriodNotAMapping());
           continue;
         }
-        final map = _cloneYamlNode(yamlDoc) as Map<String, dynamic>;
+        final map = _cloneYamlNode(yamlDoc, sources) as Map<String, dynamic>;
         final period = Period.fromJson(map);
         idToFilename[period.id] = fileName;
         periods.add(period);
       } catch (e) {
-        fail(fileName, _problemOf(e));
+        fail(fileName, _problemOf(e, sources));
       }
     }
 
@@ -141,22 +142,38 @@ class PeriodRepository {
   }
 
   /// The [error] that stopped a file from loading, as a typed problem.
-  static PeriodLoadProblem _problemOf(Object error) => switch (error) {
-    YamlException(:final message, span: final span?) => PeriodYamlInvalid(
-      line: span.start.line + 1,
-      column: span.start.column + 1,
-      detail: message,
-    ),
-    CheckedFromJsonException(:final map, key: final field?) =>
-      map[field] == null
-          ? PeriodFieldMissing(field)
-          : PeriodFieldInvalid(
-              field,
-              detail: error.message ?? '${error.innerError}',
-            ),
-    FormatException(:final message) => PeriodUnreadable(detail: message),
-    _ => PeriodUnreadable(detail: '$error'),
-  };
+  ///
+  /// [sources] holds the YAML each map handed to the models was made from; it
+  /// tells on which line a field is.
+  static PeriodLoadProblem _problemOf(
+    Object error,
+    Map<Map<String, dynamic>, YamlMap> sources,
+  ) {
+    switch (error) {
+      case YamlException(:final message, span: final span?):
+        return PeriodYamlInvalid(
+          line: span.start.line + 1,
+          column: span.start.column + 1,
+          detail: message,
+        );
+      case CheckedFromJsonException(:final map, key: final field?)
+          when sources[map] != null:
+        final entry = sources[map]!;
+        final value = entry.nodes[field];
+        final line = (value ?? entry).span.start.line + 1;
+        return value?.value == null
+            ? PeriodFieldMissing(field, line: line)
+            : PeriodFieldInvalid(
+                field,
+                line: line,
+                detail: error.message ?? '${error.innerError}',
+              );
+      case FormatException(:final message):
+        return PeriodUnreadable(detail: message);
+      default:
+        return PeriodUnreadable(detail: '$error');
+    }
+  }
 
   /// Saves a period to its YAML file.
   ///
@@ -273,16 +290,21 @@ class PeriodRepository {
     return null;
   }
 
-  /// recursively converts YamlMap/YamlList to standard Dart Map/List
-  dynamic _cloneYamlNode(dynamic node) {
+  /// Recursively converts YamlMap/YamlList to standard Dart Map/List, noting
+  /// in [sources] which YamlMap each new map came from.
+  dynamic _cloneYamlNode(
+    dynamic node,
+    Map<Map<String, dynamic>, YamlMap> sources,
+  ) {
     if (node is YamlMap) {
       final map = <String, dynamic>{};
       node.forEach((key, value) {
-        map[key.toString()] = _cloneYamlNode(value);
+        map[key.toString()] = _cloneYamlNode(value, sources);
       });
+      sources[map] = node;
       return map;
     } else if (node is YamlList) {
-      return node.map((e) => _cloneYamlNode(e)).toList();
+      return node.map((e) => _cloneYamlNode(e, sources)).toList();
     } else {
       return node;
     }

@@ -86,17 +86,15 @@ For each remaining `hardcoded` hit:
   - counts as ICU plurals (`{count, plural, one{{count} payment} other{{count} payments}}`,
     `count` typed `int`), never `count == 1 ? … : …` in Dart; choices by
     type as ICU `select`;
-  - amounts and dates formatted in Dart with
-    `AppLocalizations.of(context).localeName` and passed in as `String`
-    placeholders.
-- **In a view or component**, replace the literal with
-  `AppLocalizations.of(context).<key>`.
+  - amounts and dates formatted in Dart with `context.formats`
+    (`AppFormats`) and passed in as `String` placeholders.
+- **In a view or component**, replace the literal with `context.l10n.<key>`.
 - **Born outside a view** (`sync/`, `storage/`, `providers/`, `logic/`): those
   layers never build UI text, so no `AppLocalizations` and no widgets there.
   Report a typed value (an enum, a sealed class, a typed exception with its
   arguments) and add its case to the view-side renderer that turns it into
-  text. The typed messages and their renderers arrive with the extraction PR
-  (i18n PR 2).
+  text (`lib/src/components/`: `sync_texts.dart`, `vault_texts.dart`,
+  `connect_texts.dart`, `period_texts.dart`, `error_texts.dart`).
 - **Machine text** (codes, formats, protocol strings, a bare brand name,
   `StateError` / `ArgumentError` programming errors) goes into
   `tool/l10n/allowlist.txt` as `path:literal`, under a `#` comment saying why.

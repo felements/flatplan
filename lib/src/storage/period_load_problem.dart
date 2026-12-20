@@ -52,31 +52,42 @@ final class PeriodNotAMapping extends PeriodLoadProblem {
   Object get _values => ();
 }
 
-/// A field a period cannot do without is absent or empty.
+/// A field that a period, or a category or payment in it, cannot do without is
+/// absent or empty.
 final class PeriodFieldMissing extends PeriodLoadProblem {
-  /// The field as the file spells it, such as `start_date`. It may belong to
-  /// a category or a payment inside the period.
+  /// The field as the file spells it, such as `start_date`.
   final String field;
 
-  const PeriodFieldMissing(this.field);
+  /// The line of the empty field, or the one where the entry without it
+  /// starts; counted from 1.
+  final int line;
+
+  const PeriodFieldMissing(this.field, {required this.line});
 
   @override
-  Object get _values => (field,);
+  Object get _values => (field, line);
 }
 
-/// A field holds a value that does not fit it.
+/// A field of a period, or of a category or payment in it, holds a value that
+/// does not fit it.
 final class PeriodFieldInvalid extends PeriodLoadProblem {
-  /// The field as the file spells it, such as `start_date`. It may belong to
-  /// a category or a payment inside the period.
+  /// The field as the file spells it, such as `start_date`.
   final String field;
+
+  /// The line of its value, counted from 1.
+  final int line;
 
   /// What the conversion reported.
   final String detail;
 
-  const PeriodFieldInvalid(this.field, {required this.detail});
+  const PeriodFieldInvalid(
+    this.field, {
+    required this.line,
+    required this.detail,
+  });
 
   @override
-  Object get _values => (field, detail);
+  Object get _values => (field, line, detail);
 }
 
 /// The file could not be read for a reason that has no text of its own, such

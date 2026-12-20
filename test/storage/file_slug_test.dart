@@ -49,6 +49,18 @@ void main() {
       expect(asciiSlug('е\u0308ж і\u0308жак'), asciiSlug('ёж їжак'));
     });
 
+    test('an apostrophe inside a Cyrillic word does not split it', () {
+      for (final apostrophe in ["'", '\u2019', '\u02BC']) {
+        expect(
+          asciiSlug('П$apostropheятниця, сім$apostropheя'),
+          'pyatnitsya_simya',
+        );
+      }
+      // Elsewhere it separates words, as it always did.
+      expect(asciiSlug("Mom's birthday"), 'mom_s_birthday');
+      expect(asciiSlug("'Відпустка' 2026"), 'vidpustka_2026');
+    });
+
     test('Georgian capitals (Mtavruli) read as the small letters', () {
       expect(asciiSlug('ᲓᲔᲙᲔᲛᲑᲔᲠᲘ'), 'dekemberi');
     });

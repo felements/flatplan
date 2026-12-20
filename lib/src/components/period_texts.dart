@@ -11,11 +11,10 @@ String periodLoadProblemText(AppLocalizations l10n, PeriodLoadProblem problem) {
     PeriodYamlInvalid(:final line, :final column, :final detail) =>
       l10n.periodLoadYamlInvalid(line: line, column: column, detail: detail),
     PeriodNotAMapping() => l10n.periodLoadNotAMapping,
-    PeriodFieldMissing(:final field) => l10n.periodLoadFieldMissing(
-      field: field,
-    ),
-    PeriodFieldInvalid(:final field, :final detail) =>
-      l10n.periodLoadFieldInvalid(field: field, detail: detail),
+    PeriodFieldMissing(:final field, :final line) =>
+      l10n.periodLoadFieldMissing(line: line, field: field),
+    PeriodFieldInvalid(:final field, :final line, :final detail) =>
+      l10n.periodLoadFieldInvalid(line: line, field: field, detail: detail),
     PeriodUnreadable(:final detail) => detail,
   };
 }

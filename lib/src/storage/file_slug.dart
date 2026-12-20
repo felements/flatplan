@@ -12,7 +12,7 @@
 String asciiSlug(String name) {
   final letters = _composeCyrillic(
     _smallGeorgian(name).toLowerCase(),
-  ).replaceAll(_combiningMarks, '');
+  ).replaceAll(_combiningMarks, '').replaceAll(_cyrillicApostrophe, '');
   return letters.runes
       .map(String.fromCharCode)
       .map((letter) => _latin[letter] ?? letter)
@@ -23,6 +23,12 @@ String asciiSlug(String name) {
 
 /// The accents of a decomposed letter, such as the caron of `r` + U+030C.
 final _combiningMarks = RegExp('[\u0300-\u036F]');
+
+/// The Ukrainian apostrophe of "п'ятниця", in the three ways it is typed: a
+/// sign inside a word, like the hard sign, not a break between two.
+final _cyrillicApostrophe = RegExp(
+  "(?<=[а-яёґєії])['\u2019\u02BC](?=[а-яёґєії])",
+);
 
 /// Puts together the Cyrillic letters whose mark makes another letter, so
 /// dropping the marks does not turn a decomposed `й` into `и`.

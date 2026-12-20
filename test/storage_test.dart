@@ -203,22 +203,10 @@ void main() {
       expect(result.failures.single.problem, const PeriodNotAMapping());
     });
 
-    group('loadAll names the field that cannot be read', () {
-      /// The problem of a period file whose lines are [changes] over a valid
-      /// period; a null value leaves the line out.
-      Future<PeriodLoadProblem> problemWith(Map<String, String?> changes) async {
-        final lines = {
-          'id': 'x',
-          'name': 'y',
-          'start_date': '"2026-03-01"',
-          'base_currency': 'EUR',
-          'last_modified': '"2026-03-01"',
-          ...changes,
-        };
-        await ws.writeString('bad_field.yaml', [
-          for (final MapEntry(:key, :value) in lines.entries)
-            if (value != null) '$key: $value\n',
-        ].join());
+    group('loadAll names the field that cannot be read and its line', () {
+      /// The problem of a period file that is [lines].
+      Future<PeriodLoadProblem> problemIn(List<String> lines) async {
+        await ws.writeString('bad_field.yaml', lines.join('\n'));
 
         final result = await repo.loadAll();
 
@@ -227,46 +215,86 @@ void main() {
         return result.failures.single.problem;
       }
 
-      test('when it is missing', () async {
-        expect(
-          await problemWith({'name': null}),
-          const PeriodFieldMissing('name'),
-        );
-      });
+      const valid = [
+        'base_currency: EUR',
+        'id: x',
+        'last_modified: "2026-03-01"',
+        'name: March',
+        'start_date: "2026-03-01"',
+      ];
+
+      /// [valid] with the line of [field] replaced by [line].
+      List<String> having(String field, String line) => [
+        for (final original in valid)
+          original.startsWith('$field:') ? line : original,
+      ];
 
       test('when it is empty', () async {
         expect(
-          await problemWith({'name': ''}),
-          const PeriodFieldMissing('name'),
+          await problemIn(having('name', 'name:')),
+          const PeriodFieldMissing('name', line: 4),
+        );
+      });
+
+      test('when it is missing, where its entry starts', () async {
+        expect(
+          await problemIn([
+            '# My budget',
+            ...valid.where((line) => !line.startsWith('name:')),
+          ]),
+          const PeriodFieldMissing('name', line: 2),
         );
       });
 
       test('when it does not parse, with the reason', () async {
         expect(
-          await problemWith({'start_date': 'not-a-date'}),
+          await problemIn(having('start_date', 'start_date: not-a-date')),
           isA<PeriodFieldInvalid>()
               .having((p) => p.field, 'field', 'start_date')
+              .having((p) => p.line, 'line', 5)
               .having((p) => p.detail, 'detail', contains('Invalid date')),
         );
       });
 
       test('when it is of another type', () async {
         expect(
-          await problemWith({'name': '2026'}),
+          await problemIn(having('name', 'name: 2026')),
           isA<PeriodFieldInvalid>()
               .having((p) => p.field, 'field', 'name')
+              .having((p) => p.line, 'line', 4)
               .having((p) => p.detail, 'detail', isNotEmpty),
         );
       });
 
-      test('inside a category', () async {
+      test('in the category it belongs to', () async {
         expect(
-          await problemWith({'categories': '[{id: c}]'}),
-          const PeriodFieldMissing('name'),
+          await problemIn([
+            ...valid,
+            'categories:',
+            '  - id: food',
+            '    name: Food',
+            '  - id: rent',
+            '    limit: 500',
+          ]),
+          const PeriodFieldMissing('name', line: 9),
         );
+      });
+
+      test('in a payment of a category', () async {
         expect(
-          await problemWith({'categories': '[{id: c, name: n, limit: much}]'}),
-          isA<PeriodFieldInvalid>().having((p) => p.field, 'field', 'limit'),
+          await problemIn([
+            ...valid,
+            'categories:',
+            '  - id: food',
+            '    name: Food',
+            '    planned_expenses:',
+            '      - id: shop',
+            '        description: Weekly shop',
+            '        amount: much',
+          ]),
+          isA<PeriodFieldInvalid>()
+              .having((p) => p.field, 'field', 'amount')
+              .having((p) => p.line, 'line', 12),
         );
       });
     });

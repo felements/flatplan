@@ -526,7 +526,7 @@ abstract class AppLocalizations {
   /// **'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.'**
   String get periodLoadListHint;
 
-  /// Under the name of an unreadable period file in Settings: where in the file the error is and what it is. A short technical note, not a sentence, so it starts in lower case.
+  /// Under the name of an unreadable period file in Settings: where in the file the error is and what it is. A short technical note, not a sentence: it starts in lower case where the language allows.
   ///
   /// In en, this message translates to:
   /// **'line {line}, column {column}: {detail}'**
@@ -536,23 +536,24 @@ abstract class AppLocalizations {
     required String detail,
   });
 
-  /// Under the name of an unreadable period file in Settings: the file is valid YAML but not a set of "key: value" lines ("mapping" is YAML's word for that). A short technical note that starts in lower case.
+  /// Under the name of an unreadable period file in Settings: the file is valid YAML but not a set of "key: value" lines. "Mapping" is YAML's word for such a set: use the word your language's YAML texts use, or say "a set of key: value lines" when there is none. A short technical note, not a sentence: it starts in lower case where the language allows.
   ///
   /// In en, this message translates to:
   /// **'top level is not a mapping'**
   String get periodLoadNotAMapping;
 
-  /// Under the name of an unreadable period file in Settings: a field the file must have is absent or empty. A short technical note that starts in lower case.
+  /// Under the name of an unreadable period file in Settings: a field that a period, or a category or payment in it, must have is absent or empty. A short technical note, not a sentence: it starts in lower case where the language allows.
   ///
   /// In en, this message translates to:
-  /// **'missing field \"{field}\"'**
-  String periodLoadFieldMissing({required String field});
+  /// **'line {line}: missing field \"{field}\"'**
+  String periodLoadFieldMissing({required int line, required String field});
 
-  /// Under the name of an unreadable period file in Settings: a field holds a value that does not fit it. A short technical note that starts in lower case.
+  /// Under the name of an unreadable period file in Settings: a field of a period, or of a category or payment in it, holds a value that does not fit it. A short technical note, not a sentence: it starts in lower case where the language allows.
   ///
   /// In en, this message translates to:
-  /// **'invalid field \"{field}\": {detail}'**
+  /// **'line {line}: invalid field \"{field}\": {detail}'**
   String periodLoadFieldInvalid({
+    required int line,
     required String field,
     required String detail,
   });
