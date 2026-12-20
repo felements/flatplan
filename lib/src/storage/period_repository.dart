@@ -5,6 +5,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:yaml/yaml.dart';
 
 import '../models/models.dart';
+import 'file_slug.dart';
 import 'period_yaml.dart';
 import 'vault_workspace.dart';
 
@@ -228,22 +229,16 @@ class PeriodRepository {
   }
 
   Future<String> _newFilename(Period period) async {
-    var sanitizedName = period.name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
-        .replaceAll(RegExp(r'^_+|_+$'), '');
-
-    if (sanitizedName.isEmpty) {
-      sanitizedName = period.id;
-    }
+    var slug = asciiSlug(period.name);
+    if (slug.isEmpty) slug = period.id;
 
     final String base;
-    if (sanitizedName.contains('template')) {
-      base = sanitizedName;
+    if (slug.contains('template')) {
+      base = slug;
     } else {
       final yyyy = period.startDate.year.toString();
       final mm = period.startDate.month.toString().padLeft(2, '0');
-      base = '$yyyy-$mm-$sanitizedName';
+      base = '$yyyy-$mm-$slug';
     }
 
     return _freeFilename(base);

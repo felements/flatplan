@@ -105,6 +105,63 @@ void main() {
       expect(await ws.listFiles(), ['2026-03-uuid-1111.yaml']);
     });
 
+    group('names a new file in ASCII', () {
+      test('for a Cyrillic name', () async {
+        await repo.savePeriod(
+          _period(
+            id: 'uuid',
+            name: 'Декабрь 2026',
+            startDate: DateTime(2026, 12),
+          ),
+        );
+
+        expect(await ws.listFiles(), ['2026-12-dekabr_2026.yaml']);
+      });
+
+      test('numbering two names that fold to the same letters', () async {
+        for (final name in ['Září', 'Zari']) {
+          await repo.savePeriod(
+            _period(id: name, name: name, startDate: DateTime(2026, 9)),
+          );
+        }
+
+        expect(repo.filenameForPeriod('Září'), '2026-09-zari.yaml');
+        expect(repo.filenameForPeriod('Zari'), '2026-09-zari-2.yaml');
+      });
+
+      test('but keeps the name of a file that already exists', () async {
+        final period = _period(
+          id: 'uuid',
+          name: 'Декабрь 2026',
+          startDate: DateTime(2026, 12),
+        );
+        await repo.savePeriod(period);
+        await ws.writeString(
+          '2026-12-2026.yaml',
+          await ws.readString('2026-12-dekabr_2026.yaml'),
+        );
+        await ws.delete('2026-12-dekabr_2026.yaml');
+
+        final reopened = PeriodRepository(workspace: ws);
+        await reopened.loadAll();
+        await reopened.savePeriod(period.copyWith(baseCurrency: 'CZK'));
+
+        expect(await ws.listFiles(), ['2026-12-2026.yaml']);
+      });
+
+      test('falling back to the id for a script it cannot spell', () async {
+        await repo.savePeriod(
+          _period(
+            id: 'uuid-1111',
+            name: 'दिसंबर',
+            startDate: DateTime(2026, 12),
+          ),
+        );
+
+        expect(await ws.listFiles(), ['2026-12-uuid-1111.yaml']);
+      });
+    });
+
     test('loadAll reports malformed YAML and still returns valid periods',
         () async {
       await repo.savePeriod(_period(id: 'good-uuid', name: 'March 2026'));
