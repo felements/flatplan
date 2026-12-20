@@ -1,0 +1,29 @@
+{
+  "@@locale": "en",
+
+  "languageName": "English",
+  "@languageName": {
+    "description": "This language's own name, shown in the Language picker. Translate as the language calls itself (Русский, Čeština)."
+  },
+
+  "settingsLanguageTitle": "Language",
+  "@settingsLanguageTitle": {
+    "description": "Title of the Language setting in Settings."
+  },
+
+  "settingsLanguageSystem": "System ({language})",
+  "@settingsLanguageSystem": {
+    "description": "The Language picker's option that follows the system language; the language the system setting currently resolves to is shown in brackets.",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "description": "The endonym of the language the system setting currently resolves to (for example Русский or English)."
+      }
+    }
+  },
+
+  "settingsLanguageHint": "FlatPlan follows your system language unless you pick one here.",
+  "@settingsLanguageHint": {
+    "description": "Hint under the Language setting explaining what the System option does."
+  }
+}

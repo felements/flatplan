@@ -100,6 +100,10 @@ flutter_to_debian:
 # The following section is specific to Flutter packages.
 flutter:
 
+  # Regenerates lib/l10n/app_localizations*.dart from the ARB files (l10n.yaml)
+  # on every `flutter pub get` and `flutter run`.
+  generate: true
+
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.
