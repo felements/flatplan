@@ -80,11 +80,10 @@ Future<Map<String, String>> _createAll(StoreHarness h, List<RemotePut> files) as
 Matcher _throwsConflict(List<String> names) =>
     throwsA(isA<RemoteConflict>().having((c) => c.names, 'names', names));
 
-/// The error a store gives for a branch the repository does not have, as
-/// every provider words it.
-Matcher _throwsBranchMissing(String branch) => throwsA(
-  isA<Exception>().having((e) => e.toString(), 'message', contains("Branch '$branch' was not found")),
-);
+/// The error a store gives for a branch the repository does not have, the
+/// same typed problem for every provider.
+Matcher _throwsBranchMissing(String branch) =>
+    throwsA(isA<RemoteBranchMissing>().having((e) => e.branch, 'branch', branch));
 
 /// What every [RemoteStore] must do against a real server, whatever the
 /// provider: the engine's safety rests on these answers. [create] makes a

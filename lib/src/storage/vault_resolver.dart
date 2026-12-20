@@ -12,6 +12,7 @@ import '../sync/sync_scheduler.dart';
 import '../sync/sync_status.dart';
 import 'app_paths.dart';
 import 'security_scoped_bookmarks.dart';
+import 'vault_access_problem.dart';
 import 'vault_secrets.dart';
 import 'vault_workspace.dart';
 
@@ -26,8 +27,8 @@ class OpenVault {
   final SyncScheduler? scheduler;
 
   /// Why the vault could not be opened. The vault stays selected; the UI
-  /// explains and points at the vault's settings.
-  final String? accessError;
+  /// names the problem and points at the vault's settings.
+  final VaultAccessProblem? accessError;
 
   const OpenVault({
     required this.vault,
@@ -46,14 +47,6 @@ class OpenVault {
 /// Turns a [Vault] into an [OpenVault]. Every platform quirk lives here:
 /// macOS bookmarks, folders that may not exist yet, provider lookup.
 class VaultResolver {
-  static const unsupportedKindError =
-      'This vault type is not supported in this version.';
-  static const missingSecretError =
-      'Sign in to this vault again in its settings.';
-  static String missingFolderError(String path) =>
-      'The folder "$path" could not be found. '
-      'Choose it again in the vault settings.';
-
   final AppPaths paths;
   final RemoteStoreRegistry remoteStores;
   final VaultSecrets secrets;
@@ -106,19 +99,18 @@ class VaultResolver {
     var resolvedPath = path;
     final bookmarks = _bookmarks;
     if (bookmarks != null && bookmark != null) {
+      final bool granted;
       try {
         resolvedPath = await bookmarks.resolvePath(bookmark);
-        final granted = await bookmarks.startAccessing(resolvedPath);
-        if (!granted) {
-          throw const FileSystemException('Access to the folder was denied');
-        }
+        granted = await bookmarks.startAccessing(resolvedPath);
       } catch (e) {
         return OpenVault(
           vault: vault,
-          accessError:
-              'FlatPlan could not open "$path" ($e). '
-              'Choose the folder again in the vault settings.',
+          accessError: VaultFolderDenied(path, detail: '$e'),
         );
+      }
+      if (!granted) {
+        return OpenVault(vault: vault, accessError: VaultFolderDenied(path));
       }
     }
 
@@ -126,7 +118,7 @@ class VaultResolver {
     // user-picked folder that is gone is a problem the user must fix.
     final insideApp = p.isWithin(paths.appSupportDir, resolvedPath);
     if (!insideApp && !await Directory(resolvedPath).exists()) {
-      return OpenVault(vault: vault, accessError: missingFolderError(path));
+      return OpenVault(vault: vault, accessError: VaultFolderMissing(path));
     }
     return OpenVault(vault: vault, workspace: DirectoryWorkspace(resolvedPath));
   }
@@ -139,14 +131,17 @@ class VaultResolver {
   ) async {
     final factory = remoteStores.factoryFor(location.kind);
     if (factory == null) {
-      return OpenVault(vault: vault, accessError: unsupportedKindError);
+      return OpenVault(
+        vault: vault,
+        accessError: VaultKindUnsupported(location.kind),
+      );
     }
 
     final secretValues = <String, String>{};
     for (final name in location.secretNames) {
       final value = await secrets.read(vault.id, name);
       if (value == null) {
-        return OpenVault(vault: vault, accessError: missingSecretError);
+        return OpenVault(vault: vault, accessError: const VaultSecretMissing());
       }
       secretValues[name] = value;
     }
@@ -159,7 +154,7 @@ class VaultResolver {
       // credentials) is an access error, not a crash in the app.
       return OpenVault(
         vault: vault,
-        accessError: 'This vault could not be opened: $e',
+        accessError: VaultOpenFailed(detail: '$e'),
       );
     }
     final journal = await SyncJournal.load(paths.journalFor(vault.id));

@@ -1,3 +1,4 @@
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/sync/git_host/git_blob.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
 import 'package:flatplan/src/sync/gitea/gitea_remote_store.dart';
@@ -5,16 +6,36 @@ import 'package:flatplan/src/sync/gitea/gitea_settings.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
+import '../../helpers/forward_request.dart';
+import '../../helpers/localized_app.dart';
 import 'fake_gitea.dart';
 
-/// A [RepositoryChanged] with [status] and exactly [message], which the
-/// engine reports as needing the user's attention.
-Matcher throwsRepositoryChanged(int status, String message) => throwsA(
-  isA<RepositoryChanged>()
-      .having((e) => e.status, 'status', status)
-      .having((e) => e.message, 'message', message)
-      .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isTrue),
+/// A [RemoteRepositoryChanged] of `alice/budget` on Gitea / Forgejo, of kind
+/// [change] (and, for a rename, with [newName]), which the view words as
+/// exactly [text] and the engine reports as needing the user's attention.
+Matcher throwsRepositoryChanged(RepositoryChange change, String text, {String? newName}) => throwsA(
+  isA<RemoteRepositoryChanged>()
+      .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+      .having((e) => e.change, 'change', change)
+      .having((e) => e.repository, 'repository', 'alice/budget')
+      .having((e) => e.newName, 'newName', newName)
+      .having((e) => syncProblemText(enL10n, e), 'text', text)
+      .having((e) => e.needsAttention, 'needsAttention', isTrue)
+      .having((e) => SyncFailure.from(e).needsAttention, 'the engine says so too', isTrue),
+);
+
+/// The branch `main` of `alice/budget` is missing: a plain failure, neither
+/// "Needs attention" nor "Offline".
+Matcher throwsBranchMissing() => throwsA(
+  isA<RemoteBranchMissing>()
+      .having((e) => e.branch, 'branch', 'main')
+      .having((e) => e.repository, 'repository', 'alice/budget')
+      .having((e) => syncProblemText(enL10n, e), 'text', "Branch 'main' was not found in alice/budget.")
+      .having((e) => SyncFailure.from(e).needsAttention, 'needsAttention', isFalse)
+      .having((e) => SyncFailure.from(e).isOffline, 'isOffline', isFalse),
 );
 
 Matcher throwsConflict(List<String> names) =>
@@ -94,11 +115,18 @@ void main() {
             ..clear()
             ..add('develop');
 
+          await expectLater(store.listTree(), throwsBranchMissing());
+        });
+
+        test('a listing that fails for another reason is rethrown as it came', () async {
+          gitea.files['budget/a.yaml'] = 'a';
+          gitea.failWith['/api/v1/repos/alice/budget/contents/'] = 403;
+
           await expectLater(
             store.listTree(),
-            throwsA(isA<GiteaApiException>()
-                .having((e) => e.status, 'status', 404)
-                .having((e) => e.message, 'message', "Branch 'main' was not found in alice/budget.")),
+            throwsA(isA<RemoteRequestFailed>()
+                .having((e) => e.status, 'status', 403)
+                .having((e) => e.detail, 'detail', 'forced 403')),
           );
         });
 
@@ -108,7 +136,11 @@ void main() {
 
           await expectLater(
             store.listTree(),
-            throwsRepositoryChanged(301, 'alice/budget was renamed to alice/money. Create a new vault for it.'),
+            throwsRepositoryChanged(
+              RepositoryChange.renamed,
+              'alice/budget was renamed to alice/money. Create a new vault for it.',
+              newName: 'alice/money',
+            ),
           );
           expect(gitea.calls, ['GET /api/v1/repos/alice/budget', 'GET /api/v1/repositories/42']);
         });
@@ -120,7 +152,7 @@ void main() {
 
           await expectLater(
             store.listTree(),
-            throwsRepositoryChanged(301, 'alice/budget has moved. Create a new vault for it.'),
+            throwsRepositoryChanged(RepositoryChange.moved, 'alice/budget has moved. Create a new vault for it.'),
           );
           expect(gitea.calls.last, 'GET /api/v1/repositories/42');
         });
@@ -132,7 +164,7 @@ void main() {
           await expectLater(
             store.listTree(),
             throwsRepositoryChanged(
-              409,
+              RepositoryChange.replaced,
               'alice/budget is no longer the repository this vault was created with. Create a new vault.',
             ),
           );
@@ -145,7 +177,10 @@ void main() {
 
           await expectLater(
             store.listTree(),
-            throwsRepositoryChanged(404, 'Repository alice/budget was not found. It may have been renamed or deleted.'),
+            throwsRepositoryChanged(
+              RepositoryChange.missing,
+              'Repository alice/budget was not found. It may have been renamed or deleted.',
+            ),
           );
           expect(gitea.calls, ['GET /api/v1/repos/alice/budget']);
         });
@@ -325,27 +360,84 @@ void main() {
 
           await expectLater(
             store.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]),
-            throwsA(isA<GiteaApiException>()
-                .having((e) => e.status, 'status', 404)
-                .having((e) => e.message, 'message', "Branch 'main' was not found in alice/budget.")),
+            throwsBranchMissing(),
           );
           expect(posts(), hasLength(1));
         });
 
-        test('a refused push says what to check', () async {
+        test('a refused push is RemotePushRefused, with what to check in its text', () async {
           gitea.writeScope = false;
+          Object? caught;
+          try {
+            await store.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]);
+          } catch (e) {
+            caught = e;
+          }
+
+          const reason = 'token does not have at least one of required scope(s), required=[write:repository]';
+          expect(
+            caught,
+            isA<RemotePushRefused>()
+                .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+                .having((e) => e.branch, 'branch', 'main')
+                .having((e) => e.detail, 'detail', reason),
+          );
+          expect(
+            syncProblemText(enL10n, caught! as RemotePushRefused),
+            "The server refused the push to 'main': $reason. "
+            'Check that the token has write:repository and the branch is not protected.',
+          );
+          // A refused push is a plain "Sync failed": the next retry may work
+          // after the user changes the branch or the token, so it is neither
+          // "Needs attention" nor "Offline".
+          final failure = SyncFailure.from(caught);
+          expect(failure.needsAttention, isFalse);
+          expect(failure.isOffline, isFalse);
+        });
+
+        test('a refused push whose answer has no message is worded with the status', () async {
+          final refusing = GiteaRemoteStore(
+            api: GiteaApi(
+              client: MockClient((request) async {
+                if (request.method == 'POST') return http.Response('', 403);
+                return forward(gitea.client, request);
+              }),
+              baseUrl: FakeGitea.baseUrl,
+              token: gitea.validToken,
+            ),
+            settings: const GiteaSettings(
+              baseUrl: FakeGitea.baseUrl,
+              owner: 'alice',
+              repo: 'budget',
+              repoId: 42,
+              branch: 'main',
+              folder: 'budget',
+            ),
+          );
+          Object? caught;
+          try {
+            await refusing.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]);
+          } catch (e) {
+            caught = e;
+          }
+
+          expect(caught, isA<RemotePushRefused>().having((e) => e.detail, 'detail', 'HTTP 403'));
+          expect(
+            syncProblemText(enL10n, caught! as RemotePushRefused),
+            "The server refused the push to 'main': HTTP 403. "
+            'Check that the token has write:repository and the branch is not protected.',
+          );
+        });
+
+        test('a rejected commit that is not a refusal is rethrown as it came', () async {
+          gitea.failWith['POST /api/v1/repos/alice/budget/contents'] = 500;
 
           await expectLater(
             store.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]),
-            throwsA(isA<GiteaApiException>()
-                .having((e) => e.status, 'status', 403)
-                .having(
-                  (e) => e.message,
-                  'message',
-                  "The server refused the push to 'main': token does not have at least one of required "
-                      'scope(s), required=[write:repository]. Check that the token has write:repository '
-                      'and the branch is not protected.',
-                )),
+            throwsA(isA<RemoteRequestFailed>()
+                .having((e) => e.provider, 'provider', RemoteProvider.gitea)
+                .having((e) => e.status, 'status', 500)
+                .having((e) => e.needsAttention, 'needsAttention', isFalse)),
           );
         });
 
@@ -355,7 +447,11 @@ void main() {
 
           await expectLater(
             store.writeBatch([RemotePut(name: 'a.yaml', content: 'b', expectedVersion: gitBlobSha('a'))]),
-            throwsRepositoryChanged(301, 'alice/budget was renamed to alice/money. Create a new vault for it.'),
+            throwsRepositoryChanged(
+              RepositoryChange.renamed,
+              'alice/budget was renamed to alice/money. Create a new vault for it.',
+              newName: 'alice/money',
+            ),
           );
           expect(posts(), isEmpty);
           expect(gitea.files, {'budget/a.yaml': 'a'});
@@ -367,7 +463,7 @@ void main() {
           await expectLater(
             store.writeBatch([const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null)]),
             throwsRepositoryChanged(
-              409,
+              RepositoryChange.replaced,
               'alice/budget is no longer the repository this vault was created with. Create a new vault.',
             ),
           );

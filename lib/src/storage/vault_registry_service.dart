@@ -23,7 +23,6 @@ class LegacyStorageSettings {
 class VaultRegistryService {
   static const legacyPathKey = 'data_directory';
   static const legacyBookmarkKey = 'data_directory_bookmark';
-  static const defaultVaultName = 'My budget';
 
   final AppPaths paths;
   final Future<LegacyStorageSettings?> Function() _readLegacy;
@@ -63,11 +62,13 @@ class VaultRegistryService {
   File get _file => File(paths.registryFile);
 
   /// Loads the registry, or creates it from the legacy settings (or the
-  /// default folder) when absent. A corrupt file is moved aside to
-  /// `vaults.json.broken-<yyyyMMdd-HHmmss>` and reported through
-  /// [VaultRegistry.brokenRegistryFile]. The stamp keeps a second corruption
-  /// from overwriting the evidence of the first.
-  Future<VaultRegistry> loadOrCreate() async {
+  /// default folder) when absent. [defaultVaultName] names the vault made at
+  /// the default folder; a vault that already exists keeps its stored name,
+  /// and one migrated from the old settings is named after its folder. A
+  /// corrupt file is moved aside to `vaults.json.broken-<yyyyMMdd-HHmmss>`
+  /// and reported through [VaultRegistry.brokenRegistryFile]. The stamp keeps
+  /// a second corruption from overwriting the evidence of the first.
+  Future<VaultRegistry> loadOrCreate({required String defaultVaultName}) async {
     String? brokenFile;
     if (await _file.exists()) {
       try {
@@ -85,7 +86,7 @@ class VaultRegistryService {
       }
     }
 
-    final registry = await _bootstrap();
+    final registry = await _bootstrap(defaultVaultName);
     await save(registry);
     // Only forget the legacy keys once the new registry is safely on disk,
     // so a failed first launch can retry the migration.
@@ -93,7 +94,7 @@ class VaultRegistryService {
     return registry.copyWith(brokenRegistryFile: brokenFile);
   }
 
-  Future<VaultRegistry> _bootstrap() async {
+  Future<VaultRegistry> _bootstrap(String defaultVaultName) async {
     final legacy = await _readLegacy();
     final id = _newId();
     final Vault vault;

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../components/error_texts.dart';
 import '../components/period_load_warning.dart';
 import '../components/stats_line_chart.dart';
 import '../components/summary_card.dart';
@@ -120,8 +121,9 @@ class StatsView extends HookConsumerWidget {
               // showing it, with its scroll position and search focus.
               skipLoadingOnReload: true,
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) =>
-                  Center(child: Text(l10n.commonLoadError(detail: '$err'))),
+              error: (err, stack) => Center(
+                child: Text(l10n.commonLoadError(detail: errorText(l10n, err))),
+              ),
               data: (periods) {
                 final chart = buildStatsChart(
                   allPeriods: periods,

@@ -1,3 +1,4 @@
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/conflict_policy.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
@@ -7,6 +8,7 @@ import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flatplan/src/sync/sync_journal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/localized_app.dart';
 import 'fake_gitlab.dart';
 
 final fixedNow = DateTime(2026, 9, 16, 14, 32);
@@ -105,7 +107,7 @@ void main() {
     final failure = await engine.push();
     expect(failure, isNotNull);
     expect(failure!.isOffline, isFalse);
-    expect(failure.message, contains('rejected the token'));
+    expect(syncProblemText(enL10n, failure.problem), contains('rejected the token'));
     expect(journal.dirty, contains('a.yaml'));
   });
 

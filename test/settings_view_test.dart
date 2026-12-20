@@ -2,6 +2,7 @@ import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/views/settings_view.dart';
@@ -28,6 +29,7 @@ void main() {
     required Vault vault,
     List<Period> periods = const [],
     Object? openError,
+    VaultAccessProblem? accessError,
   }) async {
     tester.view.physicalSize = const Size(1000, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -52,7 +54,11 @@ void main() {
           openVaultProvider.overrideWith(
             (ref) async => openError != null
                 ? throw openError
-                : OpenVault(vault: vault, workspace: MemoryWorkspace()),
+                : OpenVault(
+                    vault: vault,
+                    workspace: accessError == null ? MemoryWorkspace() : null,
+                    accessError: accessError,
+                  ),
           ),
           periodRepositoryProvider.overrideWith((ref) => repo),
         ],
@@ -148,7 +154,47 @@ void main() {
       vault: vaultAt(const VaultLocation.remote(kind: 'gitlab')),
     );
 
-    expect(find.text('gitlab vault'), findsOneWidget);
+    // Fix 4: the kind's label ("GitLab"), not its id ("gitlab").
+    expect(find.text('GitLab vault'), findsOneWidget);
+    expect(find.text('gitlab vault'), findsNothing);
+  });
+
+  testWidgets('every remote kind is named by its label', (tester) async {
+    await pumpSettings(
+      tester,
+      vault: vaultAt(const VaultLocation.remote(kind: 'gitea')),
+    );
+    expect(find.text('Gitea / Forgejo vault'), findsOneWidget);
+  });
+
+  testWidgets('a remote kind this build does not know is named as such', (
+    tester,
+  ) async {
+    await pumpSettings(
+      tester,
+      vault: vaultAt(const VaultLocation.remote(kind: 'teleport')),
+      accessError: const VaultKindUnsupported('teleport'),
+    );
+
+    expect(find.text('Unsupported (teleport) vault'), findsOneWidget);
+  });
+
+  testWidgets('a vault that cannot be used says why, in the red box', (
+    tester,
+  ) async {
+    await pumpSettings(
+      tester,
+      vault: vaultAt(const VaultLocation.local(path: '/home/me/vault')),
+      accessError: const VaultFolderMissing('/home/me/vault'),
+    );
+
+    expect(
+      find.text(
+        'The folder "/home/me/vault" could not be found. '
+        'Choose it again in the vault settings.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a vault that cannot be opened shows the error', (tester) async {

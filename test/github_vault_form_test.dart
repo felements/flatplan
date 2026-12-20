@@ -1,3 +1,4 @@
+import 'package:flatplan/l10n/formats.dart';
 import 'package:flatplan/src/components/wizard_steps.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/github_connect_controller.dart';
@@ -14,21 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'helpers/failing_vault_secrets.dart';
+import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
 import 'sync/github/fake_github.dart';
-
-/// A [VaultSecrets] whose [read] always fails, to prove the form surfaces
-/// the failure instead of hanging on a blank token section forever.
-class _ThrowingVaultSecrets implements VaultSecrets {
-  @override
-  Future<String?> read(String vaultId, String name) => throw StateError('keychain locked');
-
-  @override
-  Future<void> write(String vaultId, String name, String value) async {}
-
-  @override
-  Future<void> deleteAll(String vaultId, List<String> names) async {}
-}
 
 /// A registry that refuses to add a vault, to prove what is already saved
 /// when the registry write fails.
@@ -69,8 +59,8 @@ void main() {
           },
         ),
       ],
-      child: MaterialApp(
-        home: Scaffold(body: SingleChildScrollView(child: child)),
+      child: localizedApp(
+        Scaffold(body: SingleChildScrollView(child: child)),
       ),
     );
   }
@@ -270,6 +260,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not save the vault'), findsOneWidget);
+    expect(find.text('Could not save the vault: Bad state: registry on a read-only disk'), findsOneWidget);
     expect(failing.added, isEmpty);
     expect(secrets.values.values, [
       gitHub.validToken,
@@ -592,11 +583,29 @@ void main() {
   });
 
   testWidgets('a secret read failure shows an error and still requires a token', (tester) async {
-    await tester.pumpWidget(app(GitHubVaultForm(existing: gitHubVault()), secretsOverride: _ThrowingVaultSecrets()));
+    await tester.pumpWidget(app(GitHubVaultForm(existing: gitHubVault()), secretsOverride: ThrowingVaultSecrets()));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not read the stored token'), findsOneWidget);
+    expect(find.text('Could not read the stored token: Bad state: keychain locked'), findsOneWidget);
     expect(find.byKey(const Key('github-token')), findsOneWidget);
+  });
+
+  testWidgets('the repository and location steps carry the agreed labels', (tester) async {
+    await tester.pumpWidget(app(const GitHubVaultForm()));
+    await connect(tester);
+
+    expect(tester.widget<TextField>(find.byKey(const Key('github-search'))).decoration!.labelText, 'Repository');
+
+    await chooseRepo(tester);
+
+    expect(find.text('Branch'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('github-folder'))).decoration!.labelText, 'Folder');
+    expect(tester.widget<TextField>(find.byKey(const Key('github-name'))).decoration!.labelText, 'Name');
+    // The folder field's helper shows only until the first check has begun,
+    // so its wording is pinned on the message itself. The form hands that
+    // message to `helperText` unchanged, so pinning it pins what the form shows.
+    expect(enL10n.remoteFormFolderHelper, 'Empty means the repository root.');
   });
 
   test('the kind chooser lists GitHub', () {
@@ -621,9 +630,12 @@ void main() {
       createdAt: created,
     );
     expect(vaultKindFor(vault), same(gitHubVaultKind));
-    expect(gitHubVaultKind.label, 'GitHub');
+    expect(gitHubVaultKind.label(enL10n), 'GitHub');
     expect(gitHubVaultKind.icon, Icons.hub_rounded);
-    expect(vaultKindFor(vault).locationLine(vault), 'GitHub · alice/budget/budget');
-    expect(gitHubVaultKind.notice(vault, DateTime.utc(2026, 12, 11)), isNull);
+    expect(vaultKindFor(vault).locationLine(vault, enL10n), 'GitHub · alice/budget/budget');
+    expect(
+      gitHubVaultKind.notice(vault, DateTime.utc(2026, 12, 11), enL10n, AppFormats('en')),
+      isNull,
+    );
   });
 }

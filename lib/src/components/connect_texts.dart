@@ -1,0 +1,74 @@
+import '../../l10n/app_localizations.dart';
+import '../providers/connect_problem.dart';
+import '../providers/remote_connect.dart';
+import '../sync/sync_problem.dart';
+import 'sync_texts.dart';
+
+/// [problem] as one sentence in the language of [l10n].
+///
+/// What a server or the system said (an address, a version, a server's own
+/// message) is put into the sentence as it came; it is not translated.
+String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
+  return switch (problem) {
+    ConnectAddressMissing() => l10n.connectAddressMissing,
+    ConnectTokenMissing() => l10n.connectTokenMissing,
+    ConnectTokenRejected(:final provider) => l10n.connectTokenRejected(
+      provider: provider.name,
+    ),
+    ConnectCannotPush() => l10n.connectCannotPush,
+    ConnectRepositoryArchived() => l10n.connectRepositoryArchived,
+    ConnectTokenReadOnly(:final provider) => l10n.connectTokenReadOnly(
+      provider: provider.name,
+    ),
+    ConnectClassicTokenWithoutRepo() => l10n.connectClassicTokenWithoutRepo,
+    ConnectLegacyTokenWithoutApi() => l10n.connectLegacyTokenWithoutApi,
+    ConnectNoGiteaApi(:final address) => l10n.connectNoGiteaApi(
+      address: address,
+    ),
+    ConnectServerRedirects(:final server) => l10n.connectServerRedirects(
+      server: server,
+    ),
+    ConnectServerTooOld(:final version, :final minimumMinor) =>
+      l10n.connectServerTooOld(version: version, minimumMinor: minimumMinor),
+    ConnectRemoteFailed(
+      problem: RemoteUnreachable(
+        reason: UnreachableReason.busy,
+        :final host,
+        :final status,
+      ),
+    ) =>
+      l10n.connectRemoteBusy(host: host, status: status ?? 0),
+    ConnectRemoteFailed(
+      problem: RemoteUnreachable(reason: UnreachableReason.rateLimited),
+    ) =>
+      l10n.connectRemoteRateLimited,
+    ConnectRemoteFailed(:final problem) => syncProblemText(l10n, problem),
+    ConnectUnexpected(:final detail) => l10n.connectUnexpected(detail: detail),
+  };
+}
+
+/// What [check] says under the Folder field, in the language of [l10n].
+String folderCheckText(AppLocalizations l10n, FolderCheck check) {
+  return switch (check.kind) {
+    FolderCheckKind.checking => l10n.connectFolderChecking,
+    FolderCheckKind.periodFiles => l10n.connectFolderPeriodFiles(
+      count: check.count,
+    ),
+    FolderCheckKind.empty => l10n.connectFolderEmpty,
+    FolderCheckKind.missing => l10n.connectFolderMissing,
+    FolderCheckKind.newRepository => l10n.connectFolderNewRepository,
+    FolderCheckKind.error => switch (check.problem) {
+      final problem? => connectProblemText(l10n, problem),
+      null => l10n.connectFolderUnreadable,
+    },
+  };
+}
+
+/// The line under GitHub's repository field.
+String gitHubListHintText(AppLocalizations l10n, GitHubListHint hint) {
+  return switch (hint) {
+    GitHubListHint.publicRepository => l10n.connectListHintPublicRepository,
+    GitHubListHint.noPrivateRepositories =>
+      l10n.connectListHintNoPrivateRepositories,
+  };
+}

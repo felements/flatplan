@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import '../storage/vault_workspace.dart';
+import 'sync_problem.dart';
 
 /// SHA-256 hex of [content]. Used to tell "changed" from "re-written with
 /// the same bytes" without keeping copies.
@@ -55,7 +56,7 @@ class SyncJournal implements WorkspaceChangeListener {
 
   DateTime? lastPullAt;
   DateTime? lastPushAt;
-  String? lastError;
+  SyncProblem? lastProblem;
 
   /// True when the journal file was unreadable. The engine then treats
   /// every mirror file as dirty on the next pull, so a stale baseline can
@@ -84,7 +85,7 @@ class SyncJournal implements WorkspaceChangeListener {
         journal.dirty.clear();
         journal.lastPullAt = null;
         journal.lastPushAt = null;
-        journal.lastError = null;
+        journal.lastProblem = null;
         journal.needsFullRescan = true;
       }
     }
@@ -125,7 +126,7 @@ class SyncJournal implements WorkspaceChangeListener {
     'dirty': dirty.toList()..sort(),
     'last_pull_at': lastPullAt?.toIso8601String(),
     'last_push_at': lastPushAt?.toIso8601String(),
-    'last_error': lastError,
+    'last_problem': lastProblem?.toJson(),
   };
 
   void _apply(Map<String, dynamic> json) {
@@ -136,7 +137,9 @@ class SyncJournal implements WorkspaceChangeListener {
     dirty.addAll((json['dirty'] as List<dynamic>? ?? []).cast<String>());
     lastPullAt = _date(json['last_pull_at']);
     lastPushAt = _date(json['last_push_at']);
-    lastError = json['last_error'] as String?;
+    // A journal written before problems were typed holds its failure as the
+    // English string `last_error`; it loads as a problem with that detail.
+    lastProblem = SyncProblem.fromJson(json['last_problem'] ?? json['last_error']);
   }
 
   static DateTime? _date(Object? value) =>

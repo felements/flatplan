@@ -3,8 +3,10 @@ import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/sync_problem.dart';
 import 'package:flatplan/src/sync/sync_status.dart';
 import 'package:flatplan/src/views/dashboard_view.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,10 +38,13 @@ void main() {
             () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'v', vaults: [vault])),
           ),
           openVaultProvider.overrideWith(
-            (ref) async => OpenVault(vault: vault, accessError: 'Folder is gone.'),
+            (ref) async => OpenVault(
+              vault: vault,
+              accessError: const VaultFolderMissing('/gone'),
+            ),
           ),
           periodRepositoryProvider.overrideWith(
-            (ref) => throw const VaultUnavailable('Folder is gone.'),
+            (ref) => throw const VaultUnavailable(VaultFolderMissing('/gone')),
           ),
         ],
         child: localizedApp(const DashboardView()),
@@ -48,7 +53,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Vault unavailable'), findsOneWidget);
-    expect(find.text('Folder is gone.'), findsOneWidget);
+    expect(
+      find.text(
+        'The folder "/gone" could not be found. '
+        'Choose it again in the vault settings.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Open vault settings'), findsOneWidget);
   });
 
@@ -80,7 +91,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('vaults.json.broken'), findsOneWidget);
+    expect(
+      find.text(
+        'Your vault list could not be read. It was moved to '
+        '/support/vaults.json.broken and a fresh list was created. '
+        'Your period files are untouched.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Dismiss'));
     await tester.pumpAndSettle();
@@ -126,7 +144,7 @@ void main() {
               const SyncStatus(
                 state: SyncState.error,
                 dirtyCount: 2,
-                lastError: 'GitLab rejected the token: Token is expired. Replace it in the vault settings.',
+                lastProblem: RemoteAuthRejected(provider: RemoteProvider.gitlab, reason: 'Token is expired'),
                 needsAttention: true,
               ),
             ),
@@ -137,8 +155,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Token is expired'), findsOneWidget);
-    expect(find.textContaining('2 changes'), findsOneWidget);
+    expect(
+      find.text(
+        'GitLab rejected the token: Token is expired. '
+        'Replace it in the vault settings. '
+        '2 changes are waiting to sync.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Open vault settings'));
     await tester.pumpAndSettle();
@@ -186,7 +210,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Sync needs your attention.'), findsOneWidget);
+    expect(
+      find.text('Sync needs your attention. 1 change is waiting to sync.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an ordinary sync error shows no attention bar', (tester) async {
@@ -214,7 +241,7 @@ void main() {
           ),
           currentSyncStatusProvider.overrideWith(
             () => _FixedStatus(
-              const SyncStatus(state: SyncState.error, dirtyCount: 0, lastError: 'boom'),
+              const SyncStatus(state: SyncState.error, dirtyCount: 0, lastProblem: UnknownSyncProblem(detail: 'boom')),
             ),
           ),
         ],

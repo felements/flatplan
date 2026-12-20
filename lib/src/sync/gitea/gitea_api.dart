@@ -6,40 +6,6 @@ import 'package:http/http.dart' as http;
 
 import '../remote_store.dart';
 
-/// A non-2xx answer other than 401 and the "come back later" statuses.
-class GiteaApiException implements Exception {
-  final int status;
-  final String message;
-
-  const GiteaApiException(this.status, this.message);
-
-  @override
-  String toString() => message;
-}
-
-/// Any 3xx answer. Redirects are never followed: a GET would silently read
-/// a renamed repository and a POST would fail with no explanation.
-class RepositoryMoved extends GiteaApiException {
-  /// The `Location` header resolved against the request's URL (Gitea sends
-  /// a rename's new path without scheme and host); null when absent.
-  final String? location;
-
-  RepositoryMoved(int status, this.location)
-    : super(
-        status,
-        location == null
-            ? 'The server answered HTTP $status without saying where to.'
-            : 'The server redirects to $location.',
-      );
-}
-
-/// The vault's repository is no longer the one it was created with (it was
-/// renamed, or another repository now lives at its path). Only a new vault
-/// fixes this, so it needs the user's attention.
-class RepositoryChanged extends GiteaApiException implements RemoteNeedsAttention {
-  const RepositoryChanged(super.status, super.message);
-}
-
 class RepoSummary {
   final int id;
   final String name;
@@ -127,7 +93,10 @@ enum WriteAccess { granted, denied, unknown }
 
 /// Thin typed client over the Gitea / Forgejo REST API v1. A request that
 /// fails, or answers what cannot be parsed, throws [RemoteUnreachable],
-/// [RemoteAuthRejected], [CertificateRejected] or [GiteaApiException].
+/// [RemoteAuthRejected], [CertificateRejected], [RemoteRedirected] (any 3xx),
+/// [RemoteRequestFailed] (a non-2xx answer other than 401 and the "come back
+/// later" statuses), [RemoteUnexpectedAnswer] (a body that cannot be read) or
+/// [RemoteNotAFolder] (a listing of a file).
 /// Misuse is not mapped: [changeFiles] throws [ArgumentError] for an empty
 /// list without sending anything, and a [baseUrl] that
 /// `GiteaSettings.normalizeBaseUrl` did not produce can fail before any
@@ -215,7 +184,7 @@ class GiteaApi {
     try {
       await _send('GET', '${_repoPath(owner, repo)}/branches/${_encodePath(branch)}');
       return true;
-    } on GiteaApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       if (e.status == 404) return false;
       rethrow;
     }
@@ -225,9 +194,7 @@ class GiteaApi {
   Future<List<ContentEntry>> list(String owner, String repo, String ref, String path) async {
     final response = await _send('GET', _contentsPath(owner, repo, path), query: {'ref': ref});
     return _parseJson(response, (json) {
-      if (json is Map) {
-        throw GiteaApiException(response.statusCode, "'$path' is a file, not a folder.");
-      }
+      if (json is Map) throw RemoteNotAFolder(path: path);
       return [for (final e in json as List) ContentEntry.fromJson(e as Map<String, dynamic>)];
     });
   }
@@ -271,12 +238,14 @@ class GiteaApi {
         'message': 'FlatPlan write check',
       });
       return WriteAccess.granted;
-    } on GiteaApiException catch (e) {
+    } on RemoteRequestFailed catch (e) {
       return switch (e.status) {
         422 => WriteAccess.granted,
         403 => WriteAccess.denied,
         _ => WriteAccess.unknown,
       };
+    } on RemoteRedirected {
+      return WriteAccess.unknown;
     }
   }
 
@@ -294,15 +263,15 @@ class GiteaApi {
 
   /// Decodes and parses a 2xx response's body, mapping a malformed body
   /// (not JSON, or JSON of the wrong shape, or bad base64 or UTF-8) to
-  /// [GiteaApiException] instead of letting [FormatException]/[TypeError]
+  /// [RemoteUnexpectedAnswer] instead of letting [FormatException]/[TypeError]
   /// escape [GiteaApi].
   static T _parseJson<T>(http.Response response, T Function(Object? json) parse) {
     try {
       return parse(jsonDecode(utf8.decode(response.bodyBytes)));
     } on FormatException catch (e) {
-      throw GiteaApiException(response.statusCode, 'Unexpected answer from the server: ${e.message}');
+      throw RemoteUnexpectedAnswer(provider: RemoteProvider.gitea, detail: e.message);
     } on TypeError catch (e) {
-      throw GiteaApiException(response.statusCode, 'Unexpected answer from the server: $e');
+      throw RemoteUnexpectedAnswer(provider: RemoteProvider.gitea, detail: '$e');
     }
   }
 
@@ -338,29 +307,33 @@ class GiteaApi {
     } on HandshakeException catch (e) {
       final rejected = takeRejectedCertificate?.call();
       if (rejected != null) throw rejected;
-      throw RemoteUnreachable('Secure connection to ${uri.host} failed: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
     } on TimeoutException {
-      throw RemoteUnreachable('${uri.host} did not answer within ${timeout.inSeconds} s.');
+      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
     } on http.ClientException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on SocketException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     } on HttpException catch (e) {
-      throw RemoteUnreachable('Could not reach ${uri.host}: ${e.message}');
+      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
     }
 
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;
     if (status >= 300 && status < 400) {
-      throw RepositoryMoved(status, _resolveLocation(uri, response.headers['location']));
+      throw RemoteRedirected(
+        provider: RemoteProvider.gitea,
+        status: status,
+        location: _resolveLocation(uri, response.headers['location']),
+      );
     }
     if (status == 401) {
-      throw const RemoteAuthRejected('The server rejected the token. Replace it in the vault settings.');
+      throw const RemoteAuthRejected(provider: RemoteProvider.gitea);
     }
     if (status == 429 || status == 502 || status == 503 || status == 504) {
-      throw RemoteUnreachable('${uri.host} answered $status; will retry later.');
+      throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
-    throw GiteaApiException(status, _messageOf(response));
+    throw RemoteRequestFailed(provider: RemoteProvider.gitea, status: status, detail: _messageOf(response));
   }
 
   /// [location] made absolute against [request]. A value that does not
@@ -373,8 +346,8 @@ class GiteaApi {
 
   /// `message`, then `: <errors[0]>` when `errors` adds something: Forgejo
   /// sometimes puts a generic word in `message` and the details in
-  /// `errors`. Falls back to the status line.
-  static String _messageOf(http.Response response) {
+  /// `errors`. Null when the body says none (the view then shows the status).
+  static String? _messageOf(http.Response response) {
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map<String, dynamic>) {
@@ -386,9 +359,9 @@ class GiteaApi {
         if (detail != null) return detail;
       }
     } on FormatException {
-      // Not JSON (or not UTF-8); fall through to the status line.
+      // Not JSON (or not UTF-8); no message.
     }
-    return 'HTTP ${response.statusCode}';
+    return null;
   }
 
   static String? _text(Object? value) {

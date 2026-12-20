@@ -191,14 +191,14 @@ void main() {
   });
 
   test('a rejected token marks the status as needing attention', () async {
-    remote.failure = const RemoteAuthRejected('GitLab rejected the token.');
+    remote.failure = const RemoteAuthRejected(provider: RemoteProvider.gitlab);
     await app.writeString('a.yaml', 'a');
 
     await scheduler.syncNow();
 
     expect(scheduler.status.state, SyncState.error);
     expect(scheduler.status.needsAttention, isTrue);
-    expect(scheduler.status.lastError, 'GitLab rejected the token.');
+    expect(scheduler.status.lastProblem, const RemoteAuthRejected(provider: RemoteProvider.gitlab));
   });
 
   test('being offline does not need attention', () async {

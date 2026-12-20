@@ -6,6 +6,7 @@ import 'package:flatplan/src/providers/locale_setting_provider.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/locale_settings_service.dart';
+import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/views/settings_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,10 +182,11 @@ void main() {
       ProviderScope(
         overrides: [
           openVaultProvider.overrideWith(
-            (ref) async => OpenVault(vault: vault, accessError: 'Not here.'),
+            (ref) async =>
+                OpenVault(vault: vault, accessError: const VaultOpenFailed()),
           ),
           periodRepositoryProvider.overrideWith(
-            (ref) => throw const VaultUnavailable('Not here.'),
+            (ref) => throw const VaultUnavailable(VaultOpenFailed()),
           ),
         ],
         child: localizedApp(const SettingsView()),

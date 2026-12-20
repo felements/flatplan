@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/l10n.dart';
+import '../components/error_texts.dart';
 import '../models/models.dart';
 import '../providers/app_paths_provider.dart';
 import '../providers/open_vault_provider.dart';
@@ -25,6 +27,7 @@ class VaultFormView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final registry = ref.watch(vaultsProvider).value;
@@ -32,9 +35,7 @@ class VaultFormView extends ConsumerWidget {
     final canRemove = (registry?.vaults.length ?? 0) > 1;
 
     if (vaultId != null && registry != null && existing == null) {
-      return const Scaffold(
-        body: Center(child: Text('This vault no longer exists.')),
-      );
+      return Scaffold(body: Center(child: Text(l10n.vaultFormMissing)));
     }
 
     final Widget body;
@@ -56,7 +57,9 @@ class VaultFormView extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    existing == null ? 'New vault' : 'Edit vault',
+                    existing == null
+                        ? l10n.vaultFormTitleNew
+                        : l10n.vaultFormTitleEdit,
                     style: theme.textTheme.headlineLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: colorScheme.onSurface,
@@ -79,7 +82,7 @@ class VaultFormView extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: () => context.go('/settings/vaults'),
                   icon: const Icon(Icons.close_rounded, size: 18),
-                  label: const Text('Cancel'),
+                  label: Text(l10n.commonCancel),
                 ),
               ],
             ),
@@ -112,19 +115,17 @@ class _RemoveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final button = TextButton.icon(
       onPressed: enabled ? onPressed : null,
       style: TextButton.styleFrom(
         foregroundColor: Theme.of(context).colorScheme.error,
       ),
       icon: const Icon(Icons.delete_outline_rounded, size: 18),
-      label: const Text('Remove'),
+      label: Text(l10n.vaultRemoveAction),
     );
     if (enabled) return button;
-    return Tooltip(
-      message: 'The last vault cannot be removed.',
-      child: button,
-    );
+    return Tooltip(message: l10n.vaultsLastNotRemovable, child: button);
   }
 }
 
@@ -155,7 +156,7 @@ class _KindChooserState extends State<_KindChooser> {
           for (final kind in widget.kinds)
             ListTile(
               leading: Icon(kind.icon),
-              title: Text(kind.label),
+              title: Text(kind.label(context.l10n)),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -173,10 +174,7 @@ class UnsupportedVaultNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'This vault type is not supported in this version. '
-      'Update FlatPlan to open it.',
-    );
+    return Text(context.l10n.vaultFormUnsupported);
   }
 }
 
@@ -196,6 +194,7 @@ class LocalVaultForm extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final pickFolder = canPickFolder ?? _desktop;
@@ -210,7 +209,7 @@ class LocalVaultForm extends HookConsumerWidget {
 
     Future<void> choose() async {
       final picked = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: 'Select vault folder',
+        dialogTitle: l10n.vaultFormSelectFolder,
       );
       if (picked == null) return;
       if (!context.mounted) return;
@@ -223,9 +222,10 @@ class LocalVaultForm extends HookConsumerWidget {
     Future<void> save() async {
       final trimmed = name.text.trim();
       if (trimmed.isEmpty) {
-        nameError.value = 'Give the vault a name.';
+        nameError.value = l10n.vaultFormNameRequired;
         return;
       }
+      final messenger = ScaffoldMessenger.of(context);
       saving.value = true;
       try {
         final id = existing?.id ?? const Uuid().v4();
@@ -250,9 +250,11 @@ class LocalVaultForm extends HookConsumerWidget {
         if (navigator.canPop()) navigator.pop();
       } catch (e) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save the vault: $e')));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(l10n.vaultFormSaveFailed(detail: errorText(l10n, e))),
+          ),
+        );
       } finally {
         if (context.mounted) saving.value = false;
       }
@@ -266,7 +268,7 @@ class LocalVaultForm extends HookConsumerWidget {
           TextField(
             controller: name,
             decoration: InputDecoration(
-              labelText: 'Name',
+              labelText: l10n.vaultFormName,
               errorText: nameError.value,
             ),
             onChanged: (_) => nameError.value = null,
@@ -286,8 +288,7 @@ class LocalVaultForm extends HookConsumerWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      pickedPath.value ??
-                          'Stored inside the app until you choose a folder.',
+                      pickedPath.value ?? l10n.vaultFormFolderDefault,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                         fontFamily: pickedPath.value == null
@@ -302,13 +303,13 @@ class LocalVaultForm extends HookConsumerWidget {
                 ElevatedButton.icon(
                   onPressed: choose,
                   icon: const Icon(Icons.folder_open_rounded),
-                  label: const Text('Choose folder…'),
+                  label: Text(l10n.vaultFormChooseFolder),
                 ),
               ],
             ),
           ] else
             Text(
-              'This vault is stored inside the app on this device.',
+              l10n.vaultFormStoredOnDevice,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
               ),
@@ -318,7 +319,9 @@ class LocalVaultForm extends HookConsumerWidget {
             alignment: Alignment.centerRight,
             child: FilledButton(
               onPressed: saving.value ? null : save,
-              child: Text(existing == null ? 'Create vault' : 'Save'),
+              child: Text(
+                existing == null ? l10n.vaultFormCreateVault : l10n.commonSave,
+              ),
             ),
           ),
         ],

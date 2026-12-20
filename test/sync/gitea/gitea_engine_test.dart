@@ -1,5 +1,6 @@
 import 'dart:io' show SocketException;
 
+import 'package:flatplan/src/components/sync_texts.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/conflict_policy.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
@@ -9,6 +10,7 @@ import 'package:flatplan/src/sync/sync_engine.dart';
 import 'package:flatplan/src/sync/sync_journal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/localized_app.dart';
 import 'fake_gitea.dart';
 
 final fixedNow = DateTime(2026, 9, 16, 14, 32);
@@ -110,7 +112,7 @@ void main() {
         final failure = await engine.push();
         expect(failure, isNotNull);
         expect(failure!.isOffline, isFalse);
-        expect(failure.message, contains('rejected the token'));
+        expect(syncProblemText(enL10n, failure.problem), contains('rejected the token'));
         expect(journal.dirty, contains('a.yaml'));
       });
 
@@ -133,7 +135,7 @@ void main() {
         expect(failure, isNotNull);
         expect(failure!.needsAttention, isTrue);
         expect(failure.isOffline, isFalse);
-        expect(failure.message, 'alice/budget was renamed to alice/money. Create a new vault for it.');
+        expect(syncProblemText(enL10n, failure.problem), 'alice/budget was renamed to alice/money. Create a new vault for it.');
         expect(files.keys, ['a.yaml']);
         expect(journal.baseline.keys, ['a.yaml']);
       });
@@ -148,7 +150,7 @@ void main() {
         expect(failure, isNotNull);
         expect(failure!.needsAttention, isTrue);
         expect(
-          failure.message,
+          syncProblemText(enL10n, failure.problem),
           'alice/budget is no longer the repository this vault was created with. Create a new vault.',
         );
         expect(files.keys, ['a.yaml']);

@@ -2,6 +2,10 @@ import 'package:flatplan/l10n/app_localizations.dart';
 import 'package:flatplan/l10n/delegates.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The English texts, for a test that checks a typed value against the
+/// sentence it renders as (`syncProblemText(enL10n, problem)`).
+final AppLocalizations enL10n = lookupAppLocalizations(const Locale('en'));
+
 /// A [MaterialApp] carrying the localizations the real app registers, so a
 /// widget under test can look up [AppLocalizations] and Material's own strings.
 ///

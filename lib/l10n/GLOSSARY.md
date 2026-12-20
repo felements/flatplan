@@ -63,6 +63,7 @@ How to use it:
 | Branch | Ветка | Гілка | Větev | Vetva | Gałąź | Branch | Branch | ბრენჩი | Rama | Branch | Dal | A git branch. it, de, pt keep the English word developers use; ka *ბრენჩი* is the developers' word (formal: *განშტოება*). |
 | Folder | Папка | Папка | Složka | Priečinok | Folder | Cartella | Ordner | საქაღალდე | Carpeta | Pasta | Klasör | A folder on disk or inside a repository. uk: *Папка*, as Windows and macOS say; *Тека* is the purist alternative. |
 | Conflict copy | Конфликтная копия | Конфліктна копія | Konfliktní kopie | Konfliktná kópia | Kopia konfliktowa | Copia in conflitto | Konfliktkopie | კონფლიქტური ასლი | Copia en conflicto | Cópia em conflito | Çakışan kopya | The losing copy kept when both sides changed a file (`<name>.conflict-<stamp>.yaml`). Not shown in the app yet; the file name itself is never translated. |
+| Certificate | Сертификат | Сертифікат | Certifikát | Certifikát | Certyfikat | Certificato | Zertifikat | სერტიფიკატი | Certificado | Certificado | Sertifika | The TLS certificate of a self-hosted GitLab or Gitea / Forgejo server that the system does not trust. The user trusts one once, by its fingerprint ("Trust this certificate?", "Trusted certificate", "SHA-256: …"); the fingerprint and the subject are shown as the server gave them, untranslated. |
 
 ### Navigation
 
