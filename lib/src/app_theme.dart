@@ -36,7 +36,14 @@ abstract final class AppTheme {
     final base = brightness == Brightness.dark
         ? ThemeData.dark().textTheme
         : ThemeData.light().textTheme;
-    return base.apply(fontFamily: AppFonts.primary);
+    // The fallback is set here, not only through ThemeData: Material's Linux
+    // typography gives every style its own fallback list (Ubuntu, Cantarell,
+    // DejaVu Sans, …), which would win over ThemeData's, and the component
+    // styles below are copied from this theme.
+    return base.apply(
+      fontFamily: AppFonts.primary,
+      fontFamilyFallback: AppFonts.fallback,
+    );
   }
 
   // ─── Dark Theme ───────────────────────────────────────────────────────
@@ -84,7 +91,7 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: _scaffoldDark,
       textTheme: textTheme,
-      // Applied to textTheme and primaryTextTheme alike.
+      // Reaches primaryTextTheme, which _buildTextTheme does not build.
       fontFamilyFallback: AppFonts.fallback,
 
       // App bar
@@ -250,7 +257,7 @@ abstract final class AppTheme {
         brightness: Brightness.light,
       ),
       textTheme: textTheme,
-      // Applied to textTheme and primaryTextTheme alike.
+      // Reaches primaryTextTheme, which _buildTextTheme does not build.
       fontFamilyFallback: AppFonts.fallback,
       cardTheme: CardThemeData(
         elevation: 1,
