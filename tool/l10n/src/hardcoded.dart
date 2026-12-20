@@ -115,13 +115,6 @@ class Allowlist {
       (_literals[file]?.contains(literal.trim()) ?? false);
 }
 
-/// The paths listed in a file such as `unmigrated.txt`: one per line, blank
-/// lines and `#` comments skipped.
-Set<String> parsePathList(String text) => {
-  for (final line in const LineSplitter().convert(text))
-    if (line.trim().isNotEmpty && !line.trim().startsWith('#')) line.trim(),
-};
-
 /// Whether a literal's text, interpolations removed, reads like UI text: it
 /// holds a word of two or more letters and either a space or a leading
 /// capital letter.
