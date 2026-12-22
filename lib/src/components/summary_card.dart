@@ -51,7 +51,6 @@ class SummaryCard extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                           letterSpacing: 0.3,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     if (tooltip != null) ...[
