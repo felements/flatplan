@@ -123,7 +123,9 @@ finance apps use) when they are added. Proposed: `es` tú, `pt` você,
 3. **Brand names are never translated or transliterated**: FlatPlan, GitHub,
    GitLab, Gitea, Forgejo (no «Гитхаб»). `cs`, `sk` and `pl` may add the case
    ending they normally give a foreign name (*na GitHubu*, *na GitHubie*);
-   `ru`, `uk` and `ka` leave the name unchanged.
+   `ka` writes its case ending or postposition after a hyphen, as Georgian
+   apps and banks do (*GitHub-ზე*, *FlatPlan-ის*, *GitLab-მა*), and leaves the
+   nominative bare; `ru` and `uk` leave the name unchanged.
 4. **Text quoted from a provider's page stays English**, exactly as the page
    shows it, so the user can find it there: menu paths ("User settings →
    Access → Personal access tokens"), permission names ("Contents: Read and

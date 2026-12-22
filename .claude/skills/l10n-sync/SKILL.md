@@ -191,8 +191,22 @@ flutter test                       # all green
 dart run tool/l10n/check.dart      # exit 0; every locale 0 missing, 0 stale
 ```
 
-After adding a language or translating whole screens, look at those screens in
-that language in the running app for overflow, and fix overflow in the layout.
+`flutter test` includes `test/translated_layout_test.dart`, which walks every
+screen and dialog in every shipped language at 1280×720 and 900×700 with the
+real fonts. It fails on an overflow, a text cut short with no tooltip that
+shows it whole, a field that scrolls its text out of sight, and a word broken
+across two lines. Fix what it finds in the layout (Red flags, below), never by
+shortening the translation. A screen or dialog it does not visit yet gets a
+stop in its `_stops` list.
+
+After adding a language or translating whole screens, also look at them:
+
+```bash
+FLATPLAN_LAYOUT_SHOTS=build/shots flutter test test/translated_layout_test.dart --plain-name "<locale> at"
+```
+
+writes a PNG per stop. A layout that fits can still read badly: a row of
+cards out of line, a label far from its field.
 
 ### 7. Land
 

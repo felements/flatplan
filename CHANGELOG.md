@@ -22,7 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Ticking a planned payment on the category screen asks how much was actually paid (or received, for an income), with the planned amount filled in: press Enter to keep it or type the real figure. That figure counts as this period's spending; the plan, and the next period's copy of it, stay as they were. A paid row whose amount differed from the plan shows both, e.g. "€600.00 paid €615.40".
 - The AI stats export (current_stats.md) lists, by name, the categories beyond their limits: expense categories over budget ("Overspent (negative)") and income categories that brought in more than planned ("Income above plan (positive)"), each with how far beyond and a total. The same lists follow for each of the three previous periods, so the export shows whether overspending is shrinking or growing.
 - For developers: tool/integration/run.sh starts real Gitea, Forgejo and (on request) GitLab servers in Docker and runs the sync providers against them. Its opt-in `github` target runs the GitHub provider against real github.com with your own tokens; it is not part of the default run or of `all`.
-- A Language setting in Settings (System or a chosen language), remembered between launches. English is the only language so far; translations follow.
+- FlatPlan speaks Russian, Ukrainian, Czech, Slovak, Polish, German, Italian and Georgian as well as English. Pick one under Settings → Language, or keep System to follow the computer's language; the choice is remembered between launches. Material's own texts (date pickers, menus) follow the same language.
 - Settings → About links to the open-source licenses: those of the packages FlatPlan is built from and of its two bundled fonts.
 
 ### Changed
@@ -38,6 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The first vault of a fresh install is named in the app language ("My budget" in English); existing vaults keep their names.
 - The token expiry notice in the vault list reads like the app's other dates ("Token expires on Sep 19, 2026", "Token expired on Sep 1, 2026") instead of "2026-09-19".
 - Settings names a remote vault by its kind, "GitLab vault", "GitHub vault" or "Gitea / Forgejo vault", instead of the internal id ("gitlab vault").
+- Long labels wrap instead of ending in "…": the dashboard's card titles, the Top tags title and column headers, the Stats page's subject list and the sidebar's "Next period" button. Each row of dashboard cards is as tall as its tallest card, so a title on two lines no longer leaves one card sticking out, and a Top tags title too long to sit beside its column headers goes above them. The category editor's type field is as wide as the fields above it.
 - Cyrillic and Georgian text, such as a period or category named in Russian, Ukrainian or Georgian, draws in Google Sans, chosen to sit well beside Outfit, instead of whichever font the system falls back to, and its lines are as tall as Latin ones. Georgian text no longer needs a Georgian font on the computer. Latin text and all digits stay in Outfit.
 
 ### Fixed
