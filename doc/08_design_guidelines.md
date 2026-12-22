@@ -4,7 +4,7 @@ Visual identity reference for FlatPlan's UI. All new screens and components **mu
 
 ## Theme Architecture
 
-The centralized theme lives in `lib/src/app_theme.dart` and exposes `AppTheme.darkTheme` (primary) and `AppTheme.lightTheme`. Dark mode is the default (`ThemeMode.dark` in `main.dart`). Google Fonts **Outfit** is the app-wide typeface.
+The centralized theme lives in `lib/src/app_theme.dart` and exposes `AppTheme.darkTheme` (primary) and `AppTheme.lightTheme`. Dark mode is the default (`ThemeMode.dark` in `main.dart`). **Outfit** is the app-wide typeface; **Google Sans** draws the Cyrillic and Georgian text Outfit has no letters for (see Typography).
 
 ## Color Palette
 
@@ -36,7 +36,12 @@ Used on `SummaryCard` for visual differentiation:
 
 ## Typography
 
-- **Family**: Outfit (via `google_fonts` package)
+- **Family**: Outfit, bundled as a variable font (`assets/fonts/Outfit-VariableFont_wght.ttf`), not fetched at runtime
+- **Companion**: Google Sans, listed after Outfit in the theme's `fontFamilyFallback` (`lib/src/app_fonts.dart`). Outfit draws Latin letters and every digit, so amounts and Latin text look the same in every language; Google Sans draws only what Outfit lacks: Cyrillic (Russian, Ukrainian, and what Google Sans has of the other Cyrillic letters, such as Serbian, Kazakh or Belarusian), Georgian, the combining accents (a stressed а́), and ₽ ₴ ₾ ₺ №. It was picked for its round, geometric letters, the closest to Outfit's: its Cyrillic x-height is 7 % above Outfit's, its Georgian 2–5 %. Flutter cannot scale a fallback font, so that step is visible in a mixed line ("Хранилище GitHub 2026") and accepted.
+  - Never put Google Sans first or use it on its own: Latin text stays Outfit.
+  - The fallback is set on every style of the theme's text theme, not only on `ThemeData`: Material's Linux typography gives each style its own fallback list (Ubuntu, DejaVu Sans, …), which would otherwise win. A text style built outside the theme inherits it; a component style copied from the text theme carries it.
+  - The bundled file is built by `tool/fonts/build_companion.sh` from a pinned google/fonts commit: cut down to those characters, keeping the whole weight axis (400–700) with its other axes fixed, and given Outfit's line metrics, so a Cyrillic or Georgian line is as tall as a Latin one. Two runs give the same bytes. A language in a script neither font covers: add its Unicode range to `UNICODES` in that script, rebuild, and add its letters to the coverage test in `test/app_fonts_test.dart`.
+  - Both fonts are under the SIL Open Font License; their texts ship as assets and show on the licence page (Settings → About → Open-source licenses).
 - **Hero numbers** (amounts): `headlineMedium`, bold
 - **Section titles**: `titleLarge`, bold, with a leading accent icon
 - **Body text / labels**: `bodyMedium`, regular weight, `onSurfaceVariant` color

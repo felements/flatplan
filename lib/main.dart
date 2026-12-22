@@ -3,17 +3,25 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'l10n/app_localizations.dart';
 import 'l10n/delegates.dart';
+import 'src/app_fonts.dart';
 import 'src/app_theme.dart';
 import 'src/components/sync_lifecycle_bridge.dart';
 import 'src/providers/locale_setting_provider.dart';
 import 'src/routing/app_router.dart';
+import 'src/storage/locale_settings_service.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  // Read the stored language before the first frame, so a chosen language
-  // shows from the start instead of the system one for a frame.
-  final initialLocale = await readInitialLocale(appLocaleSettingsService());
+  final initialLocale = await startUp();
   runApp(ProviderScope(child: MyApp(initialLocale: initialLocale)));
+}
+
+/// What the app does before its first frame. Returns the stored language,
+/// read now so a chosen language shows from the start instead of the
+/// system one for a frame.
+Future<Locale?> startUp({LocaleSettingsService? localeSettings}) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
+  return readInitialLocale(localeSettings ?? appLocaleSettingsService());
 }
 
 class MyApp extends ConsumerWidget {

@@ -173,11 +173,14 @@ For every locale whose report, from the check re-run after step 3, has
    review of both in the PR.
 5. Translate every key (step 4), working from the check re-run in step 1.
 6. Fonts: Outfit covers Latin, including Czech, Slovak, Polish, German,
-   Italian, Spanish, Portuguese and Turkish; it has no Cyrillic and no
-   Georgian. Look at what is bundled (`fonts:` in `pubspec.yaml`, and
-   `fontFamilyFallback` in `lib/src/app_theme.dart` if present: the Cyrillic
-   and Georgian companion fonts arrive in a later PR) and say in the PR whether
-   the new language's script is covered.
+   Italian, Spanish, Portuguese and Turkish. Google Sans, the companion after
+   it in the theme's fallback (`lib/src/app_fonts.dart`), covers Cyrillic,
+   Georgian, the combining accents and ₽ ₴ ₾ ₺ №. A language in another script (Greek, Armenian,
+   Hebrew, …) needs its range added to `UNICODES` in
+   `tool/fonts/build_companion.sh`, a rebuild, and its letters in the
+   coverage test in `test/app_fonts_test.dart`; without that its text shows in
+   whatever font the system has. Say in the PR which font draws the new
+   language's script.
 
 ### 6. Verify
 

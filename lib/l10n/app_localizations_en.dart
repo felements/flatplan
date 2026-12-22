@@ -106,6 +106,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsLicenses => 'Open-source licenses';
+
+  @override
   String get dashboardGreetingMorning => 'Good Morning';
 
   @override

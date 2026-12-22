@@ -110,6 +110,7 @@ void main() {
       'FlatPlan is a local-first budgeting application.',
       'Version: 1.2.3+45',
       'Budget icons created by Freepik - Flaticon',
+      'Open-source licenses',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
@@ -205,5 +206,20 @@ void main() {
     );
 
     expect(find.text('Error opening vault: Bad state: boom'), findsOneWidget);
+  });
+
+  testWidgets('About opens the open-source licenses', (tester) async {
+    await pumpSettings(
+      tester,
+      vault: vaultAt(const VaultLocation.local(path: '/home/me/vault')),
+      periods: [currentPeriod()],
+    );
+
+    await tester.ensureVisible(find.text('Open-source licenses'));
+    await tester.tap(find.text('Open-source licenses'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(LicensePage), findsOneWidget);
   });
 }

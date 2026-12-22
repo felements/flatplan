@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_fonts.dart';
+
 /// Centralized theme configuration for FlatPlan.
 ///
 /// Inspired by a dark premium dashboard aesthetic with warm gold accents,
@@ -34,7 +36,14 @@ abstract final class AppTheme {
     final base = brightness == Brightness.dark
         ? ThemeData.dark().textTheme
         : ThemeData.light().textTheme;
-    return base.apply(fontFamily: 'Outfit');
+    // The fallback is set here, not only through ThemeData: Material's Linux
+    // typography gives every style its own fallback list (Ubuntu, Cantarell,
+    // DejaVu Sans, …), which would win over ThemeData's, and the component
+    // styles below are copied from this theme.
+    return base.apply(
+      fontFamily: AppFonts.primary,
+      fontFamilyFallback: AppFonts.fallback,
+    );
   }
 
   // ─── Dark Theme ───────────────────────────────────────────────────────
@@ -82,6 +91,8 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: _scaffoldDark,
       textTheme: textTheme,
+      // Reaches primaryTextTheme, which _buildTextTheme does not build.
+      fontFamilyFallback: AppFonts.fallback,
 
       // App bar
       appBarTheme: AppBarTheme(
@@ -246,6 +257,8 @@ abstract final class AppTheme {
         brightness: Brightness.light,
       ),
       textTheme: textTheme,
+      // Reaches primaryTextTheme, which _buildTextTheme does not build.
+      fontFamilyFallback: AppFonts.fallback,
       cardTheme: CardThemeData(
         elevation: 1,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
