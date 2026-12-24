@@ -485,6 +485,7 @@ class PeriodRepository {
   /// it was made from. Completes once the edit (or one made from it) was
   /// saved or failed; failures are reported through [events] and [unsaved].
   Future<void> saveLater(Period period, {Duration delay = defaultDebounce}) {
+    _checkVault(period);
     if (_disposed) return _keepLate(period);
     final entry = _register(period, debounced: true);
     final waiter = _Waiter(throws: false);
@@ -511,6 +512,7 @@ class PeriodRepository {
   /// new to this repository gets a file name no other period holds, so it
   /// never overwrites another period's data.
   Future<PeriodSaveConflict?> savePeriod(Period period) async {
+    _checkVault(period);
     if (_disposed) {
       await _keepLate(period);
       return null;
@@ -540,7 +542,9 @@ class PeriodRepository {
   /// Saves every waiting edit now.
   Future<void> flushPending() => _serial(_drain);
 
-  _Waiting _register(Period period, {required bool debounced}) {
+  /// Refuses a period read from or written to another vault only: saved
+  /// here, or kept for this vault, it would be written into the wrong one.
+  void _checkVault(Period period) {
     final revisions = revisionsOf(period);
     if (revisions.isNotEmpty &&
         revisions.every((r) => r.location != _location)) {
@@ -550,6 +554,9 @@ class PeriodRepository {
         'belongs to another vault',
       );
     }
+  }
+
+  _Waiting _register(Period period, {required bool debounced}) {
     final list = _waiting.putIfAbsent(period.id, () => []);
     if (list.isNotEmpty && descendsFrom(period, list.last.period)) {
       final last = list.last;
@@ -658,7 +665,7 @@ class PeriodRepository {
       final waiters = entry.waiters.toList();
       entry.waiters.clear();
       try {
-        final conflict = await _saveOne(saving, entry.alsoClean);
+        final conflict = await _saveOne(saving, entry.alsoClean, entry.sides);
         final wasFailing = entry.problem != null;
         entry
           ..problem = null
@@ -1030,6 +1037,7 @@ class PeriodRepository {
   Future<PeriodSaveConflict?> _saveOne(
     Period period,
     Set<String> alsoClean,
+    Map<String, String> sides,
   ) async {
     final content = _encode(period);
     final origins = {
@@ -1093,7 +1101,7 @@ class PeriodRepository {
             final side = await _writeSide(target, content);
             return _conflict(period, target, side, ConflictKind.keptTheirs);
           }
-          final side = await _writeSide(target, text);
+          final side = await _sideHolding(target, text, sides);
           if (await workspace.writeStringIf(target, content, expected: text)) {
             _wrote(period, target, content);
             return _conflict(period, target, side, ConflictKind.keptMine);
@@ -1147,6 +1155,29 @@ class PeriodRepository {
     }
   }
 
+  /// A side file of [target] holding [content]: the one an earlier attempt
+  /// wrote, recorded in [sides], when it still holds exactly that; else a
+  /// new one.
+  Future<String> _sideHolding(
+    String target,
+    String content,
+    Map<String, String> sides,
+  ) async {
+    final hash = contentHash(content);
+    final earlier = sides[hash];
+    if (earlier != null) {
+      try {
+        if (await workspace.exists(earlier) &&
+            await workspace.readString(earlier) == content) {
+          return earlier;
+        }
+      } on Exception {
+        // Unreadable now: write the version again.
+      }
+    }
+    return sides[hash] = await _writeSide(target, content);
+  }
+
   /// What [target] holds, read again a few times while it does not read as
   /// a period: another program may be writing it.
   Future<_Found> _readTarget(
@@ -1195,13 +1226,13 @@ class PeriodRepository {
 
   /// The file [period] is saved to: the file it was read from or last
   /// written to; else the file this repository shows it from; else the main
-  /// file holding its id; else a free new name. A file that failed to load,
-  /// or that now holds another period ([excluded]), is skipped.
+  /// file holding its id; else a free new name. A file that now holds
+  /// another period ([excluded]) is skipped. A file that failed to load is
+  /// skipped only when looking for another file: the period's own file stays
+  /// its target, and when it still does not read, the edit goes beside it
+  /// and the person is told, rather than into a new file of its own.
   Future<String> _targetFor(Period period, Set<String> excluded) async {
-    bool usable(String? name) =>
-        name != null &&
-        !excluded.contains(name) &&
-        !_failedFilenames.contains(name);
+    bool usable(String? name) => name != null && !excluded.contains(name);
     final nearest = revisionsOf(
       period,
       location: _location,
@@ -1361,6 +1392,11 @@ class _Waiting {
   /// Content hashes that count as clean besides the period's origins: the
   /// edit's own content, for an edit adopted from [VaultNotes].
   final Set<String> alsoClean = {};
+
+  /// Content hash → the side file already holding that content, written by
+  /// an earlier attempt of this edit whose save then failed: a retry reuses
+  /// it rather than writing the same version beside the file again.
+  final Map<String, String> sides = {};
 
   final List<_Waiter> waiters = [];
   int failures = 0;

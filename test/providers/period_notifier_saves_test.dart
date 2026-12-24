@@ -40,6 +40,18 @@ Period _period({double limit = 500, String description = 'Flat'}) => Period(
 /// Long enough for the 500 ms debounce and the disk round-trip.
 const _afterDebounce = Duration(milliseconds: 800);
 
+/// A vault whose listing waits for [gate] while it is set, as a slow share
+/// does.
+class _SlowWorkspace extends MemoryWorkspace {
+  Completer<void>? gate;
+
+  @override
+  Future<List<String>> listFiles() async {
+    await gate?.future;
+    return super.listFiles();
+  }
+}
+
 /// A vault that refuses writes while [failWrites] is set, as a read-only
 /// folder does.
 class _RefusingWorkspace extends MemoryWorkspace {
@@ -65,7 +77,17 @@ void main() {
   late PeriodRepository repo;
   late ProviderContainer container;
 
+  /// The repository the vault switcher opened, when not [repo].
+  /// (`updateOverrides` does not rebuild a provider overridden with
+  /// `overrideWith`, so a switch sets this and invalidates.)
+  PeriodRepository? openRepository;
+  void switchTo(PeriodRepository repository) {
+    openRepository = repository;
+    container.invalidate(periodRepositoryProvider);
+  }
+
   setUp(() async {
+    openRepository = null;
     workspace = _RefusingWorkspace();
     repo = PeriodRepository(
       workspace: workspace,
@@ -73,7 +95,9 @@ void main() {
     );
     await repo.savePeriod(_period());
     container = ProviderContainer(
-      overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
+      overrides: [
+        periodRepositoryProvider.overrideWith((ref) => openRepository ?? repo),
+      ],
     );
     container.listen(periodProvider('p1'), (_, _) {});
     await container.read(periodProvider('p1').future);
@@ -261,6 +285,41 @@ void main() {
       ]);
     });
 
+    test('goes to the vault on screen after a slow vault finished loading '
+        'too late', () async {
+      // Vault B holds a period of the same id and loads slowly.
+      final slow = _SlowWorkspace();
+      final b = PeriodRepository(workspace: slow);
+      await b.savePeriod(_period(description: 'B'));
+      slow.gate = Completer<void>();
+
+      // Switch to B: its load hangs.
+      switchTo(b);
+      container.read(periodProvider('p1'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Back to A, opened anew; it loads at once.
+      final a = PeriodRepository(workspace: workspace);
+      switchTo(a);
+      await container.read(periodProvider('p1').future);
+      expect(
+        identical(await container.read(periodRepositoryProvider.future), a),
+        isTrue,
+      );
+
+      // B's load finishes now, long after the switch back.
+      slow.gate!.complete();
+      slow.gate = null;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      notifier().addCategory(const Category(id: 'food', name: 'Food'));
+      await Future<void>.delayed(_afterDebounce);
+
+      expect((await onDisk()).categories.map((c) => c.id), ['rent', 'food']);
+      final inB = (await PeriodRepository(workspace: slow).loadAllPeriods());
+      expect(inB.single.categories.map((c) => c.id), ['rent']);
+    });
+
     test('goes to the repository the period was loaded from', () async {
       final other = PeriodRepository(workspace: MemoryWorkspace());
       final saved = Completer<void>();
@@ -270,9 +329,11 @@ void main() {
 
       notifier().addCategory(const Category(id: 'food', name: 'Food'));
       // The vault switches before the debounce runs out.
-      container.updateOverrides([
-        periodRepositoryProvider.overrideWith((ref) => other),
-      ]);
+      switchTo(other);
+      expect(
+        identical(await container.read(periodRepositoryProvider.future), other),
+        isTrue,
+      );
       await saved.future.timeout(const Duration(seconds: 2));
 
       expect((await onDisk()).categories, hasLength(2));

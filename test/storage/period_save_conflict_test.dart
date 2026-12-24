@@ -260,6 +260,91 @@ void main() {
     expect(() => repo.savePeriod(elsewhere), throwsArgumentError);
   });
 
+  test('a period of another vault is not kept for this one after it closed '
+      'either', () async {
+    final elsewhere = december();
+    markRead(
+      elsewhere,
+      const PeriodRevision(location: '/other', fileName: 'x.yaml', hash: 'h'),
+    );
+    await repo.dispose();
+
+    expect(() => repo.saveLater(elsewhere), throwsArgumentError);
+  });
+
+  test('a period whose file did not read at the last load is saved beside '
+      'that file, not into a new one', () async {
+    final broken = '${ws.files[_main]!.substring(0, 20)}: [';
+    ws.files[_main] = broken;
+    await repo.loadAll(); // the file fails to load
+
+    final conflict = await repo.savePeriod(withExpense(loaded, 'a'));
+
+    expect(conflict?.kind, ConflictKind.savedAside);
+    expect(conflict?.fileName, _main);
+    expect(ws.files[_main], broken);
+    expect(ws.files.keys, unorderedEquals([_main, sideName]));
+    expect(ws.files[sideName], contains('id: a'));
+  });
+
+  test('a period whose file did not read at the last load and reads again '
+      'saves cleanly', () async {
+    final good = ws.files[_main]!;
+    ws.files[_main] = '${good.substring(0, 20)}: [';
+    await repo.loadAll();
+    ws.files[_main] = good;
+
+    expect(await repo.savePeriod(withExpense(loaded, 'a')), isNull);
+    expect(ws.files.keys, [_main]);
+  });
+
+  test('a newer edit that cannot replace the changed file keeps one side '
+      'file however often it is retried', () async {
+    final theirs = await outsideWrite('b', DateTime(2026, 12, 24, 10));
+    var refuse = true;
+    ws.beforeWrite = (name) async {
+      if (refuse && name == _main) {
+        throw FileSystemException('Access is denied', name);
+      }
+    };
+
+    await expectLater(
+      repo.savePeriod(withExpense(loaded, 'a')),
+      throwsA(isA<FileSystemException>()),
+    );
+    await repo.flushPending();
+    await repo.flushPending();
+    expect(ws.files.keys.where((f) => f.contains('.conflict-')), [sideName]);
+
+    refuse = false;
+    await repo.flushPending();
+    expect(repo.unsaved, isEmpty);
+    expect(ws.files.keys, unorderedEquals([_main, sideName]));
+    expect(ws.files[sideName], theirs);
+    expect(expenseIds((await periodsOnDisk(ws))[_main]!), ['a']);
+  });
+
+  test('a side file removed meanwhile is written again before the file is '
+      'replaced', () async {
+    final theirs = await outsideWrite('b', DateTime(2026, 12, 24, 10));
+    var refuse = true;
+    ws.beforeWrite = (name) async {
+      if (refuse && name == _main) {
+        throw FileSystemException('Access is denied', name);
+      }
+    };
+    await expectLater(
+      repo.savePeriod(withExpense(loaded, 'a')),
+      throwsA(isA<FileSystemException>()),
+    );
+    ws.files.remove(sideName);
+
+    refuse = false;
+    await repo.flushPending();
+    expect(ws.files[sideName], theirs);
+    expect(expenseIds((await periodsOnDisk(ws))[_main]!), ['a']);
+  });
+
   test('a failed write is reported and the edit is kept', () async {
     ws.failWrites = true;
     final events = <PeriodRepositoryEvent>[];

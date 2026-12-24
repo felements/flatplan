@@ -29,17 +29,26 @@ class PeriodNotifier extends _$PeriodNotifier {
 
   @override
   FutureOr<Period?> build(String periodId) async {
+    // A build that a newer one replaced may still finish (a slow vault
+    // loading after a switch back): it must not hand later edits to its
+    // repository. Registered before the first await, so it is told.
+    var superseded = false;
+    StreamSubscription<PeriodRepositoryEvent>? events;
+    ref.onDispose(() {
+      superseded = true;
+      events?.cancel();
+    });
     final repo = await ref.watch(periodRepositoryProvider.future);
+    if (superseded) return null;
     // A save that met another version may have left the other one in the
     // file: show what the file holds now.
-    final events = repo.events.listen((event) {
+    events = repo.events.listen((event) {
       if (event is PeriodSaveConflict && event.periodId == periodId) {
         ref.invalidateSelf();
       }
     });
-    ref.onDispose(events.cancel);
     final periods = await repo.loadAllPeriods();
-    _repo = repo;
+    if (!superseded) _repo = repo;
     return periods.where((p) => p.id == periodId).firstOrNull;
   }
 
