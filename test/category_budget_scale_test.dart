@@ -1,3 +1,5 @@
+import 'package:flatplan/l10n/app_localizations.dart';
+import 'package:flatplan/src/app_fonts.dart';
 import 'package:flatplan/src/app_theme.dart';
 import 'package:flatplan/src/components/category_budget_scale.dart';
 import 'package:flatplan/src/logic/basket_insight.dart';
@@ -22,6 +24,7 @@ Future<void> _pump(
   double width = 1000,
   bool stacked = false,
   ThemeData? theme,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = Size(width < 800 ? 800 : width, 1200);
   tester.view.devicePixelRatio = 1;
@@ -42,6 +45,7 @@ Future<void> _pump(
         ),
       ),
       theme: theme ?? AppTheme.darkTheme,
+      locale: locale,
     ),
   );
 }
@@ -82,11 +86,17 @@ CategoryStats _typicalStats({int everyDays = 2, int purchases = 34}) =>
 
 void main() {
   // Widths decide where the limit label goes and when the legend wraps, so
-  // measure with the app's own Outfit rather than the test font.
+  // measure with the app's own fonts rather than the test font.
   setUpAll(() async {
-    final outfit = FontLoader('Outfit')
-      ..addFont(rootBundle.load('assets/fonts/Outfit-VariableFont_wght.ttf'));
-    await outfit.load();
+    for (final (family, asset) in [
+      (AppFonts.primary, 'assets/fonts/Outfit-VariableFont_wght.ttf'),
+      (
+        AppFonts.companion,
+        'assets/fonts/GoogleSans-Companion-VariableFont_wght.ttf',
+      ),
+    ]) {
+      await (FontLoader(family)..addFont(rootBundle.load(asset))).load();
+    }
   });
 
   testWidgets('basket and a trend over the limit', (tester) async {
@@ -485,6 +495,36 @@ void main() {
       }
     });
   });
+
+  for (final locale in AppLocalizations.supportedLocales) {
+    testWidgets('${locale.languageCode}: the row labels stay on one line', (
+      tester,
+    ) async {
+      final l10n = lookupAppLocalizations(locale);
+      for (final (width, stacked) in [(1000.0, false), (352.0, true)]) {
+        await _pump(
+          tester,
+          stateBasketOver,
+          width: width,
+          stacked: stacked,
+          locale: locale,
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final label in [
+          l10n.budgetScaleBudgetRow,
+          l10n.budgetScaleForecastRow,
+        ]) {
+          // One line of 12 px text is under 20 px high, two are over 24.
+          expect(
+            tester.getSize(find.text(label)).height,
+            lessThan(22),
+            reason: '$label, stacked: $stacked',
+          );
+        }
+      }
+    });
+  }
 
   testWidgets('an overshoot under one unit keeps its cents', (tester) async {
     await _pump(

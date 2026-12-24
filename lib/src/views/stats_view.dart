@@ -282,12 +282,18 @@ class _SubjectList extends StatelessWidget {
   static String _label(AppLocalizations l10n, StatsSubject subject) =>
       subject == StatsSubject.all ? l10n.statsSubjectAll : subject.label;
 
+  /// [text] as the filter compares it: in lower case, with the Turkish
+  /// dotless `ı` as `i`, because `toLowerCase` turns `I` into `i` in every
+  /// language and "ısı" would not find "Isınma".
+  static String _searchKey(String text) =>
+      text.toLowerCase().replaceAll('ı', 'i');
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
-    final needle = query.trim().toLowerCase();
+    final needle = _searchKey(query.trim());
 
     final groups = [
       (l10n.statsGroupTotals, const [StatsSubject.all]),
@@ -356,8 +362,7 @@ class _SubjectList extends StatelessWidget {
                   for (final (title, subjects) in groups)
                     if ([
                           for (final s in subjects)
-                            if (_label(l10n, s).toLowerCase().contains(needle))
-                              s,
+                            if (_searchKey(_label(l10n, s)).contains(needle)) s,
                         ]
                         case final shown when shown.isNotEmpty) ...[
                       Padding(

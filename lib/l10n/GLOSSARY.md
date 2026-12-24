@@ -14,10 +14,9 @@ How to use it:
   re-translates every key of that language that still uses the old word.
 - A new language gets a column (and a row in "Form of address") when it is
   added; the author reviews both in that PR.
-- The second-wave columns (`es`, `pt`, `tr`) are filled ahead of time and
-  get their own review when those languages are added. `pt` is Brazilian
-  Portuguese: it ships as `pt`, because gen-l10n refuses a regional file
-  (`app_pt_BR.arb`) without a base one.
+- `pt` is Brazilian Portuguese: it ships as `pt`, because gen-l10n refuses a
+  regional file (`app_pt_BR.arb`) without a base one. `es` is written to read
+  naturally in Spain and in Latin America alike.
 
 ## Terms
 
@@ -37,7 +36,8 @@ How to use it:
 | Over budget | Перерасход | Перевитрата | Přečerpáno | Prečerpané | Ponad budżet | Sforamento | Budgetüberschreitung | ბიუჯეტის გადაჭარბება | Exceso de gasto | Acima do orçamento | Bütçe aşımı | Dashboard card summing what each category spent beyond its own limit; also "€40 over budget" in a category's forecast. it: in a forecast phrase *Sforamento* is inflected into the sentence (*€40 di sforamento*), not used as a heading. |
 | Income | Доход | Дохід | Příjem | Príjem | Przychód | Entrata | Einnahme | შემოსავალი | Ingreso | Receita | Gelir | Category type. The dashboard's "Incomes" section is the plural: Доходы, Доходи, Příjmy, Príjmy, Przychody, Entrate, Einnahmen, შემოსავლები, Ingresos, Receitas, Gelirler. pl: *Przychód*, not *Dochód* (the tax sense of net income). |
 | Daily allowance | Дневной бюджет | Денний бюджет | Denní rozpočet | Denný rozpočet | Dzienny budżet | Budget giornaliero | Tagesbudget | დღიური ბიუჯეტი | Presupuesto diario | Orçamento diário | Günlük bütçe | A category option: what is left of the limit divided by the days left ("€25 / day left"). Not the travel per-diem sense: ru not *суточные*, de not *Tagegeld*. |
-| Safe per shop | на покупку | на покупку | na nákup | na nákup | na zakupy | per acquisto | pro Einkauf | ერთ შენაძენზე | por compra | por compra | alışveriş başına | The cell is the "per shop" part; "safe" is phrased around it (ru *€60 можно на покупку*, cs *€60 bezpečně na nákup*, de *€60 sicher pro Einkauf*). A shop is one shopping trip at or above the category's big-purchase threshold (`basket` in the code); "usual shop" is the typical one. The small ones below the threshold are not "shops": ru *мелкие траты*, uk *дрібні витрати*, cs *drobné útraty*, it *piccole spese*, de *kleine Ausgaben*. |
+| Safe per shop | на покупку | на покупку | na nákup | na nákup | na zakupy | per acquisto | pro Einkauf | ერთ შენაძენზე | por compra | por compra | alışveriş başına | The cell is the "per shop" part; "safe" is phrased around it (ru *€60 можно на покупку*, cs *€60 bezpečně na nákup*, de *€60 sicher pro Einkauf*). A shop is one shopping trip at or above the category's big-purchase threshold (`basket` in the code); "usual shop" is the typical one. The small ones below the threshold are not "shops": see Small purchases. |
+| Small purchases | Мелкие траты | Дрібні витрати | Drobné útraty | Drobné výdavky | Drobne wydatki | Piccole spese | Kleine Ausgaben | წვრილმანი ხარჯები | Pequeños gastos | Pequenos gastos | Küçük harcamalar | Payments below a daily-allowance category's big-purchase threshold; the budget scale keeps a reserve for them. |
 | Template | Шаблон | Шаблон | Šablona | Šablóna | Szablon | Modello | Vorlage | შაბლონი | Plantilla | Modelo | Şablon | A period file used as the base for new periods. |
 | Base currency | Основная валюта | Основна валюта | Základní měna | Základná mena | Waluta główna | Valuta principale | Hauptwährung | ძირითადი ვალუტა | Moneda principal | Moeda principal | Ana para birimi | A period's currency. The code itself (EUR, USD) is never translated. |
 | Tag | Тег | Тег | Štítek | Štítok | Tag | Tag | Hashtag | ტეგი | Etiqueta | Tag | Etiket | A `#word` in a payment's comment ("Top tags"). de: *Hashtag*, because *Tag* is "day" and the app says *pro Tag* on every daily figure. |
@@ -56,9 +56,10 @@ How to use it:
 | en | ru | uk | cs | sk | pl | it | de | ka | es | pt (Brazilian Portuguese) | tr | Notes |
 |----|----|----|----|----|----|----|----|----|----|---------------------------|----|-------|
 | Vault | Хранилище | Сховище | Úložiště | Úložisko | Archiwum | Archivio | Archiv | საცავი | Archivador | Fichário | Arşiv | A named folder of period files, local or in a git repository. Every column uses a storage or filing word, never a safe or strongbox (*Сейф*, *Trezor*, *Sejf*, *Tresor*, *Bóveda*, *Cofre*, *Kasa*): FlatPlan does not encrypt a vault, and the word must not promise it. ru and uk take the word Obsidian's interface uses for the same folder-of-files idea. It stays distinct from Folder and Repository: de *Archiv*, es *Archivador*, pt *Fichário* are filing words, not *Ordner* / *Carpeta* / *Pasta*; tr *Arşiv*, because *Depo* is Repository. pl *Archiwum* and de *Archiv* match it *Archivio* and tr *Arşiv*; they replace *Magazyn* (a warehouse) and *Ablage* (a filing tray) from the first draft, flagged for the author. |
+| Remove (a vault) | Убрать | Вилучити | Odebrat | Odstrániť | Usunąć | Rimuovere | Entfernen | ამოშლა | Quitar | Remover | Kaldırmak | Takes the vault off the list; a local folder and a remote repository keep their files, so the word must not promise a deletion where the language has a milder one (ru not *Удалить*, uk not *Видалити*, es not *Eliminar*, pt not *Excluir*, tr not *Silmek*). |
 | Sync / Synced | Синхронизация / Синхронизировано | Синхронізація / Синхронізовано | Synchronizace / Synchronizováno | Synchronizácia / Synchronizované | Synchronizacja / Zsynchronizowano | Sincronizzazione / Sincronizzato | Synchronisierung / Synchronisiert | სინქრონიზაცია / სინქრონიზებულია | Sincronización / Sincronizado | Sincronização / Sincronizado | Senkronizasyon / Senkronize edildi | The noun, then the status ("Synced 5 min ago"). The "Sync now" button: ru *Синхронизировать*, cs *Synchronizovat*, de *Jetzt synchronisieren*. |
 | Offline | Нет связи | Немає зв’язку | Bez připojení | Bez pripojenia | Brak połączenia | Offline | Offline | კავშირი არ არის | Sin conexión | Sem conexão | Çevrimdışı | Sync status when the server cannot be reached ("Offline · 2 changes pending"). ru/uk/ka say "no connection" rather than "no network": the network may be up while the server is not. |
-| Token | Токен | Токен | Token | Token | Token | Token | Token | ტოკენი | Token | Token | Token | An access token the user creates on GitHub, GitLab or Gitea / Forgejo. The provider's own names for it stay English, as its page shows them ("Personal access token", "Fine-grained token"). tr formal alternative: *erişim belirteci*. |
+| Token | Токен | Токен | Token | Token | Token | Token | Token | ტოკენი | Token | Token | Token | An access token the user creates on GitHub, GitLab or Gitea / Forgejo. The provider's own names for it stay English, as its page shows them ("Personal access token", "Fine-grained token", "Legacy token"); in running text the type stays a Latin word beside the term (ru *токен типа legacy*, cs *token typu fine-grained*, de *Legacy-Token*). tr formal alternative: *erişim belirteci*. |
 | Repository | Репозиторий | Репозиторій | Repozitář | Repozitár | Repozytorium | Repository | Repository | რეპოზიტორი | Repositorio | Repositório | Depo | A git repository on the server. it, de: the English word developers use. |
 | Branch | Ветка | Гілка | Větev | Vetva | Gałąź | Branch | Branch | ბრენჩი | Rama | Branch | Dal | A git branch. it, de, pt keep the English word developers use; ka *ბრენჩი* is the developers' word (formal: *განშტოება*). |
 | Folder | Папка | Папка | Složka | Priečinok | Folder | Cartella | Ordner | საქაღალდე | Carpeta | Pasta | Klasör | A folder on disk or inside a repository. uk: *Папка*, as Windows and macOS say; *Тека* is the purist alternative. |
@@ -80,6 +81,7 @@ How to use it:
 | Today | Сегодня | Сьогодні | Dnes | Dnes | Dziś | Oggi | Heute | დღეს | Hoy | Hoje | Bugün | The sidebar item that opens the period covering today. pl: *Dziś* is shorter than *Dzisiaj*. |
 | Expense | Расход | Витрата | Výdaj | Výdavok | Wydatek | Spesa | Ausgabe | ხარჯი | Gasto | Despesa | Gider | Category type; "Mandatory expenses", "Planned expenses". Plural: Расходы, Витрати, Výdaje, Výdavky, Wydatki, Spese, Ausgaben, ხარჯები, Gastos, Despesas, Giderler. |
 | Planned expense | Плановый расход | Запланована витрата | Plánovaný výdaj | Plánovaný výdavok | Planowany wydatek | Spesa pianificata | Geplante Ausgabe | დაგეგმილი ხარჯი | Gasto previsto | Despesa planejada | Planlanan gider | "New planned expense", "Planned expenses"; "Planned incomes" pairs the same adjective with Income. uk: see Planned payment. |
+| Earned | Получено | Зароблено | Vyděláno | Zarobené | Zarobiono | Guadagnato | Eingenommen | შემოსული | Ingresado | Recebido | Kazanılan | The income line on the Stats chart, beside "Spent". |
 | Plan / Fact | План / Факт | План / Факт | Plán / Skutečnost | Plán / Skutočnosť | Plan / Wykonanie | Previsto / Effettivo | Plan / Ist | გეგმა / ფაქტი | Previsto / Real | Previsto / Realizado | Plan / Gerçekleşen | The "(plan)" / "(fact)" marks on the dashboard cards; "Actual spending" is the fact side (ru *Фактические расходы*, cs *Skutečné výdaje*, de *Tatsächliche Ausgaben*). de: *Soll / Ist* is the accountants' pair; *Plan / Ist* reads easier. |
 | Free money | Свободные деньги | Вільні кошти | Volné peníze | Voľné peniaze | Wolne środki | Disponibile | Frei verfügbar | თავისუფალი თანხა | Dinero disponible | Saldo livre | Kullanılabilir para | Dashboard card: income received minus planned expenses. |
 | Carry over | Перенести | Перенести | Přenést | Preniesť | Przenieść | Riportare | Übertragen | გადატანა | Trasladar | Transferir | Devretmek | Period rollover: categories and recurring planned payments are carried over into the next period; one-off payments and spending are not. |
@@ -100,10 +102,12 @@ thing ("Сохранить", "Uložit", "Speichern"), not an order to the user
 | `de` | du | Lege ein neues Archiv an. |
 | `it` | tu | Crea un nuovo archivio. |
 | `ka` | თქვენ | შექმენით ახალი საცავი. |
+| `es` | tú | Crea un archivador nuevo. |
+| `pt` | você | Crie um novo fichário. |
+| `tr` | siz | Yeni bir arşiv oluşturun. |
 
-`es`, `pt` and `tr` get theirs by the same rule (the form local consumer
-finance apps use) when they are added. Proposed: `es` tú, `pt` você,
-`tr` siz.
+A new language gets its row by the same rule: the form local consumer
+finance apps use.
 
 ## Style rules
 
@@ -125,7 +129,9 @@ finance apps use) when they are added. Proposed: `es` tú, `pt` você,
    ending they normally give a foreign name (*na GitHubu*, *na GitHubie*);
    `ka` writes its case ending or postposition after a hyphen, as Georgian
    apps and banks do (*GitHub-ზე*, *FlatPlan-ის*, *GitLab-მა*), and leaves the
-   nominative bare; `ru` and `uk` leave the name unchanged.
+   nominative bare; `tr` writes its suffix after an apostrophe, as Turkish
+   spelling asks of every proper name (*GitHub'da*, *FlatPlan'ın*,
+   *GitLab'a*); `ru`, `uk`, `es` and `pt` leave the name unchanged.
 4. **Text quoted from a provider's page stays English**, exactly as the page
    shows it, so the user can find it there: menu paths ("User settings →
    Access → Personal access tokens"), permission names ("Contents: Read and
@@ -138,7 +144,12 @@ finance apps use) when they are added. Proposed: `es` tú, `pt` você,
    as `İ` (*İstatistikler*).
 7. **Amounts, dates and counts come only from placeholders.** The app formats
    them for the language; a translation never adds, moves or spells out a
-   figure or a currency sign.
+   figure or a currency sign. The percent sign is the translation's own:
+   `cs`, `sk`, `de` and `es` put a no-break space before it (`{share} %`),
+   `tr` writes it first (`%{share}`), the others as English does. No article,
+   ending or suffix may depend on the value (it *il {date}* breaks on "8
+   ago"): use a colon or a noun that carries the grammar (tr *{date}
+   tarihinde*).
 8. **Never shorten a translation to fit a layout.** An overflow is fixed in
    the layout (wrapping, `Flexible`, an ellipsis with a tooltip).
 9. **The language's own quotation marks**: `ru`, `uk`, `es`, `it` «…»;
@@ -149,3 +160,7 @@ finance apps use) when they are added. Proposed: `es` tú, `pt` você,
 11. **Text that stays English is not translated**: the AI stats file, commit
     messages and token names created on a provider, log lines, and user data
     (category names, comments, vault names).
+12. **Dashes**: where English sets a clause off with an em dash, `ru`, `uk`,
+    `pl`, `it`, `ka` and `pt` do the same (" — "); `cs`, `sk`, `de` and `tr`
+    use an en dash with spaces (" – "); `es` takes a comma, a colon or a
+    semicolon, because a Spanish *raya* opens and closes an aside.
