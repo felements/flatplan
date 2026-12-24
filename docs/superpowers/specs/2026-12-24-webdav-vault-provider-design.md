@@ -6,7 +6,7 @@ author; see the handoff "FlatPlan vault storage: synced folder, S3, WebDAV")
 
 ## Summary
 
-The fourth remote vault provider, and the first that is not a git host. A
+A remote vault provider that is not a git host (the fifth, see section 12). A
 vault of kind `webdav` lives in a folder on Nextcloud, ownCloud, a Synology
 NAS or any standard WebDAV server. The user gives the folder's address, a
 user name and an app password, sent with HTTP Basic authentication; the
@@ -755,6 +755,13 @@ Changed after the review of the whole branch:
   not ASCII, a port out of range, a scheme without `//`.
 - A probe that fails keeps the form at sign-in; the files it could not
   remove are now named there too, both of them when both were left.
+
+Merged after S3 (built in parallel, PR #52): WebDAV is the fifth provider
+and Phase 7.5, and the second that writes file by file. The two do not
+share a marker (`.flatplan-vault` for S3, `.flatplan-vault-<16 hex>` here),
+a stored problem kind (`s3_…`, `webdav_…`) or a text. The waits for a
+running sync (removal, reset, reopen) do not depend on the vault's kind, so
+they hold for S3 vaults too. Code the two share stays for a later PR.
 
 ## Appendix: verified against live servers
 
