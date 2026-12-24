@@ -68,13 +68,21 @@ Flatplan doesn't use a database. Your entire setup lives in a **vault**: a named
 
 ## 🚀 Getting Started
 
-> 💡 Full installation packages (`.deb`, `.msix`, `.dmg`) will be attached to the first public release.
-
-1.  **Download** the latest release from the [Releases](https://github.com/felements/flatplan/releases) page.
-2.  **Run** the application.
+1.  **Download** the latest release from the [Releases](https://github.com/felements/flatplan/releases) page: `.dmg` for macOS 12 or later, `.zip` or `.msix` for Windows, `.deb` or `.tar.gz` for Linux.
+2.  **Run** the application. On macOS, see [First start on macOS](#first-start-on-macos).
 3.  **Create your first period** — the app guides you through a cold-start wizard to add your budget categories.
 4.  **Record your planned expenses** and start tracking actuals against them!
 5.  At the end of the month, **roll over** to a new period with one click — your categories and plan carry over automatically.
+
+### First start on macOS
+
+The app is not notarized by Apple yet, so macOS blocks it until you allow it:
+
+1.  Open the `.dmg` and drag **flatplan** to **Applications**.
+2.  Open flatplan. macOS says it could not verify the app; close that message without moving the app to the Trash.
+3.  Go to **System Settings → Privacy & Security** (on macOS 12, **System Preferences → Security & Privacy**), find the message about flatplan and click **Open Anyway**.
+
+macOS may ask for this again after an update.
 
 ## 🤝 Contributing
 

@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - For developers: tool/integration/run.sh has opt-in S3 targets, `seaweedfs` and `garage` (`s3` for both, and part of `all`), which start those two S3-compatible servers in Docker and run the S3 provider against them.
 - FlatPlan speaks Russian, Ukrainian, Czech, Slovak, Polish, German, Italian, Georgian, Spanish, Brazilian Portuguese and Turkish as well as English. Pick one under Settings → Language, or keep System to follow the computer's language; the choice is remembered between launches. Material's own texts (date pickers, menus) follow the same language. The Stats page's search finds Turkish names whichever i is typed ("ısı" finds "Isınma").
 - Settings → About links to the open-source licenses: those of the packages FlatPlan is built from and of its two bundled fonts.
+- Releases include a macOS app as a `.dmg`, for macOS 12 or later. It is not notarized by Apple yet, so macOS asks you to allow its first start; the README says how.
 
 ### Changed
 - "Change Folder" and "Reset to default folder" moved into the vault's edit form.

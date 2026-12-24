@@ -1,10 +1,10 @@
 # Release Pipeline Setup
 
 Every push to `main` runs `.github/workflows/release.yml`: it computes the
-next version from git history, tests, builds Windows (zip + MSIX) and Linux
-(tar + deb), generates release notes, publishes a GitHub Release tagged
-`v<version>`, and — after a manual approval — submits the MSIX to the
-Microsoft Store. Pull requests are gated by `.github/workflows/ci.yml`
+next version from git history, tests, builds Windows (zip + MSIX), Linux
+(tar + deb) and macOS (dmg), generates release notes, publishes a GitHub
+Release tagged `v<version>`, and — after a manual approval — submits the MSIX
+to the Microsoft Store. Pull requests are gated by `.github/workflows/ci.yml`
 (analyze + test).
 
 Note on rapid merges: overlapping runs share a concurrency group and GitHub
@@ -24,6 +24,21 @@ Design: `docs/superpowers/specs/2026-07-20-release-pipeline-design.md`.
   bump (`--always`), so every merge to `main` produces a release.
 - The release job creates the `v<version>` tag, which becomes the baseline
   for the next run.
+
+## The macOS build
+
+- `build-macos` runs `flutter build macos` and packs the app into
+  `flatplan-macos-<version>.dmg`. It needs no secrets.
+- **Architectures follow Flutter.** The job names none, so the app runs on
+  whatever Flutter's stable channel builds for by default: today a universal
+  app for Apple Silicon and Intel. Flutter has announced that its default will
+  become Apple Silicon only; the dmg changes with it, and that release's
+  changelog should say so.
+- **Not notarized.** The app is ad-hoc signed, so macOS blocks its first start
+  until the user allows it (README, "First start on macOS"). Notarization needs
+  a paid Apple Developer account, a Developer ID certificate and secrets for
+  both in this job, the hardened runtime, and a build without the
+  `get-task-allow` entitlement that Xcode adds to an ad-hoc signed app.
 
 ## One-time repository setup
 
@@ -78,9 +93,9 @@ workflow before merging.
 1. Merge this pipeline to `main` (or trigger via Actions →
    Release → "Run workflow").
 2. Watch the run: `version` prints the computed version; `test`,
-   `build-windows`, `build-linux`, `notes` run in parallel.
+   `build-windows`, `build-linux`, `build-macos`, `notes` run in parallel.
 3. After `release`: check the repo's Releases page — new `v<version>`
-   release with 4 assets and readable notes.
+   release with 5 assets and readable notes.
 4. `publish-store` shows "Waiting for review" — approve it.
 5. Confirm the submission appears in Partner Center → flatplan →
    Submissions.
@@ -91,5 +106,6 @@ workflow before merging.
 | --- | --- |
 | Notes are a plain commit list | `ANTHROPIC_API_KEY` missing/invalid, API error, or `RELEASE_NOTES_ENABLED=false`. Never blocks the release. |
 | `publish-store` fails with a pending-submission error | Previous submission still in certification. Re-run the job (Actions → run → re-run failed jobs) after it clears. |
+| `build-macos` is cancelled with "The job was not acquired by Runner" and `release` is skipped | GitHub had no free macOS runner for about 15 minutes. Re-run the failed jobs (Actions → run → re-run failed jobs). |
 | Wrong version bump | Check commit messages follow conventional commits; svu only reads `feat`/`fix`/breaking markers. |
 | Release exists but Store job was rejected/expired | Re-run the `publish-store` job from the same run, or trigger workflow_dispatch (builds a fresh patch release). |
