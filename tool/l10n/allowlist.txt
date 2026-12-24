@@ -197,3 +197,15 @@ lib/src/providers/gitea_connect_controller.dart:Gitea $version
 # word, not UI text.
 lib/src/providers/gitea_connect_controller.dart:main
 lib/src/providers/gitlab_connect_controller.dart:main
+
+# WebDAV. The address parser's schemes and its FormatException messages: the
+# connect form names any of them as "not a folder address"
+# (ConnectWebDavAddressInvalid), so they are never shown.
+lib/src/sync/webdav/webdav_settings.dart:https
+lib/src/sync/webdav/webdav_settings.dart:http
+lib/src/sync/webdav/webdav_settings.dart:empty address
+lib/src/sync/webdav/webdav_settings.dart:unsupported scheme
+lib/src/sync/webdav/webdav_settings.dart:not a server address
+lib/src/sync/webdav/webdav_settings.dart:no server
+lib/src/sync/webdav/webdav_settings.dart:dot segment
+lib/src/sync/webdav/webdav_settings.dart:not UTF-8

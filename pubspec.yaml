@@ -56,6 +56,8 @@ dependencies:
   flutter_secure_storage: ^10.3.4
   fl_chart: ^1.3.1
   material_ui: ^1.13.0
+  # WebDAV multistatus answers (lib/src/sync/webdav/).
+  xml: ^7.2.0
 
 dev_dependencies:
   flutter_test:
