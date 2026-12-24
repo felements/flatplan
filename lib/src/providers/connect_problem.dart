@@ -1,9 +1,12 @@
 import '../sync/s3/s3_settings.dart';
 import '../sync/sync_problem.dart';
+import '../sync/webdav/webdav_probe.dart';
 
-/// Why a connect wizard cannot go on, as a typed value. The three wizard
-/// controllers set these as their `connectError` and `FolderCheck.error`; the
-/// forms name them in the language of the app (`connectProblemText`), so a
+export '../sync/webdav/webdav_probe.dart' show WebDavUnsafeReason;
+
+/// Why a connect wizard cannot go on, as a typed value. The five wizard
+/// controllers set these as their `connectError`, and the git-hosting ones
+/// also as `FolderCheck.error`; the forms name them in the language of the app (`connectProblemText`), so a
 /// controller never builds a sentence.
 ///
 /// What a server or the system said (an address, a version, a server's own
@@ -190,6 +193,72 @@ final class ConnectS3WrongRegion extends ConnectProblem {
   final String? region;
 
   const ConnectS3WrongRegion(this.bucket, [this.region]);
+}
+
+// --- WebDAV ----------------------------------------------------------------
+
+/// A field of the WebDAV sign-in.
+enum WebDavField { address, user, password }
+
+/// A WebDAV sign-in field is empty.
+final class ConnectWebDavFieldMissing extends ConnectProblem {
+  final WebDavField field;
+
+  const ConnectWebDavFieldMissing(this.field);
+}
+
+/// The WebDAV address is not one a folder can have: no host, another scheme,
+/// or an escape that is not UTF-8.
+final class ConnectWebDavAddressInvalid extends ConnectProblem {
+  const ConnectWebDavAddressInvalid();
+}
+
+/// The WebDAV server refused the user name or app password (HTTP 401).
+final class ConnectWebDavCredentialsRejected extends ConnectProblem {
+  const ConnectWebDavCredentialsRejected();
+}
+
+/// The address answers, but not as a WebDAV folder.
+final class ConnectWebDavNotWebDav extends ConnectProblem {
+  final String address;
+
+  const ConnectWebDavNotWebDav(this.address);
+}
+
+/// The WebDAV address redirects. [sameHost] is true when the target is on
+/// the same server, the only case the form offers to switch to it: one click
+/// must never send the password to another host.
+final class ConnectWebDavRedirects extends ConnectProblem {
+  final String location;
+  final bool sameHost;
+
+  const ConnectWebDavRedirects(this.location, {required this.sameHost});
+}
+
+/// The account may read the WebDAV folder but not write files into it.
+final class ConnectWebDavReadOnly extends ConnectProblem {
+  const ConnectWebDavReadOnly();
+}
+
+/// The WebDAV server failed the connect probe.
+final class ConnectWebDavUnsafe extends ConnectProblem {
+  final WebDavUnsafeReason reason;
+
+  const ConnectWebDavUnsafe(this.reason);
+}
+
+/// The folder to create has no parent on the server either.
+final class ConnectWebDavParentMissing extends ConnectProblem {
+  /// The parent as the location line names it.
+  final String parent;
+
+  const ConnectWebDavParentMissing(this.parent);
+}
+
+/// The edit form's new account does not see the vault's marker file: it
+/// reaches another folder under the same address.
+final class ConnectWebDavMarkerMissing extends ConnectProblem {
+  const ConnectWebDavMarkerMissing();
 }
 
 /// The line under GitHub's repository field: how to reach a public

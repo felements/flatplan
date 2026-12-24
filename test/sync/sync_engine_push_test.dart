@@ -179,6 +179,57 @@ void main() {
     expect(journal.baseline, isNot(contains('a.yaml')));
   });
 
+  test('an update the store returned no version for is read and compared '
+      'at the next pull, never pushed over blind', () async {
+    await app.writeString('a.yaml', period('2026-09-01T00:00:00'));
+    await engine.push();
+    final base = journal.baseline['a.yaml']!.version;
+    await app.writeString('a.yaml', period('2026-09-02T00:00:00', note: 'mine'));
+    remote.omitVersions = true;
+
+    expect(await engine.push(), isNull);
+    // The store wrote ours, but someone else's write landed after it under
+    // the very same version, as a server that keeps a tag within its second
+    // can do: the store could not confirm ours and returned no version.
+    remote.files['a.yaml'] = RemoteFile(
+      content: period('2026-09-03T00:00:00', note: 'theirs'),
+      version: base,
+    );
+    remote.omitVersions = false;
+
+    expect(journal.baseline, isNot(contains('a.yaml')));
+    expect(journal.dirty, contains('a.yaml'));
+    expect(await engine.push(), isNull);
+    final contents = files.values.toList();
+    expect(contents, contains(period('2026-09-02T00:00:00', note: 'mine')));
+    expect(contents, contains(period('2026-09-03T00:00:00', note: 'theirs')));
+  });
+
+  test('a mirror whose folder is gone pushes no deletion', () async {
+    final dir = Directory.systemTemp.createTempSync('flatplan_gone_');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final mirrorDir = Directory('${dir.path}/mirror')..createSync();
+    final dirJournal = SyncJournal();
+    final dirApp = DirectoryWorkspace(mirrorDir.path, changeListener: dirJournal);
+    final dirEngine = SyncEngine(
+      mirror: DirectoryWorkspace(mirrorDir.path),
+      remote: remote,
+      journal: dirJournal,
+      policy: periodConflictPolicy,
+    );
+    await dirApp.writeString('a.yaml', 'v1');
+    expect(await dirEngine.push(), isNull);
+    await dirApp.writeString('a.yaml', 'v2');
+
+    // The vault was removed while a push it started was still running.
+    mirrorDir.deleteSync(recursive: true);
+    await dirEngine.push();
+
+    expect((await remote.read('a.yaml')).content, 'v1');
+  });
+
   test('offline: dirty set untouched, error recorded', () async {
     await app.writeString('a.yaml', 'a');
     remote.failure = const SocketException('offline');

@@ -181,6 +181,44 @@ void main() {
     expect((await remote.listTree()).keys, contains('a.yaml'));
   });
 
+  test('whenIdle waits for a push that outlasts flushBeforeSwitch', () async {
+    await app.writeString('a.yaml', 'a');
+    final gate = Completer<void>();
+    remote.onWriteBatch = () => gate.future;
+    await scheduler.flushBeforeSwitch();
+    scheduler.dispose();
+
+    var idle = false;
+    final waiting = scheduler.whenIdle().then((_) => idle = true);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(idle, isFalse, reason: 'the push is still running');
+
+    gate.complete();
+    await waiting;
+    expect(idle, isTrue);
+  });
+
+  test('whenIdle waits for a queued re-run too', () async {
+    final gate = Completer<void>();
+    remote.onListTree = () => gate.future;
+    unawaited(scheduler.pullNow());
+    await Future<void>.delayed(Duration.zero);
+    unawaited(scheduler.syncNow());
+
+    var idle = false;
+    final waiting = scheduler.whenIdle().then((_) => idle = true);
+    remote.onListTree = null;
+    gate.complete();
+    await waiting;
+
+    expect(idle, isTrue);
+    expect(remote.calls.where((c) => c == 'listTree'), hasLength(2));
+  });
+
+  test('whenIdle completes at once when nothing runs', () async {
+    await scheduler.whenIdle();
+  });
+
   test('dispose cancels a pending idle push', () async {
     await app.writeString('a.yaml', 'a');
     scheduler.dispose();

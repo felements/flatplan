@@ -67,6 +67,23 @@ class SyncScheduler {
     _idleTimer?.cancel();
   }
 
+  /// Completes once no run is in flight, a queued re-run included. After
+  /// [dispose] no run starts, so the engine is then done with the mirror:
+  /// removing a vault awaits this before it deletes the mirror, which a
+  /// push outlasting [flushBeforeSwitch] still reads.
+  Future<void> whenIdle() async {
+    while (true) {
+      final running = _running;
+      if (running == null) return;
+      try {
+        await running;
+      } catch (_) {
+        // The engine reports its failures as values; anything else has
+        // already reached the caller of the run.
+      }
+    }
+  }
+
   Future<void> _run({required bool push}) {
     final running = _running;
     if (running != null) {

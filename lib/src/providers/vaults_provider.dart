@@ -122,8 +122,16 @@ class Vaults extends _$Vaults {
       if (scheduler != null) {
         await scheduler.flushBeforeSwitch();
         scheduler.dispose();
+        // The flush gives up after a few seconds, but a push it started
+        // goes on reading the mirror: deleting the mirror under it would
+        // read as deleted files and push those deletions.
+        await scheduler.whenIdle();
       }
     }
+    // A scheduler this vault left behind when it stopped being the open
+    // one (a switch, a registry change) may still be pushing from the
+    // mirror.
+    await ref.read(retiringSchedulersProvider).whenIdle(id);
 
     final remaining = registry.vaults.where((v) => v.id != id).toList();
     final selectedId = registry.selected?.id == id

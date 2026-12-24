@@ -7,8 +7,10 @@ import '../sync/gitea/gitea_provider.dart';
 import '../sync/github/github_provider.dart';
 import '../sync/gitlab/gitlab_provider.dart';
 import '../sync/remote_store.dart';
+import '../sync/retiring_schedulers.dart';
 import '../sync/s3/s3_provider.dart';
 import '../sync/sync_status.dart';
+import '../sync/webdav/webdav_provider.dart';
 import 'all_periods_provider.dart';
 import 'app_paths_provider.dart';
 import 'current_period_provider.dart';
@@ -25,6 +27,7 @@ RemoteStoreRegistry remoteStoreRegistry(Ref ref) {
   registerGiteaProvider(registry);
   registerGitHubProvider(registry);
   registerS3Provider(registry);
+  registerWebDavProvider(registry);
   return registry;
 }
 
@@ -37,6 +40,12 @@ Future<VaultResolver> vaultResolver(Ref ref) async {
     secrets: ref.watch(vaultSecretsProvider),
   );
 }
+
+/// The schedulers of vaults that are no longer open but may still be
+/// syncing. Removing a vault, resetting its journal and opening it again
+/// wait for its entry here.
+@Riverpod(keepAlive: true)
+RetiringSchedulers retiringSchedulers(Ref ref) => RetiringSchedulers();
 
 /// Sync status of the open vault. Null for local vaults.
 @Riverpod(keepAlive: true)
@@ -55,6 +64,7 @@ Future<OpenVault> openVault(Ref ref) async {
   // fires from the outgoing scheduler's flush, which runs inside onDispose
   // where touching `ref` is forbidden.
   final status = ref.read(currentSyncStatusProvider.notifier);
+  final retiring = ref.read(retiringSchedulersProvider);
   // Cleared on dispose so the outgoing vault's farewell push cannot overwrite
   // the incoming vault's status.
   var live = true;
@@ -63,9 +73,10 @@ Future<OpenVault> openVault(Ref ref) async {
   OpenVault? opened;
   ref.onDispose(() {
     live = false;
-    final scheduler = opened?.scheduler;
-    if (scheduler != null) {
-      unawaited(scheduler.flushBeforeSwitch().whenComplete(scheduler.dispose));
+    final vaultOpened = opened;
+    final scheduler = vaultOpened?.scheduler;
+    if (vaultOpened != null && scheduler != null) {
+      retiring.retire(vaultOpened.vault.id, scheduler);
     }
   });
 
@@ -74,6 +85,9 @@ Future<OpenVault> openVault(Ref ref) async {
   if (vault == null) throw StateError('No vault is configured.');
 
   final resolver = await ref.watch(vaultResolverProvider.future);
+  // A registry change reopens the same vault: never let two engines work
+  // on one mirror and journal.
+  await retiring.whenIdle(vault.id);
   final open = await resolver.open(
     vault,
     onStatus: (value) {

@@ -409,6 +409,13 @@ final _stops = <_Stop>[
     (l) => find.text(l.s3FormReplaceKey),
     find.byType(TextField),
   ),
+  _route('/settings/vaults'),
+  _route('/settings/vaults/new'),
+  _open(
+    'WebDAV / Nextcloud form',
+    (l) => find.text('WebDAV / Nextcloud'),
+    find.byType(TextField),
+  ),
 ];
 
 void main() {

@@ -81,3 +81,37 @@ services:
         prometheus_monitoring['enable'] = false
         puma['worker_processes'] = 0
         sidekiq['concurrency'] = 5
+
+  # Opt-in WebDAV servers (the webdav target starts both). Nextcloud's image
+  # enables mod_ssl and its default-ssl site, with the run's certificate
+  # mounted at the snakeoil paths that site names. run.sh sets
+  # NEXTCLOUD_ADMIN_PASSWORD to a random value for each run; the first start
+  # installs Nextcloud with SQLite.
+  nextcloud:
+    image: nextcloud:35.0.4-apache
+    ports: ["127.0.0.1:9543:443"]
+    volumes:
+      - ../../.dart_tool/integration/tls/cert.pem:/etc/ssl/certs/ssl-cert-snakeoil.pem:ro
+      - ../../.dart_tool/integration/tls/key.pem:/etc/ssl/private/ssl-cert-snakeoil.key:ro
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD:
+      NEXTCLOUD_TRUSTED_DOMAINS: localhost
+    entrypoint:
+      - sh
+      - -c
+      - a2enmod ssl >/dev/null && a2ensite default-ssl >/dev/null && exec /entrypoint.sh apache2-foreground
+
+  # Apache httpd with mod_dav_fs from webdav/httpd.conf. It starts with no
+  # user; run.sh adds flat and reader.
+  apache:
+    image: httpd:2.4.72
+    ports: ["127.0.0.1:9544:443"]
+    volumes:
+      - ../../.dart_tool/integration/tls:/certs:ro
+      - ./webdav/httpd.conf:/usr/local/apache2/conf/httpd.conf:ro
+    command:
+      - sh
+      - -c
+      - mkdir -p /var/lib/dav/data /var/lib/dav/lock && touch /var/lib/dav/users && chown -R www-data /var/lib/dav && exec httpd-foreground

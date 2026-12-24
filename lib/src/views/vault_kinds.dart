@@ -7,11 +7,13 @@ import '../sync/gitea/gitea_settings.dart';
 import '../sync/github/github_settings.dart';
 import '../sync/gitlab/gitlab_settings.dart';
 import '../sync/s3/s3_settings.dart';
+import '../sync/webdav/webdav_settings.dart';
 import 'gitea_vault_form.dart';
 import 'github_vault_form.dart';
 import 'gitlab_vault_form.dart';
 import 's3_vault_form.dart';
 import 'vault_form_view.dart';
+import 'webdav_vault_form.dart';
 
 /// A short line the vault list shows under a vault, such as a token that
 /// is about to expire. [urgent] draws it in the error colour.
@@ -240,6 +242,27 @@ const s3VaultKind = VaultKindDescriptor(
   notice: _s3Notice,
 );
 
+String _webDavLabel(AppLocalizations l10n) => 'WebDAV / Nextcloud';
+
+String _webDavLocation(Vault vault, AppLocalizations l10n) =>
+    switch (vault.location) {
+      RemoteVaultLocation(:final settings) => WebDavSettings.fromSettings(
+        settings,
+      ).locationLine,
+      LocalVaultLocation() => '',
+    };
+
+Widget _webDavForm(BuildContext context, Vault? existing) =>
+    WebDavVaultForm(key: ValueKey(existing?.id), existing: existing);
+
+const webDavVaultKind = VaultKindDescriptor(
+  kind: WebDavSettings.kind,
+  label: _webDavLabel,
+  icon: Icons.cloud_sync_rounded,
+  locationLine: _webDavLocation,
+  buildForm: _webDavForm,
+);
+
 /// A remote kind this build does not know.
 VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
   kind: kind,
@@ -256,6 +279,7 @@ List<VaultKindDescriptor> get vaultKinds => const [
   giteaVaultKind,
   gitHubVaultKind,
   s3VaultKind,
+  webDavVaultKind,
 ];
 
 VaultKindDescriptor vaultKindFor(Vault vault) => switch (vault.location) {

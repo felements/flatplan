@@ -16,6 +16,8 @@ A GitLab vault sends your period files to the GitLab server you configured, a Gi
 
 An S3 vault sends your period files only to the endpoint and bucket you configured. The secret access key is stored in your operating system's keychain or keystore and is sent to no one: it only signs the requests, which carry the access key ID. The access key ID, the endpoint, the bucket and the folder are kept in FlatPlan's own vault list on your device. To recognise its folder, FlatPlan keeps a small `.flatplan-vault` object in it holding a random id and nothing else. While you set up the vault it writes and deletes a test object (`.flatplan-probe-…`) there, to check that the key may write.
 
+A WebDAV vault sends your period files only to the folder address you entered. Your user name and that address are kept in the vault list on your device; the password is stored in your operating system's keychain or keystore and is sent only to that server. In the folder, FlatPlan keeps a small hidden file named `.flatplan-vault-` followed by 16 random characters, which marks the folder as the vault's; while connecting it also writes and deletes two short test files named `.flatplan-check-…`.
+
 ## 4. Third-Party Services
 The Application does not use any third-party services, trackers, or advertising frameworks that could collect user information.
 

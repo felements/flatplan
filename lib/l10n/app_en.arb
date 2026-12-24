@@ -3560,5 +3560,343 @@
         "example": "Repository"
       }
     }
+  },
+
+  "syncProblemWebDavAuthRejected": "The server rejected the user name or app password. Replace them in the vault settings.",
+  "@syncProblemWebDavAuthRejected": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server answered 401: the user name or app password is wrong or was revoked. \"App password\" is the password Nextcloud creates for one app (Personal settings → Security)."
+  },
+
+  "syncProblemWebDavFolderMissing": "The folder {folder} is not on the server. If it is on a disk that is not mounted, mount the disk.",
+  "@syncProblemWebDavFolderMissing": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The vault's folder is gone from the server. It can be a disk of the server that is not mounted right now.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "description": "The folder as the vault list names it: the server's host name, a middle dot, and the folder's path.",
+        "example": "cloud.example.com · Budget"
+      }
+    }
+  },
+
+  "syncProblemWebDavMarkerMissing": "The folder no longer holds this vault's marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault's settings and check the folder; do not remove the vault, it holds the changes not yet synced.",
+  "@syncProblemWebDavMarkerMissing": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back, or until the user chooses \"Use this folder for this vault\" in the vault's settings. Removing the vault would lose the changes made since sync stopped.",
+    "placeholders": {
+      "marker": {
+        "type": "String",
+        "description": "The marker file's name, as it is on the server.",
+        "example": ".flatplan-vault-3f9a0c41d2b7e855"
+      }
+    }
+  },
+
+  "syncProblemWebDavVersionMissing": "The server gave no version (ETag) for {name}, so FlatPlan cannot sync it safely.",
+  "@syncProblemWebDavVersionMissing": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server listed a file without its version tag (\"ETag\" is the protocol's word; keep it in parentheses, untranslated).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "2026-05-may.yaml"
+      }
+    }
+  },
+
+  "syncProblemWebDavFileUnusable": "{reason, select, notText{{name} is not a text file. Move it out of the vault folder.} tooLarge{{name} is larger than 4 MB. Move it out of the vault folder.} other{FlatPlan cannot store a file named {name}. Rename it on the server.}}",
+  "@syncProblemWebDavFileUnusable": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. A file in the vault folder that FlatPlan cannot sync. notText: its content is not text (a photo, say). tooLarge: it is larger than 4 megabytes. other: its name has a character FlatPlan's files cannot have (a backslash).",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Why the file cannot be synced: notText, tooLarge or another value.",
+        "example": "notText"
+      },
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "photo.jpg"
+      }
+    }
+  },
+
+  "syncProblemWebDavWriteRefused": "The server refused to change files in this folder (HTTP {status}). Check that the account may write there.",
+  "@syncProblemWebDavWriteRefused": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server let FlatPlan read the folder but refused to write or delete a file.",
+    "placeholders": {
+      "status": {
+        "type": "int",
+        "description": "The HTTP status code of the answer.",
+        "example": "403"
+      }
+    }
+  },
+
+  "syncProblemWebDavStorageFull": "The server has no space left for this folder.",
+  "@syncProblemWebDavStorageFull": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server answered 507 Insufficient Storage: the account's quota or the disk is full."
+  },
+
+  "connectWebDavAddressMissing": "Enter the folder address first.",
+  "@connectWebDavAddressMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the folder address field empty."
+  },
+
+  "connectWebDavUserMissing": "Enter the user name.",
+  "@connectWebDavUserMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the user name field empty."
+  },
+
+  "connectWebDavPasswordMissing": "Enter the app password.",
+  "@connectWebDavPasswordMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the app password field empty."
+  },
+
+  "connectWebDavAddressInvalid": "This is not a folder address. Start it with https:// and the server's name.",
+  "@connectWebDavAddressInvalid": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The address field holds something that is not a web address. \"https://\" is typed as is."
+  },
+
+  "connectWebDavCredentialsRejected": "The server rejected this user name or app password. Check them and try again.",
+  "@connectWebDavCredentialsRejected": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The server answered 401."
+  },
+
+  "connectWebDavNotWebDav": "No WebDAV folder answers at {address}. Check the address.",
+  "@connectWebDavNotWebDav": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The address answers, but not as a WebDAV folder (a web page, say). \"WebDAV\" is the protocol's name.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "description": "The address as typed, normalised.",
+        "example": "https://cloud.example.com/Budget/"
+      }
+    }
+  },
+
+  "connectWebDavRedirects": "This address redirects to {location}.",
+  "@connectWebDavRedirects": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The server sends the app on to another address. When it is on the same server, a \"Use this address\" button follows.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The address the server redirects to.",
+        "example": "https://cloud.example.com/remote.php/dav/files/alice/Budget/"
+      }
+    }
+  },
+
+  "connectWebDavUseAddress": "Use this address",
+  "@connectWebDavUseAddress": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button after the redirect error: connects to the address the server redirects to."
+  },
+
+  "connectWebDavReadOnly": "This account can read the folder but not change files in it.",
+  "@connectWebDavReadOnly": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The write test was refused: the account may only read."
+  },
+
+  "connectWebDavUnsafe": "{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} hidesDotFiles{The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}",
+  "@connectWebDavUnsafe": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. While connecting, FlatPlan writes two hidden test files to check that the server protects files from being overwritten by another device; the server failed one check. Each case names what it did wrong. \"ETags\" is the protocol's word for file versions; keep it in parentheses, untranslated. \"FlatPlan cannot sync with this server safely.\" ends every case.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Which check failed: ignoresIfNoneMatch, ignoresIfMatch, hidesDotFiles, noVersions, weakVersions, tagsDiffer or another value.",
+        "example": "ignoresIfMatch"
+      }
+    }
+  },
+
+  "connectWebDavParentMissing": "The folder {parent} does not exist either. Check the address.",
+  "@connectWebDavParentMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. \"Create folder\" was pressed, but the folder that would hold the new one is missing too. FlatPlan creates one folder level only.",
+    "placeholders": {
+      "parent": {
+        "type": "String",
+        "description": "The missing parent folder: the server's host name, a middle dot, and the folder's path.",
+        "example": "cloud.example.com · Budget"
+      }
+    }
+  },
+
+  "connectWebDavMarkerMissing": "This folder does not hold this vault's marker file. Use the account the vault was created with.",
+  "@connectWebDavMarkerMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. In the vault's settings, a new user name was signed in, but the folder it reaches does not hold the vault's hidden marker file, so it is another account's folder."
+  },
+
+  "webDavFormAddress": "Folder address",
+  "@webDavFormAddress": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the folder's WebDAV address."
+  },
+
+  "webDavFormAddressHelpTitle": "Where to find the address",
+  "@webDavFormAddressHelpTitle": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the folder address field."
+  },
+
+  "webDavFormAddressHelp": "In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder's name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder's full WebDAV address.",
+  "@webDavFormAddressHelp": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the folder address field. \"Files settings\" and \"WebDAV URL\" are labels in Nextcloud's own web page: keep them as written, in quotes. The example path is typed as is. \"Nextcloud\" is a brand name."
+  },
+
+  "webDavFormUserName": "User name",
+  "@webDavFormUserName": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the account's login name."
+  },
+
+  "webDavFormPassword": "App password",
+  "@webDavFormPassword": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the password. On Nextcloud it is an app password: a separate password created for one app."
+  },
+
+  "webDavFormPasswordHelpTitle": "How to create an app password",
+  "@webDavFormPasswordHelpTitle": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the app password field."
+  },
+
+  "webDavFormPasswordHelp": "In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.",
+  "@webDavFormPasswordHelp": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the app password field. \"Devices & sessions\" and \"Create new app password\" are labels in Nextcloud's own web page: keep them as written, in quotes. \"Nextcloud\" is a brand name."
+  },
+
+  "webDavFormStepSignIn": "Sign in",
+  "@webDavFormStepSignIn": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the first step of the wizard for a new WebDAV vault: the address, user name and password."
+  },
+
+  "webDavFormStepVault": "Vault",
+  "@webDavFormStepVault": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the second step of the wizard for a new WebDAV vault: what the folder holds, and the vault's name."
+  },
+
+  "webDavFormSignedIn": "signed in",
+  "@webDavFormSignedIn": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Ends the summary line of the finished sign-in step, after the server's name and the folder (\"cloud.example.com · Budget · signed in\"). Lowercase in English because it follows a middle dot."
+  },
+
+  "webDavFolderPeriodFiles": "{count, plural, one{{count} period file found} other{{count} period files found}}",
+  "@webDavFolderPeriodFiles": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds period files (one file per budget period). The number decides the plural.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of period files in the folder.",
+        "example": "2"
+      }
+    }
+  },
+
+  "webDavFolderOtherFiles": "{count, plural, one{{count} other .yaml or .md file, which will be synced too} other{{count} other .yaml or .md files, which will be synced too}}",
+  "@webDavFolderOtherFiles": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file, kept copies from a conflict, or notes of the user's own. FlatPlan copies them to the app too. Keep '.yaml' and '.md' as they are. The number decides the plural.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of other files in the folder.",
+        "example": "3"
+      }
+    }
+  },
+
+  "webDavFolderEmpty": "This folder is empty.",
+  "@webDavFolderEmpty": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds no files yet."
+  },
+
+  "webDavFolderMissing": "This folder does not exist yet.",
+  "@webDavFolderMissing": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the address points at a folder that is not on the server. A \"Create folder\" button follows."
+  },
+
+  "webDavFormCreateFolder": "Create folder",
+  "@webDavFormCreateFolder": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button that creates the missing folder on the server."
+  },
+
+  "webDavFormProbeLeftover": "{count, plural, one{FlatPlan could not remove its test file {names}. You can delete it.} other{FlatPlan could not remove its test files {names}. You can delete them.}}",
+  "@webDavFormProbeLeftover": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Warning after connecting: FlatPlan writes two hidden test files to check the server, and one or both could not be removed. They harm nothing. The number decides the plural.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many test files were left: 1 or 2.",
+        "example": "1"
+      },
+      "names": {
+        "type": "String",
+        "description": "The test files' names, separated by commas.",
+        "example": ".flatplan-check-1a2b3c4d-a"
+      }
+    }
+  },
+
+  "webDavFormPasswordStored": "The app password is stored.",
+  "@webDavFormPasswordStored": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line in the vault's settings: the password is kept in the system's secure storage."
+  },
+
+  "webDavFormReplacePassword": "Replace password",
+  "@webDavFormReplacePassword": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that shows the user name and password fields again."
+  },
+
+  "webDavFormPasswordUnreadable": "The stored password could not be read: {detail}",
+  "@webDavFormPasswordUnreadable": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Error in the vault's settings when the system's secure storage would not give the password back.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The system's own message, untranslated.",
+        "example": "The keyring is locked"
+      }
+    }
+  },
+
+  "webDavFormChangeLocationHint": "To use a different folder, create a new vault.",
+  "@webDavFormChangeLocationHint": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Hint under the read-only folder address in the vault's settings."
+  },
+
+  "syncProblemWebDavVersionsWeak": "The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later.",
+  "@syncProblemWebDavVersionsWeak": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server marks the file's version tag as provisional (\"weak\") even after waiting, so FlatPlan cannot safely change the file now. It retries on its own.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "2026-05-may.yaml"
+      }
+    }
+  },
+
+  "webDavFormCheckFolder": "Check folder",
+  "@webDavFormCheckFolder": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that looks at the vault's folder on the server and says whether it still holds the vault's marker file."
+  },
+
+  "webDavFormMarkerFound": "The folder holds this vault's marker file.",
+  "@webDavFormMarkerFound": {
+    "description": "WebDAV vault form. Result of \"Check folder\": the folder is the vault's folder (it holds the small hidden marker file FlatPlan made when the vault was created)."
+  },
+
+  "webDavFormMarkerMissing": "The folder does not hold this vault's marker file.",
+  "@webDavFormMarkerMissing": {
+    "description": "WebDAV vault form. Result of \"Check folder\", or of signing in with another user name: the folder answers but lacks the vault's hidden marker file, so it may be another folder than the vault's (an empty mount point, a folder made again, another account's folder). What the folder holds follows, then the \"Use this folder for this vault\" button."
+  },
+
+  "webDavFormUseFolder": "Use this folder for this vault",
+  "@webDavFormUseFolder": {
+    "description": "WebDAV vault form. Button shown when the folder lacks the vault's marker file: makes this folder the vault's folder again."
+  },
+
+  "webDavFormUseFolderHint": "FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.",
+  "@webDavFormUseFolderHint": {
+    "description": "WebDAV vault form. Explains the \"Use this folder for this vault\" button: nothing is deleted; every file is compared again."
+  },
+
+  "webDavFormFolderTaken": "Saving makes this folder the vault's folder again.",
+  "@webDavFormFolderTaken": {
+    "description": "WebDAV vault form. Shown after \"Use this folder for this vault\" succeeded: the change takes effect when the user presses Save."
   }
 }

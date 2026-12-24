@@ -72,7 +72,8 @@ import 'app_localizations_uk.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -80,7 +81,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -91,10 +93,11 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -109,7 +112,7 @@ abstract class AppLocalizations {
     Locale('ru'),
     Locale('sk'),
     Locale('tr'),
-    Locale('uk')
+    Locale('uk'),
   ];
 
   /// This language's own name, shown in the Language picker. Translate as the language calls itself (Русский, Čeština).
@@ -296,7 +299,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{greeting} • Last revised on {date}'**
-  String dashboardGreetingSubtitle({required String greeting, required String date});
+  String dashboardGreetingSubtitle({
+    required String greeting,
+    required String date,
+  });
 
   /// The first and last day of the period, under its name on the dashboard; a bullet and the days remaining (or the period's length) follow it.
   ///
@@ -554,7 +560,11 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'line {line}, column {column}: {detail}'**
-  String periodLoadYamlInvalid({required int line, required int column, required String detail});
+  String periodLoadYamlInvalid({
+    required int line,
+    required int column,
+    required String detail,
+  });
 
   /// Under the name of an unreadable period file in Settings: the file is valid YAML but not a set of "key: value" lines. "Mapping" is YAML's word for such a set: use the word your language's YAML texts use, or say "a set of key: value lines" when there is none. A short technical note, not a sentence: it starts in lower case where the language allows.
   ///
@@ -572,7 +582,11 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'line {line}: invalid field \"{field}\": {detail}'**
-  String periodLoadFieldInvalid({required int line, required String field, required String detail});
+  String periodLoadFieldInvalid({
+    required int line,
+    required String field,
+    required String detail,
+  });
 
   /// Shown in place of a payment's comment when the payment has none.
   ///
@@ -650,13 +664,19 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Spent: {spent} / Limit: {limit}'**
-  String categoryDetailSummaryExpense({required String spent, required String limit});
+  String categoryDetailSummaryExpense({
+    required String spent,
+    required String limit,
+  });
 
   /// Line under the name of an income category, at the top of its own screen: what has been received against what was expected.
   ///
   /// In en, this message translates to:
   /// **'Received: {received} / Expected: {expected}'**
-  String categoryDetailSummaryIncome({required String received, required String expected});
+  String categoryDetailSummaryIncome({
+    required String received,
+    required String expected,
+  });
 
   /// Badge at the top right of an income category's own screen once more has been received than expected: the surplus.
   ///
@@ -854,7 +874,11 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'At last period\'s pace, {rate} → {projected} · {verdict}'**
-  String budgetScaleForecast({required String rate, required String projected, required String verdict});
+  String budgetScaleForecast({
+    required String rate,
+    required String projected,
+    required String verdict,
+  });
 
   /// The verdict of the forecast sentence when the period will end over its limit; it is set in the error colour.
   ///
@@ -896,7 +920,12 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Shops {amount} = {trips} × {basket} · {cadence}'**
-  String budgetScaleShops({required String amount, required String trips, required String basket, required String cadence});
+  String budgetScaleShops({
+    required String amount,
+    required String trips,
+    required String basket,
+    required String cadence,
+  });
 
   /// How often something recurs in the budget scale: once in so many days. One message serves two referents, a shopping trip (in the Shops legend item) and a purchase (in the typical-purchase figure), so a translation must fit both: avoid a wording whose gender or agreement fits only one of them (a gendered "one"). The number is rounded to one decimal, so it may be fractional (2.5).
   ///
@@ -914,13 +943,22 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Remaining {amount} ≈ {count} × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}'**
-  String budgetScaleRemainingTypical({required String amount, required int count, required String typical, required int purchases});
+  String budgetScaleRemainingTypical({
+    required String amount,
+    required int count,
+    required String typical,
+    required int purchases,
+  });
 
   /// Legend item of the Budget bar like the one with ≈, for when the free money does not afford even one typical purchase. The amount is set in a stronger style, so it reaches the view as a marker it replaces with styled text.
   ///
   /// In en, this message translates to:
   /// **'Remaining {amount} < 1 × {typical} · from {purchases, plural, one{{purchases} past purchase} other{{purchases} past purchases}}'**
-  String budgetScaleRemainingLessThanOne({required String amount, required String typical, required int purchases});
+  String budgetScaleRemainingLessThanOne({
+    required String amount,
+    required String typical,
+    required int purchases,
+  });
 
   /// Title of the dialog that opens when a planned expense is ticked off: it asks what was really paid.
   ///
@@ -1322,7 +1360,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{ordinal, select, one{{day}st of month} two{{day}nd of month} few{{day}rd of month} other{{day}th of month}}'**
-  String plannedExpenseDueDayOfMonth({required int day, required String ordinal});
+  String plannedExpenseDueDayOfMonth({
+    required int day,
+    required String ordinal,
+  });
 
   /// Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits.
   ///
@@ -1574,7 +1615,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{provider, select, gitlab{GitLab rejected the token: {reason}. Replace it in the vault settings.} github{GitHub rejected the token: {reason}. Replace it in the vault settings.} other{The server rejected the token: {reason}. Replace it in the vault settings.}}'**
-  String syncProblemAuthRejectedReason({required String provider, required String reason});
+  String syncProblemAuthRejectedReason({
+    required String provider,
+    required String reason,
+  });
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server's TLS certificate is not trusted and does not match the one the vault pinned. The user decides in the vault settings whether to trust it.
   ///
@@ -1592,7 +1636,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{provider, select, gitlab{Unexpected answer from GitLab: {detail}} github{Unexpected answer from GitHub: {detail}} other{Unexpected answer from the server: {detail}}}'**
-  String syncProblemUnexpectedAnswer({required String provider, required String detail});
+  String syncProblemUnexpectedAnswer({
+    required String provider,
+    required String detail,
+  });
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. GitLab accepted a file but did not say which stored object it became. A blob id is the identifier git gives a file's content.
   ///
@@ -1604,19 +1651,28 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{provider, select, github{GitHub redirects to {location}.} other{The server redirects to {location}.}}'**
-  String syncProblemRedirected({required String provider, required String location});
+  String syncProblemRedirected({
+    required String provider,
+    required String location,
+  });
 
   /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The server answered with a redirect but did not say where to, so the app cannot follow it. Keep "HTTP" as written.
   ///
   /// In en, this message translates to:
   /// **'{provider, select, github{GitHub answered HTTP {status} without saying where to.} other{The server answered HTTP {status} without saying where to.}}'**
-  String syncProblemRedirectedNoLocation({required String provider, required int status});
+  String syncProblemRedirectedNoLocation({
+    required String provider,
+    required int status,
+  });
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's repository was renamed on the server, so the vault no longer points at it. Needs the user's attention.
   ///
   /// In en, this message translates to:
   /// **'{repository} was renamed to {newName}. Create a new vault for it.'**
-  String syncProblemRenamed({required String repository, required String newName});
+  String syncProblemRenamed({
+    required String repository,
+    required String newName,
+  });
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's repository moved to another address, so the vault no longer points at it. Needs the user's attention.
   ///
@@ -1628,7 +1684,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{provider, select, github{Repository {repository} was not found, or the token cannot see it. It may have been renamed or deleted.} other{Repository {repository} was not found. It may have been renamed or deleted.}}'**
-  String syncProblemRepositoryMissing({required String provider, required String repository});
+  String syncProblemRepositoryMissing({
+    required String provider,
+    required String repository,
+  });
 
   /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. Another repository now lives at the path the vault was created with, so syncing could mix up two budgets. Needs the user's attention.
   ///
@@ -1646,7 +1705,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Branch \'{branch}\' was not found in {repository}.'**
-  String syncProblemBranchMissing({required String branch, required String repository});
+  String syncProblemBranchMissing({
+    required String branch,
+    required String repository,
+  });
 
   /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The vault's folder in the repository is a file.
   ///
@@ -1664,7 +1726,11 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{provider, select, gitlab{GitLab refused the push to \'{branch}\': {detail}. Use another branch or a token with the Maintainer role.} github{GitHub refused the push to \'{branch}\': {detail}. Check that the token has Contents: Read and write and the branch is not protected.} other{The server refused the push to \'{branch}\': {detail}. Check that the token has write:repository and the branch is not protected.}}'**
-  String syncProblemPushRefused({required String provider, required String branch, required String detail});
+  String syncProblemPushRefused({
+    required String provider,
+    required String branch,
+    required String detail,
+  });
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server's files changed on every attempt, so the push was given up for now. The app retries on its own.
   ///
@@ -1796,7 +1862,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'FlatPlan could not open \"{path}\" ({detail}). Choose the folder again in the vault settings.'**
-  String vaultAccessFolderDeniedDetail({required String path, required String detail});
+  String vaultAccessFolderDeniedDetail({
+    required String path,
+    required String detail,
+  });
 
   /// Why the selected vault cannot be opened when nothing more is known. Shown in the red box of the Vault section in Settings and on the dashboard. The sibling message with a reason is used when the storage service explains.
   ///
@@ -2054,7 +2123,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'This server runs version {version}; FlatPlan needs Gitea or Forgejo 1.{minimumMinor} or newer.'**
-  String connectServerTooOld({required String version, required int minimumMinor});
+  String connectServerTooOld({
+    required String version,
+    required int minimumMinor,
+  });
 
   /// Error under the Connect button or the Folder field of a remote vault's form. The server asked to come back later (an HTTP 502, 503 or 504 answer, or 429 for "too many requests"). The wizard does not retry on its own: the person tries again.
   ///
@@ -2444,13 +2516,20 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{operation, select, list{The access key may not list {location}. Give it that permission, or check the key in the vault settings.} read{The access key may not read {location}. Give it that permission, or check the key in the vault settings.} write{The access key may not write {location}. Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location}. Give it that permission, or check the key in the vault settings.}}'**
-  String syncProblemS3AccessDenied({required String operation, required String location});
+  String syncProblemS3AccessDenied({
+    required String operation,
+    required String location,
+  });
 
   /// Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.
   ///
   /// In en, this message translates to:
   /// **'{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or check the key in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or check the key in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or check the key in the vault settings.}}'**
-  String syncProblemS3AccessDeniedDetail({required String operation, required String location, required String detail});
+  String syncProblemS3AccessDeniedDetail({
+    required String operation,
+    required String location,
+    required String detail,
+  });
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. A bucket is S3's name for a storage container.
   ///
@@ -2462,7 +2541,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Bucket {bucket} is in region {region}. Create a new vault with that region and its endpoint.'**
-  String syncProblemS3WrongRegion({required String bucket, required String region});
+  String syncProblemS3WrongRegion({
+    required String bucket,
+    required String region,
+  });
 
   /// Sync problem, shown like syncProblemS3WrongRegion, when the server redirected without naming the region.
   ///
@@ -2498,7 +2580,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{location} is {megabytes} MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.'**
-  String syncProblemS3ObjectTooLarge({required String location, required int megabytes});
+  String syncProblemS3ObjectTooLarge({
+    required String location,
+    required int megabytes,
+  });
 
   /// Sync problem, shown like syncProblemS3ObjectTooLarge, for a file in the vault's folder that is not text (an image, an archive).
   ///
@@ -2510,7 +2595,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{fault, select, notAListing{The server answered with {value} instead of the folder\'s listing. Check the endpoint and addressing.} otherBucket{The server listed bucket {value} instead of this vault\'s. Check the endpoint and addressing.} otherPrefix{The server listed another folder ({value}) than the one asked for.} noTruncationFlag{The server\'s listing does not say whether more of it follows.} entryIncomplete{The server\'s listing has a file without a name, version or size.} subfolderIncomplete{The server\'s listing has a subfolder without a name.} keyOutsideFolder{The server\'s listing holds {value}, which is outside the folder.} probeObjectExists{The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.} other{The server\'s answer cannot be read.}} FlatPlan does not sync with an answer it cannot trust.'**
-  String syncProblemS3UnexpectedAnswer({required String fault, required String value});
+  String syncProblemS3UnexpectedAnswer({
+    required String fault,
+    required String value,
+  });
 
   /// Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: "Endpoint", "Region", "Bucket", "Access key ID", "Secret access key". "Endpoint" is the address of the S3 server, "bucket" the S3 word for the storage container, an "access key ID" and a "secret access key" the two halves of an S3 key, as the storage services name them.
   ///
@@ -2534,7 +2622,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{reason, select, unknownKey{The server does not know the access key ID {accessKeyId}. Check it and try again.} other{The server did not accept the signature: the secret access key does not belong to {accessKeyId}, or a proxy changes the requests. Check it and try again.}}'**
-  String connectS3KeyRejected({required String reason, required String accessKeyId});
+  String connectS3KeyRejected({
+    required String reason,
+    required String accessKeyId,
+  });
 
   /// Error under the S3 connect form when the endpoint was typed without https:// or http://, the app tried https, and the secure connection failed. http:// is what the user types: keep it as written.
   ///
@@ -2720,7 +2811,10 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Region {region} · {addressing, select, path{path style} other{virtual-hosted style}}'**
-  String s3FormLocationDetail({required String region, required String addressing});
+  String s3FormLocationDetail({
+    required String region,
+    required String addressing,
+  });
 
   /// Error on an S3 vault's settings when the system keychain could not give back the secret access key.
   ///
@@ -2732,10 +2826,294 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Step {number} of {count}: {label}'**
-  String wizardStepOf({required int number, required int count, required String label});
+  String wizardStepOf({
+    required int number,
+    required int count,
+    required String label,
+  });
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered 401: the user name or app password is wrong or was revoked. "App password" is the password Nextcloud creates for one app (Personal settings → Security).
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected the user name or app password. Replace them in the vault settings.'**
+  String get syncProblemWebDavAuthRejected;
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's folder is gone from the server. It can be a disk of the server that is not mounted right now.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {folder} is not on the server. If it is on a disk that is not mounted, mount the disk.'**
+  String syncProblemWebDavFolderMissing({required String folder});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back, or until the user chooses "Use this folder for this vault" in the vault's settings. Removing the vault would lose the changes made since sync stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder no longer holds this vault\'s marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.'**
+  String syncProblemWebDavMarkerMissing({required String marker});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server listed a file without its version tag ("ETag" is the protocol's word; keep it in parentheses, untranslated).
+  ///
+  /// In en, this message translates to:
+  /// **'The server gave no version (ETag) for {name}, so FlatPlan cannot sync it safely.'**
+  String syncProblemWebDavVersionMissing({required String name});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. A file in the vault folder that FlatPlan cannot sync. notText: its content is not text (a photo, say). tooLarge: it is larger than 4 megabytes. other: its name has a character FlatPlan's files cannot have (a backslash).
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notText{{name} is not a text file. Move it out of the vault folder.} tooLarge{{name} is larger than 4 MB. Move it out of the vault folder.} other{FlatPlan cannot store a file named {name}. Rename it on the server.}}'**
+  String syncProblemWebDavFileUnusable({
+    required String reason,
+    required String name,
+  });
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server let FlatPlan read the folder but refused to write or delete a file.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused to change files in this folder (HTTP {status}). Check that the account may write there.'**
+  String syncProblemWebDavWriteRefused({required int status});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered 507 Insufficient Storage: the account's quota or the disk is full.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no space left for this folder.'**
+  String get syncProblemWebDavStorageFull;
+
+  /// Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the folder address field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the folder address first.'**
+  String get connectWebDavAddressMissing;
+
+  /// Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the user name field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the user name.'**
+  String get connectWebDavUserMissing;
+
+  /// Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the app password field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the app password.'**
+  String get connectWebDavPasswordMissing;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The address field holds something that is not a web address. "https://" is typed as is.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a folder address. Start it with https:// and the server\'s name.'**
+  String get connectWebDavAddressInvalid;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The server answered 401.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected this user name or app password. Check them and try again.'**
+  String get connectWebDavCredentialsRejected;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The address answers, but not as a WebDAV folder (a web page, say). "WebDAV" is the protocol's name.
+  ///
+  /// In en, this message translates to:
+  /// **'No WebDAV folder answers at {address}. Check the address.'**
+  String connectWebDavNotWebDav({required String address});
+
+  /// Error under the sign-in fields of the WebDAV vault form. The server sends the app on to another address. When it is on the same server, a "Use this address" button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'This address redirects to {location}.'**
+  String connectWebDavRedirects({required String location});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button after the redirect error: connects to the address the server redirects to.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this address'**
+  String get connectWebDavUseAddress;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The write test was refused: the account may only read.
+  ///
+  /// In en, this message translates to:
+  /// **'This account can read the folder but not change files in it.'**
+  String get connectWebDavReadOnly;
+
+  /// Error under the sign-in fields of the WebDAV vault form. While connecting, FlatPlan writes two hidden test files to check that the server protects files from being overwritten by another device; the server failed one check. Each case names what it did wrong. "ETags" is the protocol's word for file versions; keep it in parentheses, untranslated. "FlatPlan cannot sync with this server safely." ends every case.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} hidesDotFiles{The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}'**
+  String connectWebDavUnsafe({required String reason});
+
+  /// Error under the sign-in fields of the WebDAV vault form. "Create folder" was pressed, but the folder that would hold the new one is missing too. FlatPlan creates one folder level only.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {parent} does not exist either. Check the address.'**
+  String connectWebDavParentMissing({required String parent});
+
+  /// Error under the sign-in fields of the WebDAV vault form. In the vault's settings, a new user name was signed in, but the folder it reaches does not hold the vault's hidden marker file, so it is another account's folder.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder does not hold this vault\'s marker file. Use the account the vault was created with.'**
+  String get connectWebDavMarkerMissing;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the folder's WebDAV address.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder address'**
+  String get webDavFormAddress;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the folder address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to find the address'**
+  String get webDavFormAddressHelpTitle;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the folder address field. "Files settings" and "WebDAV URL" are labels in Nextcloud's own web page: keep them as written, in quotes. The example path is typed as is. "Nextcloud" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder\'s name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder\'s full WebDAV address.'**
+  String get webDavFormAddressHelp;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the account's login name.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get webDavFormUserName;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the password. On Nextcloud it is an app password: a separate password created for one app.
+  ///
+  /// In en, this message translates to:
+  /// **'App password'**
+  String get webDavFormPassword;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the app password field.
+  ///
+  /// In en, this message translates to:
+  /// **'How to create an app password'**
+  String get webDavFormPasswordHelpTitle;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the app password field. "Devices & sessions" and "Create new app password" are labels in Nextcloud's own web page: keep them as written, in quotes. "Nextcloud" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.'**
+  String get webDavFormPasswordHelp;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the first step of the wizard for a new WebDAV vault: the address, user name and password.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get webDavFormStepSignIn;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the second step of the wizard for a new WebDAV vault: what the folder holds, and the vault's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault'**
+  String get webDavFormStepVault;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Ends the summary line of the finished sign-in step, after the server's name and the folder ("cloud.example.com · Budget · signed in"). Lowercase in English because it follows a middle dot.
+  ///
+  /// In en, this message translates to:
+  /// **'signed in'**
+  String get webDavFormSignedIn;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds period files (one file per budget period). The number decides the plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} period file found} other{{count} period files found}}'**
+  String webDavFolderPeriodFiles({required int count});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file, kept copies from a conflict, or notes of the user's own. FlatPlan copies them to the app too. Keep '.yaml' and '.md' as they are. The number decides the plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} other .yaml or .md file, which will be synced too} other{{count} other .yaml or .md files, which will be synced too}}'**
+  String webDavFolderOtherFiles({required int count});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds no files yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty.'**
+  String get webDavFolderEmpty;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the address points at a folder that is not on the server. A "Create folder" button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder does not exist yet.'**
+  String get webDavFolderMissing;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button that creates the missing folder on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Create folder'**
+  String get webDavFormCreateFolder;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Warning after connecting: FlatPlan writes two hidden test files to check the server, and one or both could not be removed. They harm nothing. The number decides the plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{FlatPlan could not remove its test file {names}. You can delete it.} other{FlatPlan could not remove its test files {names}. You can delete them.}}'**
+  String webDavFormProbeLeftover({required int count, required String names});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line in the vault's settings: the password is kept in the system's secure storage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app password is stored.'**
+  String get webDavFormPasswordStored;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that shows the user name and password fields again.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace password'**
+  String get webDavFormReplacePassword;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Error in the vault's settings when the system's secure storage would not give the password back.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored password could not be read: {detail}'**
+  String webDavFormPasswordUnreadable({required String detail});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Hint under the read-only folder address in the vault's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a different folder, create a new vault.'**
+  String get webDavFormChangeLocationHint;
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server marks the file's version tag as provisional ("weak") even after waiting, so FlatPlan cannot safely change the file now. It retries on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later.'**
+  String syncProblemWebDavVersionsWeak({required String name});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that looks at the vault's folder on the server and says whether it still holds the vault's marker file.
+  ///
+  /// In en, this message translates to:
+  /// **'Check folder'**
+  String get webDavFormCheckFolder;
+
+  /// WebDAV vault form. Result of "Check folder": the folder is the vault's folder (it holds the small hidden marker file FlatPlan made when the vault was created).
+  ///
+  /// In en, this message translates to:
+  /// **'The folder holds this vault\'s marker file.'**
+  String get webDavFormMarkerFound;
+
+  /// WebDAV vault form. Result of "Check folder", or of signing in with another user name: the folder answers but lacks the vault's hidden marker file, so it may be another folder than the vault's (an empty mount point, a folder made again, another account's folder). What the folder holds follows, then the "Use this folder for this vault" button.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder does not hold this vault\'s marker file.'**
+  String get webDavFormMarkerMissing;
+
+  /// WebDAV vault form. Button shown when the folder lacks the vault's marker file: makes this folder the vault's folder again.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder for this vault'**
+  String get webDavFormUseFolder;
+
+  /// WebDAV vault form. Explains the "Use this folder for this vault" button: nothing is deleted; every file is compared again.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.'**
+  String get webDavFormUseFolderHint;
+
+  /// WebDAV vault form. Shown after "Use this folder for this vault" succeeded: the change takes effect when the user presses Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving makes this folder the vault\'s folder again.'**
+  String get webDavFormFolderTaken;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2744,35 +3122,58 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['cs', 'de', 'en', 'es', 'it', 'ka', 'pl', 'pt', 'ru', 'sk', 'tr', 'uk'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>[
+    'cs',
+    'de',
+    'en',
+    'es',
+    'it',
+    'ka',
+    'pl',
+    'pt',
+    'ru',
+    'sk',
+    'tr',
+    'uk',
+  ].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'cs': return AppLocalizationsCs();
-    case 'de': return AppLocalizationsDe();
-    case 'en': return AppLocalizationsEn();
-    case 'es': return AppLocalizationsEs();
-    case 'it': return AppLocalizationsIt();
-    case 'ka': return AppLocalizationsKa();
-    case 'pl': return AppLocalizationsPl();
-    case 'pt': return AppLocalizationsPt();
-    case 'ru': return AppLocalizationsRu();
-    case 'sk': return AppLocalizationsSk();
-    case 'tr': return AppLocalizationsTr();
-    case 'uk': return AppLocalizationsUk();
+    case 'cs':
+      return AppLocalizationsCs();
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'ka':
+      return AppLocalizationsKa();
+    case 'pl':
+      return AppLocalizationsPl();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'ru':
+      return AppLocalizationsRu();
+    case 'sk':
+      return AppLocalizationsSk();
+    case 'tr':
+      return AppLocalizationsTr();
+    case 'uk':
+      return AppLocalizationsUk();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

@@ -6,26 +6,37 @@ const integrationSkip = 'Integration servers are not running. Run tool/integrati
 /// One server started by `tool/integration/run.sh`, with its user's
 /// credentials.
 class IntegrationServer {
-  /// The run.sh target: `gitea`, `forgejo`, `gitea-min`, `forgejo-min` or
-  /// `gitlab`.
+  /// The run.sh target: `gitea`, `forgejo`, `gitea-min`, `forgejo-min`,
+  /// `gitlab`, `nextcloud` or `apache`.
   final String target;
 
   /// The vault kind that talks to it: `gitea` for Gitea and Forgejo,
-  /// `gitlab` for GitLab.
+  /// `gitlab` for GitLab, `webdav` for Nextcloud and Apache.
   final String kind;
 
-  /// `https://localhost:<port>`, without a trailing slash.
+  /// `https://localhost:<port>`, without a trailing slash. On a WebDAV
+  /// server, the user's WebDAV root, such as
+  /// `https://localhost:9543/remote.php/dav/files/flat`.
   final String baseUrl;
   final String username;
   final String password;
 
   /// A token with only `write:repository` on Gitea and Forgejo; on GitLab,
-  /// a personal access token with the `api` scope.
+  /// a personal access token with the `api` scope; empty on a WebDAV
+  /// server, where [password] is what the vault stores (an app password on
+  /// Nextcloud).
   final String token;
 
   /// A token with only `read:repository`; null where the server has none,
   /// as on GitLab.
   final String? readOnlyToken;
+
+  /// An account that may only read, where the server has one (Apache).
+  final String? readOnlyUsername;
+  final String? readOnlyPassword;
+
+  /// Another user, whose files [username] must not reach (Nextcloud).
+  final String? otherUsername;
 
   const IntegrationServer({
     required this.target,
@@ -35,6 +46,9 @@ class IntegrationServer {
     required this.password,
     required this.token,
     this.readOnlyToken,
+    this.readOnlyUsername,
+    this.readOnlyPassword,
+    this.otherUsername,
   });
 
   factory IntegrationServer.fromJson(Map<String, dynamic> json) => IntegrationServer(
@@ -45,6 +59,9 @@ class IntegrationServer {
     password: json['password'] as String,
     token: json['token'] as String,
     readOnlyToken: json['read_only_token'] as String?,
+    readOnlyUsername: json['read_only_username'] as String?,
+    readOnlyPassword: json['read_only_password'] as String?,
+    otherUsername: json['other_username'] as String?,
   );
 }
 
@@ -79,8 +96,8 @@ class IntegrationServers {
 
 /// Why the tests for servers of [kind] are skipped in this run; null when
 /// the run has one. With a servers file but no server of [kind], it names
-/// the run.sh target of the same name, `gitea` or `gitlab`, which starts
-/// one.
+/// the run.sh target of the same name, `gitea`, `gitlab` or `webdav`, which
+/// starts one.
 String? skipReason(IntegrationServers? servers, String kind) {
   if (servers == null) return integrationSkip;
   if (servers.ofKind(kind).isEmpty) return 'No $kind server in this run. Run tool/integration/run.sh $kind.';

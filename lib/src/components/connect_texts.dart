@@ -74,6 +74,26 @@ String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
       region == null || region.isEmpty
           ? l10n.connectS3WrongRegionUnnamed(bucket: bucket)
           : l10n.connectS3WrongRegion(bucket: bucket, region: region),
+    ConnectWebDavFieldMissing(:final field) => switch (field) {
+      WebDavField.address => l10n.connectWebDavAddressMissing,
+      WebDavField.user => l10n.connectWebDavUserMissing,
+      WebDavField.password => l10n.connectWebDavPasswordMissing,
+    },
+    ConnectWebDavAddressInvalid() => l10n.connectWebDavAddressInvalid,
+    ConnectWebDavCredentialsRejected() => l10n.connectWebDavCredentialsRejected,
+    ConnectWebDavNotWebDav(:final address) => l10n.connectWebDavNotWebDav(
+      address: address,
+    ),
+    ConnectWebDavRedirects(:final location) => l10n.connectWebDavRedirects(
+      location: location,
+    ),
+    ConnectWebDavReadOnly() => l10n.connectWebDavReadOnly,
+    ConnectWebDavUnsafe(:final reason) => l10n.connectWebDavUnsafe(
+      reason: reason.name,
+    ),
+    ConnectWebDavParentMissing(:final parent) =>
+      l10n.connectWebDavParentMissing(parent: parent),
+    ConnectWebDavMarkerMissing() => l10n.connectWebDavMarkerMissing,
   };
 }
 

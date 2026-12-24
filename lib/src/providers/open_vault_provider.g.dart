@@ -59,7 +59,7 @@ final class RemoteStoreRegistryProvider
 }
 
 String _$remoteStoreRegistryHash() =>
-    r'8525268695433f7ced1b6cca956012a0226ed48e';
+    r'cfa0cf692846cb9a2d7bb5e109e4b55042e60a89';
 
 @ProviderFor(vaultResolver)
 final vaultResolverProvider = VaultResolverProvider._();
@@ -99,6 +99,65 @@ final class VaultResolverProvider
 }
 
 String _$vaultResolverHash() => r'951e31c98c0b5fae328b0b3843b517c71462f340';
+
+/// The schedulers of vaults that are no longer open but may still be
+/// syncing. Removing a vault, resetting its journal and opening it again
+/// wait for its entry here.
+
+@ProviderFor(retiringSchedulers)
+final retiringSchedulersProvider = RetiringSchedulersProvider._();
+
+/// The schedulers of vaults that are no longer open but may still be
+/// syncing. Removing a vault, resetting its journal and opening it again
+/// wait for its entry here.
+
+final class RetiringSchedulersProvider
+    extends
+        $FunctionalProvider<
+          RetiringSchedulers,
+          RetiringSchedulers,
+          RetiringSchedulers
+        >
+    with $Provider<RetiringSchedulers> {
+  /// The schedulers of vaults that are no longer open but may still be
+  /// syncing. Removing a vault, resetting its journal and opening it again
+  /// wait for its entry here.
+  RetiringSchedulersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'retiringSchedulersProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$retiringSchedulersHash();
+
+  @$internal
+  @override
+  $ProviderElement<RetiringSchedulers> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RetiringSchedulers create(Ref ref) {
+    return retiringSchedulers(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RetiringSchedulers value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RetiringSchedulers>(value),
+    );
+  }
+}
+
+String _$retiringSchedulersHash() =>
+    r'98bd305612e55a43ec1dc5d5ac40fa01ec0071e1';
 
 /// Sync status of the open vault. Null for local vaults.
 
@@ -202,4 +261,4 @@ final class OpenVaultProvider
   }
 }
 
-String _$openVaultHash() => r'b7a96eb45326ed8773bd2cb74c87f086448e6114';
+String _$openVaultHash() => r'2d575189b9b4d5a0d0af4a268beabc0e1f7c6e56';
