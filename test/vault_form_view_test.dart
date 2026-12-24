@@ -7,6 +7,7 @@ import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/views/vault_form_view.dart';
+import 'package:flatplan/src/views/vault_kinds.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -233,6 +234,9 @@ void main() {
 
     expect(find.text('S3-compatible storage'), findsOneWidget);
     expect(find.byIcon(Icons.inventory_2_rounded), findsOneWidget);
+    // Appended after GitHub, the kinds before it unchanged.
+    expect(vaultKinds.map((k) => k.kind).take(5), ['local', 'gitlab', 'gitea', 'github', 's3']);
+    expect(vaultKinds[4], same(s3VaultKind));
   });
 
   testWidgets('choosing local folder from the chooser opens the local form', (
