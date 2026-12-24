@@ -211,6 +211,8 @@ class WebDavVaultForm extends HookConsumerWidget {
         ),
         onChanged: controller.setUrl,
       ),
+      // The open help's top border would touch the helper line otherwise.
+      const SizedBox(height: 4),
       _Help(title: l10n.webDavFormAddressHelpTitle, text: l10n.webDavFormAddressHelp),
       const SizedBox(height: 8),
     ];
