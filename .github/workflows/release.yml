@@ -154,6 +154,53 @@ jobs:
           name: flatplan-linux-deb
           path: "**/*.deb"
 
+  build-macos:
+    runs-on: macos-latest
+    needs: version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Patch version into pubspec
+        run: dart run ci/patch_version.dart ${{ needs.version.outputs.version }} ${{ github.run_number }}
+
+      # No architecture is chosen here: the app runs on the Macs Flutter's
+      # stable release builds for by default.
+      - name: Build macOS
+        run: flutter build macos
+
+      # The app is ad-hoc signed and not notarized (no Apple Developer
+      # account), so a user allows its first start by hand; see README.md.
+      - name: Create DMG
+        run: |
+          mkdir dmg
+          ditto build/macos/Build/Products/Release/flatplan.app dmg/flatplan.app
+          ln -s /Applications dmg/Applications
+          # hdiutil fails now and then with "Resource busy" on GitHub's runners.
+          for attempt in 1 2 3; do
+            hdiutil create -volname FlatPlan -srcfolder dmg -format UDZO -ov \
+              "flatplan-macos-${{ needs.version.outputs.version }}.dmg" && exit 0
+            echo "::warning::hdiutil failed, attempt $attempt of 3"
+            sleep 10
+          done
+          exit 1
+
+      - name: Upload macOS DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatplan-macos-dmg
+          path: flatplan-macos-*.dmg
+          if-no-files-found: error
+
   notes:
     runs-on: ubuntu-latest
     needs: version
@@ -183,7 +230,7 @@ jobs:
 
   release:
     runs-on: ubuntu-latest
-    needs: [version, test, build-windows, build-linux, notes]
+    needs: [version, test, build-windows, build-linux, build-macos, notes]
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -197,6 +244,7 @@ jobs:
           find artifacts -name "*.msix" -exec cp {} release-files/ \;
           find artifacts -name "flatplan-linux-*.tar.gz" -exec cp {} release-files/ \;
           find artifacts -name "*.deb" -exec cp {} release-files/ \;
+          find artifacts -name "flatplan-macos-*.dmg" -exec cp {} release-files/ \;
           ls -la release-files
 
       - name: Ensure release notes exist
