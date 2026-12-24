@@ -61,6 +61,17 @@ class S3PreconditionFailed implements Exception {
   String toString() => 'S3PreconditionFailed($key)';
 }
 
+/// The object does not exist (404 `NoSuchKey` to a request without a
+/// condition): deleted since it was listed.
+class S3NoSuchKey implements Exception {
+  final String key;
+
+  const S3NoSuchKey(this.key);
+
+  @override
+  String toString() => 'S3NoSuchKey($key)';
+}
+
 /// The server answered 501 to a request carrying `If-Match` or
 /// `If-None-Match`: it does not implement that conditional request.
 class S3ConditionsNotImplemented implements Exception {
@@ -73,9 +84,9 @@ class S3ConditionsNotImplemented implements Exception {
 /// A thin S3 client for one bucket: ListObjectsV2, GET, PUT and DELETE of
 /// objects, signed with Signature Version 4.
 ///
-/// Every failure is a [SyncProblem], apart from the two exceptions the
-/// store and the probe read for writes ([S3PreconditionFailed],
-/// [S3ConditionsNotImplemented]).
+/// Every failure is a [SyncProblem], apart from three exceptions the store
+/// and the probe read ([S3PreconditionFailed], [S3ConditionsNotImplemented],
+/// [S3NoSuchKey]).
 class S3Api {
   /// The most listing pages [listFolder] follows: a million keys.
   static const maxListPages = 1000;
@@ -389,6 +400,7 @@ class S3Api {
         throw S3ConditionsNotImplemented(status);
       }
     }
+    if (status == 404 && error.code == 'NoSuchKey') throw S3NoSuchKey(key);
     if (status >= 300 && status < 400) {
       final region = response.headers['x-amz-bucket-region'] ?? error.region;
       if (region != null && region.isNotEmpty) {

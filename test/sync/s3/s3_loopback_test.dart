@@ -73,7 +73,11 @@ void main() {
       final response = request.response;
       if (request.method == 'GET') {
         response
-          ..headers.contentType = ContentType('application', 'xml', charset: 'utf-8')
+          ..headers.contentType = ContentType(
+            'application',
+            'xml',
+            charset: 'utf-8',
+          )
           ..write(
             '<ListBucketResult><Name>b</Name><Prefix>${request.uri.queryParameters['prefix']}</Prefix>'
             '<IsTruncated>false</IsTruncated></ListBucketResult>',

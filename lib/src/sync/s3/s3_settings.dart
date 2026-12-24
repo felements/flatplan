@@ -246,8 +246,9 @@ class S3Settings {
     final isIp = host.contains(':') || RegExp(r'^[0-9.]+$').hasMatch(host);
     if (isIp || host == 'localhost') return S3VirtualHostProblem.ipOrLocalhost;
     if (bucket != bucket.toLowerCase()) return S3VirtualHostProblem.capitals;
-    if (bucket.contains('.') && uri?.scheme == 'https')
+    if (bucket.contains('.') && uri?.scheme == 'https') {
       return S3VirtualHostProblem.dottedBucketOverHttps;
+    }
     return null;
   }
 }

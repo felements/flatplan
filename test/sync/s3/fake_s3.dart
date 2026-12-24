@@ -58,8 +58,16 @@ class FakeS3 {
 
   EtagMode etagMode = EtagMode.unique;
 
-  /// Whether DELETE honours `If-Match` (R2 does not: it ignores it).
+  /// Whether DELETE honours `If-Match` (R2 does not document it).
   bool deleteConditions = true;
+
+  /// Answers a DELETE carrying `If-Match` with 501, whatever [conditions]
+  /// says for PUT.
+  bool refuseDeleteConditions = false;
+
+  /// Objects whose content is bytes rather than text, by key: answered to
+  /// GET only.
+  final Map<String, List<int>> binary = {};
 
   /// The most keys one listing page holds, whatever `max-keys` asks.
   int pageSize = 1000;
@@ -78,8 +86,9 @@ class FakeS3 {
   /// Quotes ETags in listings as `&quot;` entities rather than `&#34;`.
   bool quotedEntities = false;
 
-  /// When set, answers every request with this instead of the normal reply.
-  http.Response Function(http.Request request)? override;
+  /// When set, answers a request with what it returns instead of the
+  /// normal reply; returning null lets the request through.
+  http.Response? Function(http.Request request)? override;
 
   /// Runs before each request is answered; a test uses it to change the
   /// bucket between a store's listing and its write.
@@ -110,8 +119,8 @@ class FakeS3 {
   Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     beforeAnswer?.call(request);
-    final scripted = override;
-    if (scripted != null) return scripted(request);
+    final scripted = override?.call(request);
+    if (scripted != null) return scripted;
 
     final authProblem = _checkSignature(request);
     if (authProblem != null) return authProblem;
@@ -126,6 +135,10 @@ class FakeS3 {
         return _list(request);
       case 'GET':
         if (_isDenied('read', key)) return _denied();
+        final bytes = binary[key];
+        if (bytes != null) {
+          return http.Response.bytes(bytes, 200, headers: {'etag': '"bin"'});
+        }
         final content = objects[key];
         if (content == null) {
           return _error(404, 'NoSuchKey', 'The specified key does not exist.');
@@ -149,6 +162,13 @@ class FakeS3 {
         );
       case 'DELETE':
         if (_isDenied('delete', key)) return _denied();
+        if (refuseDeleteConditions && request.headers.containsKey('if-match')) {
+          return _error(
+            501,
+            'NotImplemented',
+            'A header you provided implies functionality that is not implemented',
+          );
+        }
         final refusal = _conditionRefusal(request);
         if (refusal != null) return refusal;
         if (deleteConditions) {

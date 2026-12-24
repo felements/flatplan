@@ -430,15 +430,14 @@ void main() {
       );
     });
 
-    test(
-      '404 NoSuchKey without a condition is not a failed condition',
-      () async {
-        await expectLater(
-          api().getObject('budget/gone.yaml'),
-          throwsA(isA<RemoteRequestFailed>()),
-        );
-      },
-    );
+    test('404 NoSuchKey without a condition is S3NoSuchKey', () async {
+      await expectLater(
+        api().getObject('budget/gone.yaml'),
+        throwsA(
+          isA<S3NoSuchKey>().having((e) => e.key, 'key', 'budget/gone.yaml'),
+        ),
+      );
+    });
 
     test('501 to a condition is S3ConditionsNotImplemented', () async {
       s3.conditions = ConditionSupport.refused;
