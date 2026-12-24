@@ -144,10 +144,14 @@ class SyncEngine {
           journal.baseline.remove(name);
         } else {
           final version = versions[name];
-          // No version back means no baseline to record, so the next pull
-          // cannot tell this push apart from a remote edit. Leave the name
-          // dirty and push it again rather than stranding it locally.
-          if (version == null) return;
+          // No version back: the store could not confirm what the remote
+          // now holds. Leave the name dirty, and forget its baseline so the
+          // next pull reads the file and compares it by content instead of
+          // trusting a version that may now name someone else's write.
+          if (version == null) {
+            journal.baseline.remove(name);
+            return;
+          }
           journal.baseline[name] =
               JournalEntry(version: version, contentHash: pushedHash);
         }

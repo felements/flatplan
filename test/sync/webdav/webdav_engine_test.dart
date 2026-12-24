@@ -239,6 +239,46 @@ void main() {
         });
       });
 
+      test('an update whose read-back shows another client\'s write under '
+          'the kept tag keeps both versions', () async {
+        final t0 = DateTime.utc(2026, 12, 24, 10, 0, 5);
+        var now = t0;
+        server
+          ..clock = (() => now)
+          ..keepsTagWithinSecond = true;
+        await app.writeString('a.yaml', period('2026-12-01T00:00:00'));
+        expect(await engine.push(), isNull);
+
+        // A server whose clock stands still for the write: the listing sees
+        // the file settled, the PUT lands in the second of the first write
+        // and keeps its tag, and another client writes in that same second
+        // before the read-back.
+        var clientWrote = false;
+        server.beforeAnswer = (request) {
+          now = request.method == 'PROPFIND' ? t0.add(const Duration(seconds: 5)) : t0;
+          if (request.method == 'GET' && !clientWrote) {
+            clientWrote = true;
+            server.write('a.yaml', period('2026-12-03T00:00:00', note: 'theirs'));
+          }
+        };
+        await app.writeString('a.yaml', period('2026-12-02T00:00:00', note: 'mine'));
+        expect(await engine.push(), isNull);
+        server.beforeAnswer = (_) => now = t0.add(const Duration(seconds: 10));
+        expect(await engine.push(), isNull);
+
+        expect(clientWrote, isTrue);
+        final contents = files.values.toList();
+        expect(contents, contains(period('2026-12-02T00:00:00', note: 'mine')));
+        expect(contents, contains(period('2026-12-03T00:00:00', note: 'theirs')));
+        expect(
+          [for (final n in server.names) server.content(n)],
+          containsAll([
+            period('2026-12-02T00:00:00', note: 'mine'),
+            period('2026-12-03T00:00:00', note: 'theirs'),
+          ]),
+        );
+      });
+
       test('weak tags settle within one push', () async {
         server.weakAnswers = 1;
         await app.writeString('a.yaml', period('2026-12-01T00:00:00'));
