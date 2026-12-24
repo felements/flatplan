@@ -3079,9 +3079,9 @@
     }
   },
 
-  "syncProblemWebDavMarkerMissing": "The folder no longer holds this vault's marker file {marker}. If the folder is on a disk that is not mounted, mount the disk; if the folder was replaced, create a new vault.",
+  "syncProblemWebDavMarkerMissing": "The folder no longer holds this vault's marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault's settings and check the folder; do not remove the vault, it holds the changes not yet synced.",
   "@syncProblemWebDavMarkerMissing": {
-    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back.",
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back, or until the user chooses \"Use this folder for this vault\" in the vault's settings. Removing the vault would lose the changes made since sync stopped.",
     "placeholders": {
       "marker": {
         "type": "String",
@@ -3196,13 +3196,13 @@
     "description": "Error under the sign-in fields of the WebDAV vault form. The write test was refused: the account may only read."
   },
 
-  "connectWebDavUnsafe": "{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}",
+  "connectWebDavUnsafe": "{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} hidesDotFiles{The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}",
   "@connectWebDavUnsafe": {
     "description": "Error under the sign-in fields of the WebDAV vault form. While connecting, FlatPlan writes two hidden test files to check that the server protects files from being overwritten by another device; the server failed one check. Each case names what it did wrong. \"ETags\" is the protocol's word for file versions; keep it in parentheses, untranslated. \"FlatPlan cannot sync with this server safely.\" ends every case.",
     "placeholders": {
       "reason": {
         "type": "String",
-        "description": "Which check failed: ignoresIfNoneMatch, ignoresIfMatch, noVersions, weakVersions, tagsDiffer or another value.",
+        "description": "Which check failed: ignoresIfNoneMatch, ignoresIfMatch, hidesDotFiles, noVersions, weakVersions, tagsDiffer or another value.",
         "example": "ignoresIfMatch"
       }
     }
@@ -3287,9 +3287,9 @@
     }
   },
 
-  "webDavFolderOtherFiles": "{count, plural, one{{count} other file, which will be synced too} other{{count} other files, which will be synced too}}",
+  "webDavFolderOtherFiles": "{count, plural, one{{count} other FlatPlan file, which will be synced too} other{{count} other FlatPlan files, which will be synced too}}",
   "@webDavFolderOtherFiles": {
-    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files that are not period files. FlatPlan copies them to the app too. The number decides the plural.",
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file or kept copies from a conflict. FlatPlan copies them to the app too. The number decides the plural.",
     "placeholders": {
       "count": {
         "type": "int",
@@ -3351,5 +3351,47 @@
   "webDavFormChangeLocationHint": "To use a different folder, create a new vault.",
   "@webDavFormChangeLocationHint": {
     "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Hint under the read-only folder address in the vault's settings."
+  },
+
+  "syncProblemWebDavVersionsWeak": "The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later.",
+  "@syncProblemWebDavVersionsWeak": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server marks the file's version tag as provisional (\"weak\") even after waiting, so FlatPlan cannot safely change the file now. It retries on its own.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "2026-05-may.yaml"
+      }
+    }
+  },
+
+  "webDavFormCheckFolder": "Check folder",
+  "@webDavFormCheckFolder": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that looks at the vault's folder on the server and says whether it still holds the vault's marker file."
+  },
+
+  "webDavFormMarkerFound": "The folder holds this vault's marker file.",
+  "@webDavFormMarkerFound": {
+    "description": "WebDAV vault form. Result of \"Check folder\": the folder is the vault's folder (it holds the small hidden marker file FlatPlan made when the vault was created)."
+  },
+
+  "webDavFormMarkerMissing": "The folder does not hold this vault's marker file.",
+  "@webDavFormMarkerMissing": {
+    "description": "WebDAV vault form. Result of \"Check folder\", or of signing in with another user name: the folder answers but lacks the vault's hidden marker file, so it may be another folder than the vault's (an empty mount point, a folder made again, another account's folder). What the folder holds follows, then the \"Use this folder for this vault\" button."
+  },
+
+  "webDavFormUseFolder": "Use this folder for this vault",
+  "@webDavFormUseFolder": {
+    "description": "WebDAV vault form. Button shown when the folder lacks the vault's marker file: makes this folder the vault's folder again."
+  },
+
+  "webDavFormUseFolderHint": "FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.",
+  "@webDavFormUseFolderHint": {
+    "description": "WebDAV vault form. Explains the \"Use this folder for this vault\" button: nothing is deleted; every file is compared again."
+  },
+
+  "webDavFormFolderTaken": "Saving makes this folder the vault's folder again.",
+  "@webDavFormFolderTaken": {
+    "description": "WebDAV vault form. Shown after \"Use this folder for this vault\" succeeded: the change takes effect when the user presses Save."
   }
 }

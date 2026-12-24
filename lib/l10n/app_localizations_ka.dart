@@ -1761,7 +1761,7 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String syncProblemWebDavMarkerMissing({required String marker}) {
-    return 'The folder no longer holds this vault\'s marker file $marker. If the folder is on a disk that is not mounted, mount the disk; if the folder was replaced, create a new vault.';
+    return 'The folder no longer holds this vault\'s marker file $marker. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.';
   }
 
   @override
@@ -1833,6 +1833,8 @@ class AppLocalizationsKa extends AppLocalizations {
           'The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.',
       'ignoresIfMatch':
           'The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.',
+      'hidesDotFiles':
+          'The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.',
       'noVersions':
           'The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.',
       'weakVersions':
@@ -1902,8 +1904,8 @@ class AppLocalizationsKa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other files, which will be synced too',
-      one: '$count other file, which will be synced too',
+      other: '$count other FlatPlan files, which will be synced too',
+      one: '$count other FlatPlan file, which will be synced too',
     );
     return '$_temp0';
   }
@@ -1936,4 +1938,31 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String get webDavFormChangeLocationHint =>
       'To use a different folder, create a new vault.';
+
+  @override
+  String syncProblemWebDavVersionsWeak({required String name}) {
+    return 'The server keeps giving a weak version for $name, often because its clock is behind. FlatPlan will try again later.';
+  }
+
+  @override
+  String get webDavFormCheckFolder => 'Check folder';
+
+  @override
+  String get webDavFormMarkerFound =>
+      'The folder holds this vault\'s marker file.';
+
+  @override
+  String get webDavFormMarkerMissing =>
+      'The folder does not hold this vault\'s marker file.';
+
+  @override
+  String get webDavFormUseFolder => 'Use this folder for this vault';
+
+  @override
+  String get webDavFormUseFolderHint =>
+      'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.';
+
+  @override
+  String get webDavFormFolderTaken =>
+      'Saving makes this folder the vault\'s folder again.';
 }

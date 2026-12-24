@@ -418,9 +418,25 @@ final class WebDavVersionMissing extends SyncProblem
   };
 }
 
-/// A file in the vault folder that the vault cannot hold. Moving or renaming
-/// it on the server fixes it.
-final class WebDavFileUnusable extends SyncProblem {
+/// The server keeps a file's ETag weak after the settle wait, so a write
+/// based on it would be refused on every round. A server clock behind its
+/// file times causes it; it may pass on its own.
+final class WebDavVersionsWeak extends SyncProblem {
+  final String name;
+
+  const WebDavVersionsWeak({required this.name});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'webdav_versions_weak',
+    'name': name,
+  };
+}
+
+/// A synced file in the vault folder that the vault cannot hold. Sync stops
+/// in both directions until it is moved or renamed on the server.
+final class WebDavFileUnusable extends SyncProblem
+    implements RemoteNeedsAttention {
   final String name;
   final WebDavFileProblem reason;
 
@@ -563,6 +579,8 @@ SyncProblem? _fromMap(Map json) {
       return WebDavVaultMarkerMissing(marker: _string(json, 'marker'));
     case 'webdav_version_missing':
       return WebDavVersionMissing(name: _string(json, 'name'));
+    case 'webdav_versions_weak':
+      return WebDavVersionsWeak(name: _string(json, 'name'));
     case 'webdav_file_unusable':
       return WebDavFileUnusable(
         name: _string(json, 'name'),

@@ -83,6 +83,9 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
     WebDavVersionMissing(:final name) => l10n.syncProblemWebDavVersionMissing(
       name: name,
     ),
+    WebDavVersionsWeak(:final name) => l10n.syncProblemWebDavVersionsWeak(
+      name: name,
+    ),
     WebDavFileUnusable(:final name, :final reason) =>
       l10n.syncProblemWebDavFileUnusable(reason: reason.name, name: name),
     WebDavWriteRefused(:final status) => l10n.syncProblemWebDavWriteRefused(

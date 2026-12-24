@@ -155,6 +155,9 @@ enum WebDavUnsafeReason {
   /// A write with a wrong `If-Match` went through.
   ignoresIfMatch,
 
+  /// A file whose name starts with `.` was stored but not listed.
+  hidesDotFiles,
+
   /// A listing gave a file no ETag.
   noVersions,
 

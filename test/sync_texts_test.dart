@@ -391,13 +391,21 @@ const _cases = <_Case>[
     WebDavVaultMarkerMissing(marker: '.flatplan-vault-0123456789abcdef'),
     "The folder no longer holds this vault's marker file "
     '.flatplan-vault-0123456789abcdef. If the folder is on a disk that is '
-    'not mounted, mount the disk; if the folder was replaced, create a new vault.',
+    "not mounted, mount the disk. Otherwise, open the vault's settings and "
+    'check the folder; do not remove the vault, it holds the changes not yet synced.',
     ['.flatplan-vault-0123456789abcdef'],
   ),
   _Case(
     'WebDAV version missing',
     WebDavVersionMissing(name: '2026-05.yaml'),
     'The server gave no version (ETag) for 2026-05.yaml, so FlatPlan cannot sync it safely.',
+    ['2026-05.yaml'],
+  ),
+  _Case(
+    'WebDAV versions weak',
+    WebDavVersionsWeak(name: '2026-05.yaml'),
+    'The server keeps giving a weak version for 2026-05.yaml, often because '
+    'its clock is behind. FlatPlan will try again later.',
     ['2026-05.yaml'],
   ),
   _Case(
@@ -498,7 +506,7 @@ void main() {
           if (c.problem case RemoteRepositoryChanged(:final change)) change,
       };
 
-      expect(types.length, 21);
+      expect(types.length, 22);
       expect(reasons, UnreachableReason.values.toSet());
       expect(changes, RepositoryChange.values.toSet());
     });

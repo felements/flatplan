@@ -91,6 +91,7 @@ const _samples = <SyncProblem>[
   WebDavFolderMissing(folder: 'cloud.example.com · Budget'),
   WebDavVaultMarkerMissing(marker: '.flatplan-vault-0123456789abcdef'),
   WebDavVersionMissing(name: '2026-05.yaml'),
+  WebDavVersionsWeak(name: '2026-05.yaml'),
   WebDavFileUnusable(name: 'photo.jpg', reason: WebDavFileProblem.notText),
   WebDavFileUnusable(name: 'big.yaml', reason: WebDavFileProblem.tooLarge),
   WebDavFileUnusable(name: r'a\b', reason: WebDavFileProblem.badName),
@@ -138,7 +139,7 @@ void main() {
     test('every variant has a kind of its own', () {
       final kinds = [for (final problem in _samples) problem.toJson()['kind']];
 
-      expect(kinds.toSet().length, 21);
+      expect(kinds.toSet().length, 22);
     });
 
     test('WebDAV problems name their kind and fields', () {
@@ -298,6 +299,7 @@ void main() {
         WebDavVaultMarkerMissing,
         WebDavVersionMissing,
         WebDavWriteRefused,
+        WebDavFileUnusable,
       };
 
       for (final problem in _samples) {

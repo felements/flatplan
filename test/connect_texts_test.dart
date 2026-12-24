@@ -228,6 +228,12 @@ const _cases = <_Case>[
     [],
   ),
   _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.hidesDotFiles),
+    'The server does not list files whose names start with a dot. '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
     ConnectWebDavUnsafe(WebDavUnsafeReason.noVersions),
     'The server gives no file versions (ETags). '
     'FlatPlan cannot sync with this server safely.',

@@ -2510,10 +2510,10 @@ abstract class AppLocalizations {
   /// **'The folder {folder} is not on the server. If it is on a disk that is not mounted, mount the disk.'**
   String syncProblemWebDavFolderMissing({required String folder});
 
-  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back.
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back, or until the user chooses "Use this folder for this vault" in the vault's settings. Removing the vault would lose the changes made since sync stopped.
   ///
   /// In en, this message translates to:
-  /// **'The folder no longer holds this vault\'s marker file {marker}. If the folder is on a disk that is not mounted, mount the disk; if the folder was replaced, create a new vault.'**
+  /// **'The folder no longer holds this vault\'s marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.'**
   String syncProblemWebDavMarkerMissing({required String marker});
 
   /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server listed a file without its version tag ("ETag" is the protocol's word; keep it in parentheses, untranslated).
@@ -2600,7 +2600,7 @@ abstract class AppLocalizations {
   /// Error under the sign-in fields of the WebDAV vault form. While connecting, FlatPlan writes two hidden test files to check that the server protects files from being overwritten by another device; the server failed one check. Each case names what it did wrong. "ETags" is the protocol's word for file versions; keep it in parentheses, untranslated. "FlatPlan cannot sync with this server safely." ends every case.
   ///
   /// In en, this message translates to:
-  /// **'{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}'**
+  /// **'{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} hidesDotFiles{The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}'**
   String connectWebDavUnsafe({required String reason});
 
   /// Error under the sign-in fields of the WebDAV vault form. "Create folder" was pressed, but the folder that would hold the new one is missing too. FlatPlan creates one folder level only.
@@ -2681,10 +2681,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} period file found} other{{count} period files found}}'**
   String webDavFolderPeriodFiles({required int count});
 
-  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files that are not period files. FlatPlan copies them to the app too. The number decides the plural.
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file or kept copies from a conflict. FlatPlan copies them to the app too. The number decides the plural.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} other file, which will be synced too} other{{count} other files, which will be synced too}}'**
+  /// **'{count, plural, one{{count} other FlatPlan file, which will be synced too} other{{count} other FlatPlan files, which will be synced too}}'**
   String webDavFolderOtherFiles({required int count});
 
   /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds no files yet.
@@ -2734,6 +2734,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To use a different folder, create a new vault.'**
   String get webDavFormChangeLocationHint;
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server marks the file's version tag as provisional ("weak") even after waiting, so FlatPlan cannot safely change the file now. It retries on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later.'**
+  String syncProblemWebDavVersionsWeak({required String name});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that looks at the vault's folder on the server and says whether it still holds the vault's marker file.
+  ///
+  /// In en, this message translates to:
+  /// **'Check folder'**
+  String get webDavFormCheckFolder;
+
+  /// WebDAV vault form. Result of "Check folder": the folder is the vault's folder (it holds the small hidden marker file FlatPlan made when the vault was created).
+  ///
+  /// In en, this message translates to:
+  /// **'The folder holds this vault\'s marker file.'**
+  String get webDavFormMarkerFound;
+
+  /// WebDAV vault form. Result of "Check folder", or of signing in with another user name: the folder answers but lacks the vault's hidden marker file, so it may be another folder than the vault's (an empty mount point, a folder made again, another account's folder). What the folder holds follows, then the "Use this folder for this vault" button.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder does not hold this vault\'s marker file.'**
+  String get webDavFormMarkerMissing;
+
+  /// WebDAV vault form. Button shown when the folder lacks the vault's marker file: makes this folder the vault's folder again.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder for this vault'**
+  String get webDavFormUseFolder;
+
+  /// WebDAV vault form. Explains the "Use this folder for this vault" button: nothing is deleted; every file is compared again.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.'**
+  String get webDavFormUseFolderHint;
+
+  /// WebDAV vault form. Shown after "Use this folder for this vault" succeeded: the change takes effect when the user presses Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving makes this folder the vault\'s folder again.'**
+  String get webDavFormFolderTaken;
 }
 
 class _AppLocalizationsDelegate
