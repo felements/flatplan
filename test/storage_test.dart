@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_load_problem.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
@@ -18,6 +19,10 @@ Period _period({
   baseCurrency: 'EUR',
   lastModified: DateTime(2026, 3, 1),
 );
+
+/// [period] edited by [change], as a notifier records it: made from [period].
+Period _edit(Period period, Period Function(Period) change) =>
+    markEdited(period, change(period));
 
 /// Holds the read of [pauseOn] until [release] completes, so a test can act
 /// while loadAll is part-way through the vault.
@@ -45,6 +50,15 @@ class _FailingWritesWorkspace extends MemoryWorkspace {
   Future<void> writeString(String name, String content) => failWrites
       ? Future.error(StateError('disk full'))
       : super.writeString(name, content);
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) => failWrites
+      ? Future.error(StateError('disk full'))
+      : super.writeStringIf(name, content, expected: expected);
 }
 
 /// Holds files the system refuses to read.
@@ -153,7 +167,9 @@ void main() {
 
         final reopened = PeriodRepository(workspace: ws);
         await reopened.loadAll();
-        await reopened.savePeriod(period.copyWith(baseCurrency: 'CZK'));
+        await reopened.savePeriod(
+          _edit(period, (p) => p.copyWith(baseCurrency: 'CZK')),
+        );
 
         expect(await ws.listFiles(), ['2026-12-2026.yaml']);
       });
@@ -324,7 +340,7 @@ void main() {
       expect(result.failures, isEmpty);
     });
 
-    test('loadAll skips conflict side files so ids stay unique', () async {
+    test('a conflict side file is a copy, so ids stay unique', () async {
       await repo.savePeriod(_period(id: 'dup-uuid', name: 'March 2026'));
       final content = await ws.readString('2026-03-march_2026.yaml');
       await ws.writeString(
@@ -336,6 +352,11 @@ void main() {
 
       expect(result.periods.map((p) => p.id), ['dup-uuid']);
       expect(result.failures, isEmpty);
+      expect(
+        result.copies.single.fileName,
+        '2026-03-march_2026.conflict-2026-09-16-1432.yaml',
+      );
+      expect(result.copies.single.sameAsMain, isTrue);
     });
 
     test('savePeriod does not reuse the filename of a file that failed to load',
@@ -441,11 +462,12 @@ void main() {
 
       test('re-saving a period from an unloaded repository updates its own '
           'file instead of copying it', () async {
-        await repo.savePeriod(_period(id: 'first', name: 'December'));
+        final first = _period(id: 'first', name: 'December');
+        await repo.savePeriod(first);
 
         final unloaded = PeriodRepository(workspace: ws);
         await unloaded.savePeriod(
-          _period(id: 'first', name: 'December').copyWith(baseCurrency: 'CZK'),
+          _edit(first, (p) => p.copyWith(baseCurrency: 'CZK')),
         );
 
         expect(await ws.listFiles(), ['2026-03-december.yaml']);
@@ -458,18 +480,25 @@ void main() {
         () async {
           final paused = _PausingWorkspace();
           final appRepo = PeriodRepository(workspace: paused);
-          await appRepo.savePeriod(_period(id: 'first', name: 'December'));
+          final december = _period(id: 'first', name: 'December');
+          await appRepo.savePeriod(december);
           // Renamed: its file name no longer follows from its name.
-          await appRepo.savePeriod(_period(id: 'first', name: 'Winter'));
+          final winter = _edit(december, (p) => p.copyWith(name: 'Winter'));
+          await appRepo.savePeriod(winter);
 
           paused.pauseOn = '2026-03-december.yaml';
           final reload = appRepo.loadAll();
           await paused.reached.future;
-          await appRepo.savePeriod(
-            _period(id: 'first', name: 'Winter').copyWith(baseCurrency: 'CZK'),
+          // Queued behind the reload: awaiting it here would wait forever.
+          final save = appRepo.savePeriod(
+            _edit(winter, (p) => p.copyWith(baseCurrency: 'CZK')),
           );
           paused.release.complete();
-          await reload;
+          final result = await reload;
+          await save;
+
+          // The reload shows the edit made while it read.
+          expect(result.periods.single.baseCurrency, 'CZK');
 
           expect(await paused.listFiles(), ['2026-03-december.yaml']);
           expect(appRepo.filenameForPeriod('first'), '2026-03-december.yaml');
@@ -485,20 +514,27 @@ void main() {
         paused.pauseOn = '2026-03-old.yaml';
         final reload = appRepo.loadAll();
         await paused.reached.future;
-        await appRepo.savePeriod(_period(id: 'new', name: 'December'));
+        final december = _period(id: 'new', name: 'December');
+        final save = appRepo.savePeriod(december);
         paused.release.complete();
         await reload;
-        await appRepo.savePeriod(_period(id: 'new', name: 'Winter'));
+        await save;
+        await appRepo.savePeriod(
+          _edit(december, (p) => p.copyWith(name: 'Winter')),
+        );
 
         expect(await loadedIds(paused), ['new', 'old']);
       });
 
       test('re-saving a renamed period from an unloaded repository keeps one '
           'file', () async {
-        await repo.savePeriod(_period(id: 'first', name: 'December'));
+        final first = _period(id: 'first', name: 'December');
+        await repo.savePeriod(first);
 
         final unloaded = PeriodRepository(workspace: ws);
-        await unloaded.savePeriod(_period(id: 'first', name: 'Winter'));
+        await unloaded.savePeriod(
+          _edit(first, (p) => p.copyWith(name: 'Winter')),
+        );
 
         expect(await ws.listFiles(), ['2026-03-december.yaml']);
       });
@@ -569,9 +605,10 @@ void main() {
 
       test('a numbered name stays with its period on later saves', () async {
         await repo.savePeriod(_period(id: 'first', name: 'December'));
-        await repo.savePeriod(_period(id: 'second', name: 'December'));
+        final second = _period(id: 'second', name: 'December');
+        await repo.savePeriod(second);
         await repo.savePeriod(
-          _period(id: 'second', name: 'December').copyWith(baseCurrency: 'CZK'),
+          _edit(second, (p) => p.copyWith(baseCurrency: 'CZK')),
         );
 
         expect(await ws.listFiles(), [
@@ -581,7 +618,7 @@ void main() {
       });
     });
 
-    test('a failed write keeps the legacy file, and later saves still run',
+    test('a failed write leaves the files alone, and later saves still run',
         () async {
       final failing = _FailingWritesWorkspace();
       failing.files['legacy-uuid.yaml'] = 'fake content';
@@ -593,11 +630,15 @@ void main() {
 
       failing.failWrites = false;
       await failingRepo.savePeriod(period);
-      expect(await failing.listFiles(), ['2026-03-march_2026_update.yaml']);
+      // A legacy name that does not read as the period is not its file, and
+      // FlatPlan deletes no file.
+      expect(await failing.listFiles(), [
+        '2026-03-march_2026_update.yaml',
+        'legacy-uuid.yaml',
+      ]);
     });
 
-    test('an unloaded repository moves a legacy period file to the new name',
-        () async {
+    test('a legacy period file stays the period\'s file', () async {
       final elsewhere = MemoryWorkspace();
       await PeriodRepository(
         workspace: elsewhere,
@@ -607,19 +648,27 @@ void main() {
         await elsewhere.readString('2026-03-march_2026.yaml'),
       );
 
-      await repo.savePeriod(_period(id: 'legacy-uuid', name: 'March 2026'));
+      final loaded = (await repo.loadAllPeriods()).single;
+      await repo.savePeriod(
+        _edit(loaded, (p) => p.copyWith(baseCurrency: 'CZK')),
+      );
 
-      expect(await ws.listFiles(), ['2026-03-march_2026.yaml']);
+      expect(await ws.listFiles(), ['legacy-uuid.yaml']);
+      expect(repo.filenameForPeriod('legacy-uuid'), 'legacy-uuid.yaml');
     });
 
-    test('deletes legacy file when saving with new filename', () async {
+    test('keeps a legacy-named file that does not read as the period',
+        () async {
       await ws.writeString('legacy-uuid.yaml', 'fake content');
 
       await repo.savePeriod(
         _period(id: 'legacy-uuid', name: 'March 2026 update'),
       );
 
-      expect(await ws.listFiles(), ['2026-03-march_2026_update.yaml']);
+      expect(await ws.listFiles(), [
+        '2026-03-march_2026_update.yaml',
+        'legacy-uuid.yaml',
+      ]);
     });
   });
 }

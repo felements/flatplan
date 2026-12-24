@@ -40,7 +40,7 @@ class WorkspaceFolderMissing implements Exception {
 
   /// A debug form, never shown to a person.
   @override
-  String toString() => 'WorkspaceFolderMissing($path)';
+  String toString() => '$runtimeType($path)';
 }
 
 /// The only surface domain storage code uses to touch a vault's files.

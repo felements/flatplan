@@ -1,0 +1,214 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/storage/period_repository.dart';
+import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'period_fixtures.dart';
+
+const _main = '2026-12-december.yaml';
+const _short = Duration(milliseconds: 30);
+
+void main() {
+  late _GatedWorkspace ws;
+  late PeriodRepository repo;
+  late Period loaded;
+  late List<PeriodRepositoryEvent> events;
+
+  setUp(() async {
+    ws = _GatedWorkspace();
+    await repositoryOver(ws).savePeriod(december(categories: [food()]));
+    repo = repositoryOver(ws);
+    events = [];
+    repo.events.listen(events.add);
+    loaded = (await repo.loadAllPeriods()).single;
+    ws.writes = 0;
+  });
+
+  Future<List<String>> onDisk() async =>
+      expenseIds((await periodsOnDisk(ws))[_main]!);
+
+  test('a debounced edit is written after its delay, not before', () async {
+    final saved = repo.saveLater(withExpense(loaded, 'a'), delay: _short);
+
+    expect(await onDisk(), isEmpty);
+    await saved;
+    expect(await onDisk(), ['a']);
+    expect(events.whereType<PeriodSaved>().single.debounced, isTrue);
+  });
+
+  test('an edit of a waiting edit replaces it: one write with both', () async {
+    final first = withExpense(loaded, 'a');
+    final one = repo.saveLater(first, delay: _short);
+    final two = repo.saveLater(withExpense(first, 'b'), delay: _short);
+
+    await Future.wait([one, two]);
+
+    expect(await onDisk(), ['a', 'b']);
+    expect(ws.writes, 1);
+  });
+
+  test('an edit not made from the waiting one waits behind it', () async {
+    final a = withExpense(loaded, 'a', at: DateTime(2026, 12, 24, 10));
+    final b = withExpense(loaded, 'b', at: DateTime(2026, 12, 24, 11));
+    await Future.wait([
+      repo.saveLater(a, delay: _short),
+      repo.saveLater(b, delay: _short),
+    ]);
+
+    // Both are on disk: b in the file, a beside it.
+    final all = (await periodsOnDisk(ws)).values.map(expenseIds).toList();
+    expect(
+      all,
+      containsAll([
+        ['a'],
+        ['b'],
+      ]),
+    );
+  });
+
+  test(
+    'an immediate save of a waiting edit\'s descendant writes once',
+    () async {
+      final first = withExpense(loaded, 'a');
+      final later = repo.saveLater(first, delay: const Duration(hours: 1));
+      await repo.savePeriod(withExpense(first, 'b'));
+      await later;
+
+      expect(await onDisk(), ['a', 'b']);
+      expect(ws.writes, 1);
+    },
+  );
+
+  test('flushPending writes what waits at once', () async {
+    unawaited(
+      repo.saveLater(withExpense(loaded, 'a'), delay: const Duration(hours: 1)),
+    );
+
+    await repo.flushPending();
+
+    expect(await onDisk(), ['a']);
+  });
+
+  test('a load saves what waits first', () async {
+    unawaited(
+      repo.saveLater(withExpense(loaded, 'a'), delay: const Duration(hours: 1)),
+    );
+
+    final result = await repo.loadAll();
+
+    expect(expenseIds(result.periods.single), ['a']);
+    expect(await onDisk(), ['a']);
+  });
+
+  test('an edit made while a load reads stays in its result', () async {
+    ws.pauseRead = _main;
+    final load = repo.loadAll();
+    await ws.paused.future;
+    final mine = withExpense(loaded, 'a');
+    unawaited(repo.saveLater(mine, delay: const Duration(hours: 1)));
+    ws.release.complete();
+
+    expect((await load).periods.single, same(mine));
+    await repo.flushPending();
+  });
+
+  test('loads, flushes and checks asked for together all finish', () async {
+    unawaited(repo.saveLater(withExpense(loaded, 'a'), delay: Duration.zero));
+
+    await Future.wait([
+      repo.loadAll(),
+      repo.flushPending(),
+      repo.changedFiles(),
+      repo.loadAll(),
+    ]).timeout(const Duration(seconds: 5));
+  });
+
+  test('a failed save stays waiting, is announced once and retried', () async {
+    final retrying = PeriodRepository(
+      workspace: ws,
+      policy: testPolicy,
+      rereadDelay: Duration.zero,
+      retryDelay: (_) => _short,
+    );
+    final announced = <PeriodRepositoryEvent>[];
+    retrying.events.listen(announced.add);
+    final mine = withExpense((await retrying.loadAllPeriods()).single, 'a');
+    ws.failWrites = true;
+
+    await retrying.saveLater(mine, delay: Duration.zero);
+    await Future<void>.delayed(_short * 3);
+
+    expect(announced.whereType<PeriodSaveFailed>(), hasLength(1));
+    expect(retrying.unsaved.single.problem, isNotNull);
+    expect((await retrying.loadAll()).periods.single, same(mine));
+
+    ws.failWrites = false;
+    await Future<void>.delayed(_short * 3);
+    expect(await onDisk(), ['a']);
+    expect(retrying.unsaved, isEmpty);
+    expect(announced.whereType<PeriodUnsavedChanged>(), hasLength(2));
+  });
+
+  test('a long task says the vault is not responding', () async {
+    final slow = PeriodRepository(
+      workspace: ws,
+      policy: testPolicy,
+      slowTask: _short,
+    );
+    final announced = <PeriodRepositoryEvent>[];
+    slow.events.listen(announced.add);
+    ws.pauseRead = _main;
+
+    final load = slow.loadAll();
+    await ws.paused.future;
+    await Future<void>.delayed(_short * 2);
+    ws.release.complete();
+    await load;
+
+    expect(announced.whereType<VaultNotResponding>(), hasLength(1));
+  });
+
+  test('a disposed repository saves what waits first', () async {
+    unawaited(
+      repo.saveLater(withExpense(loaded, 'a'), delay: const Duration(hours: 1)),
+    );
+
+    await repo.dispose();
+
+    expect(await onDisk(), ['a']);
+  });
+}
+
+class _GatedWorkspace extends MemoryWorkspace {
+  var writes = 0;
+  bool failWrites = false;
+  String? pauseRead;
+  final paused = Completer<void>();
+  final release = Completer<void>();
+
+  @override
+  Future<String> readString(String name) async {
+    if (name == pauseRead) {
+      pauseRead = null;
+      paused.complete();
+      await release.future;
+    }
+    return super.readString(name);
+  }
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) {
+    if (failWrites) {
+      return Future.error(FileSystemException('No space left on device', name));
+    }
+    writes++;
+    return super.writeStringIf(name, content, expected: expected);
+  }
+}

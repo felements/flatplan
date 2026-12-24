@@ -25,7 +25,7 @@ class PeriodRevision {
 
   /// A debug form, never shown to a person.
   @override
-  String toString() => 'PeriodRevision($location/$fileName, $hash)';
+  String toString() => '$runtimeType($location/$fileName, $hash)';
 }
 
 /// Where a period value came from: the file version it was read from or
@@ -40,7 +40,7 @@ class _Node {
   PeriodRevision? revision;
 }
 
-final _nodes = Expando<_Node>('period lineage');
+final _nodes = Expando<_Node>();
 
 _Node _nodeOf(Period period) => _nodes[period] ??= _Node();
 
