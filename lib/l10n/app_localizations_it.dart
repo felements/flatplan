@@ -36,7 +36,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String settingsRemoteVaultLocation({required String kind}) {
-    return 'Archivio $kind';
+    return 'Archivio: $kind';
   }
 
   @override
@@ -232,7 +232,7 @@ class AppLocalizationsIt extends AppLocalizations {
       days,
       locale: localeName,
       other: 'circa un acquisto ogni $days giorni',
-      one: 'circa un acquisto ogni $days giorno',
+      one: 'circa un acquisto al giorno',
     );
     return 'di solito $amount, $_temp0';
   }
@@ -370,6 +370,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get commonAdd => 'Aggiungi';
+
+  @override
+  String commonAmountInvalid({required String example}) {
+    return 'Inserisci un numero, ad es. $example';
+  }
 
   @override
   String commonLoadError({required String detail}) {
@@ -845,7 +850,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String periodDialogEditMovesPast({required String names}) {
-    return 'Così il periodo viene spostato dopo $names. I periodi seguono l\'ordine delle date di inizio, quindi l\'ordine nella barra laterale e il periodo corrente potrebbero cambiare.';
+    return 'Così il periodo cambia posizione rispetto a $names. I periodi seguono l\'ordine delle date di inizio, quindi l\'ordine nella barra laterale e il periodo corrente potrebbero cambiare.';
   }
 
   @override
@@ -1705,7 +1710,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'User settings → Access → Personal access tokens → Generate token → Fine-grained. In «Group and project access» scegli il repository dell\'archivio, poi concedi Project: Read, Branch: Read, Repository: Read e Commit: Create; aggiungi Avatar: Read per vedere i loghi dei progetti. Nella scheda User concedi Project: Read. Disponibile su tutti i piani a partire da GitLab 19.2.';
 
   @override
-  String get gitlabFormLegacyTitle => 'Token legacy';
+  String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
   String get gitlabFormLegacyHelp =>

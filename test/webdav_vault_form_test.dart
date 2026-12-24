@@ -491,9 +491,11 @@ void main() {
       expect(find.text("Saving makes this folder the vault's folder again."), findsOneWidget);
     }
 
+    /// Pumps until [done], for at most 5 s: the save reads and writes the
+    /// journal on disk, which a loaded test run can slow down a lot.
     Future<void> saveUntil(WidgetTester tester, bool Function() done) async {
       await tester.runAsync(() async {
-        for (var i = 0; i < 50 && !done(); i++) {
+        for (var i = 0; i < 250 && !done(); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }

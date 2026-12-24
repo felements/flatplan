@@ -380,6 +380,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get commonAdd => 'Dodaj';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Wpisz liczbę, np. $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Błąd: $detail';
   }
@@ -871,7 +876,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String periodDialogEditMovesPast({required String names}) {
-    return 'Ta zmiana przesuwa okres za $names. Okresy następują po sobie według daty rozpoczęcia, więc kolejność na pasku bocznym i bieżący okres mogą się zmienić.';
+    return 'Ta zmiana przesuwa okres względem innych: $names. Okresy następują po sobie według daty rozpoczęcia, więc kolejność na pasku bocznym i bieżący okres mogą się zmienić.';
   }
 
   @override
@@ -1743,7 +1748,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'User settings → Access → Personal access tokens → Generate token → Fine-grained. W sekcji „Group and project access” wybierz repozytorium archiwum, a następnie nadaj Project: Read, Branch: Read, Repository: Read i Commit: Create; dodaj Avatar: Read, aby widzieć logo projektów. Na karcie User nadaj Project: Read. Dostępne we wszystkich planach od wersji GitLab 19.2.';
 
   @override
-  String get gitlabFormLegacyTitle => 'Token typu legacy';
+  String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
   String get gitlabFormLegacyHelp =>

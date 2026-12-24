@@ -231,7 +231,7 @@ class AppLocalizationsEn extends AppLocalizations {
       days,
       locale: localeName,
       other: 'about one every $days days',
-      one: 'about one every $days day',
+      one: 'about one every day',
     );
     return 'usually $amount, $_temp0';
   }
@@ -364,6 +364,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonAdd => 'Add';
+
+  @override
+  String commonAmountInvalid({required String example}) {
+    return 'Enter a number, e.g. $example';
+  }
 
   @override
   String commonLoadError({required String detail}) {

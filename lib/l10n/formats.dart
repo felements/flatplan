@@ -33,6 +33,22 @@ class AppFormats {
         decimalDigits: decimalDigits,
       );
 
+  /// An amount without its currency, digits grouped: `1,234.50`, `1.234,50`.
+  NumberFormat amount() =>
+      NumberFormat.decimalPatternDigits(locale: locale, decimalDigits: 2);
+
+  /// An amount as a text field starts with it: the locale's decimal separator
+  /// and no grouping, so it stays easy to edit (`1234.50`, `1234,50`). It
+  /// shows at least [minDecimals] decimals and up to six, so an amount with
+  /// more than two is not rounded by a save that left the field alone.
+  NumberFormat amountInput({int minDecimals = 2}) =>
+      NumberFormat('0.${'0' * minDecimals}'.padRight(8, '#'), locale);
+
+  /// What the locale writes between a number's whole part and its decimals:
+  /// `.` or `,`.
+  String get decimalSeparator =>
+      NumberFormat.decimalPattern(locale).symbols.DECIMAL_SEP;
+
   /// A whole number with the locale's digit grouping: `12,345`.
   NumberFormat wholeNumber() =>
       NumberFormat.decimalPatternDigits(locale: locale, decimalDigits: 0);

@@ -3,9 +3,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
-import '../logic/amount_input.dart';
 import '../models/models.dart';
 import '../providers/period_notifier_provider.dart';
+import 'amount_field.dart';
 
 /// Helper to format a [DueDate] for display.
 ///
@@ -57,7 +57,9 @@ void showPlannedExpenseDialog(
   final isEditing = existing != null;
   final descCtrl = TextEditingController(text: existing?.description ?? '');
   final amountCtrl = TextEditingController(
-    text: existing != null ? existing.amount.toStringAsFixed(2) : '',
+    text: existing != null
+        ? context.formats.amountInput().format(existing.amount)
+        : '',
   );
 
   // Determine initial due date type and value from existing.
@@ -112,14 +114,11 @@ void showPlannedExpenseDialog(
                       autofocus: true,
                     ),
                     const SizedBox(height: 12),
-                    TextField(
+                    AmountField(
                       controller: amountCtrl,
                       decoration: InputDecoration(
                         labelText: l10n.plannedExpenseAmountLabel,
                         hintText: l10n.plannedExpenseAmountHint,
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -214,7 +213,8 @@ void showPlannedExpenseDialog(
                   final description = descCtrl.text.trim();
                   if (description.isEmpty) return;
 
-                  final amount = parseAmount(amountCtrl.text);
+                  if (AmountField.refuses(context, amountCtrl)) return;
+                  final amount = AmountField.amountIn(context, amountCtrl);
                   if (amount == null || amount <= 0) return;
 
                   // Build DueDate

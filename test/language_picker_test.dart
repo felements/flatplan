@@ -23,6 +23,11 @@ void main() {
     LocaleSettingsService? service,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
+    // Tall enough for the whole menu: a longer one scrolls to the chosen
+    // entry and does not build the ones above it.
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

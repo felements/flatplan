@@ -378,7 +378,7 @@
     "description": "Heading of the dashboard's section of income categories; the received and planned totals of the section sit at its right."
   },
 
-  "dashboardTypicalLine": "usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}",
+  "dashboardTypicalLine": "usually {amount}, {days, plural, one{about one every day} other{about one every {days} days}}",
   "@dashboardTypicalLine": {
     "description": "Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.",
     "placeholders": {
@@ -653,6 +653,18 @@
   "commonAdd": "Add",
   "@commonAdd": {
     "description": "Label of the button that confirms a dialog that creates an item, such as a category or a planned expense."
+  },
+
+  "commonAmountInvalid": "Enter a number, e.g. {example}",
+  "@commonAmountInvalid": {
+    "description": "Error under an amount field (a category's limit or threshold, a planned or recorded payment) while its text is no number, such as \"abc\" or \"1.2.3\".",
+    "placeholders": {
+      "example": {
+        "type": "String",
+        "description": "A sample amount written the way the language groups digits and marks decimals, without a currency.",
+        "example": "1,234.50"
+      }
+    }
   },
 
   "commonLoadError": "Error: {detail}",
@@ -1518,7 +1530,7 @@
 
   "periodDialogEditMovesPast": "This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.",
   "@periodDialogEditMovesPast": {
-    "description": "Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.",
+    "description": "Warning in red in the Edit Period dialog, shown when the new start date moves the period past other periods. The move can go either way, to a later date or an earlier one, so the text must not say \"after\" or \"later than\".",
     "placeholders": {
       "names": {
         "type": "String",
@@ -2970,12 +2982,12 @@
 
   "gitlabFormLegacyTitle": "Legacy token",
   "@gitlabFormLegacyTitle": {
-    "description": "Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts."
+    "description": "Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts. \"Legacy token\" is the entry in GitLab's own \"Generate token\" menu: keep it as written."
   },
 
   "gitlabFormLegacyHelp": "Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.",
   "@gitlabFormLegacyHelp": {
-    "description": "Notes in the token help of the GitLab vault form on the legacy token. \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator."
+    "description": "Notes in the token help of the GitLab vault form on the legacy token. \"Legacy\" is GitLab's own name for this kind of token: keep the word, as with \"fine-grained\". \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator."
   },
 
   "giteaFormServerUrl": "Server URL",

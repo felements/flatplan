@@ -326,10 +326,14 @@ class _CategoryCard extends StatelessWidget {
                     child: Text(
                       category.type == CategoryType.income
                           ? l10n.categoryEditorExpectedBadge(
-                              amount: category.limit!.toStringAsFixed(0),
+                              amount: context.formats.wholeNumber().format(
+                                category.limit!,
+                              ),
                             )
                           : l10n.categoryEditorLimitBadge(
-                              amount: category.limit!.toStringAsFixed(0),
+                              amount: context.formats.wholeNumber().format(
+                                category.limit!,
+                              ),
                             ),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colorScheme.primary,

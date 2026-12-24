@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flatplan/l10n/app_localizations.dart';
+import 'package:flatplan/l10n/l10n.dart';
 import 'package:flatplan/main.dart';
 import 'package:flatplan/src/app_fonts.dart';
+import 'package:flatplan/src/components/amount_field.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
@@ -44,16 +45,10 @@ DateTime _day(int offset) {
 
 /// A period around today with every kind of category the screens draw
 /// differently: income, mandatory with planned payments (one overdue),
-/// a daily allowance with a big-purchase threshold, and one over its limit.
+/// a daily allowance with a big-purchase threshold, one without, and one over
+/// its limit.
 Period _period() {
   final start = _day(-10);
-  FactExpense fact(String id, double amount, int day, [String? text]) =>
-      FactExpense(
-        id: id,
-        amount: amount,
-        description: text,
-        timestamp: _day(day),
-      );
   return Period(
     id: 'p1',
     name: 'December 2026',
@@ -74,7 +69,7 @@ Period _period() {
             dueDate: DueDate.dayOfMonth(day: _day(3).day),
           ),
         ],
-        factExpenses: [fact('s1', 1200, -9, 'advance')],
+        factExpenses: [_fact('s1', 1200, -9, 'advance')],
       ),
       Category(
         id: 'rent',
@@ -96,7 +91,7 @@ Period _period() {
             isCompleted: true,
           ),
         ],
-        factExpenses: [fact('r1', 90, -2)],
+        factExpenses: [_fact('r1', 90, -2)],
       ),
       Category(
         id: 'groceries',
@@ -105,24 +100,80 @@ Period _period() {
         isDailyAllowance: true,
         bigPurchaseThreshold: 40,
         factExpenses: [
-          fact('g1', 62, -9, 'weekly shop #food'),
-          fact('g2', 8, -7, 'bread #food'),
-          fact('g3', 71, -5, 'weekly shop #food'),
-          fact('g4', 12, -2, 'fruit'),
+          _fact('g1', 62, -9, 'weekly shop #food'),
+          _fact('g2', 8, -7, 'bread #food'),
+          _fact('g3', 71, -5, 'weekly shop #food'),
+          _fact('g4', 12, -2, 'fruit'),
         ],
+      ),
+      Category(
+        id: 'fuel',
+        name: 'Fuel',
+        limit: 300,
+        isDailyAllowance: true,
+        factExpenses: [_fact('u1', 45, -4)],
       ),
       Category(
         id: 'fun',
         name: 'Restaurants',
         limit: 150,
         factExpenses: [
-          fact('f1', 120, -6, 'dinner #friends'),
-          fact('f2', 75, -1),
+          _fact('f1', 120, -6, 'dinner #friends'),
+          _fact('f2', 75, -1),
         ],
       ),
     ],
   );
 }
+
+/// The three periods before [_period], [index] 1 being the latest: without
+/// them no screen shows a forecast, a safe amount per shop, a typical
+/// purchase or a trend. Groceries run ahead of this period's limit and fuel
+/// stays under it, so both verdicts are drawn.
+Period _earlierPeriod(int index) {
+  final first = -10 - 30 * index;
+  return Period(
+    id: 'p1-$index',
+    name: '${['November', 'October', 'September'][index - 1]} 2026',
+    startDate: _day(first),
+    baseCurrency: 'EUR',
+    lastModified: _day(first),
+    categories: [
+      Category(
+        id: 'groceries',
+        name: 'Groceries',
+        limit: 900,
+        isDailyAllowance: true,
+        bigPurchaseThreshold: 40,
+        factExpenses: [
+          for (var week = 0; week < 4; week++) ...[
+            _fact('g$week', 150, first + 7 * week, 'weekly shop #food'),
+            _fact('b$week', 60, first + 7 * week + 3, 'bread #food'),
+            _fact('c$week', 14, first + 7 * week + 5, 'fruit #food'),
+          ],
+        ],
+      ),
+      Category(
+        id: 'fuel',
+        name: 'Fuel',
+        limit: 300,
+        isDailyAllowance: true,
+        factExpenses: [
+          for (var week = 0; week < 4; week++)
+            _fact('u$week', 45, first + 7 * week + 1),
+        ],
+      ),
+    ],
+  );
+}
+
+FactExpense _fact(String id, double amount, int day, [String? text]) =>
+    FactExpense(
+      id: id,
+      amount: amount,
+      description: text,
+      timestamp: _day(day),
+    );
 
 Vault _vault(String id, String name, VaultLocation location) => Vault(
   id: id,
@@ -174,6 +225,23 @@ _Stop _open(
   },
 );
 
+/// Types text that is no number into every amount field on screen, so each
+/// shows its error.
+_Stop _refusedAmounts(String where) => (
+  where,
+  (t, l, r) async {
+    final fields = find.byType(AmountField);
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      await t.enterText(fields.at(i), '1.2.3');
+    }
+    await _settle(t);
+    final error = l.commonAmountInvalid(
+      example: AppFormats(l.localeName).amount().format(1234.5),
+    );
+    expect(find.text(error), findsWidgets, reason: '$where shows no error');
+  },
+);
+
 final _dialog = find.byType(Dialog);
 final _menu = find.byType(PopupMenuItem<String>);
 
@@ -201,6 +269,8 @@ final _stops = <_Stop>[
   _open('new period dialog', (l) => find.text(l.shellNextPeriod), _dialog),
   _close,
   _route('/period/p1/category/groceries'),
+  _refusedAmounts('quick add refused'),
+  _route('/period/p1/category/fuel'),
   _route('/period/p1/category/rent'),
   _open(
     'planned expense dialog',
@@ -219,6 +289,7 @@ final _stops = <_Stop>[
     (l) => find.byWidgetPredicate((w) => w is Checkbox && w.value == false),
     _dialog,
   ),
+  _refusedAmounts('planned payment refused'),
   _close,
   _route('/period/p1/category/salary'),
   _route('/period/p1/categories'),
@@ -227,6 +298,7 @@ final _stops = <_Stop>[
     (l) => find.text(l.categoryEditorAddCategory),
     _dialog,
   ),
+  _refusedAmounts('category dialog refused'),
   _close,
   _open(
     'delete category dialog',
@@ -321,7 +393,12 @@ Future<List<String>> _visit(
   );
 
   final repo = PeriodRepository(workspace: MemoryWorkspace());
-  await tester.runAsync(() => repo.savePeriod(_period()));
+  await tester.runAsync(() async {
+    for (var index = 3; index > 0; index--) {
+      await repo.savePeriod(_earlierPeriod(index));
+    }
+    await repo.savePeriod(_period());
+  });
 
   final overflows = <String>[];
   var where = 'start';
