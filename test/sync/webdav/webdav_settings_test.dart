@@ -37,6 +37,25 @@ void main() {
       expect(() => norm('https://nas.local#@evil.example/'), throwsFormatException);
     });
 
+    test('refuses a host no server can have, and a scheme without //', () {
+      // A host is ASCII: Uri would percent-encode these into a name no
+      // lookup finds, and the user would read "unreachable".
+      expect(() => norm('https://bücher.example/x'), throwsFormatException);
+      expect(() => norm('ho st/dav'), throwsFormatException);
+      expect(() => norm('nas\t.local/dav'), throwsFormatException);
+      expect(() => norm('https://nas.local:99999/dav'), throwsFormatException);
+      expect(() => norm('https://nas.local:0/dav'), throwsFormatException);
+      expect(() => norm('mailto:alice@nas.local'), throwsFormatException);
+      expect(() => norm('webdav:nas.local/dav'), throwsFormatException);
+    });
+
+    test('reads a host and port without a scheme, and an IPv6 address', () {
+      expect(norm('nas.local:8443/dav'), 'https://nas.local:8443/dav/');
+      expect(norm('localhost:8080'), 'https://localhost:8080/');
+      expect(norm('https://[::1]:8443/dav'), 'https://[::1]:8443/dav/');
+      expect(norm('xn--bcher-kva.example/x'), 'https://xn--bcher-kva.example/x/');
+    });
+
     test('drops a user name and password typed into the address', () {
       expect(norm('https://alice:secret@h/x'), 'https://h/x/');
       expect(norm('https://alice@h/x'), 'https://h/x/');

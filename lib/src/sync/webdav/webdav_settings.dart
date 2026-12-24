@@ -112,7 +112,10 @@ class WebDavSettings {
   /// [FormatException]:
   ///
   /// - no scheme means `https://`; `dav://` and `davs://` (file managers)
-  ///   mean `http://` and `https://`; any other scheme is refused;
+  ///   mean `http://` and `https://`; any other scheme, and a scheme
+  ///   without `//` (`mailto:`), is refused;
+  /// - a host is ASCII (an international name is typed in its `xn--`
+  ///   form), and a port is 1 to 65535;
   /// - a user name and password in the address are dropped, so a password
   ///   never reaches the vault list; a `?` or `#` before the path is
   ///   refused;
@@ -134,6 +137,9 @@ class WebDavSettings {
         final other => throw FormatException('unsupported scheme', other),
       };
       rest = rest.substring(schemeMatch.end);
+    } else if (RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:(?![0-9]*(?:/|$))').hasMatch(rest)) {
+      // `name:` followed by anything but a port is a scheme without `//`.
+      throw FormatException('unsupported scheme', rest);
     }
 
     final slash = rest.indexOf('/');
@@ -155,6 +161,12 @@ class WebDavSettings {
       throw FormatException('not a server address', authority);
     }
     if (server.host.isEmpty) throw const FormatException('no server');
+    // Uri percent-encodes a space, a tab or a non-ASCII letter in a host
+    // into a name no lookup finds.
+    if (server.host.contains('%')) throw FormatException('not a host name', server.host);
+    if (server.port < 1 || server.port > 65535) {
+      throw FormatException('not a port', '${server.port}');
+    }
 
     final segments = <String>[];
     for (final part in path.split('/')) {
