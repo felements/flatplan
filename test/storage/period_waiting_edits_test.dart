@@ -187,20 +187,37 @@ void main() {
     expect(announced.whereType<VaultNotResponding>(), hasLength(1));
   });
 
+  test('a vault call that fails at once leaves no watchdog behind', () async {
+    final refusing = PeriodRepository(
+      workspace: _ThrowsAtOnceWorkspace(Map.of(ws.files)),
+      policy: testPolicy,
+      slowTask: const Duration(milliseconds: 50),
+    );
+    final announced = <PeriodRepositoryEvent>[];
+    refusing.events.listen(announced.add);
+
+    final result = await refusing.loadAll();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+
+    expect(result.failures, isNotEmpty);
+    expect(announced.whereType<VaultNotResponding>(), isEmpty);
+  });
+
   test(
     'a long task whose every call answers is not "not responding"',
     () async {
       // Many files on a slow share: the load takes long, each read does not.
       final share = _SlowEachWorkspace();
       final writer = PeriodRepository(workspace: share);
-      for (var month = 1; month <= 6; month++) {
+      for (var month = 1; month <= 12; month++) {
         await writer.savePeriod(december(id: 'p$month', name: 'Month $month'));
       }
-      share.delay = const Duration(milliseconds: 15);
+      // Each call a tenth of the limit, the load well past it.
+      share.delay = const Duration(milliseconds: 40);
       final slow = PeriodRepository(
         workspace: share,
         policy: testPolicy,
-        slowTask: const Duration(milliseconds: 60),
+        slowTask: const Duration(milliseconds: 400),
       );
       final announced = <PeriodRepositoryEvent>[];
       slow.events.listen(announced.add);
@@ -208,7 +225,7 @@ void main() {
       final watch = Stopwatch()..start();
       await slow.loadAll();
 
-      expect(watch.elapsed, greaterThan(const Duration(milliseconds: 60)));
+      expect(watch.elapsed, greaterThan(const Duration(milliseconds: 400)));
       expect(announced.whereType<VaultNotResponding>(), isEmpty);
     },
   );
@@ -276,4 +293,14 @@ class _SlowEachWorkspace extends MemoryWorkspace {
     await Future<void>.delayed(delay);
     return super.readString(name);
   }
+}
+
+/// Throws from `readString` before returning a future, as a name check
+/// does.
+class _ThrowsAtOnceWorkspace extends MemoryWorkspace {
+  _ThrowsAtOnceWorkspace(Map<String, String> files) : super(files: files);
+
+  @override
+  Future<String> readString(String name) =>
+      throw ArgumentError.value(name, 'name', 'not a safe file name');
 }

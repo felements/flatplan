@@ -277,6 +277,7 @@ void main() {
     await repo.dispose();
 
     expect(() => repo.saveLater(elsewhere), throwsArgumentError);
+    await expectLater(repo.savePeriod(elsewhere), throwsArgumentError);
   });
 
   test('a period whose file did not read at the last load is saved beside '

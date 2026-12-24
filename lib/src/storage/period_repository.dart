@@ -353,7 +353,9 @@ class PeriodRepository {
   /// long, many files on a slow share, raises nothing while each call
   /// answers.
   late final VaultWorkspace _io = _TimedWorkspace(workspace, slowTask, () {
-    if (_slowReported) return;
+    // A call still hanging after the close: the close kept what waited, and
+    // a live repository may have saved it since.
+    if (_slowReported || _disposed) return;
     _slowReported = true;
     _emit(const VaultNotResponding());
     unawaited(keepWaitingEdits());
@@ -445,7 +447,7 @@ class PeriodRepository {
 
   /// Queues a save of every waiting edit, from a timer.
   void _queueDrain() {
-    if (_disposed) return;
+    if (_closing) return;
     unawaited(
       _serial(_drain).catchError((Object e) {
         log('Saving waiting edits failed: $e', name: 'flatplan.storage');
@@ -460,13 +462,31 @@ class PeriodRepository {
   /// Saves what waits, gives the [unsavedEdits] store back with whatever is
   /// still not on disk, and stops. Waits at most [flushTimeout] for the
   /// vault.
-  Future<void> dispose({
-    Duration flushTimeout = const Duration(seconds: 2),
-  }) async {
-    if (_disposed) return;
+  ///
+  /// From its first moment the repository is closing: an edit reaching it
+  /// then (a screen still holding it) is kept under a key of its own, never
+  /// merged into a waiting edit that a live repository of the vault may
+  /// already have adopted and be about to save and forget.
+  Future<void> dispose({Duration flushTimeout = const Duration(seconds: 2)}) =>
+      _disposal ??= _close(flushTimeout);
+
+  Future<void>? _disposal;
+
+  /// Set when [dispose] starts; [_disposed] once its last save is over.
+  bool _closing = false;
+
+  Future<void> _close(Duration flushTimeout) async {
+    _closing = true;
     _debounceTimer?.cancel();
     _maxDebounceTimer?.cancel();
     _retryTimer?.cancel();
+    // A late edit made from one still waiting is recorded as made from it,
+    // and what waits is on file before the vault is tried (and before any
+    // late edit is), so the live repository adopts them in order.
+    for (final list in _waiting.values) {
+      if (list.isNotEmpty) _lateEdits[list.last.period.id] = list.last.period;
+    }
+    await keepWaitingEdits();
     try {
       await _serial(_drain).timeout(flushTimeout);
     } catch (e) {
@@ -543,7 +563,7 @@ class PeriodRepository {
   /// saved or failed; failures are reported through [events] and [unsaved].
   Future<void> saveLater(Period period, {Duration delay = defaultDebounce}) {
     _checkVault(period);
-    if (_disposed) return _keepLate(period);
+    if (_closing) return _keepLate(period);
     final entry = _register(period, debounced: true);
     final waiter = _Waiter(throws: false);
     entry.waiters.add(waiter);
@@ -570,7 +590,7 @@ class PeriodRepository {
   /// never overwrites another period's data.
   Future<PeriodSaveConflict?> savePeriod(Period period) async {
     _checkVault(period);
-    if (_disposed) {
+    if (_closing) {
       await _keepLate(period);
       return null;
     }
@@ -676,7 +696,7 @@ class PeriodRepository {
 
   /// Another repository of this vault kept an edit: adopt and save it.
   void _onLateEdit() {
-    if (_disposed) return;
+    if (_closing) return;
     unawaited(
       _serial(() async {
         await _adoptKept();
@@ -819,10 +839,18 @@ class PeriodRepository {
       }
     }
 
-    // The edits waiting behind a failed one were not tried: their callers
-    // hear of the failure rather than waiting for as long as it lasts.
+    // The edits waiting behind a failed one were not tried: they are kept
+    // like it, and their callers hear of the failure rather than waiting for
+    // as long as it lasts.
     for (final MapEntry(key: id, value: (error, stack)) in failedWith.entries) {
       for (final entry in _waiting[id] ?? const <_Waiting>[]) {
+        if (!entry.kept) {
+          try {
+            await _keep(entry);
+          } catch (e) {
+            log('Keeping a waiting edit failed: $e', name: 'flatplan.storage');
+          }
+        }
         final waiters = entry.waiters.toList();
         entry.waiters.clear();
         for (final waiter in waiters) {
@@ -842,7 +870,7 @@ class PeriodRepository {
         for (final entry in list)
           if (entry.problem != null) entry.failures,
     ];
-    if (failing.isNotEmpty && !_disposed) {
+    if (failing.isNotEmpty && !_closing) {
       final most = failing.reduce((a, b) => a > b ? a : b);
       _retryTimer = Timer(retryDelay(most), _queueDrain);
     }
@@ -1580,7 +1608,7 @@ class _TimedWorkspace implements VaultWorkspace {
 
   Future<T> _timed<T>(Future<T> Function() call) {
     final timer = Timer(limit, onSlow);
-    return call().whenComplete(timer.cancel);
+    return Future.sync(call).whenComplete(timer.cancel);
   }
 
   @override
