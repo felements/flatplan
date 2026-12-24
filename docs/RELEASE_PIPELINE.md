@@ -2,10 +2,10 @@
 
 Every push to `main` runs `.github/workflows/release.yml`: it computes the
 next version from git history, tests, builds Windows (zip + MSIX), Linux
-(tar + deb) and macOS (dmg), generates release notes, publishes a GitHub
-Release tagged `v<version>`, and — after a manual approval — submits the MSIX
-to the Microsoft Store. Pull requests are gated by `.github/workflows/ci.yml`
-(analyze + test).
+(tar + deb) and macOS (dmg), generates release notes and publishes a GitHub
+Release tagged `v<version>`. A release goes to the Microsoft Store when you
+start `.github/workflows/publish-store.yml` by hand. Pull requests are gated
+by `.github/workflows/ci.yml` (analyze + test).
 
 Note on rapid merges: overlapping runs share a concurrency group and GitHub
 keeps only the newest pending run — with three quick merges, the middle run
@@ -40,6 +40,33 @@ Design: `docs/superpowers/specs/2026-07-20-release-pipeline-design.md`.
   both in this job, the hardened runtime, and a build without the
   `get-task-allow` entitlement that Xcode adds to an ad-hoc signed app.
 
+## Publishing to the Microsoft Store
+
+Actions → **Publish to Microsoft Store** → "Run workflow". It builds the
+chosen release (the latest by default) for the Store and then does what
+**action** says:
+
+| Action | What happens |
+| --- | --- |
+| `package` | Only builds `flatplan-store-<version>.msix` and attaches it to the run. Needs no secrets. |
+| `draft` (default) | Also uploads it to Partner Center as a draft. Review it there and submit it yourself. |
+| `submit` | Also sends it to certification. |
+
+- **The first publication is made by hand.** Microsoft's CLI only updates an
+  app that is already live in the Store. Run `package`, download the file from
+  the run and upload it in Partner Center, with the listing, age ratings and
+  privacy policy.
+- **`draft` and `submit` replace a pending draft.** The CLI deletes it and
+  starts from the last published submission, so listing changes waiting in
+  that draft are lost.
+- **It is a workflow of its own** because the Store takes one submission at a
+  time and certifies it for hours or days, while every merge makes a release.
+  An approval inside the Release run would also hold back the releases after
+  it: that run keeps its place in the concurrency group until someone answers.
+- **The `.msix` attached to a GitHub release is not the Store's file.** It is
+  signed with the msix tool's test certificate and names that certificate as
+  its publisher, so the Store does not accept it and Windows does not trust it.
+
 ## One-time repository setup
 
 ### 1. Repository secrets
@@ -68,20 +95,12 @@ Same page → **Variables**:
 | --- | --- | --- |
 | `RELEASE_NOTES_ENABLED` | `true` | Set to `false` to skip the Anthropic API call and ship the commit-list fallback. |
 
-### 3. `ms-store` environment (the manual gate)
+### 3. `ms-store` environment
 
-Settings → Environments → "New environment" → name it exactly `ms-store`:
-
-- Enable **Required reviewers** and add yourself (and/or other maintainers).
-- Result: after each release is published, the `publish-store` job waits for
-  an approval click (Actions → the run → "Review deployments"). Approving
-  days later is fine. Rejecting skips the Store for that release only.
-- Optional hardening: move the five Store secrets from repository secrets
-  into this environment's secrets so only the gated job can read them.
-
-Why the gate: the Store allows only one pending submission at a time and
-each goes through certification (hours–days), so back-to-back merges would
-collide. Approve when the previous submission has cleared.
+Settings → Environments → `ms-store`. The Store workflow runs in it, so the
+five Store secrets can live here instead of in the repository secrets; then no
+other workflow can read them. **Required reviewers** are optional: they add an
+approval click to every run.
 
 ### 4. Branch protection (recommended)
 
@@ -96,16 +115,17 @@ workflow before merging.
    `build-windows`, `build-linux`, `build-macos`, `notes` run in parallel.
 3. After `release`: check the repo's Releases page — new `v<version>`
    release with 5 assets and readable notes.
-4. `publish-store` shows "Waiting for review" — approve it.
-5. Confirm the submission appears in Partner Center → flatplan →
-   Submissions.
+4. Once the app is live in the Store and the secrets are set: run Publish to
+   Microsoft Store with `draft` and confirm that the draft appears in Partner
+   Center → flatplan → Submissions.
 
 ## Failure modes
 
 | Symptom | Cause / fix |
 | --- | --- |
 | Notes are a plain commit list | `ANTHROPIC_API_KEY` missing/invalid, API error, or `RELEASE_NOTES_ENABLED=false`. Never blocks the release. |
-| `publish-store` fails with a pending-submission error | Previous submission still in certification. Re-run the job (Actions → run → re-run failed jobs) after it clears. |
+| Publish to Microsoft Store: "Secrets not set" | The named secrets are missing from the repository and from the `ms-store` environment. |
+| Publish to Microsoft Store: "This seems to be your first submission" | The app is not live in the Store yet. Publish it by hand first. |
+| Publish to Microsoft Store fails while another submission is in certification | Run it again after that submission clears. |
 | `build-macos` is cancelled with "The job was not acquired by Runner" and `release` is skipped | GitHub had no free macOS runner for about 15 minutes. Re-run the failed jobs (Actions → run → re-run failed jobs). |
 | Wrong version bump | Check commit messages follow conventional commits; svu only reads `feat`/`fix`/breaking markers. |
-| Release exists but Store job was rejected/expired | Re-run the `publish-store` job from the same run, or trigger workflow_dispatch (builds a fresh patch release). |

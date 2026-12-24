@@ -120,6 +120,11 @@ test ────┴─────────────────┘
 
 #### `publish-store` (ubuntu, needs: release)
 
+*Replaced on 2026-12-24 by a workflow of its own, `publish-store.yml`, started
+by hand: `microsoft/store-submission` is archived, the MSIX built here carried
+the wrong publisher, and an approval inside this run would block later
+releases. See `docs/RELEASE_PIPELINE.md`.*
+
 - `environment: ms-store` — the GitHub environment carries **required
   reviewers**, so the job pauses until a human approves. Approving days later
   is fine; rejecting simply skips the Store for that release.
