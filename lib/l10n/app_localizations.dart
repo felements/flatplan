@@ -2579,6 +2579,75 @@ abstract class AppLocalizations {
   /// **'{location} is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.'**
   String syncProblemS3ObjectNotText({required String location});
 
+  /// Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: "Endpoint", "Region", "Bucket", "Access key ID", "Secret access key". "Endpoint" is the address of the S3 server, "bucket" the S3 word for the storage container, an "access key ID" and a "secret access key" the two halves of an S3 key, as the storage services name them.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, endpoint{Enter the endpoint first.} region{Enter the region first.} bucket{Enter the bucket name first.} accessKeyId{Enter the access key ID first.} secretAccessKey{Enter the secret access key first.} other{Fill in every field first.}}'**
+  String connectS3FieldMissing({required String field});
+
+  /// Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in ". or .." are the folder names meaning "this folder" and "the parent folder": keep them.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits and dashes.} bucket{A bucket name has no slashes or spaces.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}'**
+  String connectS3FieldInvalid({required String field});
+
+  /// Error under the S3 connect form when the chosen addressing cannot reach this bucket. "Virtual-hosted style" and "path style" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.}}'**
+  String connectS3VirtualHostUnsuitable({required String reason});
+
+  /// Error under the S3 connect form when the server refused the key the user typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, unknownKey{The server does not know the access key ID {accessKeyId}. Check it and try again.} other{The server did not accept the signature: the secret access key does not belong to {accessKeyId}, or a proxy changes the requests. Check it and try again.}}'**
+  String connectS3KeyRejected({
+    required String reason,
+    required String accessKeyId,
+  });
+
+  /// Error under the S3 connect form when the endpoint was typed without https:// or http://, the app tried https, and the secure connection failed. http:// is what the user types: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'A secure connection to {host} failed ({detail}). If the server does not use https, type the endpoint with http:// in front.'**
+  String connectS3TlsTryHttp({required String host, required String detail});
+
+  /// Error under the S3 connect form when a test showed that the key may list the folder but not write to it. "Object" is the S3 word for a stored file.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.'**
+  String get connectS3KeyReadOnly;
+
+  /// Same as connectS3KeyReadOnly, with the server's own message.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can read the folder but not write to it ({detail}). Give it permission to write and delete objects in the folder, or use another key.'**
+  String connectS3KeyReadOnlyDetail({required String detail});
+
+  /// Error under the S3 connect form when a test showed that the key may write objects but not delete them. .flatplan-probe is the start of a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.'**
+  String get connectS3KeyCannotDelete;
+
+  /// Same as connectS3KeyCannotDelete, with the server's own message.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can write to the folder but not delete from it ({detail}), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.'**
+  String connectS3KeyCannotDeleteDetail({required String detail});
+
+  /// Error under the S3 connect form when the folder holds a file named .flatplan-vault whose content is not the identifier FlatPlan writes there. .flatplan-vault is a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “{detail}”). Use another folder.'**
+  String connectS3MarkerUnreadable({required String detail});
+
+  /// Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.'**
+  String get connectS3OtherVault;
+
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///
   /// In en, this message translates to:

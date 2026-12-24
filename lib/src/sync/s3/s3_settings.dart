@@ -226,6 +226,16 @@ class S3Settings {
   static bool isValidBucket(String bucket) =>
       bucket.isNotEmpty && !RegExp(r'[/\s]').hasMatch(bucket);
 
+  /// Letters, digits, `-`, `_` and `.`: the region is part of the signed
+  /// credential scope, where a `/` or a space would break it.
+  static bool isValidRegion(String region) =>
+      RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(region);
+
+  /// No whitespace, `/` or `,`: the key ID is part of the `Authorization`
+  /// header's credential.
+  static bool isValidAccessKeyId(String id) =>
+      id.isNotEmpty && !RegExp(r'[\s/,]').hasMatch(id);
+
   /// Virtual-hosted style for AWS, which prefers it; path style for every
   /// other server, where it is the setting that works most often.
   static S3Addressing defaultAddressingFor(String endpoint) {

@@ -3221,6 +3221,127 @@
     }
   },
 
+  "connectS3FieldMissing": "{field, select, endpoint{Enter the endpoint first.} region{Enter the region first.} bucket{Enter the bucket name first.} accessKeyId{Enter the access key ID first.} secretAccessKey{Enter the secret access key first.} other{Fill in every field first.}}",
+  "@connectS3FieldMissing": {
+    "description": "Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: \"Endpoint\", \"Region\", \"Bucket\", \"Access key ID\", \"Secret access key\". \"Endpoint\" is the address of the S3 server, \"bucket\" the S3 word for the storage container, an \"access key ID\" and a \"secret access key\" the two halves of an S3 key, as the storage services name them.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "Which field is empty. The cases are chosen by the app; other covers the folder, which may be empty and never shows this.",
+        "example": "bucket"
+      }
+    }
+  },
+
+  "connectS3FieldInvalid": "{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits and dashes.} bucket{A bucket name has no slashes or spaces.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}",
+  "@connectS3FieldInvalid": {
+    "description": "Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in \". or ..\" are the folder names meaning \"this folder\" and \"the parent folder\": keep them.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "Which field is wrong. The cases are chosen by the app; other covers the secret key, which never shows this.",
+        "example": "endpoint"
+      }
+    }
+  },
+
+  "connectS3VirtualHostUnsuitable": "{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server's host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server's https certificate. Choose path style.}}",
+  "@connectS3VirtualHostUnsuitable": {
+    "description": "Error under the S3 connect form when the chosen addressing cannot reach this bucket. \"Virtual-hosted style\" and \"path style\" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Why it cannot: ipOrLocalhost, capitals, or other for a bucket name with dots over https. The cases are chosen by the app.",
+        "example": "ipOrLocalhost"
+      }
+    }
+  },
+
+  "connectS3KeyRejected": "{reason, select, unknownKey{The server does not know the access key ID {accessKeyId}. Check it and try again.} other{The server did not accept the signature: the secret access key does not belong to {accessKeyId}, or a proxy changes the requests. Check it and try again.}}",
+  "@connectS3KeyRejected": {
+    "description": "Error under the S3 connect form when the server refused the key the user typed.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "unknownKey when the server does not know the key ID; other when the secret key does not match it. The cases are chosen by the app.",
+        "example": "unknownKey"
+      },
+      "accessKeyId": {
+        "type": "String",
+        "description": "The access key ID, as typed.",
+        "example": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  },
+
+  "connectS3TlsTryHttp": "A secure connection to {host} failed ({detail}). If the server does not use https, type the endpoint with http:// in front.",
+  "@connectS3TlsTryHttp": {
+    "description": "Error under the S3 connect form when the endpoint was typed without https:// or http://, the app tried https, and the secure connection failed. http:// is what the user types: keep it as written.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The server's host name.",
+        "example": "192.168.1.20"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The system's own message about the failure; it is not translated.",
+        "example": "WRONG_VERSION_NUMBER"
+      }
+    }
+  },
+
+  "connectS3KeyReadOnly": "This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.",
+  "@connectS3KeyReadOnly": {
+    "description": "Error under the S3 connect form when a test showed that the key may list the folder but not write to it. \"Object\" is the S3 word for a stored file."
+  },
+
+  "connectS3KeyReadOnlyDetail": "This key can read the folder but not write to it ({detail}). Give it permission to write and delete objects in the folder, or use another key.",
+  "@connectS3KeyReadOnlyDetail": {
+    "description": "Same as connectS3KeyReadOnly, with the server's own message.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The server's own message; it is not translated.",
+        "example": "Access Denied."
+      }
+    }
+  },
+
+  "connectS3KeyCannotDelete": "This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.",
+  "@connectS3KeyCannotDelete": {
+    "description": "Error under the S3 connect form when a test showed that the key may write objects but not delete them. .flatplan-probe is the start of a file name: keep it as written."
+  },
+
+  "connectS3KeyCannotDeleteDetail": "This key can write to the folder but not delete from it ({detail}), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.",
+  "@connectS3KeyCannotDeleteDetail": {
+    "description": "Same as connectS3KeyCannotDelete, with the server's own message.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The server's own message; it is not translated.",
+        "example": "Access Denied."
+      }
+    }
+  },
+
+  "connectS3MarkerUnreadable": "This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “{detail}”). Use another folder.",
+  "@connectS3MarkerUnreadable": {
+    "description": "Error under the S3 connect form when the folder holds a file named .flatplan-vault whose content is not the identifier FlatPlan writes there. .flatplan-vault is a file name: keep it as written.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The start of what the file holds; it is not translated.",
+        "example": "hello"
+      }
+    }
+  },
+
+  "connectS3OtherVault": "This key reaches a different folder than the vault's: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault's bucket.",
+  "@connectS3OtherVault": {
+    "description": "Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written."
+  },
+
   "wizardStepOf": "Step {number} of {count}: {label}",
   "@wizardStepOf": {
     "description": "Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.",

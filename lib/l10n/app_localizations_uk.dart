@@ -1885,6 +1885,92 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String connectS3FieldMissing({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'endpoint': 'Enter the endpoint first.',
+      'region': 'Enter the region first.',
+      'bucket': 'Enter the bucket name first.',
+      'accessKeyId': 'Enter the access key ID first.',
+      'secretAccessKey': 'Enter the secret access key first.',
+      'other': 'Fill in every field first.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3FieldInvalid({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'endpoint':
+          'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+      'region': 'A region has only letters, digits and dashes.',
+      'bucket': 'A bucket name has no slashes or spaces.',
+      'folder': 'A folder name cannot be . or .. anywhere in its path.',
+      'accessKeyId': 'An access key ID has no spaces or slashes.',
+      'other': 'Check this field.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3VirtualHostUnsuitable({required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'ipOrLocalhost':
+          'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+      'capitals':
+          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. Choose path style.',
+      'other':
+          'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3KeyRejected({
+    required String reason,
+    required String accessKeyId,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'unknownKey':
+          'The server does not know the access key ID $accessKeyId. Check it and try again.',
+      'other':
+          'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3TlsTryHttp({required String host, required String detail}) {
+    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+  }
+
+  @override
+  String get connectS3KeyReadOnly =>
+      'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+
+  @override
+  String connectS3KeyReadOnlyDetail({required String detail}) {
+    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+  }
+
+  @override
+  String get connectS3KeyCannotDelete =>
+      'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+
+  @override
+  String connectS3KeyCannotDeleteDetail({required String detail}) {
+    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+  }
+
+  @override
+  String connectS3MarkerUnreadable({required String detail}) {
+    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+  }
+
+  @override
+  String get connectS3OtherVault =>
+      'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+
+  @override
   String wizardStepOf({
     required int number,
     required int count,

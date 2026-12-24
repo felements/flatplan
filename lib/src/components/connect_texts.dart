@@ -44,6 +44,31 @@ String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
       l10n.connectRemoteRateLimited,
     ConnectRemoteFailed(:final problem) => syncProblemText(l10n, problem),
     ConnectUnexpected(:final detail) => l10n.connectUnexpected(detail: detail),
+    ConnectS3FieldMissing(:final field) => l10n.connectS3FieldMissing(
+      field: field.name,
+    ),
+    ConnectS3FieldInvalid(:final field) => l10n.connectS3FieldInvalid(
+      field: field.name,
+    ),
+    ConnectS3VirtualHostUnsuitable(:final reason) =>
+      l10n.connectS3VirtualHostUnsuitable(reason: reason.name),
+    ConnectS3KeyRejected(:final reason, :final accessKeyId) =>
+      l10n.connectS3KeyRejected(reason: reason.name, accessKeyId: accessKeyId),
+    ConnectS3TlsTryHttp(:final host, :final detail) => l10n.connectS3TlsTryHttp(
+      host: host,
+      detail: detail,
+    ),
+    ConnectS3KeyReadOnly(detail: null) => l10n.connectS3KeyReadOnly,
+    ConnectS3KeyReadOnly(:final detail?) => l10n.connectS3KeyReadOnlyDetail(
+      detail: detail,
+    ),
+    ConnectS3KeyCannotDelete(detail: null) => l10n.connectS3KeyCannotDelete,
+    ConnectS3KeyCannotDelete(:final detail?) =>
+      l10n.connectS3KeyCannotDeleteDetail(detail: detail),
+    ConnectS3MarkerUnreadable(:final detail) => l10n.connectS3MarkerUnreadable(
+      detail: detail,
+    ),
+    ConnectS3OtherVault() => l10n.connectS3OtherVault,
   };
 }
 
