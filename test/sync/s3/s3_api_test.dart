@@ -121,6 +121,35 @@ void main() {
 
   group('listFolder', () {
     test(
+      "asks for the page size it is given, and the server's own otherwise",
+      () async {
+        for (var i = 0; i < 5; i++) {
+          s3.put('budget/$i.yaml', '$i');
+        }
+        final paged = S3Api(
+          client: s3.client,
+          settings: settings(),
+          secretAccessKey: s3.secretAccessKey,
+          listPageSize: 2,
+        );
+        expect((await paged.listFolder('budget/')).objects, hasLength(5));
+        expect(s3.requests.map((r) => r.url.queryParameters['max-keys']), [
+          '2',
+          '2',
+          '2',
+        ]);
+        expect(paged.forProbe().listPageSize, 2);
+
+        s3.requests.clear();
+        await api().listFolder('budget/');
+        expect(
+          s3.requests.single.url.queryParameters.containsKey('max-keys'),
+          isFalse,
+        );
+      },
+    );
+
+    test(
       'returns the objects and subfolders directly under the prefix',
       () async {
         s3.put('budget/a.yaml', 'a');

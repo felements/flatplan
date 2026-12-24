@@ -105,6 +105,11 @@ class S3Api {
   /// the probe also reads 400 and 405 that way ([readsRefusal]).
   final bool readsRefusal;
 
+  /// The most keys a listing page asks for (`max-keys`); null leaves it to
+  /// the server, which answers up to 1000. Tests set it to list over many
+  /// pages.
+  final int? listPageSize;
+
   S3Api({
     required this.client,
     required this.settings,
@@ -112,6 +117,7 @@ class S3Api {
     this.takeRejectedCertificate,
     this.timeout = const Duration(seconds: 30),
     this.readsRefusal = false,
+    this.listPageSize,
     DateTime Function()? now,
   }) : signer = SigV4Signer(
          accessKeyId: settings.accessKeyId,
@@ -129,6 +135,7 @@ class S3Api {
       settings = other.settings,
       signer = other.signer,
       timeout = other.timeout,
+      listPageSize = other.listPageSize,
       takeRejectedCertificate = other.takeRejectedCertificate;
 
   /// Every object and subfolder directly under [prefix] (`''` or ending in
@@ -166,6 +173,7 @@ class S3Api {
           'continuation-token': ?token,
           'delimiter': '/',
           'list-type': '2',
+          'max-keys': ?listPageSize?.toString(),
           'prefix': prefix,
         },
       ),
