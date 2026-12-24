@@ -1,9 +1,13 @@
-# Integration tests against real Gitea, Forgejo, GitLab and GitHub servers
+# Integration tests against real Gitea, Forgejo, GitLab, GitHub and WebDAV servers
 
 `tool/integration/run.sh` starts Gitea and Forgejo servers, and on request
 GitLab CE, in Docker, serving HTTPS with a fresh self-signed certificate. It
 gives each server a user and tokens, then runs `test/integration/` against
 them. Everything runs locally, and none of it runs in CI.
+
+The opt-in WebDAV targets, `nextcloud` and `apache` (`webdav` names both),
+start Nextcloud and Apache httpd with `mod_dav` the same way (see
+[The WebDAV targets](#the-webdav-targets)).
 
 The opt-in `github` target is different: it starts nothing, and runs the
 GitHub tests against real github.com with your own tokens (see
@@ -25,6 +29,8 @@ tests say `GitHub is not configured. Run tool/integration/run.sh github.`
   servers listen there only, so they are never reachable from the network.
 - For `gitlab`, about 4 GB of free RAM and several minutes: GitLab CE takes
   that long to start (about 2.5 minutes on a fast machine).
+- For `webdav`, host ports 9543 and 9544 free on `127.0.0.1`, and a minute or
+  two for Nextcloud to install itself on its first start.
 - For `github` alone, none of the above except Flutter: it needs network
   access to github.com and the tokens described below, not Docker.
 
@@ -35,7 +41,8 @@ tool/integration/run.sh                  # the four Gitea and Forgejo targets
 tool/integration/run.sh gitea forgejo    # only these targets
 tool/integration/run.sh gitlab           # GitLab only: it is opt-in
 tool/integration/run.sh github           # github.com only: opt-in, no Docker
-tool/integration/run.sh all              # the five Docker targets, never github
+tool/integration/run.sh webdav           # Nextcloud and Apache: opt-in
+tool/integration/run.sh all              # the seven Docker targets, never github
 tool/integration/run.sh gitea --keep     # leave the servers running afterwards
 ```
 
@@ -81,6 +88,8 @@ docker compose -p flatplan-it logs gitea
 | `gitea-min` | `gitea/gitea:1.20.6` | `https://localhost:3445` |
 | `forgejo-min` | `codeberg.org/forgejo/forgejo:1.20.6-1` | `https://localhost:3446` |
 | `gitlab` | `gitlab/gitlab-ce:19.6.3-ce.0` | `https://localhost:8443` |
+| `nextcloud` | `nextcloud:35.0.4-apache` | `https://localhost:9543/remote.php/dav/files/flat` |
+| `apache` | `httpd:2.4.72` | `https://localhost:9544/dav` |
 
 `gitea` and `forgejo` are the newest releases tested. `gitea-min` and
 `forgejo-min` are the oldest supported releases: the connect flow refuses
@@ -92,6 +101,43 @@ the whole suite passed on both, so 1.20 is the verified minimum. Forgejo
 to on 2026-12-10. It runs only when asked for (`gitlab` or `all`). Its
 `compose.yaml` settings keep it small: one Puma process, five Sidekiq
 threads, and no Prometheus or Let's Encrypt.
+
+## The WebDAV targets
+
+`nextcloud` and `apache` run only when asked for (`nextcloud`, `apache`,
+`webdav` for both, or `all`), and the URL in the table is each one's WebDAV
+root for the user `flat`.
+
+- `nextcloud` is Nextcloud 35.0.4 on SQLite. The image's own Apache serves
+  HTTPS through its `default-ssl` site, with the run's certificate mounted at
+  the snakeoil paths that site names. Nextcloud installs itself on its first
+  start with a random admin password (`NEXTCLOUD_ADMIN_PASSWORD`), which the
+  tests never use; the script waits up to 300 s for `/status.php`. It then
+  turns off the brute-force protection (the tests send wrong passwords on
+  purpose), and with `occ` creates the user `flat` with an app password, the
+  credential the form asks for, and a second user `other`, whose root `flat`
+  must not reach. Passwords reach `occ` through the environment, never a
+  command line.
+- `apache` is Apache httpd 2.4.72 with `mod_dav_fs` and Basic authentication,
+  from `webdav/httpd.conf`, serving the folder at `/dav`. The script adds two
+  users with `htpasswd -i`: `flat`, who may do everything, and `reader`, who
+  may only read (GET, HEAD, OPTIONS and PROPFIND), standing for a read-only
+  account. It waits up to 60 s for `/`, the image's unauthenticated
+  "It works!" page.
+
+Their `servers.json` entries carry the WebDAV root as `base_url`, `flat`'s
+password (the app password on Nextcloud) as `password` and an empty `token`.
+Apache's adds `read_only_username` and `read_only_password`, Nextcloud's
+`other_username`. Every test makes a folder of its own, named with a space
+and Cyrillic, and deletes it at the end.
+
+The git-shaped store contract (`support/store_contract.dart`: branches,
+heads, a missing folder that reads as empty) does not apply to WebDAV, where
+a missing folder is an error, so the WebDAV tests are their own.
+
+Synology DSM's WebDAV Server, ownCloud, and the servers built on
+`golang.org/x/net/webdav` (rclone, SFTPGo, Caddy) are not among the targets
+and are untested.
 
 ## The `github` target
 
@@ -197,6 +243,20 @@ against them before it sends a request.
   wizard's controller against the real server, from trusting the
   certificate to the folder check. On Gitea and Forgejo, also the write
   probe that catches a read-only token.
+- `webdav_store_test.dart`, on `nextcloud` and `apache`: an empty vault
+  folder lists empty; a folder without the marker, a missing folder and a
+  file at the address are errors; files named with a space, `#`, `?`, `%`,
+  `+` and Cyrillic round-trip, with the versions the listing gives; a stale
+  put or delete is a conflict that changes nothing, and the server itself
+  refuses a stale `If-Match` and a create over a file; 120 files list
+  completely; subfolders, hidden files and other kinds are ignored; a quick
+  second write succeeds; on Nextcloud another user's root is an error. The
+  connect probe passes and leaves nothing behind, and on Apache it finds
+  `reader` read-only.
+- `webdav_connect_test.dart`: the connect wizard's controller through the
+  production API factory, from trusting the certificate to the marker it
+  makes, creating a missing folder, and a wrong password; and two devices
+  syncing one folder, including concurrent edits.
 - `github_store_test.dart`, `github_identity_test.dart`,
   `github_connect_test.dart` and the `github` group of `engine_e2e_test.dart`:
   the same checks for the GitHub provider, against github.com (see
@@ -211,7 +271,8 @@ fingerprint. To connect the running app to one by hand, add a Gitea / Forgejo
 vault, or a self-hosted GitLab vault, with that URL and token, and trust the
 certificate when FlatPlan offers it. The fingerprint it shows should match
 the printed one. On GitLab, sign in to the web UI as `root` with the printed
-password.
+password. For a WebDAV vault, use the printed URL with a folder name added,
+the user `flat` and the printed password.
 
 To run the tests again against the kept servers:
 
