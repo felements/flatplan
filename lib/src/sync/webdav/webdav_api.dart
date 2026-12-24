@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
@@ -62,6 +63,18 @@ class DavGet {
   const DavGet({required this.bytes, this.etag});
 }
 
+/// A GET answer longer than its limit: the client stopped reading it.
+class DavAnswerTooLarge implements Exception {
+  final int limit;
+
+  const DavAnswerTooLarge(this.limit);
+}
+
+/// Thrown inside [WebDavApi]'s send when an answer passes its limit.
+class _AnswerTooLarge implements Exception {
+  const _AnswerTooLarge();
+}
+
 /// A thin WebDAV client: PROPFIND, GET, PUT, DELETE and MKCOL with Basic
 /// authentication. Never follows a redirect. A failure throws
 /// [RemoteUnreachable], [CertificateRejected], [RemoteRedirected] (any 3xx),
@@ -85,12 +98,20 @@ class WebDavApi {
   /// rejected, so a handshake failure can be reported as an offer to trust.
   final CertificateRejected? Function()? takeRejectedCertificate;
 
+  /// The most bytes any answer but a GET may hold: a listing of tens of
+  /// thousands of files fits. A server, or anyone in the middle of an
+  /// `http://` connection, can never make the app hold more in memory.
+  final int maxAnswerBytes;
+
+  static const defaultMaxAnswerBytes = 16 * 1024 * 1024;
+
   WebDavApi({
     required this.client,
     required this.username,
     required this.password,
     this.timeout = const Duration(seconds: 30),
     this.takeRejectedCertificate,
+    this.maxAnswerBytes = defaultMaxAnswerBytes,
   });
 
   /// The folder at [folder] and the entries directly in it. Every entry must
@@ -129,8 +150,11 @@ class WebDavApi {
     return entries.single;
   }
 
-  Future<DavGet> get(Uri file) async {
-    final response = await _send('GET', file);
+  /// [file]'s bytes and tag. Throws [DavAnswerTooLarge], having stopped
+  /// reading, when the body is longer than [maxBytes] (by default
+  /// [maxAnswerBytes]).
+  Future<DavGet> get(Uri file, {int? maxBytes}) async {
+    final response = await _send('GET', file, maxBytes: maxBytes);
     return DavGet(bytes: response.bodyBytes, etag: _tagOf(response.headers['etag']));
   }
 
@@ -319,7 +343,9 @@ class WebDavApi {
     Uri uri, {
     Map<String, String> headers = const {},
     List<int>? body,
+    int? maxBytes,
   }) async {
+    final limit = maxBytes ?? maxAnswerBytes;
     final abort = Completer<void>();
     final request = http.AbortableRequest(method, uri, abortTrigger: abort.future)
       ..followRedirects = false
@@ -334,10 +360,11 @@ class WebDavApi {
       // One deadline for the whole exchange. At the deadline the request is
       // aborted too, so it stops using the connection; a PUT the server had
       // already read may still be written, which the next pull settles.
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
+      response = await Future(() => _receive(request, limit)).timeout(timeout);
+    } on _AnswerTooLarge {
+      if (!abort.isCompleted) abort.complete();
+      if (method == 'GET') throw DavAnswerTooLarge(limit);
+      throw _unexpected('an answer of more than $limit bytes');
     } on TimeoutException {
       if (!abort.isCompleted) abort.complete();
       throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
@@ -370,6 +397,29 @@ class WebDavApi {
     }
     if (status == 507) throw const WebDavStorageFull();
     throw RemoteRequestFailed(provider: RemoteProvider.webdav, status: status, detail: _messageOf(response));
+  }
+
+  /// Sends [request] and reads its answer, at most [limit] bytes of it: an
+  /// answer that declares more is refused before its body is read, and one
+  /// that sends more is cut off as soon as it passes the limit.
+  Future<http.Response> _receive(http.BaseRequest request, int limit) async {
+    final streamed = await client.send(request);
+    final declared = streamed.contentLength;
+    if (declared != null && declared > limit) throw const _AnswerTooLarge();
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in streamed.stream) {
+      bytes.add(chunk);
+      if (bytes.length > limit) throw const _AnswerTooLarge();
+    }
+    return http.Response.bytes(
+      bytes.takeBytes(),
+      streamed.statusCode,
+      request: streamed.request,
+      headers: streamed.headers,
+      isRedirect: streamed.isRedirect,
+      persistentConnection: streamed.persistentConnection,
+      reasonPhrase: streamed.reasonPhrase,
+    );
   }
 
   static String? _resolveLocation(Uri request, String? location) {

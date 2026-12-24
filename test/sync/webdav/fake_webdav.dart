@@ -77,6 +77,9 @@ class FakeWebDav {
   /// file's mtime, in whole seconds, is unchanged).
   bool keepsTagWithinSecond = false;
 
+  /// Listings leave out `getcontentlength`, as a server may.
+  bool omitsLength = false;
+
   /// A clock that starts at [start] and runs [speed] times faster than real
   /// time, so a test can wait out the server's seconds in milliseconds.
   static DateTime Function() fastClock({required DateTime start, int speed = 20}) {
@@ -251,7 +254,7 @@ class FakeWebDav {
             _entry(
               [...folder, n],
               etag: noEtagFor.contains(n) ? null : _tagFor(file),
-              length: file.bytes.length,
+              length: omitsLength ? null : file.bytes.length,
               modified: file.modified,
             ),
           );
@@ -261,7 +264,7 @@ class FakeWebDav {
     }
     final file = name == null ? null : _files[name];
     if (file == null || (hideDotFiles && name!.startsWith('.'))) return http.Response('', 404);
-    responses.write(_entry([...folder, name!], etag: _tagFor(file), length: file.bytes.length));
+    responses.write(_entry([...folder, name!], etag: _tagFor(file), length: omitsLength ? null : file.bytes.length));
     return _multistatus(responses);
   }
 

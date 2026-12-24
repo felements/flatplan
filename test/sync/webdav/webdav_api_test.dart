@@ -420,6 +420,68 @@ void main() {
     });
   });
 
+  group('the size of an answer', () {
+    /// A server answering ten chunks of 100 bytes; [pulled] counts the
+    /// chunks the client asked for.
+    var pulled = 0;
+    WebDavApi streaming({int? declared, int status = 200, int maxAnswerBytes = WebDavApi.defaultMaxAnswerBytes}) {
+      pulled = 0;
+      Stream<List<int>> chunks() async* {
+        for (var i = 0; i < 10; i++) {
+          pulled++;
+          yield List.filled(100, 0x61);
+        }
+      }
+
+      return WebDavApi(
+        client: MockClient.streaming(
+          (request, body) async => http.StreamedResponse(
+            chunks(),
+            status,
+            contentLength: declared,
+            headers: {'etag': '"x"', if (status == 207) 'content-type': 'application/xml'},
+          ),
+        ),
+        username: 'alice',
+        password: 'secret',
+        maxAnswerBytes: maxAnswerBytes,
+      );
+    }
+
+    test('a GET whose declared length is over the limit reads no body', () async {
+      final api = streaming(declared: 1000);
+
+      await expectLater(
+        api.get(_file, maxBytes: 500),
+        throwsA(isA<DavAnswerTooLarge>().having((e) => e.limit, 'limit', 500)),
+      );
+      expect(pulled, 0);
+    });
+
+    test('a GET stops reading once its body passes the limit', () async {
+      final api = streaming();
+
+      await expectLater(api.get(_file, maxBytes: 250), throwsA(isA<DavAnswerTooLarge>()));
+      expect(pulled, lessThan(10));
+    });
+
+    test('a GET at the limit is read whole', () async {
+      final api = streaming(declared: 1000);
+
+      expect((await api.get(_file, maxBytes: 1000)).bytes, hasLength(1000));
+    });
+
+    test('any other answer past the limit is an unexpected answer', () async {
+      final api = streaming(status: 207, maxAnswerBytes: 250);
+
+      await expectLater(
+        api.list(Uri.parse('https://nas.local/dav/b/')),
+        throwsA(isA<RemoteUnexpectedAnswer>()),
+      );
+      expect(pulled, lessThan(10));
+    });
+  });
+
   group('files', () {
     test('get returns the bytes and the ETag', () async {
       final api = _api(

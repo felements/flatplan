@@ -756,6 +756,15 @@ Changed after the review of the whole branch:
 - A probe that fails keeps the form at sign-in; the files it could not
   remove are now named there too, both of them when both were left.
 
+- **Answers are capped while they are read** (found by the security
+  review of the push): a GET reads at most 4 MiB, the file limit, and any
+  other answer at most 16 MiB; an answer that declares more is refused
+  before its body is read, and one that sends more is cut off once it
+  passes the limit. Before, the whole body was in memory before its size
+  was checked, and a file listed without `getcontentlength` was not
+  checked at all, so a broken or hostile server (or anyone in the middle
+  of an `http://` connection) could make the app hold any amount.
+
 Merged after S3 (built in parallel, PR #52): WebDAV is the fifth provider
 and Phase 7.5, and the second that writes file by file. The two do not
 share a marker (`.flatplan-vault` for S3, `.flatplan-vault-<16 hex>` here),

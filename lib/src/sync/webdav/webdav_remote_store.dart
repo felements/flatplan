@@ -59,8 +59,11 @@ class WebDavRemoteStore implements RemoteStore {
 
   @override
   Future<RemoteFile> read(String name) async {
-    final got = await api.get(settings.fileUri(name));
-    if (got.bytes.length > maxFileBytes) {
+    // Capped while it is read: a listing may give no length, or a wrong one.
+    final DavGet got;
+    try {
+      got = await api.get(settings.fileUri(name), maxBytes: maxFileBytes);
+    } on DavAnswerTooLarge {
       throw WebDavFileUnusable(name: name, reason: WebDavFileProblem.tooLarge);
     }
     final String content;
@@ -190,7 +193,8 @@ class WebDavRemoteStore implements RemoteStore {
       for (final MapEntry(key: name, value: write) in pending.entries) {
         final DavGet got;
         try {
-          got = await api.get(settings.fileUri(name));
+          // Longer than the limit is not what was written: no version.
+          got = await api.get(settings.fileUri(name), maxBytes: maxFileBytes);
         } on Exception {
           continue;
         }

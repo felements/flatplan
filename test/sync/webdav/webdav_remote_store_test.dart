@@ -116,6 +116,23 @@ void main() {
           );
         });
 
+        test('a file listed without a length that reads past 4 MiB is '
+            'WebDavFileUnusable(tooLarge)', () async {
+          server
+            ..omitsLength = true
+            ..writeBytes('big.yaml', List.filled(WebDavRemoteStore.maxFileBytes + 1, 0x61));
+          expect((await store.listTree()).keys, contains('big.yaml'));
+
+          await expectLater(
+            store.read('big.yaml'),
+            throwsA(
+              isA<WebDavFileUnusable>()
+                  .having((e) => e.name, 'name', 'big.yaml')
+                  .having((e) => e.reason, 'reason', WebDavFileProblem.tooLarge),
+            ),
+          );
+        });
+
         test('a name the mirror cannot hold is WebDavFileUnusable(badName)', () async {
           server.write(r'a\b.yaml', 'a');
 
