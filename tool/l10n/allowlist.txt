@@ -209,3 +209,37 @@ lib/src/sync/webdav/webdav_settings.dart:not a server address
 lib/src/sync/webdav/webdav_settings.dart:no server
 lib/src/sync/webdav/webdav_settings.dart:dot segment
 lib/src/sync/webdav/webdav_settings.dart:not UTF-8
+
+# The WebDAV client's protocol words (methods, headers, the PROPFIND body, the
+# DAV: namespace) and its parser details: a detail is what "Unexpected answer
+# from the server: …" quotes, not a sentence of its own.
+lib/src/sync/webdav/webdav_api.dart:DAV:
+lib/src/sync/webdav/webdav_api.dart:<?xml version="1.0" encoding="utf-8"?>
+lib/src/sync/webdav/webdav_api.dart:<d:propfind xmlns:d="DAV:"><d:prop>
+lib/src/sync/webdav/webdav_api.dart:the folder is listed twice
+lib/src/sync/webdav/webdav_api.dart:${entry.name} is listed twice
+lib/src/sync/webdav/webdav_api.dart:${entry.segments.join('/')} is not in the folder
+lib/src/sync/webdav/webdav_api.dart:the folder itself is not listed
+lib/src/sync/webdav/webdav_api.dart:the answer is not about ${target.join('/')}
+lib/src/sync/webdav/webdav_api.dart:GET
+lib/src/sync/webdav/webdav_api.dart:PUT
+lib/src/sync/webdav/webdav_api.dart:Content-Type
+lib/src/sync/webdav/webdav_api.dart:If-Match
+lib/src/sync/webdav/webdav_api.dart:If-None-Match
+lib/src/sync/webdav/webdav_api.dart:DELETE
+lib/src/sync/webdav/webdav_api.dart:MKCOL
+lib/src/sync/webdav/webdav_api.dart:PROPFIND
+lib/src/sync/webdav/webdav_api.dart:Depth
+lib/src/sync/webdav/webdav_api.dart:application/xml; charset=utf-8
+lib/src/sync/webdav/webdav_api.dart:HTTP ${response.statusCode} instead of a multistatus
+lib/src/sync/webdav/webdav_api.dart:no multistatus
+lib/src/sync/webdav/webdav_api.dart:a response has no href
+lib/src/sync/webdav/webdav_api.dart:bad escape in $href
+lib/src/sync/webdav/webdav_api.dart:bad href $href
+lib/src/sync/webdav/webdav_api.dart:$href is on another server
+lib/src/sync/webdav/webdav_api.dart:$href has no properties
+lib/src/sync/webdav/webdav_api.dart:unescaped character in $href
+lib/src/sync/webdav/webdav_api.dart:$href is not UTF-8
+lib/src/sync/webdav/webdav_api.dart:Authorization
+lib/src/sync/webdav/webdav_api.dart:Basic ${base64.encode(utf8.encode('$username:$password'))}
+lib/src/sync/webdav/webdav_api.dart:Accept-Encoding
