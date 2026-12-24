@@ -379,15 +379,21 @@ void main() {
 
         test('the read-back waits the settle delay after the last write', () async {
           store = storeFor(server, withMarker: false, settleDelay: const Duration(milliseconds: 40));
-          final arrived = <String, DateTime>{};
-          server.beforeAnswer = (request) => arrived.putIfAbsent(request.method, DateTime.now);
+          DateTime? lastPut;
+          DateTime? firstGet;
+          server.beforeAnswer = (request) {
+            if (request.method == 'PUT') lastPut = DateTime.now();
+            if (request.method == 'GET') firstGet ??= DateTime.now();
+          };
 
           await store.writeBatch([
             const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null),
+            const RemotePut(name: 'b.yaml', content: 'b', expectedVersion: null),
           ]);
 
+          expect(server.sent('PUT'), hasLength(2));
           expect(
-            arrived['GET']!.difference(arrived['PUT']!),
+            firstGet!.difference(lastPut!),
             greaterThanOrEqualTo(const Duration(milliseconds: 40)),
           );
         });

@@ -229,11 +229,8 @@ class WebDavApi {
     } on FormatException {
       throw _unexpected('bad href $href');
     }
-    if (resolved.scheme != request.scheme ||
-        resolved.host != request.host ||
-        resolved.port != request.port) {
-      throw _unexpected('$href is on another server');
-    }
+    // Only the path is kept: no request is ever built from an href, and a
+    // proxy that ends TLS writes `http://` hrefs into an `https://` answer.
     final segments = _decodePath(resolved.path, href);
 
     final propstats = response.findElements('propstat', namespaceUri: _dav).toList();

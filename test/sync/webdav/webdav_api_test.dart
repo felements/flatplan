@@ -237,6 +237,19 @@ void main() {
       }
     });
 
+    test('keeps only the path of an href on another origin, as a proxy that '
+        'ends TLS writes it', () async {
+      final api = _api(
+        (_) async => _multistatus(
+          _listing(['http://nas.local/dav/b/', 'http://nas.local:8080/dav/b/a.yaml', 'https://cdn.example/dav/b/c.yaml']),
+        ),
+      );
+
+      final listing = await api.list(Uri.parse('https://nas.local/dav/b/'));
+
+      expect([for (final c in listing.children) c.name], ['a.yaml', 'c.yaml']);
+    });
+
     test('reads an Apache listing', () async {
       final api = _api((_) async => _multistatus(apacheListing));
 
@@ -347,12 +360,6 @@ void main() {
 
       test('for an href outside the folder', () async {
         await expectUnexpected(_multistatus(_listing(['/dav/b/', '/dav/other.yaml'])));
-      });
-
-      test('for an href on another server', () async {
-        await expectUnexpected(
-          _multistatus(_listing(['/dav/b/', 'https://evil.example/dav/b/a.yaml'])),
-        );
       });
 
       test('for two entries with one name', () async {
