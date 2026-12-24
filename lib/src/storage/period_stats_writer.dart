@@ -19,7 +19,15 @@ class PeriodStatsWriter {
   /// Writes [markdown] unless the file already says the same thing. A
   /// regeneration that only moved the timestamp would otherwise mark the
   /// vault dirty and push a commit that changes nothing.
+  ///
+  /// Nothing is written into a folder that may vanish while it holds no
+  /// period file: that is an unmounted share's empty mount point, and the
+  /// vault shows as unavailable until the files are back.
   Future<void> writeStatsFile(String markdown) async {
+    if (workspace.mayVanish &&
+        !(await workspace.listFiles()).any((n) => n.endsWith('.yaml'))) {
+      return;
+    }
     if (await workspace.exists(fileName)) {
       final existing = await workspace.readString(fileName);
       if (sameExceptGenerated(existing, markdown)) return;

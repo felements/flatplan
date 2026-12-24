@@ -69,6 +69,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A category or planned expense dialog saves only the fields changed in it, so a payment or limit another device added while it was open is kept, and a dialog for a category removed elsewhere changes nothing and says so. Before, it wrote back the category as it was when the dialog opened.
 - An edit made less than half a second before closing the window, leaving the category screen, switching to another app or switching vaults is saved; it used to be lost.
 - Two save conflicts on the same file within a minute keep both side files; the second used to overwrite the first, in remote vaults too.
+- Creating or rolling over a period in a vault that refuses the write no longer says "created": the dashboard says the period is not saved yet, and FlatPlan saves it when the vault takes it.
+- On Windows, the path of an unreadable period file reads with backslashes only (`C:\Budget\2026-12-december.yaml`), where it ended in a forward slash before the file name.
 
 ### Planned
 - Multi-currency support

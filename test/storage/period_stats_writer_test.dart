@@ -11,11 +11,14 @@ class _CountingListener implements WorkspaceChangeListener {
   Future<void> onChanged(String name) async => changed.add(name);
 }
 
-const _v1 = '# Budget Stats\n\n- Today: 2026-09-19 (day 19 of 30)\n'
+const _v1 =
+    '# Budget Stats\n\n- Today: 2026-09-19 (day 19 of 30)\n'
     '- Generated: 2026-09-19 10:00\n- Spent: 120\n';
-const _v1Later = '# Budget Stats\n\n- Today: 2026-09-19 (day 19 of 30)\n'
+const _v1Later =
+    '# Budget Stats\n\n- Today: 2026-09-19 (day 19 of 30)\n'
     '- Generated: 2026-09-19 10:45\n- Spent: 120\n';
-const _v2 = '# Budget Stats\n\n- Today: 2026-09-19 (day 19 of 30)\n'
+const _v2 =
+    '# Budget Stats\n\n- Today: 2026-09-19 (day 19 of 30)\n'
     '- Generated: 2026-09-19 10:50\n- Spent: 150\n';
 
 void main() {
@@ -57,4 +60,20 @@ void main() {
     expect(PeriodStatsWriter.sameExceptGenerated(_v1, _v2), isFalse);
     expect(PeriodStatsWriter.sameExceptGenerated('', _v1), isFalse);
   });
+
+  test(
+    'a folder that may vanish and holds no period file is left alone',
+    () async {
+      // An unmounted share's empty mount point: the stats belong in the share.
+      final emptied = MemoryWorkspace(mayVanish: true);
+      final guarded = PeriodStatsWriter(workspace: emptied);
+
+      await guarded.writeStatsFile(_v1);
+      expect(await emptied.listFiles(), isEmpty);
+
+      emptied.files['2026-12-december.yaml'] = 'id: p1';
+      await guarded.writeStatsFile(_v1);
+      expect(await emptied.readString(PeriodStatsWriter.fileName), _v1);
+    },
+  );
 }

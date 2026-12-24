@@ -74,6 +74,39 @@ void main() {
     },
   );
 
+  test('an S3 vault marker is neither a period, a copy nor a change', () async {
+    // S3 vaults keep `.flatplan-vault` in their folder; a local folder
+    // synced from one may carry it too.
+    final repo = repositoryOver(ws);
+    await repo.loadAll();
+    expect(await repo.changedFiles(), isEmpty);
+    ws.files['.flatplan-vault'] = 'flatplan-vault 1';
+
+    final result = await repo.loadAll();
+
+    expect(result.periods.map((p) => p.id), ['p1']);
+    expect(result.copies, isEmpty);
+    expect(result.failures, isEmpty);
+    expect(await repo.changedFiles(), isEmpty);
+    expect(DirectoryWorkspace.isTemporaryName('.flatplan-vault'), isFalse);
+    expect(DirectoryWorkspace.targetOfTemporary('.flatplan-vault'), isNull);
+    expect(ws.targetOfInterruptedWrite('.flatplan-vault'), isNull);
+  });
+
+  test('a copy is located with the separator of the vault path', () async {
+    final windows = _WindowsWorkspace({
+      ...ws.files,
+      copyNames['Syncthing']!: mainContent,
+    });
+
+    final result = await repositoryOver(windows).loadAll();
+
+    expect(
+      result.copies.single.location,
+      r'C:\Users\me\Budget\' + copyNames['Syncthing']!,
+    );
+  });
+
   test('a lone conflict side file loads as the period', () async {
     ws.files
       ..clear()
@@ -168,4 +201,12 @@ class _CountingWorkspace extends MemoryWorkspace {
     reads[name] = (reads[name] ?? 0) + 1;
     return super.readString(name);
   }
+}
+
+/// A folder on Windows, as the person sees its path.
+class _WindowsWorkspace extends MemoryWorkspace {
+  _WindowsWorkspace(Map<String, String> files) : super(files: files);
+
+  @override
+  String get displayPath => r'C:\Users\me\Budget';
 }

@@ -335,6 +335,18 @@ class PeriodRepository {
 
   String get _location => workspace.displayPath;
 
+  /// Where [fileName] is, for the person: with the separator the vault's
+  /// own path uses, so a Windows folder reads `C:\Budget\file.yaml`.
+  String _whereIs(String fileName) {
+    final location = _location;
+    final separator = location.contains('\\') && !location.contains('/')
+        ? '\\'
+        : '/';
+    return location.endsWith(separator)
+        ? '$location$fileName'
+        : '$location$separator$fileName';
+  }
+
   /// [workspace] with every call timed: one that takes longer than
   /// [slowTask] (a hung network mount) raises [VaultNotResponding], once per
   /// task, and keeps the waiting edits in [notes]. A task that is merely
@@ -887,7 +899,7 @@ class PeriodRepository {
     final read = <String, Period>{};
 
     void fail(String fileName, PeriodLoadProblem problem) {
-      final location = '$_location/$fileName';
+      final location = _whereIs(fileName);
       failedFilenames.add(fileName);
       failures.add(
         PeriodLoadFailure(
@@ -950,7 +962,7 @@ class PeriodRepository {
         copies.add(
           PeriodCopy(
             fileName: copy,
-            location: '$_location/$copy',
+            location: _whereIs(copy),
             mainFileName: main,
             periodId: id,
             periodName: mainPeriod.name,

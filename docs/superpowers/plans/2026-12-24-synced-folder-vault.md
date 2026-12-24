@@ -28,6 +28,7 @@ authoritative. The differences:
 | 9 | `feat: announce copies, unsaved edits and save conflicts` | The unsaved banner is its own file, `period_save_banner.dart`; `unsavedEditsProvider` sits in `save_notice_provider.dart`. Key names as in `app_en.arb` (`periodCopiesViewDetails`, `periodCopyListHint*`, `periodSaveReason*`, `periodSaveKeptMine`, …). The unavailable view gained "Check again" and "Use this folder as it is" (`test/dashboard_vault_folder_test.dart`). |
 | — | `fix: show an edit not saved yet on every screen` | Found in the running app: a failed save re-reads the period providers; the sidebar keeps its list during a reload. |
 | 10 | `docs: describe the synced folder vault` | — |
+| — | `fix: keep edits in their vault and beside an unreadable period file`, `fix: watch a returned folder, let go of watches, and settle late edits`, `fix: keep vault writes tidy and let the workspace say what may vanish`, `fix: finish noting saved edits on flush, and say what a closing vault met`, `fix: time each vault call for "not responding", and await new periods`, `test: cover the monitor wiring, kept edits on screen and reload edits`, and the docs commit after them | The whole-branch review's sixteen findings (spec, "Branch review"). `VaultWorkspace` gained `mayVanish` and `targetOfInterruptedWrite`; `PeriodSaved` gained `adopted`; `saveNoticeProvider` is kept alive and follows every repository; `PeriodRepository.slowTask` times one call, not a task. |
 
 ## Global Constraints
 

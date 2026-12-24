@@ -4,7 +4,7 @@ Date: 2026-12-24
 Status: design approved by delegation (the author handed design approval for
 this stream to the session; see the storage handoff), reviewed by Fable,
 implemented on `feat/synced-folder-vault` (see "Changed during
-implementation")
+implementation"), and the whole branch reviewed by Fable ("Branch review")
 
 ## Summary
 
@@ -148,7 +148,12 @@ Each picks the option that cannot lose data.
     repository of the vault (one being disposed, or one an edit reached after
     its disposal) writes one. An adopted edit is saved like any other:
     cleanly if the file still holds the version it was made from or the
-    edit's own content, with a side file otherwise.
+    edit's own content, with a side file otherwise. Edits that reach a
+    disposed repository one after another are each kept under their own key,
+    the later one recorded as made from the earlier one's content, and are
+    adopted oldest first, after the edits adopted earlier and before the
+    live repository's own: the chain is saved in order with no side file
+    between its links, and a newer link is never dropped as already held.
 
 ## Approaches considered
 
@@ -229,7 +234,17 @@ Stream<void> watch();
 /// older than [age]. They never appear in [listFiles]; readString and delete
 /// accept them.
 Future<List<String>> listInterruptedWrites({Duration age = const Duration(minutes: 1)});
+
+/// The file an interrupted write was meant for, when its name says.
+String? targetOfInterruptedWrite(String name);
+
+/// True when the folder can vanish under the app (a user-picked folder on a
+/// removable disk or a share), so an empty listing may be a missing mount.
+bool get mayVanish;
 ```
+
+(The last two were added in the branch review, so the repository asks the
+workspace instead of knowing `DirectoryWorkspace`.)
 
 `DirectoryWorkspace(path, {changeListener, lock, createFolder = true})`:
 
@@ -257,7 +272,8 @@ Future<List<String>> listInterruptedWrites({Duration age = const Duration(minute
 - `watch` maps `Directory.watch()` to hints, swallows its errors, and is empty
   when `FileSystemEntity.isWatchSupported` is false or the folder does not
   exist. The stream ends if the folder goes away; the monitor (section 4)
-  subscribes again on the next check.
+  subscribes again on the next check, and when a check finds a folder back
+  that was gone. Cancelling the stream cancels the folder watch.
 
 `MemoryWorkspace` compares in memory, emits a hint after every write and
 delete, as a real watcher would, and has `notifyChanged()` for a test that
@@ -326,18 +342,22 @@ that needs saving and reading does both inside one task.
   first that fails. A failed save stays waiting, is announced
   (`PeriodSaveFailed`) when a period goes from saved to failing, and is retried
   after 2 s, 5 s, 15 s, then every 30 s, and on every flush, load and check.
-  Every failing edit is also written to the vault's the kept edit files (call 13)
-  and removed from it once saved. A new repository adopts what that file holds
-  before its first task, with the recorded file version as the edit's origin.
+  Every failing edit is also written to the vault's kept edit files (call 13)
+  and removed from them once saved. A new repository adopts what those files
+  hold before its first task, with the recorded file version as the edit's
+  origin.
 - A finished save removes exactly the edit it saved, by identity; an edit that
   replaced it while it was being written stays waiting.
 - `flushPending()` is one queued task that saves every waiting edit; it
-  completes with that task.
+  completes once that task and the writes and removals of kept edit files
+  it caused are done, since the app may quit right after it.
 - `unsaved` lists the periods whose last save failed, with their problem, and
   each change of it is an event, so the views show it even while the vault
   cannot be read.
-- A task that runs longer than 5 s (a hung network mount) raises
-  `VaultNotResponding` once; edits keep waiting meanwhile.
+- A call to the vault that takes longer than 5 s (a hung network mount)
+  raises `VaultNotResponding`, once per task; edits keep waiting meanwhile.
+  Each call is timed, not the task, so a long load of a large vault on a slow
+  share raises nothing while every read answers.
 
 **Loading** (`loadAll`). One task: list the folder (a missing or emptied
 user-picked folder ends the task with `WorkspaceFolderMissing` or
@@ -380,8 +400,11 @@ unreadable target):
 1. **Pick the target.** The file of the nearest revision of the period; else
    the file this repository last loaded or saved it in; then the file holding
    its id under the main-file rule; else a free new name. A candidate is
-   skipped when it is reserved after a failed load or now holds another
-   period's id.
+   skipped when it now holds another period's id. A file reserved after a
+   failed load is skipped only while looking for another file (by id, or a
+   new name): when it is the period's own file, it stays the target, and
+   step 2 finds it unreadable and saves the edit beside it, so the edit never
+   lands in an unrelated file.
 2. **Read the target.**
    - Missing, in a user-picked folder whose period files are all gone, or
      that has no period file while the edit was made from one: not saved; the
@@ -482,9 +505,12 @@ not yet on disk, so the reload needs no flush of its own.
   the load puts the waiting edit in place of its file's version: every screen
   then shows the edit, and an edit made on another screen builds on it rather
   than meeting it as a conflict.
-- `saveNoticeProvider` is the stream of the repository's events; `AppShell`
+- `saveNoticeProvider` is the stream of the repositories' events; `AppShell`
   shows a SnackBar for each one `periodSaveNoticeText` names (conflicts,
-  failed saves, not responding). `unsavedEditsProvider` reads `unsaved` and
+  failed saves, not responding). It is kept alive and follows each
+  repository until its events end at the close of its disposal, so the save
+  a vault makes on its way out (a switch within the debounce) is announced
+  too. `unsavedEditsProvider` reads `unsaved` and
   reads again on `PeriodUnsavedChanged`; when there is no repository because
   the vault cannot be opened, it reads the vault's kept edits through
   `OpenVault.notes` (the resolver attaches them to every result, failures
@@ -607,7 +633,8 @@ and named by `periodSaveProblemText` in `period_texts.dart`;
 - **Removing a remote vault** deletes its private area, kept edits included,
   as it already deletes the mirror's changes not pushed yet.
 - **`current_stats.md`** is written only from loaded periods, so an
-  unavailable vault gets none.
+  unavailable vault gets none, and never into a folder that may vanish while
+  it lists no period file (a share that dropped after the load).
 - **iOS:** `dart:io` watching may be unsupported; then only the focus check and
   the save check remain. A picked iCloud folder will need a security-scoped URL
   and file coordination; on older systems an evicted file is a
@@ -646,7 +673,8 @@ and named by `periodSaveProblemText` in `period_texts.dart`;
 - **Repository, availability:** an emptied user-picked folder: a waiting edit
   is not written, `loadAll` reports `VaultFolderEmptied`, the check saves
   nothing; the files come back and the edit is saved cleanly. The same for a
-  missing folder. A task past 5 s raises `VaultNotResponding`.
+  missing folder. A call past 5 s raises `VaultNotResponding`; a long task of
+  quick calls does not.
 - **Repository, kept edits:** a failing edit is kept and removed once saved;
   waiting edits are kept on `keepWaitingEdits`, on a hung task and on dispose;
   a new repository adopts and saves them, cleanly when the file is unchanged or
@@ -793,3 +821,31 @@ four minor problems, all resolved above:
 | 7 | The period providers would retry the folder errors. | §4: no retry. |
 | 8 | Remote vault removal, atomic store writes, the stats writer. | Remaining gaps; kept edit files are written through a workspace, atomically. |
 
+## Branch review
+
+A Fable subagent reviewed the whole branch on 2026-12-24: one critical, two
+major and thirteen minor findings. All are fixed on the branch, each with a
+test that fails without it:
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | A build of `periodProvider` that a newer one replaced (a slow vault after a switch back) still set its repository, so later edits went to the vault left. | The build is told by `onDispose`, registered before its first await, and leaves the repository alone. |
+| 2 | A period whose file failed to load was saved into another file of the vault (`-2.yaml`). | Step 1: a failed-load file stays the period's own target; the edit goes beside it. |
+| 3 | A period of another vault reached a disposed repository unchecked. | The vault check runs first in `saveLater` and `savePeriod`. |
+| 4 | A folder back after being gone was not watched again. | The monitor subscribes anew when a check finds it back. |
+| 5 | A cancelled watch kept the folder watch running. | `watch()` cancels the inner watch. |
+| 6 | A retried keptMine save wrote one more side file per round. | A side file still holding that content is reused. |
+| 7 | Late edits reusing one key could drop the newer one; their order against adopted edits was loose. | Call 13: one key each, chained origins, adopted oldest first. |
+| 8 | A failed change-mark left a temporary file; a failed create left an empty target. | Both are removed on the way out. |
+| 9 | The exit flush did not wait for kept edit files to be removed. | `flushPending()` and dispose wait for them. |
+| 10 | Several providers registered their clean-up after an await. | Registered before the first await; the monitor does not retry an unavailable vault. |
+| 11 | A conflict met by a closing repository's last save reached no one. | `saveNoticeProvider` follows each repository until its events end. |
+| 12 | The repository knew `DirectoryWorkspace` for interrupted writes and "may vanish". | `targetOfInterruptedWrite` and `mayVanish` on `VaultWorkspace` (§1). |
+| 13 | A long task of quick calls was reported as "not responding". | Each call is timed (§3). |
+| 14 | The new-period dialogs did not await the save, which now throws. | Awaited; no "created" message when the vault refuses it. |
+| 15 | Test gaps: the unsaved-edits list, an edit during a reload, the monitor wiring, every replaced version kept. | Tests added. |
+| 16 | Docs: stale notifier methods, a typo, a doubled sentence; a stats file into an emptied mount; locations with `/` on Windows. | Fixed; the stats writer skips such a folder; locations use the vault path's separator. |
+
+S3 vaults (merged on `main` meanwhile) keep a `.flatplan-vault` marker in
+their folder; a test pins that it is neither a period, a copy, a change nor a
+temporary file.
