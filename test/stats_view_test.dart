@@ -367,6 +367,31 @@ void main() {
       }
     });
 
+    testWidgets('search finds a Turkish I, dotted or not, in either case', (
+      tester,
+    ) async {
+      await _pump(tester, [
+        period('new', _monthStart(0), [
+          category('Isınma', facts: [(50, null)]),
+          category('İnternet', facts: [(20, null)]),
+          category('Kira', facts: [(900, null)]),
+        ]),
+      ]);
+
+      // Case folding outside a Turkish locale turns "I" into "i", not "ı".
+      for (final (query, name) in [
+        ('ısı', 'Isınma'),
+        ('ISIN', 'Isınma'),
+        ('inter', 'İnternet'),
+        ('İNTER', 'İnternet'),
+      ]) {
+        await tester.enterText(find.byType(TextField), query);
+        await tester.pumpAndSettle();
+        expect(find.text(name), findsOneWidget, reason: query);
+        expect(find.text('Kira'), findsNothing, reason: query);
+      }
+    });
+
     testWidgets('a from–to range narrows the periods', (tester) async {
       await _pump(tester, _fixture());
       expect(_chart(tester).periods, hasLength(3));

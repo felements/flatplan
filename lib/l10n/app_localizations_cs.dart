@@ -36,7 +36,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String settingsRemoteVaultLocation({required String kind}) {
-    return 'Úložiště $kind';
+    return 'Úložiště: $kind';
   }
 
   @override
@@ -852,7 +852,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String periodDialogEditMovesPast({required String names}) {
-    return 'Období se tím posune za $names. Období jdou po sobě podle data začátku, takže se může změnit pořadí v postranním panelu i aktuální období.';
+    return 'Období tím změní své místo vůči jiným: $names. Období jdou po sobě podle data začátku, takže se může změnit pořadí v postranním panelu i aktuální období.';
   }
 
   @override
@@ -1509,7 +1509,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get connectLegacyTokenWithoutApi =>
-      'Tento starší token potřebuje rozsah „api“. Vytvořte nový token s tímto rozsahem, nebo token typu fine-grained s oprávněními uvedenými níže.';
+      'Tento token typu legacy potřebuje rozsah „api“. Vytvořte nový token s tímto rozsahem, nebo token typu fine-grained s oprávněními uvedenými níže.';
 
   @override
   String connectNoGiteaApi({required String address}) {
@@ -1713,11 +1713,11 @@ class AppLocalizationsCs extends AppLocalizations {
       'User settings → Access → Personal access tokens → Generate token → Fine-grained. V části „Group and project access“ vyberte repozitář úložiště a udělte oprávnění Project: Read, Branch: Read, Repository: Read a Commit: Create; chcete-li vidět loga projektů, přidejte Avatar: Read. Na kartě User udělte Project: Read. Dostupné ve všech tarifech od verze GitLab 19.2.';
 
   @override
-  String get gitlabFormLegacyTitle => 'Starší token';
+  String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
   String get gitlabFormLegacyHelp =>
-      'Rozsah „api“. Nutný na instancích starších než GitLab 18.10. Správci mohou starší tokeny po jimi zvoleném datu zablokovat; GitLab pak odpoví seznamem fine-grained oprávnění, která je třeba použít místo nich.';
+      'Rozsah „api“. Nutný na instancích starších než GitLab 18.10. Správci mohou tokeny typu legacy po jimi zvoleném datu zablokovat; GitLab pak odpoví seznamem fine-grained oprávnění, která je třeba použít místo nich.';
 
   @override
   String get giteaFormServerUrl => 'URL serveru';

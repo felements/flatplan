@@ -232,7 +232,7 @@ class AppLocalizationsKa extends AppLocalizations {
       days,
       locale: localeName,
       other: 'დაახლოებით ყოველ $days დღეში ერთხელ',
-      one: 'დაახლოებით ყოველ $days დღეში ერთხელ',
+      one: 'დაახლოებით დღეში ერთხელ',
     );
     return 'ჩვეულებრივ $amount, $_temp0';
   }
@@ -843,7 +843,7 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String periodDialogEditMovesPast({required String names}) {
-    return 'ამით პერიოდი გადაინაცვლებს ამ პერიოდების შემდეგ: $names. პერიოდები დაწყების თარიღის მიხედვით ლაგდება, ამიტომ შეიძლება შეიცვალოს გვერდითი პანელის თანმიმდევრობა და მიმდინარე პერიოდი.';
+    return 'ამით შეიცვლება პერიოდის ადგილი სხვა პერიოდების მიმართ: $names. პერიოდები დაწყების თარიღის მიხედვით ლაგდება, ამიტომ შეიძლება შეიცვალოს გვერდითი პანელის თანმიმდევრობა და მიმდინარე პერიოდი.';
   }
 
   @override
@@ -1696,7 +1696,7 @@ class AppLocalizationsKa extends AppLocalizations {
       'User settings → Access → Personal access tokens → Generate token → Fine-grained. „Group and project access“ განყოფილებაში აირჩიეთ საცავის რეპოზიტორი და მიანიჭეთ უფლებები Project: Read, Branch: Read, Repository: Read და Commit: Create; პროექტების ლოგოების სანახავად დაამატეთ Avatar: Read. User ჩანართზე მიანიჭეთ Project: Read. ხელმისაწვდომია ყველა ტარიფზე, GitLab 19.2 ვერსიიდან.';
 
   @override
-  String get gitlabFormLegacyTitle => 'Legacy ტოკენი';
+  String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
   String get gitlabFormLegacyHelp =>
