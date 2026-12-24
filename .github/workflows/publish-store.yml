@@ -39,12 +39,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
+          ACTION: ${{ inputs.action }}
         run: |
           # Without a tag, gh shows the latest release; an unknown tag fails here.
           tag="$(gh release view ${TAG:+"$TAG"} --json tagName --jq .tagName)"
+          # Later steps put the tag into commands and paths.
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The release tag is not of the form v1.2.3."
+            exit 1
+          fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-          echo "Release $tag, action: ${{ inputs.action }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release $tag, action: $ACTION" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout the release
         uses: actions/checkout@v4
@@ -61,7 +67,9 @@ jobs:
         run: flutter pub get
 
       - name: Patch version into pubspec
-        run: dart run ci/patch_version.dart ${{ steps.release.outputs.version }} ${{ github.run_number }}
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: dart run ci/patch_version.dart "$VERSION" "$GITHUB_RUN_NUMBER"
 
       - name: Build Windows
         run: flutter build windows
@@ -71,9 +79,11 @@ jobs:
       # and writes that certificate's name as the publisher, which the Store
       # does not accept.
       - name: Build the Store MSIX
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           dart run msix:create --store --build-windows false \
-            --output-path store --output-name "flatplan-store-${{ steps.release.outputs.version }}"
+            --output-path store --output-name "flatplan-store-$VERSION"
 
       - name: Upload the Store MSIX
         uses: actions/upload-artifact@v4
@@ -132,7 +142,8 @@ jobs:
       - name: Send the MSIX to the Store
         env:
           APP_ID: ${{ secrets.APP_ID }}
+          VERSION: ${{ needs.build.outputs.version }}
           DRAFT: ${{ inputs.action == 'draft' && 'yes' || '' }}
         run: |
-          msstore publish "store/flatplan-store-${{ needs.build.outputs.version }}.msix" \
+          msstore publish "store/flatplan-store-$VERSION.msix" \
             --appId "$APP_ID" ${DRAFT:+--noCommit}
