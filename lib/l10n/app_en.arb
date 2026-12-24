@@ -483,6 +483,21 @@
     "description": "Label of the button under the Vault unavailable headline that opens the settings of the vault that cannot be opened."
   },
 
+  "dashboardCheckAgain": "Check again",
+  "@dashboardCheckAgain": {
+    "description": "Button under the Vault unavailable headline: looks at the vault folder again (or opens the vault again), for when the person connected the disk or network share."
+  },
+
+  "dashboardEmptyFolderHint": "If you emptied the folder on purpose, FlatPlan can start again in it.",
+  "@dashboardEmptyFolderHint": {
+    "description": "Under the Vault unavailable explanation when every period file of the vault folder vanished at once; the Use this folder as it is button follows."
+  },
+
+  "dashboardUseEmptyFolder": "Use this folder as it is",
+  "@dashboardUseEmptyFolder": {
+    "description": "Button under the Vault unavailable explanation when every period file of the vault folder vanished at once: the person says the folder is meant to be empty, and FlatPlan uses it as an empty vault."
+  },
+
   "commonPlannedExceedsLimit": "Planned expenses exceed the limit",
   "@commonPlannedExceedsLimit": {
     "description": "Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name."
@@ -547,6 +562,189 @@
   "periodLoadListHint": "These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.",
   "@periodLoadListHint": {
     "description": "Explanation above the list of unreadable period files in Settings."
+  },
+
+  "periodCopiesBanner": "{count, plural, one{{count} copy of a period file is in the vault} other{{count} copies of period files are in the vault}}",
+  "@periodCopiesBanner": {
+    "description": "Notice above the dashboard when the vault holds a second file of a period (a sync client's conflict copy, or a .conflict- file FlatPlan kept when the period was changed in two places at once); a View copies button follows it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many copies the vault holds.",
+        "example": "1"
+      }
+    }
+  },
+
+  "periodCopiesViewDetails": "View copies",
+  "@periodCopiesViewDetails": {
+    "description": "Label of the button in the copies notice on the dashboard that opens Settings, where each copy is listed with what to do."
+  },
+
+  "periodCopyListHintLocal": "Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.",
+  "@periodCopyListHintLocal": {
+    "description": "Explanation above the list of period copies in Settings, for a vault in a folder on this device (possibly synced by Syncthing, Dropbox, iCloud and the like)."
+  },
+
+  "periodCopyListHintRemote": "Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.",
+  "@periodCopyListHintRemote": {
+    "description": "Explanation above the list of period copies in Settings, for a vault kept in a GitLab, Gitea / Forgejo or GitHub repository."
+  },
+
+  "periodCopyOf": "Copy of \"{period}\", changed {copyChanged} · FlatPlan shows {mainFile}, changed {mainChanged}",
+  "@periodCopyOf": {
+    "description": "Under a copy's file name in the Settings list of period copies: which period the copy is of, when the copy was last changed, and which file FlatPlan shows the period from.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "description": "The period's name.",
+        "example": "December 2026"
+      },
+      "copyChanged": {
+        "type": "String",
+        "description": "When the copy was last changed, a date and time formatted for the app language.",
+        "example": "December 24, 2:32 PM"
+      },
+      "mainFile": {
+        "type": "String",
+        "description": "The file name FlatPlan shows the period from, as it is on disk.",
+        "example": "2026-12-december_2026.yaml"
+      },
+      "mainChanged": {
+        "type": "String",
+        "description": "When the period's main file was last changed, a date and time formatted for the app language.",
+        "example": "December 24, 2:05 PM"
+      }
+    }
+  },
+
+  "periodCopySameAsMain": "Holds the same data as the period: you can delete it.",
+  "@periodCopySameAsMain": {
+    "description": "Under a period copy in Settings when the copy holds exactly what the period's main file holds."
+  },
+
+  "periodSaveUnsaved": "Changes to \"{period}\" are not saved yet: {reason}. FlatPlan keeps them and saves them when it can.",
+  "@periodSaveUnsaved": {
+    "description": "One line of the red banner above the dashboard for each period whose edits could not be written to the vault yet.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "description": "The period's name.",
+        "example": "December 2026"
+      },
+      "reason": {
+        "type": "String",
+        "description": "Why the save failed: one of the periodSaveReason… texts, or the system's own message, untranslated.",
+        "example": "the vault folder \"/media/usb/budget\" cannot be found"
+      }
+    }
+  },
+
+  "periodSaveReasonFolderMissing": "the vault folder \"{path}\" cannot be found",
+  "@periodSaveReasonFolderMissing": {
+    "description": "Why edits are not saved, put into periodSaveUnsaved and periodSaveFailed after a colon: the vault folder went away (an unplugged disk, an unmounted share). A clause, not a sentence: it starts in lower case where the language allows.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "description": "The vault folder's path.",
+        "example": "/media/usb/budget"
+      }
+    }
+  },
+
+  "periodSaveReasonVaultEmptied": "the vault folder \"{path}\" has no period files any more",
+  "@periodSaveReasonVaultEmptied": {
+    "description": "Why edits are not saved, put into periodSaveUnsaved and periodSaveFailed after a colon: every period file of the vault folder vanished at once, as when a network share is unmounted, so FlatPlan writes nothing there. A clause, not a sentence.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "description": "The vault folder's path.",
+        "example": "/mnt/share/budget"
+      }
+    }
+  },
+
+  "periodSaveReasonVaultUnavailable": "the vault cannot be opened",
+  "@periodSaveReasonVaultUnavailable": {
+    "description": "Why edits kept from an earlier session are not saved, put into periodSaveUnsaved after a colon: the selected vault cannot be opened now. A clause, not a sentence."
+  },
+
+  "periodSaveKeptMine": "\"{period}\" was also changed elsewhere. Your version is saved; the other one is kept in {file}.",
+  "@periodSaveKeptMine": {
+    "description": "Message shown at the bottom of the window when a save found the period's file changed by another device or program, and the person's version, the newer one, was saved; the other version went to a side file.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "description": "The period's name.",
+        "example": "December 2026"
+      },
+      "file": {
+        "type": "String",
+        "description": "The side file's name, as it is on disk.",
+        "example": "2026-12-december_2026.conflict-2026-12-24-1432.yaml"
+      }
+    }
+  },
+
+  "periodSaveKeptTheirs": "\"{period}\" was changed elsewhere more recently, and that version is shown. Your change is kept in {file}.",
+  "@periodSaveKeptTheirs": {
+    "description": "Message shown at the bottom of the window when a save found the period's file changed by another device or program more recently: that version stays and is shown, and the person's change went to a side file.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "description": "The period's name.",
+        "example": "December 2026"
+      },
+      "file": {
+        "type": "String",
+        "description": "The side file's name, as it is on disk.",
+        "example": "2026-12-december_2026.conflict-2026-12-24-1432.yaml"
+      }
+    }
+  },
+
+  "periodSaveSavedAside": "{mainFile} could not be read or kept changing, so your change to \"{period}\" was saved to {file} instead.",
+  "@periodSaveSavedAside": {
+    "description": "Message shown at the bottom of the window when the period's own file could not be read or kept changing while FlatPlan saved, so the change was written to a side file and the period's file left as it was.",
+    "placeholders": {
+      "mainFile": {
+        "type": "String",
+        "description": "The period's own file name.",
+        "example": "2026-12-december_2026.yaml"
+      },
+      "period": {
+        "type": "String",
+        "description": "The period's name.",
+        "example": "December 2026"
+      },
+      "file": {
+        "type": "String",
+        "description": "The side file's name, as it is on disk.",
+        "example": "2026-12-december_2026.conflict-2026-12-24-1432.yaml"
+      }
+    }
+  },
+
+  "periodSaveFailed": "Changes to \"{period}\" could not be saved yet: {reason}. FlatPlan keeps them and tries again.",
+  "@periodSaveFailed": {
+    "description": "Message shown at the bottom of the window when writing a period's edits to the vault failed; FlatPlan keeps the edits and retries.",
+    "placeholders": {
+      "period": {
+        "type": "String",
+        "description": "The period's name.",
+        "example": "December 2026"
+      },
+      "reason": {
+        "type": "String",
+        "description": "Why the save failed: one of the periodSaveReason… texts, or the system's own message, untranslated.",
+        "example": "No space left on device"
+      }
+    }
+  },
+
+  "periodSaveNotResponding": "The vault folder is not responding. FlatPlan keeps your changes and saves them when it answers.",
+  "@periodSaveNotResponding": {
+    "description": "Message shown at the bottom of the window when reading or writing the vault folder has taken more than a few seconds, as with a hung network share."
   },
 
   "periodLoadYamlInvalid": "line {line}, column {column}: {detail}",

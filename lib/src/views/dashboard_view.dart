@@ -8,8 +8,10 @@ import '../app_theme.dart';
 import '../components/card_rows.dart';
 import '../components/category_tile.dart';
 import '../components/error_texts.dart';
+import '../components/period_copies.dart';
 import '../components/period_dialogs.dart';
 import '../components/period_load_warning.dart';
+import '../components/period_save_banner.dart';
 import '../components/summary_card.dart';
 import '../components/sync_texts.dart';
 import '../components/top_tags_card.dart';
@@ -21,11 +23,14 @@ import '../logic/period_stats.dart';
 import '../providers/all_periods_provider.dart';
 import '../providers/current_period_provider.dart';
 import '../providers/open_vault_provider.dart';
+import '../providers/period_reload.dart';
 import '../providers/period_stats_provider.dart';
 import '../providers/repository_provider.dart';
+import '../providers/save_notice_provider.dart';
 import '../providers/vaults_provider.dart';
 import '../models/models.dart';
 import '../storage/period_repository.dart';
+import '../storage/vault_workspace.dart';
 import '../sync/sync_status.dart';
 
 /// The main dashboard showing period summary and category breakdown.
@@ -67,6 +72,15 @@ class DashboardView extends ConsumerWidget {
     final loadFailures =
         ref.watch(periodLoadFailuresProvider).value ??
         const <PeriodLoadFailure>[];
+    // None while the vault cannot be read: the last good load's copies may
+    // be gone with the folder.
+    final copiesAsync = ref.watch(periodCopiesProvider);
+    final copies = copiesAsync.hasError
+        ? const <PeriodCopy>[]
+        : copiesAsync.value ?? const <PeriodCopy>[];
+    // Shown in every state below, the unavailable vault included.
+    final unsaved =
+        ref.watch(unsavedEditsProvider).value ?? const <PeriodSaveFailed>[];
 
     final openVault = ref.watch(openVaultProvider).value;
     final brokenRegistryFile = ref
@@ -83,15 +97,32 @@ class DashboardView extends ConsumerWidget {
 
     final body = periodAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => err is VaultUnavailable
-          ? _buildVaultUnavailable(
-              context,
-              vaultAccessProblemText(l10n, err.problem),
-              openVault?.vault.id,
-            )
-          : Center(
-              child: Text(l10n.commonLoadError(detail: errorText(l10n, err))),
-            ),
+      error: (err, stack) => switch (rootError(err)) {
+        VaultUnavailable(:final problem) => _buildVaultUnavailable(
+          context,
+          ref,
+          vaultAccessProblemText(l10n, problem),
+          openVault?.vault.id,
+        ),
+        // The vault folder went away or lost every period file at once
+        // (an unplugged disk, an unmounted share): not an empty vault.
+        final WorkspaceFolderMissing gone => _buildVaultUnavailable(
+          context,
+          ref,
+          errorText(l10n, gone),
+          openVault?.vault.id,
+        ),
+        final VaultFolderEmptied emptied => _buildVaultUnavailable(
+          context,
+          ref,
+          errorText(l10n, emptied),
+          openVault?.vault.id,
+          emptied: true,
+        ),
+        _ => Center(
+          child: Text(l10n.commonLoadError(detail: errorText(l10n, err))),
+        ),
+      },
       data: (period) {
         if (period == null) {
           return _buildEmptyState(context, ref);
@@ -490,8 +521,19 @@ class DashboardView extends ConsumerWidget {
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: PeriodSaveFailureBanner(unsaved: unsaved),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
             child: PeriodLoadBanner(
               failures: loadFailures,
+              onViewDetails: () => context.go('/settings'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: PeriodCopiesBanner(
+              copies: copies,
               onViewDetails: () => context.go('/settings'),
             ),
           ),
@@ -549,13 +591,17 @@ class DashboardView extends ConsumerWidget {
     );
   }
 
-  /// The selected vault cannot be opened. Explains why and points at the
-  /// vault's settings; other vaults stay reachable from the sidebar.
+  /// The selected vault cannot be opened, or its folder went away or lost
+  /// its period files. Explains why, offers to check again and points at the
+  /// vault's settings; other vaults stay reachable from the sidebar. An
+  /// [emptied] folder can also be used as it is, if the person emptied it.
   Widget _buildVaultUnavailable(
     BuildContext context,
+    WidgetRef ref,
     String message,
-    String? vaultId,
-  ) {
+    String? vaultId, {
+    bool emptied = false,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
@@ -587,20 +633,69 @@ class DashboardView extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             VaultAccessBanner(message: message),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () => GoRouter.of(context).go(
-                vaultId == null
-                    ? '/settings/vaults'
-                    : '/settings/vaults/$vaultId/edit',
+            if (emptied) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.dashboardEmptyFolderHint,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-              icon: const Icon(Icons.settings_rounded),
-              label: Text(l10n.dashboardOpenVaultSettings),
+            ],
+            const SizedBox(height: 32),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () => _checkAgain(ref),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(l10n.dashboardCheckAgain),
+                ),
+                if (emptied)
+                  OutlinedButton.icon(
+                    onPressed: () => _useEmptyFolder(ref),
+                    icon: const Icon(Icons.folder_open_rounded),
+                    label: Text(l10n.dashboardUseEmptyFolder),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () => GoRouter.of(context).go(
+                    vaultId == null
+                        ? '/settings/vaults'
+                        : '/settings/vaults/$vaultId/edit',
+                  ),
+                  icon: const Icon(Icons.settings_rounded),
+                  label: Text(l10n.dashboardOpenVaultSettings),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Looks at the vault again: reads the periods again when the vault is
+  /// open, and opens it again when it could not be (its folder was missing
+  /// or refused).
+  void _checkAgain(WidgetRef ref) {
+    if (ref.read(periodRepositoryProvider).hasValue) {
+      reloadPeriods(ref.invalidate);
+    } else {
+      ref.invalidate(openVaultProvider);
+    }
+  }
+
+  /// The person emptied the vault folder on purpose: it is used as an empty
+  /// vault from now on.
+  Future<void> _useEmptyFolder(WidgetRef ref) async {
+    final repo = ref.read(periodRepositoryProvider).value;
+    if (repo == null) return;
+    await repo.acceptEmptyFolder();
+    if (!ref.context.mounted) return;
+    reloadPeriods(ref.invalidate);
   }
 
   /// Builds a titled section of category tiles with a left accent icon.

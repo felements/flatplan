@@ -22,7 +22,7 @@ part 'current_period_stats_sync_provider.g.dart';
 ///
 /// Write/delete failures are swallowed: a stats-file problem must never
 /// interrupt normal period editing.
-@riverpod
+@Riverpod(retry: retryUnlessVaultUnavailable)
 Future<void> currentPeriodStatsSync(Ref ref) async {
   final repo = await ref.watch(periodRepositoryProvider.future);
   final writer = PeriodStatsWriter(workspace: repo.workspace);

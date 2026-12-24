@@ -60,3 +60,19 @@ final class PeriodSaveFailedWith extends PeriodSaveProblem {
   @override
   String toString() => '$runtimeType($detail)';
 }
+
+/// The vault cannot be opened now, so edits kept from an earlier session
+/// wait for it.
+final class PeriodSaveVaultUnavailable extends PeriodSaveProblem {
+  const PeriodSaveVaultUnavailable();
+
+  @override
+  bool operator ==(Object other) => other is PeriodSaveVaultUnavailable;
+
+  @override
+  int get hashCode => (PeriodSaveVaultUnavailable).hashCode;
+
+  /// A debug form, never shown to a person.
+  @override
+  String toString() => '$runtimeType()';
+}

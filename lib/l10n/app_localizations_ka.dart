@@ -277,6 +277,16 @@ class AppLocalizationsKa extends AppLocalizations {
   String get dashboardOpenVaultSettings => 'საცავის პარამეტრების გახსნა';
 
   @override
+  String get dashboardCheckAgain => 'Check again';
+
+  @override
+  String get dashboardEmptyFolderHint =>
+      'If you emptied the folder on purpose, FlatPlan can start again in it.';
+
+  @override
+  String get dashboardUseEmptyFolder => 'Use this folder as it is';
+
+  @override
   String get commonPlannedExceedsLimit => 'დაგეგმილი ხარჯები ლიმიტს აჭარბებს';
 
   @override
@@ -315,6 +325,88 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String get periodLoadListHint =>
       'ეს ფაილები პერიოდების საქაღალდეშია, მაგრამ მათი წაკითხვა ვერ მოხერხდა. ისინი ხელუხლებლად რჩება — გამოასწორეთ ან წაშალეთ ისინი და ხელახლა გაუშვით აპლიკაცია.';
+
+  @override
+  String periodCopiesBanner({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count copies of period files are in the vault',
+      one: '$count copy of a period file is in the vault',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get periodCopiesViewDetails => 'View copies';
+
+  @override
+  String get periodCopyListHintLocal =>
+      'Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.';
+
+  @override
+  String get periodCopyListHintRemote =>
+      'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.';
+
+  @override
+  String periodCopyOf({
+    required String period,
+    required String copyChanged,
+    required String mainFile,
+    required String mainChanged,
+  }) {
+    return 'Copy of \"$period\", changed $copyChanged · FlatPlan shows $mainFile, changed $mainChanged';
+  }
+
+  @override
+  String get periodCopySameAsMain =>
+      'Holds the same data as the period: you can delete it.';
+
+  @override
+  String periodSaveUnsaved({required String period, required String reason}) {
+    return 'Changes to \"$period\" are not saved yet: $reason. FlatPlan keeps them and saves them when it can.';
+  }
+
+  @override
+  String periodSaveReasonFolderMissing({required String path}) {
+    return 'the vault folder \"$path\" cannot be found';
+  }
+
+  @override
+  String periodSaveReasonVaultEmptied({required String path}) {
+    return 'the vault folder \"$path\" has no period files any more';
+  }
+
+  @override
+  String get periodSaveReasonVaultUnavailable => 'the vault cannot be opened';
+
+  @override
+  String periodSaveKeptMine({required String period, required String file}) {
+    return '\"$period\" was also changed elsewhere. Your version is saved; the other one is kept in $file.';
+  }
+
+  @override
+  String periodSaveKeptTheirs({required String period, required String file}) {
+    return '\"$period\" was changed elsewhere more recently, and that version is shown. Your change is kept in $file.';
+  }
+
+  @override
+  String periodSaveSavedAside({
+    required String mainFile,
+    required String period,
+    required String file,
+  }) {
+    return '$mainFile could not be read or kept changing, so your change to \"$period\" was saved to $file instead.';
+  }
+
+  @override
+  String periodSaveFailed({required String period, required String reason}) {
+    return 'Changes to \"$period\" could not be saved yet: $reason. FlatPlan keeps them and tries again.';
+  }
+
+  @override
+  String get periodSaveNotResponding =>
+      'The vault folder is not responding. FlatPlan keeps your changes and saves them when it answers.';
 
   @override
   String periodLoadYamlInvalid({

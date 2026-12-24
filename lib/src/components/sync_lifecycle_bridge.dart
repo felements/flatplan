@@ -71,7 +71,7 @@ class _SyncLifecycleBridgeState extends ConsumerState<SyncLifecycleBridge> {
   Future<void> _flush({Duration? limit}) async {
     final repo = ref.read(periodRepositoryProvider).value;
     if (repo == null) return;
-    repo.keepWaitingEdits();
+    unawaited(repo.keepWaitingEdits());
     try {
       await repo.flushPending().timeout(limit ?? widget.exitFlushLimit);
     } catch (_) {

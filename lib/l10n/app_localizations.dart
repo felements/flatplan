@@ -496,6 +496,24 @@ abstract class AppLocalizations {
   /// **'Open vault settings'**
   String get dashboardOpenVaultSettings;
 
+  /// Button under the Vault unavailable headline: looks at the vault folder again (or opens the vault again), for when the person connected the disk or network share.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get dashboardCheckAgain;
+
+  /// Under the Vault unavailable explanation when every period file of the vault folder vanished at once; the Use this folder as it is button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'If you emptied the folder on purpose, FlatPlan can start again in it.'**
+  String get dashboardEmptyFolderHint;
+
+  /// Button under the Vault unavailable explanation when every period file of the vault folder vanished at once: the person says the folder is meant to be empty, and FlatPlan uses it as an empty vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder as it is'**
+  String get dashboardUseEmptyFolder;
+
   /// Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name.
   ///
   /// In en, this message translates to:
@@ -549,6 +567,105 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'These files are in the periods folder but could not be read. They are left untouched — fix or remove them and restart the app.'**
   String get periodLoadListHint;
+
+  /// Notice above the dashboard when the vault holds a second file of a period (a sync client's conflict copy, or a .conflict- file FlatPlan kept when the period was changed in two places at once); a View copies button follows it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} copy of a period file is in the vault} other{{count} copies of period files are in the vault}}'**
+  String periodCopiesBanner({required int count});
+
+  /// Label of the button in the copies notice on the dashboard that opens Settings, where each copy is listed with what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'View copies'**
+  String get periodCopiesViewDetails;
+
+  /// Explanation above the list of period copies in Settings, for a vault in a folder on this device (possibly synced by Syncthing, Dropbox, iCloud and the like).
+  ///
+  /// In en, this message translates to:
+  /// **'Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.'**
+  String get periodCopyListHintLocal;
+
+  /// Explanation above the list of period copies in Settings, for a vault kept in a GitLab, Gitea / Forgejo or GitHub repository.
+  ///
+  /// In en, this message translates to:
+  /// **'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.'**
+  String get periodCopyListHintRemote;
+
+  /// Under a copy's file name in the Settings list of period copies: which period the copy is of, when the copy was last changed, and which file FlatPlan shows the period from.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy of \"{period}\", changed {copyChanged} · FlatPlan shows {mainFile}, changed {mainChanged}'**
+  String periodCopyOf({
+    required String period,
+    required String copyChanged,
+    required String mainFile,
+    required String mainChanged,
+  });
+
+  /// Under a period copy in Settings when the copy holds exactly what the period's main file holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds the same data as the period: you can delete it.'**
+  String get periodCopySameAsMain;
+
+  /// One line of the red banner above the dashboard for each period whose edits could not be written to the vault yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to \"{period}\" are not saved yet: {reason}. FlatPlan keeps them and saves them when it can.'**
+  String periodSaveUnsaved({required String period, required String reason});
+
+  /// Why edits are not saved, put into periodSaveUnsaved and periodSaveFailed after a colon: the vault folder went away (an unplugged disk, an unmounted share). A clause, not a sentence: it starts in lower case where the language allows.
+  ///
+  /// In en, this message translates to:
+  /// **'the vault folder \"{path}\" cannot be found'**
+  String periodSaveReasonFolderMissing({required String path});
+
+  /// Why edits are not saved, put into periodSaveUnsaved and periodSaveFailed after a colon: every period file of the vault folder vanished at once, as when a network share is unmounted, so FlatPlan writes nothing there. A clause, not a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'the vault folder \"{path}\" has no period files any more'**
+  String periodSaveReasonVaultEmptied({required String path});
+
+  /// Why edits kept from an earlier session are not saved, put into periodSaveUnsaved after a colon: the selected vault cannot be opened now. A clause, not a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'the vault cannot be opened'**
+  String get periodSaveReasonVaultUnavailable;
+
+  /// Message shown at the bottom of the window when a save found the period's file changed by another device or program, and the person's version, the newer one, was saved; the other version went to a side file.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{period}\" was also changed elsewhere. Your version is saved; the other one is kept in {file}.'**
+  String periodSaveKeptMine({required String period, required String file});
+
+  /// Message shown at the bottom of the window when a save found the period's file changed by another device or program more recently: that version stays and is shown, and the person's change went to a side file.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{period}\" was changed elsewhere more recently, and that version is shown. Your change is kept in {file}.'**
+  String periodSaveKeptTheirs({required String period, required String file});
+
+  /// Message shown at the bottom of the window when the period's own file could not be read or kept changing while FlatPlan saved, so the change was written to a side file and the period's file left as it was.
+  ///
+  /// In en, this message translates to:
+  /// **'{mainFile} could not be read or kept changing, so your change to \"{period}\" was saved to {file} instead.'**
+  String periodSaveSavedAside({
+    required String mainFile,
+    required String period,
+    required String file,
+  });
+
+  /// Message shown at the bottom of the window when writing a period's edits to the vault failed; FlatPlan keeps the edits and retries.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes to \"{period}\" could not be saved yet: {reason}. FlatPlan keeps them and tries again.'**
+  String periodSaveFailed({required String period, required String reason});
+
+  /// Message shown at the bottom of the window when reading or writing the vault folder has taken more than a few seconds, as with a hung network share.
+  ///
+  /// In en, this message translates to:
+  /// **'The vault folder is not responding. FlatPlan keeps your changes and saves them when it answers.'**
+  String get periodSaveNotResponding;
 
   /// Under the name of an unreadable period file in Settings: where in the file the error is and what it is. A short technical note, not a sentence: it starts in lower case where the language allows.
   ///

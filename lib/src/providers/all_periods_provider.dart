@@ -24,7 +24,7 @@ Future<PeriodLoadResult> periodLoadResult(Ref ref) async {
 }
 
 /// Provides all stored periods sorted descending by start date.
-@riverpod
+@Riverpod(retry: retryUnlessVaultUnavailable)
 Future<List<Period>> allPeriods(Ref ref) async {
   final result = await ref.watch(periodLoadResultProvider.future);
   final periods = [...result.periods];
@@ -33,14 +33,14 @@ Future<List<Period>> allPeriods(Ref ref) async {
 }
 
 /// Period files that could not be read, for surfacing in the UI.
-@riverpod
+@Riverpod(retry: retryUnlessVaultUnavailable)
 Future<List<PeriodLoadFailure>> periodLoadFailures(Ref ref) async {
   final result = await ref.watch(periodLoadResultProvider.future);
   return result.failures;
 }
 
 /// Second files of a period in the vault, for surfacing in the UI.
-@riverpod
+@Riverpod(retry: retryUnlessVaultUnavailable)
 Future<List<PeriodCopy>> periodCopies(Ref ref) async {
   final result = await ref.watch(periodLoadResultProvider.future);
   return result.copies;

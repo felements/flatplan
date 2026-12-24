@@ -1,3 +1,5 @@
+import 'package:hooks_riverpod/misc.dart' show ProviderException;
+
 import '../../l10n/app_localizations.dart';
 import '../providers/repository_provider.dart';
 import '../providers/vaults_provider.dart';
@@ -16,6 +18,8 @@ import 'vault_texts.dart';
 /// shows its own text.
 String errorText(AppLocalizations l10n, Object error) {
   return switch (error) {
+    // A provider that read another one in error: the other one's error.
+    ProviderException(:final exception) => errorText(l10n, exception),
     VaultUnavailable(:final problem) => vaultAccessProblemText(l10n, problem),
     WorkspaceFolderMissing(:final path) => vaultAccessProblemText(
       l10n,
@@ -26,4 +30,14 @@ String errorText(AppLocalizations l10n, Object error) {
     LastVaultNotRemovable() => l10n.vaultsLastNotRemovable,
     _ => '$error',
   };
+}
+
+/// [error] without the [ProviderException]s a provider wraps around the
+/// error of a provider it read.
+Object rootError(Object error) {
+  var root = error;
+  while (root is ProviderException) {
+    root = root.exception;
+  }
+  return root;
 }

@@ -84,7 +84,7 @@ final class AllPeriodsProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'allPeriodsProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -106,7 +106,7 @@ final class AllPeriodsProvider
   }
 }
 
-String _$allPeriodsHash() => r'3c6b8a84ff1beba269d257ff3e91c7cef8a4eaf9';
+String _$allPeriodsHash() => r'24fe04957693db5940c36c016deb226ad2adc6c0';
 
 /// Period files that could not be read, for surfacing in the UI.
 
@@ -130,7 +130,7 @@ final class PeriodLoadFailuresProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'periodLoadFailuresProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -153,7 +153,7 @@ final class PeriodLoadFailuresProvider
 }
 
 String _$periodLoadFailuresHash() =>
-    r'8e42e2262e7ec01cbea7d5a42f322dc069bdcd65';
+    r'60e846285e2083e1ec4aea6596a0a54f04479332';
 
 /// Second files of a period in the vault, for surfacing in the UI.
 
@@ -175,7 +175,7 @@ final class PeriodCopiesProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'periodCopiesProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -197,4 +197,4 @@ final class PeriodCopiesProvider
   }
 }
 
-String _$periodCopiesHash() => r'0f77fbf2c9aa2cfcc922ce1a522f9a74bc8e6280';
+String _$periodCopiesHash() => r'c3e805423f4a49fd298a1b3147c5505881f9b229';

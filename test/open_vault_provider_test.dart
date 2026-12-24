@@ -268,7 +268,12 @@ void main() {
 
     await container.read(vaultsProvider.notifier).select('a');
     await container.read(openVaultProvider.future);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    // The farewell push runs after the switch; under a loaded test run it
+    // can take longer than a fixed pause.
+    for (var i = 0; i < 40; i++) {
+      if ((await remote.listTree()).containsKey('new.yaml')) break;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
 
     expect((await remote.listTree()).keys, contains('new.yaml'));
   });

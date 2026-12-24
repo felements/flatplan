@@ -88,13 +88,29 @@ class VaultResolver {
     Vault vault, {
     void Function(SyncStatus)? onStatus,
     void Function(Set<String> names)? onMirrorChanged,
-  }) {
-    switch (vault.location) {
-      case LocalVaultLocation(:final path, :final bookmark):
-        return _openLocal(vault, path, bookmark);
-      case final RemoteVaultLocation location:
-        return _openRemote(vault, location, onStatus, onMirrorChanged);
-    }
+  }) async {
+    final opened = switch (vault.location) {
+      LocalVaultLocation(:final path, :final bookmark) => await _openLocal(
+        vault,
+        path,
+        bookmark,
+      ),
+      final RemoteVaultLocation location => await _openRemote(
+        vault,
+        location,
+        onStatus,
+        onMirrorChanged,
+      ),
+    };
+    // Also for a vault that could not be opened: the edits kept from an
+    // earlier session are shown while they wait for it.
+    return OpenVault(
+      vault: opened.vault,
+      workspace: opened.workspace,
+      scheduler: opened.scheduler,
+      accessError: opened.accessError,
+      notes: VaultNotes.forArea(paths.privateAreaFor(vault.id)),
+    );
   }
 
   Future<OpenVault> _openLocal(
@@ -131,7 +147,6 @@ class VaultResolver {
       // A user-picked folder is never created again: an unplugged disk or
       // an unmounted share must show as missing, not as an empty vault.
       workspace: DirectoryWorkspace(resolvedPath, createFolder: insideApp),
-      notes: VaultNotes.forArea(paths.privateAreaFor(vault.id)),
     );
   }
 
@@ -194,7 +209,6 @@ class VaultResolver {
       vault: vault,
       workspace: DirectoryWorkspace(mirrorPath, changeListener: journal, lock: lock),
       scheduler: scheduler,
-      notes: VaultNotes.forArea(paths.privateAreaFor(vault.id)),
     );
   }
 }
