@@ -114,6 +114,12 @@ class SyncEngine {
   Future<_Snapshot> _snapshot() async {
     final changes = <RemoteChange>[];
     final hashes = <String, String?>{};
+    // A mirror whose folder is gone (a vault removed under a run that
+    // outlived it) holds nothing to push: reading its files as deleted
+    // would empty the remote.
+    if (!await mirror.folderExists()) {
+      return _Snapshot(changes: changes, hashes: hashes);
+    }
     for (final name in journal.dirty.toList()) {
       await lock.synchronized(() async {
         final base = journal.baseline[name];

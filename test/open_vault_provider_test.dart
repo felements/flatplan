@@ -376,6 +376,39 @@ void main() {
     expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
   });
 
+  test('removing a remote vault after switching away waits for its outgoing '
+      'push, so its mirror is never read as deleted files', () async {
+    remote.seed('december.yaml', 'synced');
+    container = makeContainerWithRealVaults(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(openVaultProvider, (_, _) {});
+    final open = await container.read(openVaultProvider.future);
+    await pullLanded();
+    await open.workspace!.writeString('december.yaml', 'edited');
+    // The outgoing push hangs on its listing, past the flush timeout.
+    final gate = Completer<void>();
+    remote.onListTree = () => gate.future;
+
+    await container.read(vaultsProvider.notifier).select('a');
+    await container.read(openVaultProvider.future);
+    var removed = false;
+    final removing = container.read(vaultsProvider.notifier).remove('r').then((_) => removed = true);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(removed, isFalse);
+    expect(File(p.join(paths.mirrorFor('r'), 'december.yaml')).existsSync(), isTrue);
+
+    gate.complete();
+    await removing;
+
+    expect((await remote.read('december.yaml')).content, 'edited');
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
   test('removing a remote vault whose push outlasts the flush deletes its '
       'mirror only once the push is done', () async {
     container = makeContainerWithRealVaults(

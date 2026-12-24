@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,11 +6,19 @@ import 'package:flatplan/l10n/formats.dart';
 import 'package:flatplan/src/components/wizard_steps.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/app_paths_provider.dart';
+import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/providers/webdav_connect_controller.dart';
 import 'package:flatplan/src/storage/app_paths.dart';
+import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
+import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/conflict_policy.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
+import 'package:flatplan/src/sync/retiring_schedulers.dart';
+import 'package:flatplan/src/sync/sync_engine.dart';
+import 'package:flatplan/src/sync/sync_journal.dart';
+import 'package:flatplan/src/sync/sync_scheduler.dart';
 import 'package:flatplan/src/sync/webdav/webdav_api.dart';
 import 'package:flatplan/src/sync/webdav/webdav_settings.dart';
 import 'package:flatplan/src/views/vault_kinds.dart';
@@ -25,7 +34,20 @@ import 'helpers/failing_vault_secrets.dart';
 import 'helpers/forward_request.dart';
 import 'helpers/localized_app.dart';
 import 'support/fake_vaults.dart';
+import 'sync/in_memory_remote_store.dart';
 import 'sync/webdav/fake_webdav.dart';
+
+/// Holds every vault's retiring schedulers busy until [gate] completes.
+class _GatedRetiring extends RetiringSchedulers {
+  final gate = Completer<void>();
+  final List<String> waitedFor = [];
+
+  @override
+  Future<void> whenIdle(String vaultId) {
+    waitedFor.add(vaultId);
+    return gate.future;
+  }
+}
 
 const storedMarker = '.flatplan-vault-aaaaaaaaaaaaaaaa';
 
@@ -58,7 +80,14 @@ void main() {
     createdAt: created,
   );
 
-  Widget app(Widget child, {CertificateRejected? offer, VaultSecrets? secretsOverride, http.Client? client}) {
+  Widget app(
+    Widget child, {
+    CertificateRejected? offer,
+    VaultSecrets? secretsOverride,
+    http.Client? client,
+    RetiringSchedulers? retiring,
+    OpenVault? open,
+  }) {
     fakeVaults = FakeVaults(VaultRegistry(lastSelectedVaultId: 'home', vaults: [home]));
     var offered = false;
     return ProviderScope(
@@ -66,6 +95,8 @@ void main() {
         vaultsProvider.overrideWith(() => fakeVaults),
         vaultSecretsProvider.overrideWith((ref) => secretsOverride ?? secrets),
         appPathsProvider.overrideWith((ref) async => AppPaths(appSupportDir: tempDir.path)),
+        if (retiring != null) retiringSchedulersProvider.overrideWith((ref) => retiring),
+        if (open != null) openVaultProvider.overrideWith((ref) async => open),
         webDavApiFactoryProvider.overrideWith(
           (ref) => ({required settings, required password}) => WebDavApi(
             client: client ?? server.client,
@@ -347,8 +378,9 @@ void main() {
       expect(find.text('Use this folder for this vault'), findsNothing);
     });
 
-    testWidgets('Use this folder resets the sync before it saves the new marker', (tester) async {
-      await secrets.write('w', 'password', 'stored');
+    /// A closed vault whose folder lost its marker, with a synced
+    /// December in the mirror and the journal.
+    AppPaths markerLostVault() {
       server.write('2026-12-december.yaml', 'a');
       final paths = AppPaths(appSupportDir: tempDir.path);
       final mirror = Directory(paths.mirrorFor('w'))..createSync(recursive: true);
@@ -362,9 +394,13 @@ void main() {
           'dirty': <String>[],
         }),
       );
-      await tester.pumpWidget(app(WebDavVaultForm(existing: webDavVault())));
-      await tester.pumpAndSettle();
+      return paths;
+    }
 
+    Map<String, dynamic> journalOnDisk(AppPaths paths) =>
+        jsonDecode(File(paths.journalFor('w')).readAsStringSync()) as Map<String, dynamic>;
+
+    Future<void> useThisFolder(WidgetTester tester) async {
       await tester.tap(find.text('Check folder'));
       await tester.pumpAndSettle();
       expect(find.text("The folder does not hold this vault's marker file."), findsOneWidget);
@@ -372,23 +408,97 @@ void main() {
       await tester.tap(find.text('Use this folder for this vault'));
       await tester.pumpAndSettle();
       expect(find.text("Saving makes this folder the vault's folder again."), findsOneWidget);
+    }
 
+    Future<void> saveUntil(WidgetTester tester, bool Function() done) async {
       await tester.runAsync(() async {
-        await tester.tap(find.text('Save'));
-        for (var i = 0; i < 50 && fakeVaults.updated.isEmpty; i++) {
+        for (var i = 0; i < 50 && !done(); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }
       });
+    }
+
+    testWidgets('Use this folder resets the sync before it saves the new marker', (tester) async {
+      await secrets.write('w', 'password', 'stored');
+      final paths = markerLostVault();
+      await tester.pumpWidget(app(WebDavVaultForm(existing: webDavVault())));
+      await tester.pumpAndSettle();
+      await useThisFolder(tester);
+      Map<String, dynamic>? journalAtUpdate;
+      fakeVaults.onUpdate = (_) => journalAtUpdate = journalOnDisk(paths);
+
+      await tester.tap(find.text('Save'));
+      await saveUntil(tester, () => fakeVaults.updated.isNotEmpty);
       await tester.pumpAndSettle();
 
       final saved = fakeVaults.updated.single.location as RemoteVaultLocation;
       final marker = saved.settings['marker'] as String;
       expect(marker, isNot(storedMarker));
       expect(server.names, contains(marker));
-      final journal = jsonDecode(File(paths.journalFor('w')).readAsStringSync()) as Map<String, dynamic>;
-      expect(journal['baseline'], isEmpty);
-      expect(journal['dirty'], ['2026-12-december.yaml']);
+      expect(journalAtUpdate, isNotNull);
+      expect(journalAtUpdate!['baseline'], isEmpty, reason: 'reset before the vault points at the folder');
+      expect(journalAtUpdate!['dirty'], ['2026-12-december.yaml']);
+    });
+
+    testWidgets('Use this folder waits for a sync the vault left running before it resets', (tester) async {
+      await secrets.write('w', 'password', 'stored');
+      final paths = markerLostVault();
+      final retiring = _GatedRetiring();
+      await tester.pumpWidget(app(WebDavVaultForm(existing: webDavVault()), retiring: retiring));
+      await tester.pumpAndSettle();
+      await useThisFolder(tester);
+
+      await tester.tap(find.text('Save'));
+      await saveUntil(tester, () => retiring.waitedFor.isNotEmpty);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+
+      expect(retiring.waitedFor, ['w']);
+      expect(journalOnDisk(paths)['baseline'], isNotEmpty);
+      expect(fakeVaults.updated, isEmpty);
+
+      retiring.gate.complete();
+      await saveUntil(tester, () => fakeVaults.updated.isNotEmpty);
+      await tester.pumpAndSettle();
+
+      expect(journalOnDisk(paths)['baseline'], isEmpty);
+      expect(fakeVaults.updated, hasLength(1));
+    });
+
+    testWidgets('Use this folder on the open vault resets its journal in memory', (tester) async {
+      await secrets.write('w', 'password', 'stored');
+      final paths = markerLostVault();
+      final journal = SyncJournal(filePath: paths.journalFor('w'))
+        ..baseline['2026-12-december.yaml'] = const JournalEntry(version: '"old"', contentHash: 'h');
+      final scheduler = SyncScheduler(
+        engine: SyncEngine(
+          mirror: MemoryWorkspace(files: {'2026-12-december.yaml': 'a'}),
+          remote: InMemoryRemoteStore(),
+          journal: journal,
+          policy: periodConflictPolicy,
+        ),
+        onStatus: (_) {},
+      );
+      addTearDown(scheduler.dispose);
+      final vault = webDavVault();
+      await tester.pumpWidget(
+        app(WebDavVaultForm(existing: vault), open: OpenVault(vault: vault, scheduler: scheduler)),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(WebDavVaultForm)));
+      await tester.runAsync(() => container.read(openVaultProvider.future));
+      await useThisFolder(tester);
+      JournalEntry? baselineAtUpdate;
+      fakeVaults.onUpdate = (_) => baselineAtUpdate = journal.baseline['2026-12-december.yaml'];
+
+      await tester.tap(find.text('Save'));
+      await saveUntil(tester, () => fakeVaults.updated.isNotEmpty);
+      await tester.pumpAndSettle();
+
+      expect(fakeVaults.updated, hasLength(1));
+      expect(baselineAtUpdate, isNull);
+      expect(journal.baseline, isEmpty);
+      expect(journal.dirty, {'2026-12-december.yaml'});
     });
 
     testWidgets('a pinned vault shows its fingerprint and Trust again', (tester) async {

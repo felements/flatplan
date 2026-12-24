@@ -128,6 +128,10 @@ class Vaults extends _$Vaults {
         await scheduler.whenIdle();
       }
     }
+    // A scheduler this vault left behind when it stopped being the open
+    // one (a switch, a registry change) may still be pushing from the
+    // mirror.
+    await ref.read(retiringSchedulersProvider).whenIdle(id);
 
     final remaining = registry.vaults.where((v) => v.id != id).toList();
     final selectedId = registry.selected?.id == id

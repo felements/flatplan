@@ -121,6 +121,9 @@ class WebDavVaultForm extends HookConsumerWidget {
         // at it, so an empty folder can never delete the mirror.
         if (existing != null && controller.newMarker != null) {
           final open = ref.read(openVaultProvider.exists) ? ref.read(openVaultProvider).value : null;
+          // A scheduler the vault left behind when it stopped being the open
+          // one would save its old journal over the reset.
+          await ref.read(retiringSchedulersProvider).whenIdle(id);
           await restartSyncFromScratch(
             vaultId: id,
             paths: await ref.read(appPathsProvider.future),

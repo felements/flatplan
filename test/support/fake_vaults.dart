@@ -13,6 +13,9 @@ class FakeVaults extends Vaults {
   final List<Vault> updated = [];
   final List<String> removed = [];
 
+  /// Runs as [updateVault] starts, so a test can see what was done before.
+  void Function(Vault vault)? onUpdate;
+
   @override
   Future<VaultRegistry> build() async => registry;
 
@@ -35,6 +38,7 @@ class FakeVaults extends Vaults {
 
   @override
   Future<void> updateVault(Vault vault) async {
+    onUpdate?.call(vault);
     updated.add(vault);
     registry = registry.copyWith(
       vaults: [for (final v in registry.vaults) v.id == vault.id ? vault : v],

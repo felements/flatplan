@@ -205,6 +205,31 @@ void main() {
     expect(contents, contains(period('2026-09-03T00:00:00', note: 'theirs')));
   });
 
+  test('a mirror whose folder is gone pushes no deletion', () async {
+    final dir = Directory.systemTemp.createTempSync('flatplan_gone_');
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final mirrorDir = Directory('${dir.path}/mirror')..createSync();
+    final dirJournal = SyncJournal();
+    final dirApp = DirectoryWorkspace(mirrorDir.path, changeListener: dirJournal);
+    final dirEngine = SyncEngine(
+      mirror: DirectoryWorkspace(mirrorDir.path),
+      remote: remote,
+      journal: dirJournal,
+      policy: periodConflictPolicy,
+    );
+    await dirApp.writeString('a.yaml', 'v1');
+    expect(await dirEngine.push(), isNull);
+    await dirApp.writeString('a.yaml', 'v2');
+
+    // The vault was removed while a push it started was still running.
+    mirrorDir.deleteSync(recursive: true);
+    await dirEngine.push();
+
+    expect((await remote.read('a.yaml')).content, 'v1');
+  });
+
   test('offline: dirty set untouched, error recorded', () async {
     await app.writeString('a.yaml', 'a');
     remote.failure = const SocketException('offline');
