@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -23,7 +24,10 @@ class _File {
   /// How many more answers report [etag] as weak.
   int weakLeft;
 
-  _File(this.bytes, this.etag, this.weakLeft);
+  /// [FakeWebDav.clock] at the last write; null without a clock.
+  DateTime? modified;
+
+  _File(this.bytes, this.etag, this.weakLeft, this.modified);
 }
 
 /// An in-memory WebDAV server for one vault folder and its parent, answering
@@ -62,6 +66,23 @@ class FakeWebDav {
   /// report the file's tag as weak; meanwhile `If-Match` is refused (412), as
   /// Apache does in the second after a change.
   int weakAnswers = 0;
+
+  /// The server's clock. When set, listings carry each file's
+  /// `getlastmodified` and a `Date` header, both in whole seconds as HTTP
+  /// dates are; without it they carry neither.
+  DateTime Function()? clock;
+
+  /// With a [clock]: a write within the same second as the file's last one
+  /// keeps its tag, as Nextcloud does (it reuses the cached ETag while the
+  /// file's mtime, in whole seconds, is unchanged).
+  bool keepsTagWithinSecond = false;
+
+  /// A clock that starts at [start] and runs [speed] times faster than real
+  /// time, so a test can wait out the server's seconds in milliseconds.
+  static DateTime Function() fastClock({required DateTime start, int speed = 20}) {
+    final watch = Stopwatch()..start();
+    return () => start.add(watch.elapsed * speed);
+  }
 
   /// Called before each request is handled: a test changes the server here
   /// to stand for another device writing at that moment.
@@ -108,16 +129,22 @@ class FakeWebDav {
 
   void writeBytes(String name, List<int> bytes) {
     final file = _files[name];
-    final etag = '"e${++_tagSeq}"';
+    final now = clock?.call();
+    final last = file?.modified;
+    final keepsTag = keepsTagWithinSecond && last != null && now != null && _second(last) == _second(now);
+    final etag = keepsTag ? file!.etag : '"e${++_tagSeq}"';
     if (file == null) {
-      _files[name] = _File(bytes, etag, weakAnswers);
+      _files[name] = _File(bytes, etag, weakAnswers, now);
     } else {
       file
         ..bytes = bytes
         ..etag = etag
-        ..weakLeft = weakAnswers;
+        ..weakLeft = weakAnswers
+        ..modified = now;
     }
   }
+
+  static int _second(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
 
   void remove(String name) => _files.remove(name);
 
@@ -225,6 +252,7 @@ class FakeWebDav {
               [...folder, n],
               etag: noEtagFor.contains(n) ? null : _tagFor(file),
               length: file.bytes.length,
+              modified: file.modified,
             ),
           );
         }
@@ -245,12 +273,13 @@ class FakeWebDav {
     return 'W/${file.etag}';
   }
 
-  String _entry(List<String> segments, {bool collection = false, String? etag, int? length}) =>
+  String _entry(List<String> segments, {bool collection = false, String? etag, int? length, DateTime? modified}) =>
       '<d:response><d:href>${_href(segments, collection: collection)}</d:href>'
       '<d:propstat><d:prop>'
       '<d:resourcetype>${collection ? '<d:collection/>' : ''}</d:resourcetype>'
       '${etag == null ? '' : '<d:getetag>${XmlText(etag).toXmlString()}</d:getetag>'}'
       '${length == null ? '' : '<d:getcontentlength>$length</d:getcontentlength>'}'
+      '${modified == null ? '' : '<d:getlastmodified>${HttpDate.format(modified)}</d:getlastmodified>'}'
       '</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>';
 
   /// An absolute path with lowercase escapes, as both servers write them.
@@ -261,11 +290,14 @@ class FakeWebDav {
     return '/$path${collection ? '/' : ''}';
   }
 
-  static http.Response _multistatus(StringBuffer responses) => http.Response.bytes(
-    utf8.encode('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">$responses</d:multistatus>'),
-    207,
-    headers: {'content-type': 'application/xml; charset=utf-8'},
-  );
+  http.Response _multistatus(StringBuffer responses) {
+    final now = clock?.call();
+    return http.Response.bytes(
+      utf8.encode('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">$responses</d:multistatus>'),
+      207,
+      headers: {'content-type': 'application/xml; charset=utf-8', if (now != null) 'date': HttpDate.format(now)},
+    );
+  }
 
   static bool _same(List<String> a, List<String> b) {
     if (a.length != b.length) return false;

@@ -12,14 +12,21 @@ import 'fake_webdav.dart';
 const marker = '.flatplan-vault-0123456789abcdef';
 
 /// A store over [server], its vault folder holding the marker.
-WebDavRemoteStore storeFor(FakeWebDav server, {bool withMarker = true}) {
+WebDavRemoteStore storeFor(
+  FakeWebDav server, {
+  bool withMarker = true,
+  Duration settleDelay = Duration.zero,
+}) {
   if (withMarker) server.write(marker, 'FlatPlan vault');
   return WebDavRemoteStore(
     api: WebDavApi(client: server.client, username: 'alice', password: 'secret'),
     settings: WebDavSettings(url: server.url, username: 'alice', marker: marker),
-    settleDelay: Duration.zero,
+    settleDelay: settleDelay,
   );
 }
+
+/// A second of the server's clock, for tests that set [FakeWebDav.clock].
+final t0 = DateTime.utc(2026, 12, 24, 10, 0, 5);
 
 void main() {
   for (final flavor in WebDavFlavor.values) {
@@ -142,6 +149,57 @@ void main() {
 
           expect(tree['a.yaml'], 'W/${server.etagOf('a.yaml')}');
           expect(server.sent('PROPFIND'), hasLength(3));
+        });
+
+        test('a file changed less than two seconds before the listing is '
+            'listed again until it is older', () async {
+          var now = t0;
+          server
+            ..clock = (() => now)
+            ..write('a.yaml', 'a');
+          var listings = 0;
+          server.beforeAnswer = (request) {
+            if (request.method != 'PROPFIND') return;
+            now = t0.add(Duration(seconds: listings++ == 0 ? 1 : 2));
+          };
+
+          final tree = await store.listTree();
+
+          expect(tree, {'a.yaml': server.etagOf('a.yaml')});
+          expect(server.sent('PROPFIND'), hasLength(2));
+        });
+
+        test('a file still that fresh after two more listings is handed out '
+            'weak, so it never equals its settled tag', () async {
+          server
+            ..clock = (() => t0)
+            ..write('a.yaml', 'a');
+
+          final tree = await store.listTree();
+
+          expect(tree, {'a.yaml': 'W/${server.etagOf('a.yaml')}'});
+          expect(server.sent('PROPFIND'), hasLength(3));
+        });
+
+        test('a file dated after the server\'s Date counts as fresh', () async {
+          var now = t0.add(const Duration(seconds: 30));
+          server
+            ..clock = (() => now)
+            ..write('a.yaml', 'a');
+          now = t0;
+
+          expect(await store.listTree(), {'a.yaml': 'W/${server.etagOf('a.yaml')}'});
+        });
+
+        test('a file two seconds old is taken as listed', () async {
+          var now = t0;
+          server
+            ..clock = (() => now)
+            ..write('a.yaml', 'a');
+          now = t0.add(const Duration(seconds: 2));
+
+          expect(await store.listTree(), {'a.yaml': server.etagOf('a.yaml')});
+          expect(server.sent('PROPFIND'), hasLength(1));
         });
 
         test('a weak tag on a file the store ignores causes no wait', () async {
@@ -309,12 +367,70 @@ void main() {
           );
         });
 
-        test('the version of a put is the server\'s strong tag', () async {
+        test('the version of a put is the strong tag a read-back of the same '
+            'body gives', () async {
           final versions = await store.writeBatch([
             const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null),
           ]);
 
           expect(versions, {'a.yaml': server.etagOf('a.yaml')});
+          expect(server.sent('GET'), hasLength(1));
+        });
+
+        test('the read-back waits the settle delay after the last write', () async {
+          store = storeFor(server, withMarker: false, settleDelay: const Duration(milliseconds: 40));
+          final arrived = <String, DateTime>{};
+          server.beforeAnswer = (request) => arrived.putIfAbsent(request.method, DateTime.now);
+
+          await store.writeBatch([
+            const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null),
+          ]);
+
+          expect(
+            arrived['GET']!.difference(arrived['PUT']!),
+            greaterThanOrEqualTo(const Duration(milliseconds: 40)),
+          );
+        });
+
+        test('a write another client overwrote within the same second, under '
+            'the same tag, gives no version', () async {
+          server
+            ..clock = (() => t0)
+            ..keepsTagWithinSecond = true;
+          String? ours;
+          server.beforeAnswer = (request) {
+            if (request.method != 'GET') return;
+            ours ??= server.etagOf('a.yaml');
+            server.write('a.yaml', 'theirs');
+          };
+
+          final versions = await store.writeBatch([
+            const RemotePut(name: 'a.yaml', content: 'mine', expectedVersion: null),
+          ]);
+
+          expect(server.etagOf('a.yaml'), ours);
+          expect(versions, isEmpty);
+        });
+
+        test('an update the server gave the tag it replaced gives no version', () async {
+          var now = t0;
+          server
+            ..clock = (() => now)
+            ..keepsTagWithinSecond = true
+            ..write('a.yaml', 'v1');
+          final v1 = server.etagOf('a.yaml')!;
+          // A server whose clock stands still for the write: the listing and
+          // the read-back see the file settled, the PUT keeps its tag.
+          server.beforeAnswer = (request) =>
+              now = request.method == 'PUT' ? t0 : t0.add(const Duration(seconds: 5));
+
+          final versions = await store.writeBatch([
+            RemotePut(name: 'a.yaml', content: 'v2', expectedVersion: v1),
+          ]);
+
+          expect(server.content('a.yaml'), 'v2');
+          expect(server.etagOf('a.yaml'), v1);
+          expect(versions, isEmpty);
         });
 
         test('without an ETag from the PUT the version comes from a GET of the '
@@ -331,7 +447,6 @@ void main() {
         });
 
         test('a GET that shows another body gives no version', () async {
-          if (flavor != WebDavFlavor.apache) return;
           server.beforeAnswer = (request) {
             if (request.method == 'GET') server.write('a.yaml', 'theirs');
           };
@@ -356,7 +471,6 @@ void main() {
         });
 
         test('a failed GET gives no version and the batch still returns', () async {
-          if (flavor != WebDavFlavor.apache) return;
           server.answerOverride = (request) =>
               request.method == 'GET' ? http.Response('', 500) : null;
 

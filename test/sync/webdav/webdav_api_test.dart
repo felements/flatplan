@@ -181,7 +181,7 @@ void main() {
   });
 
   group('list', () {
-    test('asks for depth 1 and three properties by namespace', () async {
+    test('asks for depth 1 and four properties by namespace', () async {
       late http.Request seen;
       final api = _api((request) async {
         seen = request;
@@ -197,8 +197,44 @@ void main() {
           .single;
       expect(
         [for (final e in prop.childElements) '${e.namespaceUri} ${e.localName}'],
-        ['DAV: resourcetype', 'DAV: getetag', 'DAV: getcontentlength'],
+        ['DAV: resourcetype', 'DAV: getetag', 'DAV: getcontentlength', 'DAV: getlastmodified'],
       );
+    });
+
+    test('reads getlastmodified and the answer\'s Date as UTC, and leaves a '
+        'date that does not parse out', () async {
+      final body = '''<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:">
+<d:response><d:href>/dav/b/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+<d:response><d:href>/dav/b/a.yaml</d:href><d:propstat><d:prop><d:getetag>"a"</d:getetag><d:getlastmodified>Thu, 24 Dec 2026 10:00:05 GMT</d:getlastmodified></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+<d:response><d:href>/dav/b/b.yaml</d:href><d:propstat><d:prop><d:getetag>"b"</d:getetag><d:getlastmodified>yesterday</d:getlastmodified></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+<d:response><d:href>/dav/b/c.yaml</d:href><d:propstat><d:prop><d:getetag>"c"</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+</d:multistatus>''';
+      final api = _api(
+        (_) async => http.Response.bytes(
+          utf8.encode(body),
+          207,
+          headers: {'content-type': 'application/xml', 'date': 'Thu, 24 Dec 2026 10:00:07 GMT'},
+        ),
+      );
+
+      final listing = await api.list(Uri.parse('https://nas.local/dav/b/'));
+
+      final byName = {for (final c in listing.children) c.name: c};
+      expect(listing.date, DateTime.utc(2026, 12, 24, 10, 0, 7));
+      expect(byName['a.yaml']!.lastModified, DateTime.utc(2026, 12, 24, 10, 0, 5));
+      expect(byName['b.yaml']!.lastModified, isNull);
+      expect(byName['c.yaml']!.lastModified, isNull);
+    });
+
+    test('an answer without a Date, or with one that does not parse, has none', () async {
+      for (final headers in [<String, String>{}, {'date': 'soon'}]) {
+        final api = _api(
+          (_) async => http.Response.bytes(utf8.encode(_listing(['/dav/b/', '/dav/b/a.yaml'])), 207, headers: headers),
+        );
+
+        expect((await api.list(Uri.parse('https://nas.local/dav/b/'))).date, isNull);
+      }
     });
 
     test('reads an Apache listing', () async {

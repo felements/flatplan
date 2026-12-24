@@ -10,8 +10,14 @@ import 'webdav_settings.dart';
 /// - Every listing must hold the vault's marker file, so an empty mount
 ///   point, a recreated folder or another account's folder is an error and
 ///   never an empty vault.
-/// - Versions are ETags. A weak one is listed again after [settleDelay]; one
-///   still weak keeps its `W/`, so it never equals the later strong tag.
+/// - Versions are ETags, trusted only once the file's last change is old
+///   enough that no later write can share its second: Nextcloud keeps a
+///   file's ETag when it is rewritten within the second of its last write.
+///   A listed file changed less than [settledAge] before the listing's
+///   `Date`, or with a weak tag, is listed again after [settleDelay]; one
+///   still unsettled is handed out weak (`W/`), so it never equals the
+///   settled tag. A put's version comes from reading the file back once the
+///   write is [settleDelay] old.
 /// - Only visible `.yaml` and `.md` files are synced; anything else in the
 ///   folder is left alone.
 /// - Every write carries `If-Match` or `If-None-Match: *`, and a stale
@@ -20,14 +26,20 @@ class WebDavRemoteStore implements RemoteStore {
   /// The largest file the store reads.
   static const maxFileBytes = 4 * 1024 * 1024;
 
-  /// Listings after the first, while a synced file's tag is weak.
+  /// Listings after the first, while a synced file's tag is unsettled.
   static const _maxRelistings = 2;
+
+  /// How long before the listing's `Date` a file must have changed for its
+  /// tag to be taken as listed. Both dates are in whole seconds, so two of
+  /// them leave a second for the server to answer in.
+  static const settledAge = Duration(seconds: 2);
 
   final WebDavApi api;
   final WebDavSettings settings;
 
-  /// How long a weak tag is given to turn strong (Apache keeps one weak for
-  /// the second after a change).
+  /// How long a tag is given to settle: Apache keeps one weak for the
+  /// second after a change, and Nextcloud may keep a file's tag for a
+  /// rewrite within that second.
   final Duration settleDelay;
 
   WebDavRemoteStore({
@@ -87,8 +99,7 @@ class WebDavRemoteStore implements RemoteStore {
       }
     }
 
-    final versions = <String, String>{};
-    final toVerify = <String, String>{};
+    final written = <String, _Written>{};
     var created = false;
     for (final change in changes) {
       final name = change.name;
@@ -96,13 +107,9 @@ class WebDavRemoteStore implements RemoteStore {
       if (!isSyncedName(name)) continue;
       switch (change) {
         case RemotePut(:final content, :final expectedVersion):
-          final etag = await _put(name, content, expectedVersion);
+          await _put(name, content, expectedVersion);
           if (expectedVersion == null) created = true;
-          if (etag != null && !etag.startsWith('W/')) {
-            versions[name] = etag;
-          } else {
-            toVerify[name] = content;
-          }
+          written[name] = _Written(content, expectedVersion);
         case RemoteDelete(:final expectedVersion?):
           await _delete(name, expectedVersion);
         case RemoteDelete():
@@ -115,13 +122,12 @@ class WebDavRemoteStore implements RemoteStore {
     // a bare mount point: make sure the folder is still the vault's.
     if (created) await _checkMarker();
 
-    versions.addAll(await _verify(toVerify));
-    return versions;
+    return _verify(written);
   }
 
-  Future<String?> _put(String name, String content, String? expectedVersion) async {
+  Future<void> _put(String name, String content, String? expectedVersion) async {
     try {
-      return await api.put(
+      await api.put(
         settings.fileUri(name),
         utf8.encode(content),
         ifMatch: expectedVersion == null ? null : _strong(expectedVersion),
@@ -167,17 +173,21 @@ class WebDavRemoteStore implements RemoteStore {
     }
   }
 
-  /// The version of each put the server gave no strong tag for: a GET of
-  /// the same body with a strong tag, waiting [settleDelay] once for weak
-  /// ones. Anything else gives no version, and the engine settles that file
-  /// by content at its next pull; a failed GET never fails the batch.
-  Future<Map<String, String>> _verify(Map<String, String> written) async {
+  /// The version of each put: the strong tag of a GET of the same body,
+  /// sent once the writes are [settleDelay] old, so that any later write
+  /// falls in a later second and changes the tag. A weak tag is read again
+  /// once more after [settleDelay]. Another body (someone wrote in between,
+  /// maybe under the same tag), a tag still weak, or the very tag the write
+  /// replaced (the server kept it, so other devices would never see the
+  /// change) gives no version: the file stays dirty and the engine settles
+  /// it by content at its next pull. A failed GET never fails the batch.
+  Future<Map<String, String>> _verify(Map<String, _Written> written) async {
     final versions = <String, String>{};
     var pending = written;
     for (var round = 0; round < 2 && pending.isNotEmpty; round++) {
-      if (round > 0) await Future<void>.delayed(settleDelay);
-      final weak = <String, String>{};
-      for (final MapEntry(key: name, value: content) in pending.entries) {
+      await Future<void>.delayed(settleDelay);
+      final weak = <String, _Written>{};
+      for (final MapEntry(key: name, value: write) in pending.entries) {
         final DavGet got;
         try {
           got = await api.get(settings.fileUri(name));
@@ -185,10 +195,10 @@ class WebDavRemoteStore implements RemoteStore {
           continue;
         }
         final etag = got.etag;
-        if (etag == null || !_sameBytes(got.bytes, utf8.encode(content))) continue;
+        if (etag == null || !_sameBytes(got.bytes, utf8.encode(write.content))) continue;
         if (etag.startsWith('W/')) {
-          weak[name] = content;
-        } else {
+          weak[name] = write;
+        } else if (write.replaced == null || etag != _strong(write.replaced!)) {
           versions[name] = etag;
         }
       }
@@ -234,11 +244,26 @@ class WebDavRemoteStore implements RemoteStore {
       if ((entry.length ?? 0) > maxFileBytes) {
         throw WebDavFileUnusable(name: name, reason: WebDavFileProblem.tooLarge);
       }
-      tags[name] = etag;
-      if (entry.isWeak) weak.add(name);
+      if (entry.isWeak) {
+        tags[name] = etag;
+        weak.add(name);
+      } else if (_isFresh(entry.lastModified, listing.date)) {
+        tags[name] = 'W/$etag';
+        weak.add(name);
+      } else {
+        tags[name] = etag;
+      }
     }
     return _Listing(tags, weak);
   }
+
+  /// Whether a file changed at [lastModified] may still be rewritten under
+  /// its tag, judged against the listing's [date]. A date in the server's
+  /// future counts as fresh: the clocks disagree, and fresh is the side that
+  /// waits rather than trusts. Without both dates nothing can be judged, and
+  /// the tag is taken as listed.
+  static bool _isFresh(DateTime? lastModified, DateTime? date) =>
+      lastModified != null && date != null && date.difference(lastModified) < settledAge;
 
   static String _strong(String version) => version.startsWith('W/') ? version.substring(2) : version;
 
@@ -251,11 +276,19 @@ class WebDavRemoteStore implements RemoteStore {
   }
 }
 
+/// A put of [content] over the version [replaced] (null for a create).
+class _Written {
+  final String content;
+  final String? replaced;
+
+  const _Written(this.content, this.replaced);
+}
+
 class _Listing {
   /// Synced name → tag as listed (`W/` kept).
   final Map<String, String> tags;
 
-  /// The synced names whose tag is weak.
+  /// The synced names whose tag is weak or fresh: handed out with `W/`.
   final Set<String> weak;
 
   const _Listing(this.tags, this.weak);

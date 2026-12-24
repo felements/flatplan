@@ -181,6 +181,64 @@ void main() {
         expect(files.keys, ['a.yaml']);
       });
 
+      group('on a server that keeps a file\'s tag for a rewrite within the '
+          'same second', () {
+        SyncEngine deviceOn(Map<String, String> files, SyncJournal journal) => SyncEngine(
+          mirror: MemoryWorkspace(files: files),
+          remote: WebDavRemoteStore(
+            api: WebDavApi(client: server.client, username: 'alice', password: 'secret'),
+            settings: WebDavSettings(url: server.url, username: 'alice', marker: marker),
+            // 1.2 s of the server's clock, which runs 20 times faster.
+            settleDelay: const Duration(milliseconds: 60),
+          ),
+          journal: journal,
+          policy: ConflictPolicy(timestampOf: periodLastModified, now: () => fixedNow),
+        );
+
+        setUp(() {
+          server
+            ..clock = FakeWebDav.fastClock(start: DateTime.utc(2026, 12, 24, 10))
+            ..keepsTagWithinSecond = true;
+        });
+
+        test('an edit pushed right after the first push reaches the other device', () async {
+          final otherFiles = <String, String>{};
+          final otherJournal = SyncJournal();
+          final first = deviceOn(files, journal);
+          final other = deviceOn(otherFiles, otherJournal);
+
+          await app.writeString('a.yaml', period('2026-12-01T00:00:00'));
+          expect(await first.push(), isNull);
+          expect(await other.pull(), isNull);
+          await app.writeString('a.yaml', period('2026-12-02T00:00:00', note: 'edited'));
+          expect(await first.push(), isNull);
+          expect(await other.pull(), isNull);
+
+          expect(otherFiles['a.yaml'], period('2026-12-02T00:00:00', note: 'edited'));
+        });
+
+        test('another client\'s write in the second of a push is kept as well '
+            'as the push', () async {
+          var clientWrote = false;
+          server.beforeAnswer = (request) {
+            // Right after the PUT: the marker check of the create.
+            if (clientWrote || request.method != 'PROPFIND' || request.headers['Depth'] != '0') return;
+            clientWrote = true;
+            server.write('a.yaml', period('2026-12-03T00:00:00', note: 'theirs'));
+          };
+          final device = deviceOn(files, journal);
+
+          await app.writeString('a.yaml', period('2026-12-02T00:00:00', note: 'mine'));
+          await device.push();
+          await device.push();
+
+          expect(clientWrote, isTrue);
+          final contents = files.values.toList();
+          expect(contents, contains(period('2026-12-02T00:00:00', note: 'mine')));
+          expect(contents, contains(period('2026-12-03T00:00:00', note: 'theirs')));
+        });
+      });
+
       test('weak tags settle within one push', () async {
         server.weakAnswers = 1;
         await app.writeString('a.yaml', period('2026-12-01T00:00:00'));

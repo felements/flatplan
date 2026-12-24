@@ -2,6 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **As built:** where the code differs from this plan (names, a file's
+> place, the same-second tag rule found by the integration run), the
+> design's section 12, "Changes made while building", records it; the
+> items below are corrected to match.
+
 **Goal:** A `webdav` vault kind: a folder on Nextcloud, ownCloud, a NAS or any
 standard WebDAV server, synced file by file through the existing engine.
 
@@ -48,9 +53,11 @@ integration targets.
    Cyrillic) in the address and in file names: the same file must be found
    by PROPFIND, GET and PUT. Pinned in Task 2 (URL building) and Task 3
    (href decoding), and end to end in Task 8.
-2. **A listing taken within a second of another device's write** (weak tag):
-   the store must not adopt it as a strong version. Pinned in Task 4
-   (`listTree` settles; still weak keeps `W/`).
+2. **A listing taken within a second of another device's write** (weak tag,
+   or on Nextcloud a strong tag a rewrite in that second keeps): the store
+   must not adopt it as a settled version. Pinned in Task 4 (`listTree`
+   settles weak and fresh tags; still unsettled keeps `W/`; a put's version
+   comes from a read-back a settle delay after the write).
 3. **The vault folder emptied under the app** (unmounted disk, recreated
    folder, another account): no mirror deletion, edits stay dirty. Pinned in
    Task 4's engine scenario.
@@ -346,9 +353,17 @@ Expected: PASS; check shows missing translations only, no bugs.
     RemoteConflict'`, `'409 on put is WebDavFolderMissing'` (Apache),
     `'404 on put is WebDavFolderMissing'` (Nextcloud),
     `'401 on put is WebDavWriteRefused(401)'` (Apache read-only)
-  - `'a strong ETag from PUT is the version'` (Nextcloud)
+  - `'the version of a put is the strong tag a read-back of the same body
+    gives'` and `'the read-back waits the settle delay after the last write'`
+    (both flavours: the PUT's own ETag is never used, it is given in the
+    second of the write)
   - `'without an ETag the version comes from a GET of the same body'`
     (Apache)
+  - with the fake's clock: `'a file changed less than two seconds before
+    the listing is listed again until it is older'`, `'a write another
+    client overwrote within the same second, under the same tag, gives no
+    version'`, `'an update the server gave the tag it replaced gives no
+    version'`
   - `'a GET with another body gives no version'` (`beforeAnswer` writes
     the file between PUT and GET); `'a failed GET gives no version and the
     batch still returns'`
@@ -427,9 +442,9 @@ Expected: PASS; check shows missing translations only, no bugs.
 - Consumes: `WebDavApi`, `WebDavSettings`, `probeWebDavWrites`,
   `ConnectStep`, the Task 1 problems.
 - Produces:
-  - `typedef WebDavApiFactory = WebDavApi Function({required WebDavSettings settings, required String username, required String password})`
+  - `typedef WebDavApiFactory = WebDavApi Function({required WebDavSettings settings, required String password})` (the user name travels in the settings)
   - `@Riverpod(keepAlive: true) WebDavApiFactory webDavApiFactory(Ref ref)`
-  - `enum WebDavFolderKind { missing, empty, periodFiles }`;
+  - `enum WebDavFolderKind { missing, empty, files }`;
     `class WebDavFolderState { kind, periodCount, otherCount, first, last, String? get detail }`
   - `class WebDavConnectController extends ChangeNotifier` with
     `WebDavConnectController({required WebDavApiFactory apiFactory, WebDavSettings? existing, String Function(int hexDigits)? randomHex, Duration settleDelay})`;
@@ -513,21 +528,22 @@ Expected: PASS; check shows missing translations only, no bugs.
   from `WebDavSettings.locationLine`).
 
 - [ ] **Step 0: The journal reset and the removal fix** (own test cycle)
-  - Create `lib/src/providers/sync_reset.dart`:
-    `Future<void> restartSyncFromScratch(Ref ref, String vaultId)`. Open
-    vault: under `engine.lock`, clear `journal.baseline`, add every
+  - Create `lib/src/sync/sync_reset.dart`:
+    `Future<void> restartSyncFromScratch({required String vaultId, required AppPaths paths, SyncScheduler? openScheduler})`. Open
+    vault (`openScheduler` given): under `engine.lock`, clear `journal.baseline`, add every
     `engine.mirror.listFiles()` name to `journal.dirty`, `save()`. Closed
     vault: the same on `SyncJournal.load(paths.journalFor(id))` and the
     names in `paths.mirrorFor(id)`.
   - `SyncScheduler.whenIdle()`: completes when no run is in flight.
     `Vaults.remove` awaits it after `dispose()`, before deleting the private
     area.
-  - Tests: `test/sync_reset_test.dart` (`'an open vault's journal is reset
+  - Tests: `test/sync/sync_reset_test.dart` (`'an open vault's journal is reset
     under its lock'`, `'a closed vault's sync.json is reset'`, `'after a
     reset an empty folder deletes nothing and gets every file'` with
     `FakeWebDav`); `test/sync/sync_scheduler_test.dart` `'whenIdle waits for
-    the running sync'`; `test/vaults_provider_test.dart` `'removing a vault
-    waits for its sync before deleting the mirror'`.
+    the running sync'`; `test/open_vault_provider_test.dart` `'removing a
+    remote vault whose push outlasts the flush deletes its mirror only once
+    the push is done'`.
   - Commit `fix: let a vault's sync finish before its mirror is deleted`
     and `feat: restart a vault's sync from scratch`.
 

@@ -24,7 +24,9 @@ Three rules carry the safety:
   the marker the vault was created with. A missing folder, an unmounted disk
   behind an empty mount directory, a folder deleted and recreated, or another
   account's folder therefore fails the listing and never empties the mirror.
-- **Versions are strong ETags.** A weak ETag is waited out; writes carry
+- **Versions are settled strong ETags.** A weak ETag, or one whose file
+  changed less than two seconds before, is waited out (Nextcloud keeps a
+  file's ETag when it is rewritten within the same second); writes carry
   `If-Match` or `If-None-Match: *`, and the connect check proves that the
   server honours both, in refusing and in accepting.
 - **Only FlatPlan's own kinds of file are synced:** visible `.yaml` and `.md`
@@ -79,7 +81,7 @@ Each takes the option that cannot lose data. The mechanisms are in sections
 | Question | Decision | Why |
 |---|---|---|
 | Is the folder still the vault? | **A marker file, `.flatplan-vault-<16 hex>`**, made or adopted at connect, named in the settings, required in every listing. | An empty, well-formed listing (unmounted disk, recreated folder, another account's folder) would make the engine delete the mirror, and could later overwrite an edit (review finding). |
-| Version | **The ETag as the server lists it.** A weak tag is listed again after a wait; one still weak keeps its `W/`, and a write to such a file is refused with a problem of its own. | Apache marks a tag weak for the second after a change. In that second a same-size rewrite on a coarse-time file system can keep the tag, so a weak tag is never adopted as if strong. |
+| Version | **The ETag as the server lists it, once settled.** A weak tag, or the tag of a file whose `getlastmodified` is less than two seconds before the listing's `Date`, is listed again after a wait; one still unsettled is handed out with `W/`, and a write to such a file is refused with a problem of its own. A put's version is read back once the write is a settle delay old. | Apache marks a tag weak for the second after a change. Nextcloud gives no such sign but keeps a file's tag when it is rewritten within the same second (found by the integration run, section 12), so a tag names one content only once the second of its file's last change is over. |
 | Absent ETag on a file | **An error** (`WebDavVersionMissing`). | Without a version neither a remote change nor a stale write can be seen. |
 | Upload without an ETag | **Fetch with GET; adopt the tag only when the body equals what was written and the tag is strong.** Otherwise no version. | Binds the tag to the content. A tag adopted from a PROPFIND could belong to another device's write. |
 | Server that ignores, or never satisfies, preconditions | **Refused at connect** by a probe of refusals and acceptances. | Ignoring them loses data; never satisfying them makes every update a conflict. |
@@ -222,11 +224,16 @@ vault folder.
    `WebDavVersionMissing(name)`), a name `assertSafeName` accepts, and a
    `getcontentlength` of at most 4 MiB when the server gives one (else
    `WebDavFileUnusable(name, reason)`). Every other entry is ignored.
-4. If a synced file's tag is weak, wait `settleDelay` (1.2 s) and list
-   again, at most twice; each listing replaces the previous one whole, steps
-   1–3 included. Ignored entries never cause a wait. A tag still weak keeps
-   its `W/`, so it never equals the later strong tag and the file is read
-   again then.
+4. A synced file is **unsettled** when its tag is weak, or when its
+   `getlastmodified` is less than two seconds before the listing's `Date`
+   header (both in whole seconds; a date after `Date` counts as unsettled,
+   since the clocks disagree). While one is, wait `settleDelay` (1.2 s) and
+   list again, at most twice; each listing replaces the previous one whole,
+   steps 1–3 included. Two waits put any listing at least two seconds past
+   the change. Ignored entries never cause a wait. A tag still unsettled is
+   handed out with `W/` (a weak one keeps its own), so it never equals the
+   later settled tag and the file is read again then. Without both dates
+   nothing can be judged and the tag is taken as listed.
 
 Result: `name → tag` for the synced files. The marker never appears in it,
 so the engine never mirrors, writes or deletes it.
@@ -263,11 +270,16 @@ engine's baseline uses the listing's version. 404 →
    `WebDavVaultMarkerMissing` before returning versions. A create with
    `If-None-Match: *` is the one write that succeeds in a bare mount point,
    so this catches a disk unmounted between the listing and the batch.
-5. A put's new version: the `ETag` of its answer when strong. Otherwise,
-   after all requests, each such file is fetched with GET; if any tag is weak,
-   wait `settleDelay` once and fetch those again. Equal body and strong tag →
-   that tag; anything else (another body, a tag still weak, a failed GET) →
-   no version. A failed GET never fails the batch.
+5. A put's new version is never the `ETag` of its answer, which is given in
+   the very second of the write. After all requests, wait `settleDelay`,
+   then fetch every put file with GET: any write after that GET falls in a
+   later second than ours and changes the tag, whatever the server's clock
+   says. If any tag is weak, wait `settleDelay` once more and fetch those
+   again. Equal body and a strong tag other than the one the write replaced
+   → that tag; anything else → no version: another body (someone wrote in
+   between, maybe under the same tag), a tag still weak, the replaced tag
+   itself (the server kept it, so other devices would never see the change),
+   or a failed GET. A failed GET never fails the batch.
 
 With no version back, the engine keeps the name dirty and settles it by
 content at its next pull (pull step 3).
@@ -496,12 +508,16 @@ All with fakes, no network.
   401 for a read-only account) and a Nextcloud flavour (strong ETag on PUT,
   404 for a missing parent, the empty answer for another user's root):
   marker required; only visible `.yaml` and `.md` files synced; collections
-  skipped; weak tags settled and, still weak, kept with `W/`; a write to a
-  file still weak refused unsent; unusable files; the five stale cases with
-  no request sent; preconditions sent; 412, 404, 409 and refusal mapping; the
-  marker checked after a create; versions from the PUT, from the verifying
-  GET after settling, and none when the GET shows another body, stays weak or
-  fails; a partial batch.
+  skipped; weak tags settled and, still weak, kept with `W/`; with the
+  fake's clock, a file changed less than two seconds before the listing
+  listed again, one that stays fresh handed out with `W/`, one dated in the
+  server's future fresh; a write to a file still weak refused unsent;
+  unusable files; the five stale cases with no request sent; preconditions
+  sent; 412, 404, 409 and refusal mapping; the marker checked after a
+  create; versions from the read-back GET a settle delay after the write,
+  and none when the GET shows another body (also under the same tag, with
+  the fake keeping a tag within its second, as Nextcloud does), stays weak,
+  shows the replaced tag, or fails; a partial batch.
 - Engine scenarios over `FakeWebDav`, as `gitea_engine_test.dart`: first
   pull; push; remote edit; conflict copy; remote delete; a partial push
   healed by the next pull; a partial push followed by an edit of a file that
@@ -509,7 +525,9 @@ All with fakes, no network.
   **an emptied folder without the marker keeps the mirror, and an edit made
   meanwhile stays dirty**; a missing folder keeps the mirror; after "use
   this folder" on an empty folder, nothing is deleted and every file is
-  pushed again.
+  pushed again; on a server that keeps a tag within its second, an edit
+  pushed right after the first push reaches the other device, and another
+  client's write in the second of a push is kept as well as the push.
 - Probe: each outcome (`hidesDotFiles` included, and a PUT tag that differs
   from the listed one); cleanup on every path; a leftover reported.
 - Controller: happy path with a new marker and with an adopted one; two
@@ -557,7 +575,7 @@ lists in the three `*_vault_form_test.dart` files; and
   page). The script's kind-keyed helpers become target-keyed for these two.
 - `servers.json`: `base_url` is the DAV root, `username` and `password` the
   `flat` credentials, `token` empty; `read_only_username` and
-  `read_only_password` for Apache's `reader`; `other_user` for Nextcloud.
+  `read_only_password` for Apache's `reader`; `other_username` for Nextcloud.
   Every variable the script reads is set for every target, so `set -u`
   holds.
 - The git-shaped `store_contract.dart` (branch, head, a missing folder that
@@ -638,9 +656,19 @@ New for the journal reset: `lib/src/providers/sync_reset.dart`.
   Nextcloud locks files while it writes them. Only `LOCK` would close it
   everywhere (rejected above).
 - **Coarse file times.** Apache's tag is size plus modification time, and
-  settling waits out its one weak second. A file system whose time ticks
-  more coarsely than that (FAT, two seconds) can still give two same-size
-  writes in one tick the same tag.
+  settling waits out its one weak second. Nextcloud keeps a file's tag while
+  its modification time, in whole seconds, is unchanged. Settling (two
+  seconds for a listing, a settle delay after a write) covers both. A file
+  system whose time ticks more coarsely than that (FAT, two seconds) can
+  still give two writes in one tick the same tag.
+- **Clocks the store cannot judge.** A listing is judged by the server's own
+  `Date` against `getlastmodified`. A server that sends neither is trusted
+  as listed. A server whose files are dated in its own future (external
+  storage with a clock ahead) keeps them unsettled until that time passes:
+  pulls read them again, and an update to one waits
+  (`WebDavVersionsWeak`). A client that sets a file's time explicitly (the
+  Nextcloud desktop client's `X-OC-Mtime`) to the time it already had can
+  keep its tag across a change; FlatPlan cannot see that.
 - **A deleted marker** stops the vault until the user mounts the disk or
   chooses "Use this folder for this vault"; the changes not yet synced stay
   in the vault meanwhile.
@@ -661,6 +689,37 @@ New for the journal reset: `lib/src/providers/sync_reset.dart`.
 - Exact names of private helpers and the fake server's knobs.
 - The text of the marker file.
 - How many plural forms the English keys spell.
+
+## 12. Changes made while building
+
+- **Same-second tags (found by the first integration run).** On Nextcloud
+  35.0.4 a rewrite within the second of a file's last write kept its strong
+  tag: `"v1"` and `"theirs"` written back to back answered the same
+  `ETag`, and only a write two seconds later changed it. Two integration
+  tests failed on it: a stale delete went through, and a second device
+  never pulled an edit pushed right after the first push. The listing
+  therefore treats a file changed less than two seconds before its `Date`
+  as unsettled (section 3, listing step 4), and a put's version always
+  comes from a read-back a settle delay after the write (writing step 5).
+  Pushes take about a settle delay longer; a pull waits only for a file
+  changed in the last two seconds. The probe needs no new check: the store
+  copes with such servers instead of refusing them.
+- `WebDavApiFactory` takes the settings and the password; the user name
+  travels in the settings.
+- The folder states are `missing`, `empty` and `files` (the plan's
+  `periodFiles` became `files`).
+- `restartSyncFromScratch` lives in `sync/sync_reset.dart`: it acts on the
+  journal and the mirror, below the providers.
+- The test of removing a vault while it syncs is in
+  `test/open_vault_provider_test.dart`, next to the other registry tests.
+- A redirect is offered as "Use this address" only to the same host, with
+  the same scheme and port or from `http` to `https`, judged on the
+  normalised address, which is also the one shown and used. `?` and `#` in
+  the authority are refused before the user info is stripped, so the
+  address judged is the address connected to.
+- The connect controller works on a snapshot of the settings for each
+  action and drops the answer of an action the form has moved past, so a
+  slow answer for an old address never lands on a new one.
 
 ## Appendix: verified against live servers
 
@@ -691,7 +750,11 @@ Apache 2.4.72:
 Nextcloud 35.0.4:
 
 - `PUT` answers with a strong `ETag` (and `OC-ETag`) equal to PROPFIND's
-  `getetag` and GET's `ETag`. Every write changes it.
+  `getetag` and GET's `ETag`. A write changes it, except a rewrite within
+  the same second as the file's last write, which keeps it even when the
+  body and size change (seen by the integration run; the probe above wrote
+  each file once). The file scanner reuses the cached ETag while the
+  storage's modification time, in whole seconds, is unchanged.
 - `If-None-Match: *` on an existing file, a wrong `If-Match` (PUT and DELETE),
   the `W/` form, and `If-Match` on a missing file: 412. The right tag: 204.
 - `PUT` into a missing folder: 404. `PROPFIND` of a missing folder: 404; of a

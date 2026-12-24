@@ -22,11 +22,15 @@ class DavEntry {
   /// `getcontentlength`, when the server gave it.
   final int? length;
 
+  /// `getlastmodified`, when the server gave a date that parses.
+  final DateTime? lastModified;
+
   const DavEntry({
     required this.segments,
     required this.isCollection,
     this.etag,
     this.length,
+    this.lastModified,
   });
 
   /// The last segment: a file's or folder's own name.
@@ -45,7 +49,11 @@ class DavListing {
   /// The entries directly in [folder], files and folders.
   final List<DavEntry> children;
 
-  const DavListing({required this.folder, required this.children});
+  /// The answer's `Date` header: the server's clock when it answered, to
+  /// hold [DavEntry.lastModified] against. Null when absent or unparsable.
+  final DateTime? date;
+
+  const DavListing({required this.folder, required this.children, this.date});
 }
 
 class DavGet {
@@ -68,7 +76,7 @@ class WebDavApi {
   static const _propfindBody =
       '<?xml version="1.0" encoding="utf-8"?>'
       '<d:propfind xmlns:d="DAV:"><d:prop>'
-      '<d:resourcetype/><d:getetag/><d:getcontentlength/>'
+      '<d:resourcetype/><d:getetag/><d:getcontentlength/><d:getlastmodified/>'
       '</d:prop></d:propfind>';
 
   final http.Client client;
@@ -91,7 +99,7 @@ class WebDavApi {
   /// The folder at [folder] and the entries directly in it. Every entry must
   /// be the folder itself or one segment below it, each name once.
   Future<DavListing> list(Uri folder) async {
-    final entries = await _propfind(folder, depth: '1');
+    final (entries, date) = await _propfind(folder, depth: '1');
     final base = _segmentsOf(folder);
     DavEntry? self;
     final children = <DavEntry>[];
@@ -111,12 +119,12 @@ class WebDavApi {
       }
     }
     if (self == null) throw _unexpected('the folder itself is not listed');
-    return DavListing(folder: self, children: children);
+    return DavListing(folder: self, children: children, date: date);
   }
 
   /// The entry at [uri] alone.
   Future<DavEntry> stat(Uri uri) async {
-    final entries = await _propfind(uri, depth: '0');
+    final (entries, _) = await _propfind(uri, depth: '0');
     final target = _segmentsOf(uri);
     if (entries.length != 1 || !_sameSegments(entries.single.segments, target)) {
       throw _unexpected('the answer is not about ${target.join('/')}');
@@ -159,7 +167,8 @@ class WebDavApi {
     await _send('MKCOL', folder);
   }
 
-  Future<List<DavEntry>> _propfind(Uri uri, {required String depth}) async {
+  /// The answer's entries, and its `Date` header.
+  Future<(List<DavEntry>, DateTime?)> _propfind(Uri uri, {required String depth}) async {
     final response = await _send(
       'PROPFIND',
       uri,
@@ -172,7 +181,20 @@ class WebDavApi {
     if (response.statusCode != 207) {
       throw _unexpected('HTTP ${response.statusCode} instead of a multistatus');
     }
-    return _parseMultistatus(uri, response.bodyBytes);
+    return (_parseMultistatus(uri, response.bodyBytes), _dateOf(response.headers['date']));
+  }
+
+  /// An HTTP date (RFC 9110: the IMF-fixdate form or the two obsolete ones),
+  /// in UTC; null when absent or unparsable.
+  static DateTime? _dateOf(String? value) {
+    if (value == null) return null;
+    try {
+      return HttpDate.parse(value.trim());
+    } on HttpException {
+      return null;
+    } on FormatException {
+      return null;
+    }
   }
 
   List<DavEntry> _parseMultistatus(Uri request, List<int> body) {
@@ -219,6 +241,7 @@ class WebDavApi {
     var collection = false;
     String? etag;
     int? length;
+    DateTime? lastModified;
     for (final propstat in propstats) {
       final status = propstat.getElement('status', namespaceUri: _dav)?.innerText ?? '';
       if (!RegExp(r'^\S+\s+200\b').hasMatch(status.trim())) continue;
@@ -231,8 +254,15 @@ class WebDavApi {
       etag ??= _tagOf(prop.getElement('getetag', namespaceUri: _dav)?.innerText);
       final size = prop.getElement('getcontentlength', namespaceUri: _dav)?.innerText.trim();
       if (size != null && size.isNotEmpty) length ??= int.tryParse(size);
+      lastModified ??= _dateOf(prop.getElement('getlastmodified', namespaceUri: _dav)?.innerText);
     }
-    return DavEntry(segments: segments, isCollection: collection, etag: etag, length: length);
+    return DavEntry(
+      segments: segments,
+      isCollection: collection,
+      etag: etag,
+      length: length,
+      lastModified: lastModified,
+    );
   }
 
   /// [path]'s segments, each `%XX` read as a byte and the bytes as UTF-8; a
