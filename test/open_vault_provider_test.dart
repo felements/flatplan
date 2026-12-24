@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -370,6 +371,36 @@ void main() {
 
     await container.read(vaultsProvider.notifier).remove('r');
     await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect((await remote.listTree()).keys, contains('new.yaml'));
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  test('removing a remote vault whose push outlasts the flush deletes its '
+      'mirror only once the push is done', () async {
+    container = makeContainerWithRealVaults(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(openVaultProvider, (_, _) {});
+    final open = await container.read(openVaultProvider.future);
+    await pullLanded();
+    final gate = Completer<void>();
+    remote.onWriteBatch = () => gate.future;
+    await open.workspace!.writeString('new.yaml', 'n');
+
+    var removed = false;
+    final removing = container.read(vaultsProvider.notifier).remove('r').then((_) => removed = true);
+    // Longer than the 200 ms switch timeout: the flush has given up.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(removed, isFalse);
+    expect(File(p.join(paths.mirrorFor('r'), 'new.yaml')).existsSync(), isTrue);
+
+    gate.complete();
+    await removing;
 
     expect((await remote.listTree()).keys, contains('new.yaml'));
     expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);

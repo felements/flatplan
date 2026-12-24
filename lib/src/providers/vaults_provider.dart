@@ -122,6 +122,10 @@ class Vaults extends _$Vaults {
       if (scheduler != null) {
         await scheduler.flushBeforeSwitch();
         scheduler.dispose();
+        // The flush gives up after a few seconds, but a push it started
+        // goes on reading the mirror: deleting the mirror under it would
+        // read as deleted files and push those deletions.
+        await scheduler.whenIdle();
       }
     }
 
