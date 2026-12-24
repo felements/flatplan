@@ -122,10 +122,31 @@ class DirectoryWorkspace implements VaultWorkspace {
   static bool isTemporaryName(String name) =>
       name.startsWith(_tempPrefix) && name.endsWith(_tempSuffix);
 
-  static String _temporaryName() {
+  /// The name of the file a temporary file was written for, or null when
+  /// its name does not carry one (a target too long to fit beside it).
+  static String? targetOfTemporary(String name) {
+    if (!isTemporaryName(name)) return null;
+    final inner = name.substring(
+      _tempPrefix.length,
+      name.length - _tempSuffix.length,
+    );
+    final mark = inner.indexOf(_targetMark);
+    if (mark < 0 || mark == inner.length - 1) return null;
+    return inner.substring(mark + 1);
+  }
+
+  static const _targetMark = '~';
+  static const _maxTargetInName = 200;
+
+  /// `.flatplan-<random>~<target>.tmp`: the target is kept in the name, so a
+  /// file a crash leaves behind still says which file it was meant to be.
+  static String _temporaryName(String target) {
     final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     final noise = _random.nextInt(1 << 32).toRadixString(36);
-    return '$_tempPrefix$stamp$noise$_tempSuffix';
+    final carried = target.length <= _maxTargetInName
+        ? '$_targetMark$target'
+        : '';
+    return '$_tempPrefix$stamp$noise$carried$_tempSuffix';
   }
 
   Future<T> _guarded<T>(Future<T> Function() action) =>
@@ -170,7 +191,7 @@ class DirectoryWorkspace implements VaultWorkspace {
     assertSafeName(name);
     return _guarded(() async {
       await _ensureFolder();
-      final temp = await _writeTemporary(content);
+      final temp = await _writeTemporary(name, content);
       await changeListener?.onChanged(name);
       await _replace(temp, _file(name));
     });
@@ -185,7 +206,7 @@ class DirectoryWorkspace implements VaultWorkspace {
     assertSafeName(name);
     return _guarded(() async {
       await _ensureFolder();
-      final temp = await _writeTemporary(content);
+      final temp = await _writeTemporary(name, content);
       final target = _file(name);
       if (expected == null) {
         try {
@@ -228,9 +249,10 @@ class DirectoryWorkspace implements VaultWorkspace {
     await dir.create(recursive: true);
   }
 
-  /// [content] in a new temporary file of the folder, flushed to disk.
-  Future<File> _writeTemporary(String content) async {
-    final temp = File(p.join(path, _temporaryName()));
+  /// [content] in a new temporary file of the folder for [target], flushed
+  /// to disk.
+  Future<File> _writeTemporary(String target, String content) async {
+    final temp = File(p.join(path, _temporaryName(target)));
     try {
       await temp.writeAsString(content, flush: true);
     } catch (_) {

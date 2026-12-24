@@ -75,6 +75,46 @@ void main() {
       expect(DirectoryWorkspace.isTemporaryName('.flatplan-x.yaml'), isFalse);
     });
 
+    test('a temporary file names the file it was written for', () {
+      expect(
+        DirectoryWorkspace.targetOfTemporary(
+          '.flatplan-ab12~2026-12-december.yaml.tmp',
+        ),
+        '2026-12-december.yaml',
+      );
+      expect(
+        DirectoryWorkspace.targetOfTemporary('.flatplan-ab12.tmp'),
+        isNull,
+      );
+      expect(
+        DirectoryWorkspace.targetOfTemporary('.flatplan-ab12~.tmp'),
+        isNull,
+      );
+      expect(DirectoryWorkspace.targetOfTemporary('a.yaml'), isNull);
+    });
+
+    test(
+      'a write in progress carries its target in the temporary name',
+      () async {
+        final names = <String>[];
+        final ws = DirectoryWorkspace(
+          tempDir.path,
+          changeListener: _CallbackListener((_) {
+            names.addAll(rawNames(tempDir.path));
+          }),
+        );
+
+        await ws.writeString('2026-12-december.yaml', 'x');
+
+        final temps = names.where(DirectoryWorkspace.isTemporaryName).toList();
+        expect(temps, hasLength(1));
+        expect(
+          DirectoryWorkspace.targetOfTemporary(temps.single),
+          '2026-12-december.yaml',
+        );
+      },
+    );
+
     test('lists a temporary file left by a crash once it is old', () async {
       final ws = DirectoryWorkspace(tempDir.path);
       final old = File(p.join(tempDir.path, '.flatplan-old.tmp'))

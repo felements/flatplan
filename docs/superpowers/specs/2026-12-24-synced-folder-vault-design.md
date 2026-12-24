@@ -67,12 +67,15 @@ Each picks the option that cannot lose data.
    auto-disposed when the category screen closes, and its timer then fires
    on a disposed `ref`; and a reload has no way to reach another holder's
    timer.
-3. **Edits merge fields into the period on screen.** The category and planned
-   payment dialogs today pass a whole object captured when the dialog opened.
-   Once the screen can reload under an open dialog, that would write the old
-   expense lists back. `updateCategory` and `updatePlannedExpense` take only
-   the fields a dialog edits; expense lists and check-offs come from the
-   period on screen.
+3. **A dialog's edit is applied as the fields the person changed.** The
+   category and planned payment dialogs today pass a whole object captured
+   when the dialog opened. Once the screen can reload under an open dialog,
+   that would write the old expense lists, and any field another device
+   changed meanwhile, back. `updateCategory` and `updatePlannedExpense` take
+   the dialog's snapshot and its result, and copy onto the category on screen
+   only the fields that differ between the two; expense lists and check-offs
+   always come from the period on screen. If the category or payment was
+   deleted elsewhere meanwhile, the edit is not applied and the dialog says so.
 4. **The main file of a period with copies is the one with the shortest name,
    then the first in code-unit order.** Every sync client we know of makes its
    copy by adding to the original name (Syncthing `.sync-conflict-…`, Dropbox
@@ -98,16 +101,22 @@ Each picks the option that cannot lose data.
    It may be another program's write in progress. FlatPlan reads it again a
    few times; if it stays unreadable, the file is left alone and the app's
    version goes to a side file.
-9. **A missing user-picked folder is "vault unavailable", never "empty".** The
-   workspace does not recreate it, the check re-resolves the vault so the
-   existing "folder missing" screen shows, and the vault reopens by itself when
-   the window regains focus with the folder back. If every period file vanishes
-   at once from a folder that is still there (an empty mount point), the check
-   keeps what is on screen rather than reloading an empty vault.
-10. **A leftover temporary file is never deleted automatically, and it is
-    announced.** It exists only after a crash in the middle of a write and may
-    hold the newest version. Listings skip it; the copy list names it once it
-    is a minute old.
+9. **A user-picked folder that is missing, or whose period files all vanished
+   at once, is "unavailable", never "empty".** An unplugged disk leaves no
+   folder; an unmounted share often leaves an empty directory, the mount point.
+   In both states nothing is written into the folder: saves wait, loads report
+   the vault unavailable, and the check does not save first. The repository is
+   not rebuilt, so what waits stays with it, and the vault comes back by itself
+   once a check sees its files again. A one-period vault whose only file was
+   deleted on purpose looks the same; it stays unavailable until the app is
+   restarted or the vault is opened again, which costs a restart, never data.
+10. **A temporary file a crash left behind is kept as a side file.** It may
+    hold the newest version of a period. Its name carries the name of its
+    target, and once it is a minute old a load copies its content to a
+    `.conflict-` side file and only then removes it, so it is announced like
+    any other copy and, in a remote vault, reaches the remote where the person
+    can delete it. A leftover that does not read as a period is left alone and
+    stays hidden.
 11. **The check on focus also runs for remote vaults' mirrors**, and remote
     pulls reuse the same reload, which now also refreshes the category screen.
     The folder watch runs only for local vaults: only the sync engine writes a
@@ -115,6 +124,12 @@ Each picks the option that cannot lose data.
 12. **Waiting edits are written when the app loses focus, goes to the
     background or is asked to quit**, so a phone killing the app or a window
     closed within 500 ms of an edit loses nothing.
+13. **An edit that cannot be saved is kept in the app's own area**
+    (`<app support>/vaults/<vault id>/unsaved.json`) with the file version it
+    was made from, and saved from there when the vault next opens: after a
+    restart, a vault switch, or a rebuild of the repository. It is then saved
+    like any other edit: cleanly if the file still holds that version, with a
+    side file otherwise.
 
 ## Approaches considered
 
@@ -192,7 +207,8 @@ Future<bool> writeStringIf(String name, String content, {required String? expect
 Stream<void> watch();
 
 /// Files a write left behind when the app stopped in the middle of it,
-/// older than [age]. They never appear in [listFiles].
+/// older than [age]. They never appear in [listFiles]; readString and delete
+/// accept them.
 Future<List<String>> listInterruptedWrites({Duration age = const Duration(minutes: 1)});
 ```
 
@@ -202,8 +218,10 @@ Future<List<String>> listInterruptedWrites({Duration age = const Duration(minute
   is outside the app's own area). Then a missing folder is an error,
   `WorkspaceFolderMissing(path)`, from `listFiles` and every write, instead of
   an empty list and a new folder.
-- `writeString` and `writeStringIf` write `.flatplan-<random>.tmp` in the
-  vault folder, flush it, and rename it over the target. On Linux, macOS,
+- `writeString` and `writeStringIf` write `.flatplan-<random>~<target>.tmp`
+  in the vault folder (without `~<target>` when the name would pass 200
+  characters), flush it, and rename it over the target.
+  `DirectoryWorkspace.targetOfTemporary(name)` reads the target back. On Linux, macOS,
   Android and iOS the rename is atomic on one file system (POSIX `rename`); on
   Windows Dart's `File.rename` replaces the target in one call, which this
   session cannot test (the registry's `vaults.json` write already relies on
@@ -250,16 +268,22 @@ save of a descendant finds that revision first, and if the file has meanwhile
 gone back to an older version of ours, someone reverted it, and treating that
 as a conflict keeps both. Memory stays bounded by the edits since the last
 save. The repository only accepts revisions of its own `location`, so a period
-of one vault never counts as clean in another.
+of one vault never counts as clean in another, and it refuses to save a period
+whose revisions all belong to another vault (a programming error, raised at
+once). Each notifier keeps the repository its state was loaded from and
+registers edits there, so an edit made in the instant after a vault switch goes
+to the vault it was made in.
 
 The invariant the notifiers keep: a period passed to `updatePeriod` is built
 from `state.value` in the same synchronous turn, and `updatePeriod` records it
 with `markEdited(state.value, updated)`. `updateDetails` and the
-`CurrentPeriod` edit methods do the same. `updateCategory(Category)` copies
-`name`, `description`, `type`, `limit`, `isDailyAllowance` and
-`bigPurchaseThreshold` onto the category on screen, keeping its payments;
-`updatePlannedExpense(categoryId, PlannedExpense)` copies `description`,
-`amount` and `dueDate`, keeping `isCompleted`.
+`CurrentPeriod` edit methods do the same. `updateCategory(before, after)`
+copies onto the category on screen each of `name`, `description`, `type`,
+`limit`, `isDailyAllowance` and `bigPurchaseThreshold` that differs between
+the dialog's snapshot and its result, keeping the payments on screen;
+`updatePlannedExpense(categoryId, before, after)` does the same for
+`description`, `amount` and `dueDate`, keeping `isCompleted`. Both return
+false, and change nothing, when the category or payment is no longer there.
 
 ### 3. Repository
 
@@ -279,18 +303,35 @@ that needs saving and reading does both inside one task.
   task, and returns its outcome (`Future<PeriodSaveConflict?>`). An immediate
   save of a descendant (`updateDetails` builds on the waiting edit) replaces
   the waiting edit.
-- A save task saves the waiting edits in order. A failed save stays waiting,
-  is announced once (`PeriodSaveFailed`), and is retried after 2 s, 5 s, 15 s,
-  then every 30 s, and on every flush, load and check.
+- A save task saves the waiting edits in order, per period stopping at the
+  first that fails. A failed save stays waiting, is announced
+  (`PeriodSaveFailed`) when a period goes from saved to failing, and is retried
+  after 2 s, 5 s, 15 s, then every 30 s, and on every flush, load and check.
+  Every failing edit is also written to the vault's `unsaved.json` (call 13)
+  and removed from it once saved. A new repository adopts what that file holds
+  before its first task, with the recorded file version as the edit's origin.
+- A finished save removes exactly the edit it saved, by identity; an edit that
+  replaced it while it was being written stays waiting.
 - `flushPending()` is one queued task that saves every waiting edit; it
   completes with that task.
+- `unsaved` lists the periods whose last save failed, with their problem, and
+  each change of it is an event, so the views show it even while the vault
+  cannot be read.
+- A task that runs longer than 5 s (a hung network mount) raises
+  `VaultNotResponding` once; edits keep waiting meanwhile.
 
-**Loading** (`loadAll`). One task: save every waiting edit, read, then put back
+**Loading** (`loadAll`). One task: list the folder (a missing or emptied
+user-picked folder ends the task with `WorkspaceFolderMissing` or
+`VaultFolderEmptied` before anything is written), save every waiting edit,
+promote old interrupted writes to side files (call 10), read, then put back
 every edit still waiting (one registered while the task read, or one whose save
-failed) in place of what the file said. A reload therefore never replaces a
-period whose edit is not on disk. Loads queued together share one task and one
-result, so a reload that invalidates the list, the current period and each open
-category screen reads the vault once.
+failed). The edit put back is the waiting period object itself, the last for its
+id, so the next edit descends from it; it replaces the loaded period of that id,
+or is added when no file holds it yet. A reload therefore never replaces a
+period whose edit is not on disk. Loads requested before a queued load starts
+join it and share its result, so a reload that invalidates the list, the
+current period and each open category screen reads the vault once; a load
+requested once it has started is queued after it.
 
 Reading: every `.yaml` file is read and parsed; `.conflict-` files are no
 longer skipped by name. Parsed periods are grouped by `id`; the main file of
@@ -300,20 +341,19 @@ each group is chosen by call 4, and the others become copies:
 class PeriodCopy {
   final String fileName;        // the copy
   final String location;        // display path + file name
-  final String? mainFileName;   // the file FlatPlan shows and saves to; null for an interrupted write of no loaded period
-  final String? periodId;
-  final String? periodName;     // the name in the main file
+  final String mainFileName;    // the file FlatPlan shows and saves to
+  final String periodId;
+  final String periodName;      // the name in the main file
   final DateTime? copyLastModified;
   final DateTime? mainLastModified;
   final bool sameAsMain;        // the two parse to equal periods
-  final bool interruptedWrite;  // a `.flatplan-*.tmp` left by a crash
 }
 ```
 
-`PeriodLoadResult` gains `copies` (sorted by file name) and `unsaved`
-(`PeriodSaveFailure(periodId, periodName, problem)` for each edit whose last
-save failed). Files that do not parse stay `PeriodLoadFailure`s, reserved as
-today. Each loaded period is tagged with `markRead`.
+`PeriodLoadResult` gains `copies` (sorted by file name). Files that do not
+parse stay `PeriodLoadFailure`s, reserved as today; empty files are still
+skipped (a crash between creating a file and renaming its content over it
+leaves one). Each loaded period is tagged with `markRead`.
 
 **Saving one edit** (a round; at most three rounds, plus three re-reads of an
 unreadable target):
@@ -324,16 +364,19 @@ unreadable target):
    skipped when it is reserved after a failed load or now holds another
    period's id.
 2. **Read the target.**
-   - Missing: clean. For a period that has a revision this re-creates a
-     deleted file, which keeps the edit and loses nothing (the sync engine
-     treats "deleted there, edited here" the same way).
+   - Missing, in a user-picked folder whose period files are all gone: not
+     saved; the edit waits with `PeriodSaveVaultEmptied` (call 9).
+   - Missing otherwise: clean. For a period that has a revision this
+     re-creates a deleted file, which keeps the edit and loses nothing (the
+     sync engine treats "deleted there, edited here" the same way).
    - Its hash is among `revisionsOf(period)`, or it already holds exactly the
      new content: clean.
    - It reads as a period with another id: back to step 1.
-   - It cannot be read, or does not parse as a period: wait 200 ms and read
-     again, up to three times. If it stays so, leave the file alone, write the
-     app's version to a free side file, and report a conflict where the file's
-     version stays.
+   - Empty: wait 200 ms and read again, up to three times (a sync client may
+     be writing it); if it stays empty it holds nothing to lose and is clean.
+   - It cannot be read, or does not parse as a period: re-read the same way.
+     If it stays so, leave the file alone, write the app's version to a free
+     side file, and report the edit as saved aside.
    - Otherwise: a conflict (step 4).
 3. **Clean:** `writeStringIf(target, content, expected: what was read)`; on
    success `markWritten`, record the hash (section 4), report `PeriodSaved`.
@@ -352,14 +395,18 @@ unreadable target):
      so a later save of the same edit history is checked against the target
      again.
    - Either way the repository reports `PeriodSaveConflict(periodId,
-     periodName, fileName, sideFileName, kept: mine | theirs)` and returns it.
+     periodName, fileName, sideFileName, kind)` and returns it, with `kind`
+     `keptMine` or `keptTheirs`.
 5. **Three rounds** with the target changing under the save: the app's version
-   goes to a free side file and the outcome is a conflict where the file's
-   version stays. The edit is always on disk somewhere.
+   goes to a free side file, and the outcome is `savedAside`, as for an
+   unreadable target. The edit is always on disk somewhere. After a reload the
+   side file is the period's only readable file when the target is unreadable,
+   so the edit stays on screen; once the target reads again, it is the main
+   file again and the copy list names the side file holding the edit.
 
-Every outcome is an event on `PeriodRepository.events`
-(`PeriodSaved(periodId, debounced)`, `PeriodSaveConflict`, `PeriodSaveFailed`),
-a sealed type the providers listen to. The legacy `<id>.yaml` delete goes
+Every outcome is an event on `PeriodRepository.events` (`PeriodSaved`,
+`PeriodSaveConflict`, `PeriodSaveFailed`, `PeriodUnsavedChanged`,
+`VaultNotResponding`), a sealed type the providers listen to. The legacy `<id>.yaml` delete goes
 (call 5).
 
 ### 4. Noticing changes
@@ -370,21 +417,23 @@ and by every write the repository makes (main and side files). Later loads do
 not update it, so a change that a list reload happened to read first is still
 reported to the editors.
 
-**The check.** `changedFiles()` is a queue task. It saves waiting edits, reads
-every `.yaml` file, returns the names added, removed or changed against the
-record, and updates the record. A file that cannot be read counts by a marker,
-so one that becomes readable is reported. Two outcomes are not changes: a
-missing folder (`WorkspaceFolderMissing`, reported to the caller as
-`VaultFolderGone`) and every recorded file gone at once from a folder that is
-still there (the record is kept and nothing is reported).
+**The check.** `changedFiles()` is a queue task. It lists the folder first. A
+missing folder, a listing that fails (a dropped network mount answers with an
+I/O error), and in a user-picked folder every recorded period file gone at
+once, end the check with `VaultFolderGone`, keep the record and save nothing.
+Otherwise it saves waiting edits, reads every `.yaml` file, returns the names
+added, removed or changed against the record, and updates the record. A file
+that cannot be read counts by a marker, so one that becomes readable is
+reported.
 
 **The monitor.** New `lib/src/storage/vault_change_monitor.dart`,
 provider-free: subscribes to the workspace's hints. A hint starts a 300 ms
 settle timer that each further hint restarts, but never past 2 s after the
 first one. When it fires, or on `checkNow()`, it runs `changedFiles()`, one
-check at a time with at most one queued. Changes call `onChanged`; a missing
-folder calls `onFolderGone`. If the hint stream has ended, `checkNow()`
-subscribes again.
+check at a time with at most one queued. Changes call `onChanged`;
+`VaultFolderGone` calls `onFolderGone` and starts a check every 30 s until one
+succeeds, which then calls `onChanged`. When the hint stream ends (the folder
+went away) the monitor checks at once; the next check subscribes again.
 
 **The reload** (`reloadPeriods(container)`, `lib/src/providers/period_reload.dart`):
 invalidate `periodLoadResultProvider`, `currentPeriodProvider` and the whole
@@ -393,20 +442,26 @@ not yet on disk, so the reload needs no flush of its own.
 
 **Where it runs.**
 
-- `periodRepositoryProvider` listens to the repository's events: a debounced
-  `PeriodSaved` invalidates `periodLoadResultProvider` and
-  `currentPeriodProvider` (the notifiers did this before, and failed when the
-  category screen had closed); `PeriodSaveConflict` runs `reloadPeriods` and
-  sets `saveNoticeProvider`; `PeriodSaveFailed` invalidates the list and sets
-  `saveNoticeProvider`. It calls `flushPending()` on dispose.
+- `periodRepositoryProvider` subscribes to the repository's events through
+  the provider's container and cancels on dispose: `PeriodSaved` invalidates
+  `periodLoadResultProvider` and `currentPeriodProvider` (the notifiers did
+  this before, and failed when the category screen had closed);
+  `PeriodSaveConflict` runs `reloadPeriods` and sets `saveNoticeProvider`;
+  `PeriodSaveFailed` and `VaultNotResponding` set `saveNoticeProvider`;
+  `PeriodUnsavedChanged` refreshes `unsavedEditsProvider`, which the
+  dashboard shows in every state, the unavailable one included. On dispose
+  it calls `flushPending()` and then stops the repository's timers; anything
+  still failing is in `unsaved.json` for the next repository.
 - `vaultChangeMonitorProvider` builds a monitor for the open vault's
   repository, with the workspace's hints for a local vault and none for a
-  remote one. `onChanged` runs `reloadPeriods`; `onFolderGone` invalidates
-  `openVaultProvider`, whose resolver then reports `VaultFolderMissing`.
+  remote one. `onChanged` and `onFolderGone` both run `reloadPeriods`: the
+  load then reports the folder missing or emptied, and the dashboard shows the
+  vault as unavailable, with "Check again".
 - `SyncLifecycleBridge` keeps the monitor alive. `onResume` (desktop Flutter
   sends it when the window regains focus, mobile when the app returns) calls
-  `checkNow()`, or re-resolves the vault when it is open with
-  `VaultFolderMissing`. `onInactive`, `onHide` and `onPause` call
+  `checkNow()`; when the vault could not be opened at all
+  (`VaultFolderMissing` or `VaultFolderDenied`, so there is no repository) it
+  re-resolves the vault instead. `onInactive`, `onHide` and `onPause` call
   `flushPending()` before the remote push; `onExitRequested` awaits
   `flushPending()` (at most 2 s) and then lets the app quit.
 - The remote mirror's `onMirrorChanged` calls `reloadPeriods`, replacing
@@ -427,26 +482,39 @@ not yet on disk, so the reload needs no flush of its own.
   removes it here at the next sync. Each copy shows its file name (monospace)
   and "Copy of “December 2026”, changed Dec 24, 2:32 PM · FlatPlan shows
   2026-12-december.yaml, changed Dec 24, 2:05 PM", and, when the two hold the
-  same data, "Holds the same data as the period: you can delete it." An
-  interrupted write reads "A save of “December 2026” stopped half-way and left
-  this hidden file. It may hold a newer version than the period."
-- **Unsaved edits, dashboard:** `PeriodSaveFailureBanner` in the error colours,
-  one line per period: "Changes to “December 2026” are not saved yet: the
-  vault folder is missing. FlatPlan keeps trying."
+  same data, "Holds the same data as the period: you can delete it."
+- **Unsaved edits, dashboard, in every state:** `PeriodSaveFailureBanner` in
+  the error colours, one line per period: "Changes to “December 2026” are not
+  saved yet: the vault folder is missing. FlatPlan keeps them and saves them
+  when it can."
+- **Unavailable during a session:** the dashboard's existing unavailable view
+  names the problem (folder missing, folder emptied: "The vault folder … has
+  no period files any more. If it is on a disk or a network share, connect it
+  again.") and gains "Check again", which runs the check (or re-resolves a
+  vault that could not be opened).
 - **At the moment it happens:** a SnackBar from `AppShell`, which listens to
   `saveNoticeProvider`. Conflict, the app's version kept: "“December 2026” was
   also changed elsewhere. Your version is saved; the other one is kept in
   2026-12-december.conflict-2026-12-24-1432.yaml." The other version kept:
   "“December 2026” was changed elsewhere more recently, and that version is
-  shown. Your change is kept in …". A failed save: "Changes to “December 2026”
-  could not be saved: …". These are the cases where an edit the person just
-  made may leave the screen, so they are said there and then.
+  shown. Your change is kept in …". Saved aside: "2026-12-december.yaml could
+  not be read or kept changing, so your change to “December 2026” was saved
+  to … instead." A failed save: "Changes to “December 2026” could not be saved
+  yet: …". Not responding: "The vault folder is not responding. FlatPlan keeps
+  your changes and saves them when it answers." These are the cases where an
+  edit the person just made may leave the screen or not reach the disk, so they
+  are said there and then.
+- **A dialog whose category or payment was deleted elsewhere:** the dialog
+  stays open and says "This category was removed elsewhere, so the change
+  could not be applied." (and the same for a payment).
 
 All texts go into `app_en.arb`; dates go through `AppFormats.dateTime()`. The
 save problems are typed (`PeriodSaveProblem`: `PeriodSaveFolderMissing(path)`,
-`PeriodSaveFailedWith(detail)`, in `lib/src/storage/period_save_problem.dart`)
-and named by `periodSaveProblemText` in `period_texts.dart`. `errorText` names
-`WorkspaceFolderMissing` with the existing folder-missing text.
+`PeriodSaveVaultEmptied(path)`, `PeriodSaveFailedWith(detail)`, in
+`lib/src/storage/period_save_problem.dart`) and named by
+`periodSaveProblemText` in `period_texts.dart`. `errorText` names
+`WorkspaceFolderMissing` with the existing folder-missing text and
+`VaultFolderEmptied` with its own.
 
 ## Remaining gaps
 
@@ -462,13 +530,22 @@ and named by `periodSaveProblemText` in `period_texts.dart`. `errorText` names
 - **`last_modified` is local wall time without an offset**, so across time
   zones or a daylight-saving change "newest" is by wall clock. Both versions
   are kept either way.
-- **`current_stats.md`** is rewritten by each device that reloads a period on
-  another day than the file was generated; on the same day the content differs
-  only in its "Generated" line and is not rewritten. A sync client may then
-  keep copies of it. It is derived, never a period, and not announced.
-- **Edits pending while a user-picked folder vanishes** stay in the memory of
-  that vault's repository and are retried until the folder returns; if the app
-  quits first they are lost. The dashboard says they are not saved.
+- **`current_stats.md`** is rewritten by a device whose figures for "now"
+  differ from the file's: on another day, and within a day when a payment
+  crosses the overdue or upcoming boundary. A reload of an unchanged period on
+  the same day changes only the "Generated" line, which is not a rewrite. A
+  sync client may keep copies of it. It is derived, never a period, and not
+  announced.
+- **An edit made less than 500 ms before the system kills the app** without a
+  lifecycle event is lost, as today. Every other unsaved edit is either on disk
+  or in `unsaved.json`.
+- **The emptied-folder rule needs a period file the app has seen in this
+  session.** An app started while the share is down sees an empty folder and
+  shows an empty vault; a period created then is written under the mount point
+  and hidden when the share returns. The empty sidebar makes the state
+  visible, and the share's data is untouched.
+- **A leftover temporary file that is not a period** (a cut-off write, a
+  `current_stats.md` write) stays hidden in the folder.
 - **iOS:** `dart:io` watching may be unsupported; then only the focus check and
   the save check remain. A picked iCloud folder will need a security-scoped URL
   and file coordination; on older systems an evicted file is a
@@ -504,6 +581,16 @@ and named by `periodSaveProblemText` in `period_texts.dart`. `errorText` names
   no conflict; a taken side name gets `-2`; a target changed between check and
   write; three changes in a row end with the app's version in a side file; a
   target holding another id is re-picked; a deleted file is re-created.
+- **Repository, availability:** an emptied user-picked folder: a waiting edit
+  is not written, `loadAll` reports `VaultFolderEmptied`, the check saves
+  nothing; the files come back and the edit is saved cleanly. The same for a
+  missing folder. A task past 5 s raises `VaultNotResponding`.
+- **Repository, unsaved.json:** a failing edit is written there and removed
+  once saved; a new repository over the same store saves it, cleanly when the
+  file is unchanged and with a side file when it changed.
+- **Repository, interrupted writes:** an old temporary file holding a period
+  becomes a side file and a copy; a fresh one, or one not holding a period, is
+  left alone.
 - **Repository, waiting edits:** `saveLater` replaces a waiting ancestor, waits
   behind a non-ancestor; `savePeriod` of a descendant replaces it; a failed
   save stays waiting, is retried, and is put back by `loadAll`; an edit
@@ -522,7 +609,8 @@ and named by `periodSaveProblemText` in `period_texts.dart`. `errorText` names
 - **Providers:** a hint or a resume check reloads the open period; an edit
   made while its period reloads stays on screen and on disk, and so does a
   second edit within 500 ms; a category dialog opened before an outside change
-  keeps the expense that change added; `flushPending` on inactive and exit; a
+  keeps the expense and the limit that change made, and a dialog for a category
+  deleted meanwhile changes nothing and says so; `flushPending` on inactive and exit; a
   missing folder re-resolves to `VaultFolderMissing` and back on resume; a
   conflict and a failed save reach `saveNoticeProvider`.
 - **Widgets:** the copies banner and list (local and remote hints, the
@@ -534,6 +622,7 @@ and named by `periodSaveProblemText` in `period_texts.dart`. `errorText` names
 
 New: `lib/src/storage/period_lineage.dart`,
 `lib/src/storage/period_save_problem.dart`,
+`lib/src/storage/unsaved_edits.dart` (`unsaved.json`),
 `lib/src/storage/vault_change_monitor.dart`,
 `lib/src/providers/period_reload.dart`,
 `lib/src/providers/vault_change_monitor_provider.dart`,
@@ -541,7 +630,8 @@ New: `lib/src/storage/period_lineage.dart`,
 `lib/src/components/period_copies.dart` (copies banner and list, unsaved
 banner).
 
-Changed: `vault_workspace.dart`, `vault_resolver.dart` (`createFolder`),
+Changed: `vault_workspace.dart`, `app_paths.dart` (`unsavedEditsFor`),
+`vault_resolver.dart` (`createFolder`),
 `period_repository.dart`, `conflict_policy.dart` (`theirsWin`, free side
 names), `sync_engine.dart` (`_resolveConflict` uses both),
 `current_period_provider.dart`, `period_notifier_provider.dart`,
@@ -575,3 +665,20 @@ lose data, five major and eight minor problems. All are resolved above:
 | 14 | One hint costs a read per provider; the settle timer may starve. | §3: queued loads share one read; §4: settle capped at 2 s. |
 | 15 | Mobile and policy notes missing; lineage is global. | Remaining gaps; §2 scopes revisions to a location. |
 | 16 | Shared files: keep the `open_vault_provider.dart` change to the callback. | §4 "Where it runs". |
+
+A second pass on 2026-12-24 confirmed those resolutions and found one more way
+to lose data, one major and eight minor problems, all resolved above:
+
+| # | Finding | Resolution |
+|---|---|---|
+| 1 | On an empty mount point, edits are saved under the mount and hidden when the share returns. | Call 9: the emptied state, honoured by save, load and check. |
+| 2 | Re-resolving the vault orphans the repository holding unsaved edits; the unsaved banner cannot show while the load fails. | Call 9: folder loss no longer rebuilds; call 13: `unsaved.json`; §4: `unsavedEditsProvider` in every state. |
+| 3 | Only the check reports a lost folder; I/O errors and `VaultFolderDenied` are not covered; no retry. | §4: check on stream end, every 30 s while gone, any listing failure; resume re-resolves on Denied too; "Check again". |
+| 4 | A stale dialog still reverts the fields it carries; a deleted category is a silent no-op. | Call 3: only changed fields; false and a message. |
+| 5 | Put-back needs exact rules. | §3: the object itself, appended when new, removal by identity. |
+| 6 | A period of another vault is saved as new into this one. | §2: notifiers keep their repository; the repository refuses. |
+| 7 | An unreadable target and three rounds get the wrong message. | §3: `savedAside`; §5 its text. |
+| 8 | Interrupted writes: cannot name their period, mislabel stats writes, and in a remote vault cannot be deleted by the person. | Call 10: target in the name; promoted to a side file; non-periods left alone. |
+| 9 | Unsaved edits are lost on quit; a no-loss option exists. | Call 13. |
+| 10 | A hung mount blocks every task silently. | §3: `VaultNotResponding` after 5 s. |
+| 11 | Wording: joining loads, "announced once", `current_stats.md`, the listener. | §3, §4 and Remaining gaps. |
