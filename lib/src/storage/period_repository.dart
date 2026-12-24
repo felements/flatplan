@@ -510,7 +510,10 @@ class PeriodRepository {
     final notes = this.notes;
     if (notes == null || !entry.kept) return;
     entry.kept = false;
-    _track(notes.forgetEdit(entry.key), 'Forgetting a kept edit');
+    _track(
+      notes.forgetEdit(entry.key),
+      (e) => log('Forgetting a kept edit failed: $e', name: 'flatplan.storage'),
+    );
   }
 
   /// Writes and deletes of kept edits not finished yet. A flush waits for
@@ -518,12 +521,10 @@ class PeriodRepository {
   /// would be taken over again at the next start.
   final Set<Future<void>> _notesWork = {};
 
-  void _track(Future<void> work, String what) {
+  void _track(Future<void> work, void Function(Object error) onError) {
     late final Future<void> tracked;
     tracked = work
-        .catchError((Object e) {
-          log('$what failed: $e', name: 'flatplan.storage');
-        })
+        .catchError(onError)
         .whenComplete(() => _notesWork.remove(tracked));
     _notesWork.add(tracked);
   }
@@ -641,7 +642,15 @@ class PeriodRepository {
       final last = list.last;
       last.period = period;
       last.debounced = last.debounced && debounced;
-      if (last.kept) _track(_keep(last), 'Keeping a waiting edit');
+      if (last.kept) {
+        _track(
+          _keep(last),
+          (e) => log(
+            'Keeping a waiting edit failed: $e',
+            name: 'flatplan.storage',
+          ),
+        );
+      }
       return last;
     }
     final entry = _Waiting(period, debounced: debounced);

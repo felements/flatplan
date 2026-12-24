@@ -79,6 +79,16 @@ void main() {
   Future<void> settleSaves(WidgetTester tester) =>
       tester.pump(const Duration(milliseconds: 600));
 
+  /// Lets a save the dialog awaits finish: the repository's queue was
+  /// started on the real clock, in [pumpOpener].
+  Future<void> awaitSave(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+  }
+
   Period period(
     String id,
     String name,
@@ -498,7 +508,7 @@ void main() {
           '',
         );
         await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
-        await tester.pumpAndSettle();
+        await awaitSave(tester);
 
         expect(find.text('Period "Spring" created!'), findsOneWidget);
         expect(
@@ -545,7 +555,7 @@ void main() {
         'Next Month',
       );
       await tester.tap(find.widgetWithText(ElevatedButton, 'Generate'));
-      await tester.pumpAndSettle();
+      await awaitSave(tester);
 
       expect(
         find.text('Successfully rolled over to Next Month!'),
