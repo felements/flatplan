@@ -40,8 +40,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get settingsVaultHint =>
-      'Úložiště je složka se soubory období. Přepínat a spravovat úložiště můžete ve spodní části postranního panelu.';
+  String get settingsVaultHint => 'Úložiště je složka se soubory období. Přepínat a spravovat úložiště můžete ve spodní části postranního panelu.';
 
   @override
   String get settingsManageVaults => 'Spravovat úložiště';
@@ -55,8 +54,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get settingsLanguageHint =>
-      'FlatPlan používá jazyk systému, pokud zde nevyberete jiný.';
+  String get settingsLanguageHint => 'FlatPlan používá jazyk systému, pokud zde nevyberete jiný.';
 
   @override
   String get settingsAiTitle => 'Data pro AI analýzy';
@@ -65,8 +63,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsAiStatsToggle => 'Generovat statistiky aktuálního období';
 
   @override
-  String get settingsAiStatsHint =>
-      'Při každé změně zapisuje vedle souborů období snímek current_stats.md, připravený pro AI analýzu výdajů. Vypnutím se soubor odstraní.';
+  String get settingsAiStatsHint => 'Při každé změně zapisuje vedle souborů období snímek current_stats.md, připravený pro AI analýzu výdajů. Vypnutím se soubor odstraní.';
 
   @override
   String get settingsTrackingTitle => 'Aktuálně sledované období';
@@ -90,15 +87,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsNoPeriodTitle => 'Nebylo nalezeno žádné aktivní období.';
 
   @override
-  String get settingsNoPeriodHint =>
-      'Chcete-li začít sledovat výdaje, vygenerujte nebo načtěte šablonu období.';
+  String get settingsNoPeriodHint => 'Chcete-li začít sledovat výdaje, vygenerujte nebo načtěte šablonu období.';
 
   @override
   String get settingsAboutTitle => 'O aplikaci';
 
   @override
-  String get settingsAboutDescription =>
-      'FlatPlan je aplikace pro správu rozpočtu, která ukládá data především lokálně.';
+  String get settingsAboutDescription => 'FlatPlan je aplikace pro správu rozpočtu, která ukládá data především lokálně.';
 
   @override
   String settingsVersion({required String version}) {
@@ -118,10 +113,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dashboardGreetingEvening => 'Dobrý večer';
 
   @override
-  String dashboardGreetingSubtitle({
-    required String greeting,
-    required String date,
-  }) {
+  String dashboardGreetingSubtitle({required String greeting, required String date}) {
     return '$greeting • Naposledy upraveno $date';
   }
 
@@ -172,8 +164,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get dashboardBudgetTooltip =>
-      'Celkové plánované výdaje ve srovnání s plánovanými příjmy. Barvy ukazují bezpečnostní rezervu plánovaného rozpočtu.';
+  String get dashboardBudgetTooltip => 'Celkové plánované výdaje ve srovnání s plánovanými příjmy. Barvy ukazují bezpečnostní rezervu plánovaného rozpočtu.';
 
   @override
   String get dashboardSpentTitle => 'Celkem utraceno (skutečnost)';
@@ -184,8 +175,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get dashboardSpentTooltip =>
-      'Skutečné celkové výdaje do této chvíle ve srovnání se skutečně obdrženými příjmy. Barvy ukazují bezpečnostní rezervu současných výdajů.';
+  String get dashboardSpentTooltip => 'Skutečné celkové výdaje do této chvíle ve srovnání se skutečně obdrženými příjmy. Barvy ukazují bezpečnostní rezervu současných výdajů.';
 
   @override
   String get dashboardOverBudgetTitle => 'Přečerpáno';
@@ -206,8 +196,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get dashboardOverBudgetTooltip =>
-      'O kolik jste nad plánem: součet toho, co každá kategorie utratila nad svůj limit. Kategorie, které jsou stále pod limitem, to nevyrovnávají, takže jde o peníze, které bylo nutné najít nad rámec plánu.';
+  String get dashboardOverBudgetTooltip => 'O kolik jste nad plánem: součet toho, co každá kategorie utratila nad svůj limit. Kategorie, které jsou stále pod limitem, to nevyrovnávají, takže jde o peníze, které bylo nutné najít nad rámec plánu.';
 
   @override
   String get dashboardFreeMoneyTitle => 'Volné peníze';
@@ -216,8 +205,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dashboardFreeMoneySubtitle => 'skutečné příjmy – plánované výdaje';
 
   @override
-  String get dashboardFreeMoneyTooltip =>
-      'Volný zůstatek, který máte právě teď skutečně k dispozici. Počítá se jako skutečně obdržené příjmy minus celkové plánované výdaje na období.';
+  String get dashboardFreeMoneyTooltip => 'Volný zůstatek, který máte právě teď skutečně k dispozici. Počítá se jako skutečně obdržené příjmy minus celkové plánované výdaje na období.';
 
   @override
   String get dashboardSectionMandatory => 'Povinné výdaje';
@@ -316,21 +304,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get periodLoadViewDetails => 'Zobrazit podrobnosti';
 
   @override
-  String get periodLoadListHint =>
-      'Tyto soubory jsou ve složce období, ale nelze je přečíst. Zůstávají nedotčené – opravte je nebo odstraňte a restartujte aplikaci.';
+  String get periodLoadListHint => 'Tyto soubory jsou ve složce období, ale nelze je přečíst. Zůstávají nedotčené – opravte je nebo odstraňte a restartujte aplikaci.';
 
   @override
-  String periodLoadYamlInvalid({
-    required int line,
-    required int column,
-    required String detail,
-  }) {
+  String periodLoadYamlInvalid({required int line, required int column, required String detail}) {
     return 'řádek $line, sloupec $column: $detail';
   }
 
   @override
-  String get periodLoadNotAMapping =>
-      'nejvyšší úroveň není mapování (řádky „klíč: hodnota“)';
+  String get periodLoadNotAMapping => 'nejvyšší úroveň není mapování (řádky „klíč: hodnota“)';
 
   @override
   String periodLoadFieldMissing({required int line, required String field}) {
@@ -338,11 +320,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String periodLoadFieldInvalid({
-    required int line,
-    required String field,
-    required String detail,
-  }) {
+  String periodLoadFieldInvalid({required int line, required String field, required String detail}) {
     return 'řádek $line: neplatné pole „$field“: $detail';
   }
 
@@ -353,8 +331,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get topTagsTitle => 'Top štítky';
 
   @override
-  String get topTagsTooltip =>
-      'Výdaje podle #štítku v komentářích plateb: v tomto období a celkem za všechna období. Platba s více štítky se započítá celou částkou do každého z nich.';
+  String get topTagsTooltip => 'Výdaje podle #štítku v komentářích plateb: v tomto období a celkem za všechna období. Platba s více štítky se započítá celou částkou do každého z nich.';
 
   @override
   String get topTagsPeriodColumn => 'období';
@@ -388,18 +365,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get categoryDetailCategoryNotFound => 'Kategorie nebyla nalezena.';
 
   @override
-  String categoryDetailSummaryExpense({
-    required String spent,
-    required String limit,
-  }) {
+  String categoryDetailSummaryExpense({required String spent, required String limit}) {
     return 'Utraceno: $spent / Limit: $limit';
   }
 
   @override
-  String categoryDetailSummaryIncome({
-    required String received,
-    required String expected,
-  }) {
+  String categoryDetailSummaryIncome({required String received, required String expected}) {
     return 'Přijato: $received / Očekáváno: $expected';
   }
 
@@ -529,11 +500,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get budgetScaleForecastRow => 'Prognóza';
 
   @override
-  String budgetScaleForecast({
-    required String rate,
-    required String projected,
-    required String verdict,
-  }) {
+  String budgetScaleForecast({required String rate, required String projected, required String verdict}) {
     return 'Při tempu minulého období $rate → $projected · $verdict';
   }
 
@@ -557,12 +524,9 @@ class AppLocalizationsCs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Drobné útraty zabraly ve vašich posledních $count obdobích až $share % rozpočtu.',
-      few:
-          'Drobné útraty zabraly ve vašich posledních $count obdobích až $share % rozpočtu.',
-      one:
-          'Drobné útraty zabraly ve vašem posledním $count období až $share % rozpočtu.',
+      other: 'Drobné útraty zabraly ve vašich posledních $count obdobích až $share % rozpočtu.',
+      few: 'Drobné útraty zabraly ve vašich posledních $count obdobích až $share % rozpočtu.',
+      one: 'Drobné útraty zabraly ve vašem posledním $count období až $share % rozpočtu.',
     );
     return '$_temp0';
   }
@@ -573,24 +537,16 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get budgetScaleReserveUsedUp =>
-      'Rezerva na drobné útraty je vyčerpána';
+  String get budgetScaleReserveUsedUp => 'Rezerva na drobné útraty je vyčerpána';
 
   @override
-  String budgetScaleShops({
-    required String amount,
-    required String trips,
-    required String basket,
-    required String cadence,
-  }) {
+  String budgetScaleShops({required String amount, required String trips, required String basket, required String cadence}) {
     return 'Nákupy $amount = $trips × $basket · $cadence';
   }
 
   @override
   String budgetScaleCadence({required num days}) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String daysString = daysNumberFormat.format(days);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -610,12 +566,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String budgetScaleRemainingTypical({
-    required String amount,
-    required int count,
-    required String typical,
-    required int purchases,
-  }) {
+  String budgetScaleRemainingTypical({required String amount, required int count, required String typical, required int purchases}) {
     String _temp0 = intl.Intl.pluralLogic(
       purchases,
       locale: localeName,
@@ -627,11 +578,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String budgetScaleRemainingLessThanOne({
-    required String amount,
-    required String typical,
-    required int purchases,
-  }) {
+  String budgetScaleRemainingLessThanOne({required String amount, required String typical, required int purchases}) {
     String _temp0 = intl.Intl.pluralLogic(
       purchases,
       locale: localeName,
@@ -802,15 +749,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get categoryDialogDailyAllowance => 'Denní rozpočet';
 
   @override
-  String get categoryDialogDailyAllowanceHint =>
-      'Zobrazovat u této kategorie rozpočet zbývající na den.';
+  String get categoryDialogDailyAllowanceHint => 'Zobrazovat u této kategorie rozpočet zbývající na den.';
 
   @override
   String get categoryDialogThresholdLabel => 'Práh velkého nákupu';
 
   @override
-  String get categoryDialogThresholdHelper =>
-      'Částky od této hodnoty výše se počítají jako nákup, nižší jako drobné útraty. Ponechte prázdné, pokud nechcete zobrazovat bezpečnou částku na nákup.';
+  String get categoryDialogThresholdHelper => 'Částky od této hodnoty výše se počítají jako nákup, nižší jako drobné útraty. Ponechte prázdné, pokud nechcete zobrazovat bezpečnou částku na nákup.';
 
   @override
   String categoryDialogThresholdHelperSuggested({required String amount}) {
@@ -852,8 +797,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get periodDialogNameLabel => 'Název období';
 
   @override
-  String get periodDialogEditPreviousEnds =>
-      'Předchozí období skončí den před tímto datem začátku.';
+  String get periodDialogEditPreviousEnds => 'Předchozí období skončí den před tímto datem začátku.';
 
   @override
   String periodDialogEditMovesPast({required String names}) {
@@ -874,15 +818,13 @@ class AppLocalizationsCs extends AppLocalizations {
   String get periodDialogCreateFirstTitle => 'Vytvořit první období';
 
   @override
-  String get periodDialogCreateFirstNameLabel =>
-      'Název období (např. únor 2026)';
+  String get periodDialogCreateFirstNameLabel => 'Název období (např. únor 2026)';
 
   @override
   String get periodDialogCurrencyLabel => 'Základní měna (např. EUR, USD)';
 
   @override
-  String get periodDialogCreateFirstEndDate =>
-      'Datum konce se vypočítá automaticky: 30 dní od začátku, nebo do začátku dalšího období.';
+  String get periodDialogCreateFirstEndDate => 'Datum konce se vypočítá automaticky: 30 dní od začátku, nebo do začátku dalšího období.';
 
   @override
   String get periodDialogCreateConfirm => 'Vytvořit';
@@ -891,8 +833,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get periodDialogGenerateTitle => 'Vygenerovat další období';
 
   @override
-  String get periodDialogGenerateNameLabel =>
-      'Název nového období (např. březen 2026)';
+  String get periodDialogGenerateNameLabel => 'Název nového období (např. březen 2026)';
 
   @override
   String periodDialogGenerateCarriedOver({required String template}) {
@@ -900,23 +841,22 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get periodDialogGeneratePreviousEnds =>
-      'Předchozí období automaticky skončí den před tímto datem začátku.';
+  String get periodDialogGeneratePreviousEnds => 'Předchozí období automaticky skončí den před tímto datem začátku.';
 
   @override
   String get periodDialogGenerateConfirm => 'Vygenerovat';
 
   @override
-  String plannedExpenseDueDayOfMonth({
-    required int day,
-    required String ordinal,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(ordinal, {
-      'one': '$day. den v měsíci',
-      'two': '$day. den v měsíci',
-      'few': '$day. den v měsíci',
-      'other': '$day. den v měsíci',
-    });
+  String plannedExpenseDueDayOfMonth({required int day, required String ordinal}) {
+    String _temp0 = intl.Intl.selectLogic(
+      ordinal,
+      {
+        'one': '$day. den v měsíci',
+        'two': '$day. den v měsíci',
+        'few': '$day. den v měsíci',
+        'other': '$day. den v měsíci',
+      },
+    );
     return '$_temp0';
   }
 
@@ -970,8 +910,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get statsTitle => 'Statistiky';
 
   @override
-  String get statsNoPeriods =>
-      'Zatím nejsou žádná období, která by šlo zobrazit v grafu.';
+  String get statsNoPeriods => 'Zatím nejsou žádná období, která by šlo zobrazit v grafu.';
 
   @override
   String get statsAllPeriods => 'Všechna období';
@@ -1018,8 +957,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get statsNoPeriodsInRange => 'V tomto rozsahu nejsou žádná období.';
 
   @override
-  String get statsNothingRecorded =>
-      'Pro vybrané položky není v tomto rozsahu nic zaznamenáno.';
+  String get statsNothingRecorded => 'Pro vybrané položky není v tomto rozsahu nic zaznamenáno.';
 
   @override
   String statsPaymentCount({required int count}) {
@@ -1072,32 +1010,31 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get syncProblemRateLimited =>
-      'GitHub požádal FlatPlan o zpomalení, další pokus proběhne později.';
+  String get syncProblemRateLimited => 'GitHub požádal FlatPlan o zpomalení, další pokus proběhne později.';
 
   @override
   String syncProblemAuthRejected({required String provider}) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab': 'GitLab odmítl token. Nahraďte ho v nastavení úložiště.',
-      'github': 'GitHub odmítl token. Nahraďte ho v nastavení úložiště.',
-      'other': 'Server odmítl token. Nahraďte ho v nastavení úložiště.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab odmítl token. Nahraďte ho v nastavení úložiště.',
+        'github': 'GitHub odmítl token. Nahraďte ho v nastavení úložiště.',
+        'other': 'Server odmítl token. Nahraďte ho v nastavení úložiště.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String syncProblemAuthRejectedReason({
-    required String provider,
-    required String reason,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab':
-          'GitLab odmítl token: $reason. Nahraďte ho v nastavení úložiště.',
-      'github':
-          'GitHub odmítl token: $reason. Nahraďte ho v nastavení úložiště.',
-      'other':
-          'Server odmítl token: $reason. Nahraďte ho v nastavení úložiště.',
-    });
+  String syncProblemAuthRejectedReason({required String provider, required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab odmítl token: $reason. Nahraďte ho v nastavení úložiště.',
+        'github': 'GitHub odmítl token: $reason. Nahraďte ho v nastavení úložiště.',
+        'other': 'Server odmítl token: $reason. Nahraďte ho v nastavení úložiště.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1112,15 +1049,15 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String syncProblemUnexpectedAnswer({
-    required String provider,
-    required String detail,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab': 'Neočekávaná odpověď od GitLabu: $detail',
-      'github': 'Neočekávaná odpověď od GitHubu: $detail',
-      'other': 'Neočekávaná odpověď serveru: $detail',
-    });
+  String syncProblemUnexpectedAnswer({required String provider, required String detail}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'Neočekávaná odpověď od GitLabu: $detail',
+        'github': 'Neočekávaná odpověď od GitHubu: $detail',
+        'other': 'Neočekávaná odpověď serveru: $detail',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1130,34 +1067,31 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String syncProblemRedirected({
-    required String provider,
-    required String location,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github': 'GitHub přesměrovává na $location.',
-      'other': 'Server přesměrovává na $location.',
-    });
+  String syncProblemRedirected({required String provider, required String location}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'GitHub přesměrovává na $location.',
+        'other': 'Server přesměrovává na $location.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String syncProblemRedirectedNoLocation({
-    required String provider,
-    required int status,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github': 'GitHub odpověděl HTTP $status, ale neuvedl, kam přesměrovává.',
-      'other': 'Server odpověděl HTTP $status, ale neuvedl, kam přesměrovává.',
-    });
+  String syncProblemRedirectedNoLocation({required String provider, required int status}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'GitHub odpověděl HTTP $status, ale neuvedl, kam přesměrovává.',
+        'other': 'Server odpověděl HTTP $status, ale neuvedl, kam přesměrovává.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String syncProblemRenamed({
-    required String repository,
-    required String newName,
-  }) {
+  String syncProblemRenamed({required String repository, required String newName}) {
     return 'Repozitář $repository byl přejmenován na $newName. Vytvořte pro něj nové úložiště.';
   }
 
@@ -1167,16 +1101,14 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String syncProblemRepositoryMissing({
-    required String provider,
-    required String repository,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github':
-          'Repozitář $repository nebyl nalezen, nebo k němu token nemá přístup. Mohl být přejmenován nebo smazán.',
-      'other':
-          'Repozitář $repository nebyl nalezen. Mohl být přejmenován nebo smazán.',
-    });
+  String syncProblemRepositoryMissing({required String provider, required String repository}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'Repozitář $repository nebyl nalezen, nebo k němu token nemá přístup. Mohl být přejmenován nebo smazán.',
+        'other': 'Repozitář $repository nebyl nalezen. Mohl být přejmenován nebo smazán.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1191,10 +1123,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String syncProblemBranchMissing({
-    required String branch,
-    required String repository,
-  }) {
+  String syncProblemBranchMissing({required String branch, required String repository}) {
     return 'Větev „$branch“ nebyla v repozitáři $repository nalezena.';
   }
 
@@ -1209,25 +1138,20 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String syncProblemPushRefused({
-    required String provider,
-    required String branch,
-    required String detail,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab':
-          'GitLab odmítl odeslání změn do větve „$branch“: $detail. Použijte jinou větev nebo token s rolí Maintainer.',
-      'github':
-          'GitHub odmítl odeslání změn do větve „$branch“: $detail. Zkontrolujte, že token má oprávnění Contents: Read and write a větev není chráněná.',
-      'other':
-          'Server odmítl odeslání změn do větve „$branch“: $detail. Zkontrolujte, že token má oprávnění write:repository a větev není chráněná.',
-    });
+  String syncProblemPushRefused({required String provider, required String branch, required String detail}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab odmítl odeslání změn do větve „$branch“: $detail. Použijte jinou větev nebo token s rolí Maintainer.',
+        'github': 'GitHub odmítl odeslání změn do větve „$branch“: $detail. Zkontrolujte, že token má oprávnění Contents: Read and write a větev není chráněná.',
+        'other': 'Server odmítl odeslání změn do větve „$branch“: $detail. Zkontrolujte, že token má oprávnění write:repository a větev není chráněná.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String get syncProblemKeptChanging =>
-      'Data na serveru se během synchronizace neustále měnila, další pokus proběhne později.';
+  String get syncProblemKeptChanging => 'Data na serveru se během synchronizace neustále měnila, další pokus proběhne později.';
 
   @override
   String get syncProblemUnknown => 'Něco se pokazilo.';
@@ -1316,12 +1240,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get vaultsLastNotRemovable => 'Poslední úložiště nelze odebrat.';
 
   @override
-  String get vaultAccessKindUnsupported =>
-      'Tento typ úložiště není v této verzi podporován.';
+  String get vaultAccessKindUnsupported => 'Tento typ úložiště není v této verzi podporován.';
 
   @override
-  String get vaultAccessSecretMissing =>
-      'Znovu se k tomuto úložišti přihlaste v jeho nastavení.';
+  String get vaultAccessSecretMissing => 'Znovu se k tomuto úložišti přihlaste v jeho nastavení.';
 
   @override
   String vaultAccessFolderMissing({required String path}) {
@@ -1334,10 +1256,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String vaultAccessFolderDeniedDetail({
-    required String path,
-    required String detail,
-  }) {
+  String vaultAccessFolderDeniedDetail({required String path, required String detail}) {
     return 'FlatPlan nemohl otevřít „$path“ ($detail). Vyberte složku znovu v nastavení úložiště.';
   }
 
@@ -1378,8 +1297,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get vaultRemoveBody =>
-      'FlatPlan toto úložiště zapomene. Vaše soubory se nesmažou.';
+  String get vaultRemoveBody => 'FlatPlan toto úložiště zapomene. Vaše soubory se nesmažou.';
 
   @override
   String get vaultRemoveConfirm => 'Odebrat';
@@ -1456,22 +1374,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get vaultFormMissing => 'Toto úložiště už neexistuje.';
 
   @override
-  String get vaultFormUnsupported =>
-      'Tento typ úložiště není v této verzi podporován. Chcete-li ho otevřít, aktualizujte FlatPlan.';
+  String get vaultFormUnsupported => 'Tento typ úložiště není v této verzi podporován. Chcete-li ho otevřít, aktualizujte FlatPlan.';
 
   @override
   String get vaultFormSelectFolder => 'Vyberte složku úložiště';
 
   @override
-  String get vaultFormFolderDefault =>
-      'Uloženo v aplikaci, dokud nevyberete složku.';
+  String get vaultFormFolderDefault => 'Uloženo v aplikaci, dokud nevyberete složku.';
 
   @override
   String get vaultFormChooseFolder => 'Vybrat složku…';
 
   @override
-  String get vaultFormStoredOnDevice =>
-      'Toto úložiště je uloženo v aplikaci na tomto zařízení.';
+  String get vaultFormStoredOnDevice => 'Toto úložiště je uloženo v aplikaci na tomto zařízení.';
 
   @override
   String get connectAddressMissing => 'Nejdříve zadejte adresu serveru.';
@@ -1481,40 +1396,40 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String connectTokenRejected({required String provider}) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab': 'GitLab tento token odmítl. Zkontrolujte ho a zkuste to znovu.',
-      'github': 'GitHub tento token odmítl. Zkontrolujte ho a zkuste to znovu.',
-      'other': 'Server tento token odmítl. Zkontrolujte ho a zkuste to znovu.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab tento token odmítl. Zkontrolujte ho a zkuste to znovu.',
+        'github': 'GitHub tento token odmítl. Zkontrolujte ho a zkuste to znovu.',
+        'other': 'Server tento token odmítl. Zkontrolujte ho a zkuste to znovu.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String get connectCannotPush =>
-      'Tento repozitář můžete číst, ale nemůžete do něj odesílat změny.';
+  String get connectCannotPush => 'Tento repozitář můžete číst, ale nemůžete do něj odesílat změny.';
 
   @override
-  String get connectRepositoryArchived =>
-      'Tento repozitář je archivovaný, takže do něj nelze nic odeslat.';
+  String get connectRepositoryArchived => 'Tento repozitář je archivovaný, takže do něj nelze nic odeslat.';
 
   @override
   String connectTokenReadOnly({required String provider}) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github':
-          'Tento token může číst, ale ne zapisovat. Vytvořte token s oprávněním Contents: Read and write.',
-      'other':
-          'Tento token může číst, ale ne zapisovat. Vytvořte token s oprávněním Repository: Read and Write.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'Tento token může číst, ale ne zapisovat. Vytvořte token s oprávněním Contents: Read and write.',
+        'other': 'Tento token může číst, ale ne zapisovat. Vytvořte token s oprávněním Repository: Read and Write.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String get connectClassicTokenWithoutRepo =>
-      'Tento token typu classic nemá přístup k soukromým repozitářům. Tlačítkem níže vytvořte token typu fine-grained.';
+  String get connectClassicTokenWithoutRepo => 'Tento token typu classic nemá přístup k soukromým repozitářům. Tlačítkem níže vytvořte token typu fine-grained.';
 
   @override
-  String get connectLegacyTokenWithoutApi =>
-      'Tento token typu legacy potřebuje rozsah „api“. Vytvořte nový token s tímto rozsahem, nebo token typu fine-grained s oprávněními uvedenými níže.';
+  String get connectLegacyTokenWithoutApi => 'Tento token typu legacy potřebuje rozsah „api“. Vytvořte nový token s tímto rozsahem, nebo token typu fine-grained s oprávněními uvedenými níže.';
 
   @override
   String connectNoGiteaApi({required String address}) {
@@ -1527,10 +1442,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String connectServerTooOld({
-    required String version,
-    required int minimumMinor,
-  }) {
+  String connectServerTooOld({required String version, required int minimumMinor}) {
     return 'Tento server používá verzi $version; FlatPlan vyžaduje Gitea nebo Forgejo 1.$minimumMinor či novější.';
   }
 
@@ -1540,8 +1452,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get connectRemoteRateLimited =>
-      'GitHub požádal FlatPlan o zpomalení. Zkuste to za chvíli znovu.';
+  String get connectRemoteRateLimited => 'GitHub požádal FlatPlan o zpomalení. Zkuste to za chvíli znovu.';
 
   @override
   String connectUnexpected({required String detail}) {
@@ -1564,27 +1475,22 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get connectFolderEmpty =>
-      'Zatím tu nejsou žádné soubory období, vytvoří se při první synchronizaci';
+  String get connectFolderEmpty => 'Zatím tu nejsou žádné soubory období, vytvoří se při první synchronizaci';
 
   @override
-  String get connectFolderMissing =>
-      'Složka nebyla nalezena, vytvoří se při první synchronizaci';
+  String get connectFolderMissing => 'Složka nebyla nalezena, vytvoří se při první synchronizaci';
 
   @override
-  String get connectFolderNewRepository =>
-      'Nový repozitář, větev se vytvoří při první synchronizaci';
+  String get connectFolderNewRepository => 'Nový repozitář, větev se vytvoří při první synchronizaci';
 
   @override
   String get connectFolderUnreadable => 'Složku nelze přečíst';
 
   @override
-  String get connectListHintPublicRepository =>
-      'Veřejný repozitář? Vložte owner/repo.';
+  String get connectListHintPublicRepository => 'Veřejný repozitář? Vložte owner/repo.';
 
   @override
-  String get connectListHintNoPrivateRepositories =>
-      'Tento token nemá žádné soukromé repozitáře. Při vytváření tokenu nějaký vyberte v části Repository access, nebo vložte owner/repo.';
+  String get connectListHintNoPrivateRepositories => 'Tento token nemá žádné soukromé repozitáře. Při vytváření tokenu nějaký vyberte v části Repository access, nebo vložte owner/repo.';
 
   @override
   String get remoteFormConnect => 'Připojit';
@@ -1602,8 +1508,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get remoteFormTokenVerified => 'Token ověřen';
 
   @override
-  String get remoteFormHttpAllowed =>
-      'Pro interní servery je povoleno i http://.';
+  String get remoteFormHttpAllowed => 'Pro interní servery je povoleno i http://.';
 
   @override
   String get remoteFormTokenHelpTitle => 'Jak vytvořit token';
@@ -1621,8 +1526,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get remoteFormLocation => 'Umístění';
 
   @override
-  String get remoteFormChangeLocationHint =>
-      'Chcete-li použít jiný repozitář nebo složku, vytvořte nové úložiště.';
+  String get remoteFormChangeLocationHint => 'Chcete-li použít jiný repozitář nebo složku, vytvořte nové úložiště.';
 
   @override
   String get remoteFormTrustedCertificate => 'Důvěryhodný certifikát';
@@ -1634,8 +1538,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get remoteFormBranch => 'Větev';
 
   @override
-  String get remoteFormBranchWillBeCreated =>
-      'Vytvoří se při první synchronizaci';
+  String get remoteFormBranchWillBeCreated => 'Vytvoří se při první synchronizaci';
 
   @override
   String get remoteFormRepository => 'Repozitář';
@@ -1687,8 +1590,7 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get remoteFormTrustWarning =>
-      'Přijat bude pouze přesně tento certifikát. Než mu začnete důvěřovat, porovnejte jeho otisk s otiskem uvedeným na svém serveru.';
+  String get remoteFormTrustWarning => 'Přijat bude pouze přesně tento certifikát. Než mu začnete důvěřovat, porovnejte jeho otisk s otiskem uvedeným na svém serveru.';
 
   @override
   String get remoteFormTrustConfirm => 'Důvěřovat';
@@ -1703,26 +1605,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get gitlabFormProject => 'Projekt';
 
   @override
-  String get gitlabFormProjectHint =>
-      'Začněte psát pro vyhledání, nebo vložte group/repo';
+  String get gitlabFormProjectHint => 'Začněte psát pro vyhledání, nebo vložte group/repo';
 
   @override
-  String get gitlabFormAvatarsForbidden =>
-      'Loga projektů vyžadují u tokenu oprávnění Avatar: Read; místo nich se zobrazují iniciály.';
+  String get gitlabFormAvatarsForbidden => 'Loga projektů vyžadují u tokenu oprávnění Avatar: Read; místo nich se zobrazují iniciály.';
 
   @override
   String get gitlabFormFineGrainedTitle => 'Fine-grained token (doporučeno)';
 
   @override
-  String get gitlabFormFineGrainedHelp =>
-      'User settings → Access → Personal access tokens → Generate token → Fine-grained. V části „Group and project access“ vyberte repozitář úložiště a udělte oprávnění Project: Read, Branch: Read, Repository: Read a Commit: Create; chcete-li vidět loga projektů, přidejte Avatar: Read. Na kartě User udělte Project: Read. Dostupné ve všech tarifech od verze GitLab 19.2.';
+  String get gitlabFormFineGrainedHelp => 'User settings → Access → Personal access tokens → Generate token → Fine-grained. V části „Group and project access“ vyberte repozitář úložiště a udělte oprávnění Project: Read, Branch: Read, Repository: Read a Commit: Create; chcete-li vidět loga projektů, přidejte Avatar: Read. Na kartě User udělte Project: Read. Dostupné ve všech tarifech od verze GitLab 19.2.';
 
   @override
   String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
-  String get gitlabFormLegacyHelp =>
-      'Rozsah „api“. Nutný na instancích starších než GitLab 18.10. Správci mohou tokeny typu legacy po jimi zvoleném datu zablokovat; GitLab pak odpoví seznamem fine-grained oprávnění, která je třeba použít místo nich.';
+  String get gitlabFormLegacyHelp => 'Rozsah „api“. Nutný na instancích starších než GitLab 18.10. Správci mohou tokeny typu legacy po jimi zvoleném datu zablokovat; GitLab pak odpoví seznamem fine-grained oprávnění, která je třeba použít místo nich.';
 
   @override
   String get giteaFormServerUrl => 'URL serveru';
@@ -1736,16 +1634,13 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String get giteaFormRepositoryHint =>
-      'Začněte psát pro vyhledání, nebo vložte owner/repo';
+  String get giteaFormRepositoryHint => 'Začněte psát pro vyhledání, nebo vložte owner/repo';
 
   @override
-  String get giteaFormPublicRepositoryHint =>
-      'Veřejný repozitář? Zadejte jeho název nebo vložte owner/repo.';
+  String get giteaFormPublicRepositoryHint => 'Veřejný repozitář? Zadejte jeho název nebo vložte owner/repo.';
 
   @override
-  String get giteaFormTokenHelp =>
-      'V User settings → Applications vygenerujte nový token. Pojmenujte ho, nastavte „Repository and organization access“ na „All“ (nebo, pokud to server nabízí, na repozitáře, které úložiště potřebuje) a oprávnění „repository“ nastavte na čtení i zápis. Nic dalšího není potřeba. Token se zobrazí jen jednou; zkopírujte si ho, než stránku opustíte.';
+  String get giteaFormTokenHelp => 'V User settings → Applications vygenerujte nový token. Pojmenujte ho, nastavte „Repository and organization access“ na „All“ (nebo, pokud to server nabízí, na repozitáře, které úložiště potřebuje) a oprávnění „repository“ nastavte na čtení i zápis. Nic dalšího není potřeba. Token se zobrazí jen jednou; zkopírujte si ho, než stránku opustíte.';
 
   @override
   String get githubFormCreateToken => 'Vytvořit token na GitHubu';
@@ -1760,15 +1655,296 @@ class AppLocalizationsCs extends AppLocalizations {
   String get githubFormTokenHelpTitle => 'Co token potřebuje';
 
   @override
-  String get githubFormTokenHelp =>
-      'V části „Repository access“ zvolte „Only select repositories“ a vyberte repozitář pro svůj rozpočet. „Contents: Read and write“ je už nastaveno. Platnost můžete změnit, až po „No expiration“. Stiskněte „Generate token“ a token vložte sem: GitHub ho zobrazí jen jednou.';
+  String get githubFormTokenHelp => 'V části „Repository access“ zvolte „Only select repositories“ a vyberte repozitář pro svůj rozpočet. „Contents: Read and write“ je už nastaveno. Platnost můžete změnit, až po „No expiration“. Stiskněte „Generate token“ a token vložte sem: GitHub ho zobrazí jen jednou.';
 
   @override
-  String wizardStepOf({
-    required int number,
-    required int count,
-    required String label,
-  }) {
+  String syncProblemS3KeyUnknown({required String accessKeyId}) {
+    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3SignatureMismatch({required String accessKeyId}) {
+    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3AccessDenied({required String operation, required String location}) {
+    String _temp0 = intl.Intl.selectLogic(
+      operation,
+      {
+        'list': 'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
+        'read': 'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
+        'write': 'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
+        'other': 'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3AccessDeniedDetail({required String operation, required String location, required String detail}) {
+    String _temp0 = intl.Intl.selectLogic(
+      operation,
+      {
+        'list': 'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
+        'read': 'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
+        'write': 'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
+        'other': 'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3BucketMissing({required String bucket}) {
+    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+  }
+
+  @override
+  String syncProblemS3WrongRegion({required String bucket, required String region}) {
+    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
+  }
+
+  @override
+  String syncProblemS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+  }
+
+  @override
+  String syncProblemS3ClockSkewed({required String host}) {
+    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+  }
+
+  @override
+  String syncProblemS3PartialListing({required String location}) {
+    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerMissing({required String location}) {
+    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerReplaced({required String location}) {
+    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectTooLarge({required String location, required int megabytes}) {
+    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectNotText({required String location}) {
+    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3UnexpectedAnswer({required String fault, required String value}) {
+    String _temp0 = intl.Intl.selectLogic(
+      fault,
+      {
+        'notAListing': 'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+        'otherBucket': 'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+        'otherPrefix': 'The server listed another folder ($value) than the one asked for.',
+        'noTruncationFlag': 'The server\'s listing does not say whether more of it follows.',
+        'entryIncomplete': 'The server\'s listing has a file without a name, version or size.',
+        'subfolderIncomplete': 'The server\'s listing has a subfolder without a name.',
+        'keyOutsideFolder': 'The server\'s listing holds $value, which is outside the folder.',
+        'probeObjectExists': 'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
+        'other': 'The server\'s answer cannot be read.',
+      },
+    );
+    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+  }
+
+  @override
+  String connectS3FieldMissing({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(
+      field,
+      {
+        'endpoint': 'Enter the endpoint first.',
+        'region': 'Enter the region first.',
+        'bucket': 'Enter the bucket name first.',
+        'accessKeyId': 'Enter the access key ID first.',
+        'secretAccessKey': 'Enter the secret access key first.',
+        'other': 'Fill in every field first.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3FieldInvalid({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(
+      field,
+      {
+        'endpoint': 'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+        'region': 'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+        'bucket': 'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
+        'folder': 'A folder name cannot be . or .. anywhere in its path.',
+        'accessKeyId': 'An access key ID has no spaces or slashes.',
+        'other': 'Check this field.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3VirtualHostUnsuitable({required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(
+      reason,
+      {
+        'ipOrLocalhost': 'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+        'capitals': 'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
+        'other': 'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3KeyRejected({required String reason, required String accessKeyId}) {
+    String _temp0 = intl.Intl.selectLogic(
+      reason,
+      {
+        'unknownKey': 'The server does not know the access key ID $accessKeyId. Check it and try again.',
+        'other': 'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3TlsTryHttp({required String host, required String detail}) {
+    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+  }
+
+  @override
+  String get connectS3KeyReadOnly => 'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+
+  @override
+  String connectS3KeyReadOnlyDetail({required String detail}) {
+    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+  }
+
+  @override
+  String get connectS3KeyCannotDelete => 'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+
+  @override
+  String connectS3KeyCannotDeleteDetail({required String detail}) {
+    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+  }
+
+  @override
+  String connectS3MarkerUnreadable({required String detail}) {
+    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+  }
+
+  @override
+  String get connectS3OtherVault => 'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+
+  @override
+  String connectS3WrongRegion({required String bucket, required String region}) {
+    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+  }
+
+  @override
+  String connectS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+  }
+
+  @override
+  String get vaultKindS3 => 'S3-compatible storage';
+
+  @override
+  String get s3FormEndpoint => 'Endpoint';
+
+  @override
+  String get s3FormRegion => 'Region';
+
+  @override
+  String get s3FormAddressing => 'Addressing';
+
+  @override
+  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+
+  @override
+  String get s3FormAddressingVirtualHost => 'Virtual-hosted style (bucket.endpoint)';
+
+  @override
+  String get s3FormBucket => 'Bucket';
+
+  @override
+  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+
+  @override
+  String get s3FormAccessKeyId => 'Access key ID';
+
+  @override
+  String get s3FormSecretAccessKey => 'Secret access key';
+
+  @override
+  String get s3FormHelpTitle => 'Where to find these';
+
+  @override
+  String get s3FormHelpAws => 'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+
+  @override
+  String get s3FormHelpR2 => 'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+
+  @override
+  String get s3FormHelpB2 => 'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+
+  @override
+  String get s3FormHelpSelfHosted => 'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+
+  @override
+  String get s3FormHelpLifecycle => 'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
+
+  @override
+  String s3FormOtherFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The folder also holds $count other files, which will be synced too.',
+      one: 'The folder also holds $count other file, which will be synced too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get s3ConditionsUnchecked => 'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+
+  @override
+  String get s3FormKeyStored => 'Key stored';
+
+  @override
+  String get s3FormReplaceKey => 'Replace key';
+
+  @override
+  String get s3FormChangeLocationHint => 'To use a different bucket or folder, create a new vault.';
+
+  @override
+  String s3FormLocationDetail({required String region, required String addressing}) {
+    String _temp0 = intl.Intl.selectLogic(
+      addressing,
+      {
+        'path': 'path style',
+        'other': 'virtual-hosted style',
+      },
+    );
+    return 'Region $region · $_temp0';
+  }
+
+  @override
+  String s3FormStoredKeyUnreadable({required String detail}) {
+    return 'Could not read the stored key: $detail';
+  }
+
+  @override
+  String wizardStepOf({required int number, required int count, required String label}) {
     return 'Krok $number z $count: $label';
   }
 }

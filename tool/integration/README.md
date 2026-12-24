@@ -1,4 +1,4 @@
-# Integration tests against real Gitea, Forgejo, GitLab and GitHub servers
+# Integration tests against real Gitea, Forgejo, GitLab, GitHub and S3 servers
 
 `tool/integration/run.sh` starts Gitea and Forgejo servers, and on request
 GitLab CE, in Docker, serving HTTPS with a fresh self-signed certificate. It
@@ -9,12 +9,17 @@ The opt-in `github` target is different: it starts nothing, and runs the
 GitHub tests against real github.com with your own tokens (see
 [The `github` target](#the-github-target)).
 
+The opt-in S3 targets, `seaweedfs` and `garage` (`s3` names both), start two
+S3-compatible servers in a compose project of their own (see
+[The S3 targets](#the-s3-targets)).
+
 A plain `flutter test` reports the integration tests as skipped, with the
 reason `Integration servers are not running. Run tool/integration/run.sh.`
 In a run without a server of some kind, that kind's tests are skipped with a
 reason that names the target to run, such as
 `No gitlab server in this run. Run tool/integration/run.sh gitlab.` The GitHub
-tests say `GitHub is not configured. Run tool/integration/run.sh github.`
+tests say `GitHub is not configured. Run tool/integration/run.sh github.`, and
+the S3 tests `S3 servers are not running. Run tool/integration/run.sh s3.`
 
 ## Prerequisites
 
@@ -25,6 +30,7 @@ tests say `GitHub is not configured. Run tool/integration/run.sh github.`
   servers listen there only, so they are never reachable from the network.
 - For `gitlab`, about 4 GB of free RAM and several minutes: GitLab CE takes
   that long to start (about 2.5 minutes on a fast machine).
+- For the S3 targets, host ports 9443–9445 free on `127.0.0.1`.
 - For `github` alone, none of the above except Flutter: it needs network
   access to github.com and the tokens described below, not Docker.
 
@@ -35,7 +41,8 @@ tool/integration/run.sh                  # the four Gitea and Forgejo targets
 tool/integration/run.sh gitea forgejo    # only these targets
 tool/integration/run.sh gitlab           # GitLab only: it is opt-in
 tool/integration/run.sh github           # github.com only: opt-in, no Docker
-tool/integration/run.sh all              # the five Docker targets, never github
+tool/integration/run.sh s3               # SeaweedFS and Garage: opt-in
+tool/integration/run.sh all              # every Docker target, never github
 tool/integration/run.sh gitea --keep     # leave the servers running afterwards
 ```
 
@@ -181,6 +188,61 @@ against them before it sends a request.
   vault. Without the token these are skipped with the reason
   `Needs FLATPLAN_GITHUB_ADMIN_TOKEN, a classic token with repo and delete_repo.`
 
+## The S3 targets
+
+`tool/integration/run.sh s3` (or `seaweedfs`, `garage`) starts two
+S3-compatible servers. They live in their own file, `compose.s3.yaml`, and
+compose project, `flatplan-it-s3`, so a `down` of either project never
+touches the other's containers; `s3.sh` holds their start, provisioning and
+stop, and `run.sh` sources it. Both start in seconds. They are part of
+`all`, never of the default run.
+
+| target | image | endpoint | region |
+|---|---|---|---|
+| `seaweedfs` | `chrislusf/seaweedfs:4.59` | `https://localhost:9443`, a certificate of its own | `us-east-1` |
+| `garage` | `dxflrs/garage:v2.6.0` | `http://localhost:9444` (admin API on 9445) | `garage` |
+
+MinIO is not among them: it stopped publishing free images in October 2025.
+
+SeaweedFS's certificate, for `s3.flatplan.invalid`, is made in
+`.dart_tool/integration/tls-s3/` on every S3 run, apart from the git
+servers' `tls/`: a git run replaces its own certificate each time, which
+would otherwise change what S3 servers kept with `--keep` present.
+
+The script makes one bucket, `flatplan`, on each, with a key that may read,
+list and write it and a key that may only read and list it. SeaweedFS reads
+its keys from `.dart_tool/integration/seaweedfs-identities.json`, written
+with random secrets before it starts, and makes the bucket through
+`weed shell`. Garage gets a one-node layout, the bucket and the keys through
+its CLI, a random RPC secret per run, and `root_domain =
+".s3.garage.localhost"` (`garage.toml`) for the virtual-hosted style test.
+The endpoints, keys and SeaweedFS's certificate fingerprint go to
+`.dart_tool/integration/s3-servers.json` (owner-only), named by
+`FLATPLAN_INTEGRATION_S3`; `servers.json` and its loader stay as they are.
+Every test works in a folder of its own, `t-<random>/…`, so the tests share
+the bucket.
+
+What the two servers do differently, measured on 2026-12-24 and checked by
+`s3_conditions_test.dart` on every run:
+
+| | SeaweedFS 4.59 | Garage v2.6.0 |
+|---|---|---|
+| `If-None-Match` / `If-Match` on PUT, `If-Match` on DELETE | checked (412) | ignored |
+| a wrong secret | `SignatureDoesNotMatch` | 403 `AccessDenied` "Invalid signature" |
+| an unknown key | `InvalidAccessKeyId` | 403 `AccessDenied` "No such key" |
+| a clock 20 minutes off | `RequestTimeTooSkewed` | accepted |
+
+AWS S3, Cloudflare R2 and Backblaze B2 need accounts and are not tested
+here.
+
+To run the S3 tests again against kept servers (`--keep`), or to stop them:
+
+```sh
+FLATPLAN_INTEGRATION_S3=$PWD/.dart_tool/integration/s3-servers.json \
+  flutter test --tags integration test/integration
+docker compose -p flatplan-it-s3 down -v
+```
+
 ## What the tests cover
 
 - `tls_test.dart`: certificate pinning, including a server reached by an
@@ -202,6 +264,19 @@ against them before it sends a request.
   the same checks for the GitHub provider, against github.com (see
   [The `github` target](#the-github-target)). There is no certificate to pin,
   so `tls_test.dart` has no GitHub case.
+- `s3_store_test.dart`: the S3 store on both S3 servers. That covers round
+  trips (multi-byte content, a folder with a space and Cyrillic letters),
+  stale versions, a write landing after the listing (caught where the server
+  checks conditions, the documented gap where it does not), a listing over
+  pages, a missing bucket and refused keys, a deleted marker, a read-only
+  key and a skewed clock; and, on SeaweedFS, certificate pinning.
+- `s3_conditions_test.dart`: the connect probe's finding for each condition
+  matches what the server does with a stale one, and the probe leaves
+  nothing behind.
+- `s3_connect_test.dart`, `s3_engine_test.dart` and
+  `s3_virtual_host_test.dart`: the S3 connect controller, two devices
+  syncing one folder, and virtual-hosted style on Garage (connected to
+  127.0.0.1 whatever `*.localhost` resolves to).
 
 ## Keeping the servers: `--keep`
 

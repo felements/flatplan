@@ -40,8 +40,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get settingsVaultHint =>
-      'Ein Archiv ist ein Ordner mit Zeitraumdateien. Archive wechselst und verwaltest du unten in der Seitenleiste.';
+  String get settingsVaultHint => 'Ein Archiv ist ein Ordner mit Zeitraumdateien. Archive wechselst und verwaltest du unten in der Seitenleiste.';
 
   @override
   String get settingsManageVaults => 'Archive verwalten';
@@ -55,19 +54,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get settingsLanguageHint =>
-      'FlatPlan verwendet deine Systemsprache, solange du hier keine andere Sprache wählst.';
+  String get settingsLanguageHint => 'FlatPlan verwendet deine Systemsprache, solange du hier keine andere Sprache wählst.';
 
   @override
   String get settingsAiTitle => 'Daten für KI-Auswertungen';
 
   @override
-  String get settingsAiStatsToggle =>
-      'Statistik zum aktuellen Zeitraum erstellen';
+  String get settingsAiStatsToggle => 'Statistik zum aktuellen Zeitraum erstellen';
 
   @override
-  String get settingsAiStatsHint =>
-      'Schreibt bei jeder Änderung eine Momentaufnahme current_stats.md neben deine Zeitraumdateien, bereit für KI-Auswertungen deiner Ausgaben. Beim Ausschalten wird die Datei entfernt.';
+  String get settingsAiStatsHint => 'Schreibt bei jeder Änderung eine Momentaufnahme current_stats.md neben deine Zeitraumdateien, bereit für KI-Auswertungen deiner Ausgaben. Beim Ausschalten wird die Datei entfernt.';
 
   @override
   String get settingsTrackingTitle => 'Aktive Erfassung';
@@ -91,15 +87,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsNoPeriodTitle => 'Kein aktiver Zeitraum gefunden.';
 
   @override
-  String get settingsNoPeriodHint =>
-      'Erstelle oder lade eine Vorlage für einen Zeitraum, um mit der Erfassung zu beginnen.';
+  String get settingsNoPeriodHint => 'Erstelle oder lade eine Vorlage für einen Zeitraum, um mit der Erfassung zu beginnen.';
 
   @override
   String get settingsAboutTitle => 'Über FlatPlan';
 
   @override
-  String get settingsAboutDescription =>
-      'FlatPlan ist eine Budget-App nach dem Local-first-Prinzip.';
+  String get settingsAboutDescription => 'FlatPlan ist eine Budget-App nach dem Local-first-Prinzip.';
 
   @override
   String settingsVersion({required String version}) {
@@ -119,10 +113,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dashboardGreetingEvening => 'Guten Abend';
 
   @override
-  String dashboardGreetingSubtitle({
-    required String greeting,
-    required String date,
-  }) {
+  String dashboardGreetingSubtitle({required String greeting, required String date}) {
     return '$greeting • Zuletzt geändert am $date';
   }
 
@@ -171,8 +162,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get dashboardBudgetTooltip =>
-      'Deine geplanten Ausgaben insgesamt im Vergleich zu deinen geplanten Einnahmen. Die Farben zeigen deinen geplanten Sicherheitspuffer im Budget.';
+  String get dashboardBudgetTooltip => 'Deine geplanten Ausgaben insgesamt im Vergleich zu deinen geplanten Einnahmen. Die Farben zeigen deinen geplanten Sicherheitspuffer im Budget.';
 
   @override
   String get dashboardSpentTitle => 'Insgesamt ausgegeben (Ist)';
@@ -183,8 +173,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get dashboardSpentTooltip =>
-      'Deine tatsächlichen Ausgaben bisher im Vergleich zu deinen tatsächlich erhaltenen Einnahmen. Die Farben zeigen deinen aktuellen Sicherheitspuffer bei den Ausgaben.';
+  String get dashboardSpentTooltip => 'Deine tatsächlichen Ausgaben bisher im Vergleich zu deinen tatsächlich erhaltenen Einnahmen. Die Farben zeigen deinen aktuellen Sicherheitspuffer bei den Ausgaben.';
 
   @override
   String get dashboardOverBudgetTitle => 'Budgetüberschreitung';
@@ -204,8 +193,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get dashboardOverBudgetTooltip =>
-      'Wie weit du über dem Plan liegst: die Summe dessen, was jede Kategorie über ihr eigenes Limit hinaus ausgegeben hat. Kategorien, die noch unter ihrem Limit liegen, gleichen das nicht aus. Das ist also das Geld, das du über den Plan hinaus aufbringen musstest.';
+  String get dashboardOverBudgetTooltip => 'Wie weit du über dem Plan liegst: die Summe dessen, was jede Kategorie über ihr eigenes Limit hinaus ausgegeben hat. Kategorien, die noch unter ihrem Limit liegen, gleichen das nicht aus. Das ist also das Geld, das du über den Plan hinaus aufbringen musstest.';
 
   @override
   String get dashboardFreeMoneyTitle => 'Frei verfügbar';
@@ -214,8 +202,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dashboardFreeMoneySubtitle => 'Ist-Einnahmen – Plan-Ausgaben';
 
   @override
-  String get dashboardFreeMoneyTooltip =>
-      'Der freie Betrag, der dir jetzt tatsächlich zur Verfügung steht. Berechnet aus den tatsächlich erhaltenen Einnahmen abzüglich aller geplanten Ausgaben, die der Zeitraum erfordert.';
+  String get dashboardFreeMoneyTooltip => 'Der freie Betrag, der dir jetzt tatsächlich zur Verfügung steht. Berechnet aus den tatsächlich erhaltenen Einnahmen abzüglich aller geplanten Ausgaben, die der Zeitraum erfordert.';
 
   @override
   String get dashboardSectionMandatory => 'Pflichtausgaben';
@@ -258,8 +245,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get dashboardSyncAttention =>
-      'Die Synchronisierung braucht deine Aufmerksamkeit.';
+  String get dashboardSyncAttention => 'Die Synchronisierung braucht deine Aufmerksamkeit.';
 
   @override
   String get dashboardWelcomeTitle => 'Willkommen bei FlatPlan';
@@ -277,8 +263,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dashboardOpenVaultSettings => 'Archiveinstellungen öffnen';
 
   @override
-  String get commonPlannedExceedsLimit =>
-      'Geplante Ausgaben übersteigen das Limit';
+  String get commonPlannedExceedsLimit => 'Geplante Ausgaben übersteigen das Limit';
 
   @override
   String categoryTileDailyLeft({required String amount}) {
@@ -314,15 +299,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get periodLoadViewDetails => 'Details anzeigen';
 
   @override
-  String get periodLoadListHint =>
-      'Diese Dateien liegen im Ordner der Zeiträume, konnten aber nicht gelesen werden. Sie bleiben unverändert – korrigiere oder entferne sie und starte die App neu.';
+  String get periodLoadListHint => 'Diese Dateien liegen im Ordner der Zeiträume, konnten aber nicht gelesen werden. Sie bleiben unverändert – korrigiere oder entferne sie und starte die App neu.';
 
   @override
-  String periodLoadYamlInvalid({
-    required int line,
-    required int column,
-    required String detail,
-  }) {
+  String periodLoadYamlInvalid({required int line, required int column, required String detail}) {
     return 'Zeile $line, Spalte $column: $detail';
   }
 
@@ -335,11 +315,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String periodLoadFieldInvalid({
-    required int line,
-    required String field,
-    required String detail,
-  }) {
+  String periodLoadFieldInvalid({required int line, required String field, required String detail}) {
     return 'Zeile $line: ungültiges Feld „$field“: $detail';
   }
 
@@ -350,8 +326,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get topTagsTitle => 'Top-Hashtags';
 
   @override
-  String get topTagsTooltip =>
-      'Ausgaben pro #Hashtag in den Kommentaren der Zahlungen: in diesem Zeitraum und insgesamt über alle Zeiträume. Eine Zahlung mit mehreren Hashtags zählt bei jedem davon voll.';
+  String get topTagsTooltip => 'Ausgaben pro #Hashtag in den Kommentaren der Zahlungen: in diesem Zeitraum und insgesamt über alle Zeiträume. Eine Zahlung mit mehreren Hashtags zählt bei jedem davon voll.';
 
   @override
   String get topTagsPeriodColumn => 'Zeitraum';
@@ -385,18 +360,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryDetailCategoryNotFound => 'Kategorie nicht gefunden.';
 
   @override
-  String categoryDetailSummaryExpense({
-    required String spent,
-    required String limit,
-  }) {
+  String categoryDetailSummaryExpense({required String spent, required String limit}) {
     return 'Ausgegeben: $spent / Limit: $limit';
   }
 
   @override
-  String categoryDetailSummaryIncome({
-    required String received,
-    required String expected,
-  }) {
+  String categoryDetailSummaryIncome({required String received, required String expected}) {
     return 'Erhalten: $received / Erwartet: $expected';
   }
 
@@ -465,12 +434,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryDetailNoPlannedExpenses => 'Keine geplanten Ausgaben.';
 
   @override
-  String get categoryDetailNoActualIncome =>
-      'Noch keine tatsächlichen Einnahmen.';
+  String get categoryDetailNoActualIncome => 'Noch keine tatsächlichen Einnahmen.';
 
   @override
-  String get categoryDetailNoActualSpending =>
-      'Noch keine tatsächlichen Ausgaben.';
+  String get categoryDetailNoActualSpending => 'Noch keine tatsächlichen Ausgaben.';
 
   @override
   String get budgetScalePerDayLeft => 'pro Tag verbleibend';
@@ -527,11 +494,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get budgetScaleForecastRow => 'Prognose';
 
   @override
-  String budgetScaleForecast({
-    required String rate,
-    required String projected,
-    required String verdict,
-  }) {
+  String budgetScaleForecast({required String rate, required String projected, required String verdict}) {
     return 'Beim Tempo des letzten Zeitraums: $rate → $projected · $verdict';
   }
 
@@ -555,10 +518,8 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'Kleine Ausgaben beanspruchten in deinen letzten $count Zeiträumen bis zu $share % des Budgets.',
-      one:
-          'Kleine Ausgaben beanspruchten in deinem letzten $count Zeitraum bis zu $share % des Budgets.',
+      other: 'Kleine Ausgaben beanspruchten in deinen letzten $count Zeiträumen bis zu $share % des Budgets.',
+      one: 'Kleine Ausgaben beanspruchten in deinem letzten $count Zeitraum bis zu $share % des Budgets.',
     );
     return '$_temp0';
   }
@@ -569,24 +530,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get budgetScaleReserveUsedUp =>
-      'Reserve für kleine Ausgaben aufgebraucht';
+  String get budgetScaleReserveUsedUp => 'Reserve für kleine Ausgaben aufgebraucht';
 
   @override
-  String budgetScaleShops({
-    required String amount,
-    required String trips,
-    required String basket,
-    required String cadence,
-  }) {
+  String budgetScaleShops({required String amount, required String trips, required String basket, required String cadence}) {
     return 'Einkäufe $amount = $trips × $basket · $cadence';
   }
 
   @override
   String budgetScaleCadence({required num days}) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String daysString = daysNumberFormat.format(days);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -604,12 +557,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String budgetScaleRemainingTypical({
-    required String amount,
-    required int count,
-    required String typical,
-    required int purchases,
-  }) {
+  String budgetScaleRemainingTypical({required String amount, required int count, required String typical, required int purchases}) {
     String _temp0 = intl.Intl.pluralLogic(
       purchases,
       locale: localeName,
@@ -620,11 +568,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String budgetScaleRemainingLessThanOne({
-    required String amount,
-    required String typical,
-    required int purchases,
-  }) {
+  String budgetScaleRemainingLessThanOne({required String amount, required String typical, required int purchases}) {
     String _temp0 = intl.Intl.pluralLogic(
       purchases,
       locale: localeName,
@@ -681,8 +625,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryEditorEmptyTitle => 'Noch keine Kategorien';
 
   @override
-  String get categoryEditorEmptyHint =>
-      'Tippe auf „Kategorie hinzufügen“, um loszulegen.';
+  String get categoryEditorEmptyHint => 'Tippe auf „Kategorie hinzufügen“, um loszulegen.';
 
   @override
   String get categoryEditorDeleteTitle => 'Kategorie löschen';
@@ -792,15 +735,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryDialogDailyAllowance => 'Tagesbudget';
 
   @override
-  String get categoryDialogDailyAllowanceHint =>
-      'Verbleibendes Budget pro Tag für diese Kategorie anzeigen.';
+  String get categoryDialogDailyAllowanceHint => 'Verbleibendes Budget pro Tag für diese Kategorie anzeigen.';
 
   @override
   String get categoryDialogThresholdLabel => 'Schwelle für große Einkäufe';
 
   @override
-  String get categoryDialogThresholdHelper =>
-      'Beträge ab dieser Höhe zählen als Einkauf, darunter als kleine Ausgaben. Lass das Feld leer, wenn du keinen Hinweis pro Einkauf möchtest.';
+  String get categoryDialogThresholdHelper => 'Beträge ab dieser Höhe zählen als Einkauf, darunter als kleine Ausgaben. Lass das Feld leer, wenn du keinen Hinweis pro Einkauf möchtest.';
 
   @override
   String categoryDialogThresholdHelperSuggested({required String amount}) {
@@ -842,8 +783,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get periodDialogNameLabel => 'Name des Zeitraums';
 
   @override
-  String get periodDialogEditPreviousEnds =>
-      'Der vorherige Zeitraum endet am Tag vor diesem Startdatum.';
+  String get periodDialogEditPreviousEnds => 'Der vorherige Zeitraum endet am Tag vor diesem Startdatum.';
 
   @override
   String periodDialogEditMovesPast({required String names}) {
@@ -864,15 +804,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get periodDialogCreateFirstTitle => 'Ersten Zeitraum erstellen';
 
   @override
-  String get periodDialogCreateFirstNameLabel =>
-      'Name des Zeitraums (z. B. Februar 2026)';
+  String get periodDialogCreateFirstNameLabel => 'Name des Zeitraums (z. B. Februar 2026)';
 
   @override
   String get periodDialogCurrencyLabel => 'Hauptwährung (z. B. EUR, USD)';
 
   @override
-  String get periodDialogCreateFirstEndDate =>
-      'Das Enddatum wird automatisch berechnet: 30 Tage ab Beginn oder bis der nächste Zeitraum beginnt.';
+  String get periodDialogCreateFirstEndDate => 'Das Enddatum wird automatisch berechnet: 30 Tage ab Beginn oder bis der nächste Zeitraum beginnt.';
 
   @override
   String get periodDialogCreateConfirm => 'Erstellen';
@@ -881,8 +819,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get periodDialogGenerateTitle => 'Nächsten Zeitraum erzeugen';
 
   @override
-  String get periodDialogGenerateNameLabel =>
-      'Name des neuen Zeitraums (z. B. März 2026)';
+  String get periodDialogGenerateNameLabel => 'Name des neuen Zeitraums (z. B. März 2026)';
 
   @override
   String periodDialogGenerateCarriedOver({required String template}) {
@@ -890,23 +827,22 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get periodDialogGeneratePreviousEnds =>
-      'Der vorherige Zeitraum endet automatisch am Tag vor diesem Startdatum.';
+  String get periodDialogGeneratePreviousEnds => 'Der vorherige Zeitraum endet automatisch am Tag vor diesem Startdatum.';
 
   @override
   String get periodDialogGenerateConfirm => 'Erzeugen';
 
   @override
-  String plannedExpenseDueDayOfMonth({
-    required int day,
-    required String ordinal,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(ordinal, {
-      'one': '$day. des Monats',
-      'two': '$day. des Monats',
-      'few': '$day. des Monats',
-      'other': '$day. des Monats',
-    });
+  String plannedExpenseDueDayOfMonth({required int day, required String ordinal}) {
+    String _temp0 = intl.Intl.selectLogic(
+      ordinal,
+      {
+        'one': '$day. des Monats',
+        'two': '$day. des Monats',
+        'few': '$day. des Monats',
+        'other': '$day. des Monats',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1007,8 +943,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get statsNoPeriodsInRange => 'Keine Zeiträume in diesem Bereich.';
 
   @override
-  String get statsNothingRecorded =>
-      'Für die gewählten Einträge wurde in diesem Bereich nichts erfasst.';
+  String get statsNothingRecorded => 'Für die gewählten Einträge wurde in diesem Bereich nichts erfasst.';
 
   @override
   String statsPaymentCount({required int count}) {
@@ -1059,35 +994,31 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get syncProblemRateLimited =>
-      'GitHub hat FlatPlan gebeten, langsamer zu machen; neuer Versuch später.';
+  String get syncProblemRateLimited => 'GitHub hat FlatPlan gebeten, langsamer zu machen; neuer Versuch später.';
 
   @override
   String syncProblemAuthRejected({required String provider}) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab':
-          'GitLab hat den Token abgelehnt. Ersetze ihn in den Archiveinstellungen.',
-      'github':
-          'GitHub hat den Token abgelehnt. Ersetze ihn in den Archiveinstellungen.',
-      'other':
-          'Der Server hat den Token abgelehnt. Ersetze ihn in den Archiveinstellungen.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab hat den Token abgelehnt. Ersetze ihn in den Archiveinstellungen.',
+        'github': 'GitHub hat den Token abgelehnt. Ersetze ihn in den Archiveinstellungen.',
+        'other': 'Der Server hat den Token abgelehnt. Ersetze ihn in den Archiveinstellungen.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String syncProblemAuthRejectedReason({
-    required String provider,
-    required String reason,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab':
-          'GitLab hat den Token abgelehnt: $reason. Ersetze ihn in den Archiveinstellungen.',
-      'github':
-          'GitHub hat den Token abgelehnt: $reason. Ersetze ihn in den Archiveinstellungen.',
-      'other':
-          'Der Server hat den Token abgelehnt: $reason. Ersetze ihn in den Archiveinstellungen.',
-    });
+  String syncProblemAuthRejectedReason({required String provider, required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab hat den Token abgelehnt: $reason. Ersetze ihn in den Archiveinstellungen.',
+        'github': 'GitHub hat den Token abgelehnt: $reason. Ersetze ihn in den Archiveinstellungen.',
+        'other': 'Der Server hat den Token abgelehnt: $reason. Ersetze ihn in den Archiveinstellungen.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1102,15 +1033,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String syncProblemUnexpectedAnswer({
-    required String provider,
-    required String detail,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab': 'Unerwartete Antwort von GitLab: $detail',
-      'github': 'Unerwartete Antwort von GitHub: $detail',
-      'other': 'Unerwartete Antwort vom Server: $detail',
-    });
+  String syncProblemUnexpectedAnswer({required String provider, required String detail}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'Unerwartete Antwort von GitLab: $detail',
+        'github': 'Unerwartete Antwort von GitHub: $detail',
+        'other': 'Unerwartete Antwort vom Server: $detail',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1120,36 +1051,31 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String syncProblemRedirected({
-    required String provider,
-    required String location,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github': 'GitHub leitet zu $location weiter.',
-      'other': 'Der Server leitet zu $location weiter.',
-    });
+  String syncProblemRedirected({required String provider, required String location}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'GitHub leitet zu $location weiter.',
+        'other': 'Der Server leitet zu $location weiter.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String syncProblemRedirectedNoLocation({
-    required String provider,
-    required int status,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github':
-          'GitHub hat mit HTTP $status geantwortet, ohne ein Ziel anzugeben.',
-      'other':
-          'Der Server hat mit HTTP $status geantwortet, ohne ein Ziel anzugeben.',
-    });
+  String syncProblemRedirectedNoLocation({required String provider, required int status}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'GitHub hat mit HTTP $status geantwortet, ohne ein Ziel anzugeben.',
+        'other': 'Der Server hat mit HTTP $status geantwortet, ohne ein Ziel anzugeben.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String syncProblemRenamed({
-    required String repository,
-    required String newName,
-  }) {
+  String syncProblemRenamed({required String repository, required String newName}) {
     return '$repository wurde in $newName umbenannt. Lege dafür ein neues Archiv an.';
   }
 
@@ -1159,16 +1085,14 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String syncProblemRepositoryMissing({
-    required String provider,
-    required String repository,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github':
-          'Das Repository $repository wurde nicht gefunden, oder der Token hat keinen Zugriff darauf. Vielleicht wurde es umbenannt oder gelöscht.',
-      'other':
-          'Das Repository $repository wurde nicht gefunden. Vielleicht wurde es umbenannt oder gelöscht.',
-    });
+  String syncProblemRepositoryMissing({required String provider, required String repository}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'Das Repository $repository wurde nicht gefunden, oder der Token hat keinen Zugriff darauf. Vielleicht wurde es umbenannt oder gelöscht.',
+        'other': 'Das Repository $repository wurde nicht gefunden. Vielleicht wurde es umbenannt oder gelöscht.',
+      },
+    );
     return '$_temp0';
   }
 
@@ -1183,10 +1107,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String syncProblemBranchMissing({
-    required String branch,
-    required String repository,
-  }) {
+  String syncProblemBranchMissing({required String branch, required String repository}) {
     return 'Der Branch „$branch“ wurde in $repository nicht gefunden.';
   }
 
@@ -1201,25 +1122,20 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String syncProblemPushRefused({
-    required String provider,
-    required String branch,
-    required String detail,
-  }) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab':
-          'GitLab hat den Push auf „$branch“ abgelehnt: $detail. Verwende einen anderen Branch oder einen Token mit der Rolle Maintainer.',
-      'github':
-          'GitHub hat den Push auf „$branch“ abgelehnt: $detail. Prüfe, ob der Token die Berechtigung Contents: Read and write hat und der Branch nicht geschützt ist.',
-      'other':
-          'Der Server hat den Push auf „$branch“ abgelehnt: $detail. Prüfe, ob der Token die Berechtigung write:repository hat und der Branch nicht geschützt ist.',
-    });
+  String syncProblemPushRefused({required String provider, required String branch, required String detail}) {
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab hat den Push auf „$branch“ abgelehnt: $detail. Verwende einen anderen Branch oder einen Token mit der Rolle Maintainer.',
+        'github': 'GitHub hat den Push auf „$branch“ abgelehnt: $detail. Prüfe, ob der Token die Berechtigung Contents: Read and write hat und der Branch nicht geschützt ist.',
+        'other': 'Der Server hat den Push auf „$branch“ abgelehnt: $detail. Prüfe, ob der Token die Berechtigung write:repository hat und der Branch nicht geschützt ist.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String get syncProblemKeptChanging =>
-      'Die Daten auf dem Server haben sich während der Synchronisierung immer wieder geändert; neuer Versuch später.';
+  String get syncProblemKeptChanging => 'Die Daten auf dem Server haben sich während der Synchronisierung immer wieder geändert; neuer Versuch später.';
 
   @override
   String get syncProblemUnknown => 'Etwas ist schiefgelaufen.';
@@ -1301,16 +1217,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get vaultsDefaultName => 'Mein Budget';
 
   @override
-  String get vaultsLastNotRemovable =>
-      'Das letzte Archiv kann nicht entfernt werden.';
+  String get vaultsLastNotRemovable => 'Das letzte Archiv kann nicht entfernt werden.';
 
   @override
-  String get vaultAccessKindUnsupported =>
-      'Dieser Archivtyp wird in dieser Version nicht unterstützt.';
+  String get vaultAccessKindUnsupported => 'Dieser Archivtyp wird in dieser Version nicht unterstützt.';
 
   @override
-  String get vaultAccessSecretMissing =>
-      'Melde dich in den Einstellungen dieses Archivs erneut an.';
+  String get vaultAccessSecretMissing => 'Melde dich in den Einstellungen dieses Archivs erneut an.';
 
   @override
   String vaultAccessFolderMissing({required String path}) {
@@ -1323,16 +1236,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String vaultAccessFolderDeniedDetail({
-    required String path,
-    required String detail,
-  }) {
+  String vaultAccessFolderDeniedDetail({required String path, required String detail}) {
     return 'FlatPlan konnte „$path“ nicht öffnen ($detail). Wähle den Ordner in den Archiveinstellungen erneut aus.';
   }
 
   @override
-  String get vaultAccessOpenFailed =>
-      'Dieses Archiv konnte nicht geöffnet werden.';
+  String get vaultAccessOpenFailed => 'Dieses Archiv konnte nicht geöffnet werden.';
 
   @override
   String vaultAccessOpenFailedDetail({required String detail}) {
@@ -1367,8 +1276,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get vaultRemoveBody =>
-      'FlatPlan vergisst dieses Archiv. Deine Dateien werden nicht gelöscht.';
+  String get vaultRemoveBody => 'FlatPlan vergisst dieses Archiv. Deine Dateien werden nicht gelöscht.';
 
   @override
   String get vaultRemoveConfirm => 'Entfernen';
@@ -1444,22 +1352,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get vaultFormMissing => 'Dieses Archiv existiert nicht mehr.';
 
   @override
-  String get vaultFormUnsupported =>
-      'Dieser Archivtyp wird in dieser Version nicht unterstützt. Aktualisiere FlatPlan, um das Archiv zu öffnen.';
+  String get vaultFormUnsupported => 'Dieser Archivtyp wird in dieser Version nicht unterstützt. Aktualisiere FlatPlan, um das Archiv zu öffnen.';
 
   @override
   String get vaultFormSelectFolder => 'Archivordner auswählen';
 
   @override
-  String get vaultFormFolderDefault =>
-      'Wird in der App gespeichert, bis du einen Ordner wählst.';
+  String get vaultFormFolderDefault => 'Wird in der App gespeichert, bis du einen Ordner wählst.';
 
   @override
   String get vaultFormChooseFolder => 'Ordner wählen…';
 
   @override
-  String get vaultFormStoredOnDevice =>
-      'Dieses Archiv wird in der App auf diesem Gerät gespeichert.';
+  String get vaultFormStoredOnDevice => 'Dieses Archiv wird in der App auf diesem Gerät gespeichert.';
 
   @override
   String get connectAddressMissing => 'Gib zuerst die Serveradresse ein.';
@@ -1469,43 +1374,40 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String connectTokenRejected({required String provider}) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'gitlab':
-          'GitLab hat diesen Token abgelehnt. Prüfe ihn und versuche es erneut.',
-      'github':
-          'GitHub hat diesen Token abgelehnt. Prüfe ihn und versuche es erneut.',
-      'other':
-          'Der Server hat diesen Token abgelehnt. Prüfe ihn und versuche es erneut.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'gitlab': 'GitLab hat diesen Token abgelehnt. Prüfe ihn und versuche es erneut.',
+        'github': 'GitHub hat diesen Token abgelehnt. Prüfe ihn und versuche es erneut.',
+        'other': 'Der Server hat diesen Token abgelehnt. Prüfe ihn und versuche es erneut.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String get connectCannotPush =>
-      'Du kannst dieses Repository lesen, aber nicht dorthin pushen.';
+  String get connectCannotPush => 'Du kannst dieses Repository lesen, aber nicht dorthin pushen.';
 
   @override
-  String get connectRepositoryArchived =>
-      'Dieses Repository ist archiviert, daher kann nichts dorthin gepusht werden.';
+  String get connectRepositoryArchived => 'Dieses Repository ist archiviert, daher kann nichts dorthin gepusht werden.';
 
   @override
   String connectTokenReadOnly({required String provider}) {
-    String _temp0 = intl.Intl.selectLogic(provider, {
-      'github':
-          'Dieser Token kann lesen, aber nicht schreiben. Erstelle einen Token mit Contents: Read and write.',
-      'other':
-          'Dieser Token kann lesen, aber nicht schreiben. Erstelle einen Token mit Repository: Read and Write.',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      provider,
+      {
+        'github': 'Dieser Token kann lesen, aber nicht schreiben. Erstelle einen Token mit Contents: Read and write.',
+        'other': 'Dieser Token kann lesen, aber nicht schreiben. Erstelle einen Token mit Repository: Read and Write.',
+      },
+    );
     return '$_temp0';
   }
 
   @override
-  String get connectClassicTokenWithoutRepo =>
-      'Dieser Classic-Token kann nicht auf private Repositorys zugreifen. Erstelle mit der Schaltfläche unten einen Fine-grained-Token.';
+  String get connectClassicTokenWithoutRepo => 'Dieser Classic-Token kann nicht auf private Repositorys zugreifen. Erstelle mit der Schaltfläche unten einen Fine-grained-Token.';
 
   @override
-  String get connectLegacyTokenWithoutApi =>
-      'Dieser Legacy-Token braucht den Scope „api“. Erstelle einen neuen Token mit diesem Scope oder einen Fine-grained-Token mit den unten aufgeführten Berechtigungen.';
+  String get connectLegacyTokenWithoutApi => 'Dieser Legacy-Token braucht den Scope „api“. Erstelle einen neuen Token mit diesem Scope oder einen Fine-grained-Token mit den unten aufgeführten Berechtigungen.';
 
   @override
   String connectNoGiteaApi({required String address}) {
@@ -1518,10 +1420,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String connectServerTooOld({
-    required String version,
-    required int minimumMinor,
-  }) {
+  String connectServerTooOld({required String version, required int minimumMinor}) {
     return 'Auf diesem Server läuft Version $version; FlatPlan braucht Gitea oder Forgejo 1.$minimumMinor oder neuer.';
   }
 
@@ -1531,8 +1430,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get connectRemoteRateLimited =>
-      'GitHub hat FlatPlan gebeten, langsamer zu machen. Versuche es gleich noch einmal.';
+  String get connectRemoteRateLimited => 'GitHub hat FlatPlan gebeten, langsamer zu machen. Versuche es gleich noch einmal.';
 
   @override
   String connectUnexpected({required String detail}) {
@@ -1554,28 +1452,22 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get connectFolderEmpty =>
-      'Hier gibt es noch keine Zeitraumdateien, sie werden bei der ersten Synchronisierung erstellt';
+  String get connectFolderEmpty => 'Hier gibt es noch keine Zeitraumdateien, sie werden bei der ersten Synchronisierung erstellt';
 
   @override
-  String get connectFolderMissing =>
-      'Ordner nicht gefunden, er wird bei der ersten Synchronisierung erstellt';
+  String get connectFolderMissing => 'Ordner nicht gefunden, er wird bei der ersten Synchronisierung erstellt';
 
   @override
-  String get connectFolderNewRepository =>
-      'Neues Repository, der Branch wird bei der ersten Synchronisierung erstellt';
+  String get connectFolderNewRepository => 'Neues Repository, der Branch wird bei der ersten Synchronisierung erstellt';
 
   @override
-  String get connectFolderUnreadable =>
-      'Der Ordner konnte nicht gelesen werden';
+  String get connectFolderUnreadable => 'Der Ordner konnte nicht gelesen werden';
 
   @override
-  String get connectListHintPublicRepository =>
-      'Öffentliches Repository? Füge owner/repo ein.';
+  String get connectListHintPublicRepository => 'Öffentliches Repository? Füge owner/repo ein.';
 
   @override
-  String get connectListHintNoPrivateRepositories =>
-      'Dieser Token hat keine privaten Repositorys. Wähle beim Erstellen des Tokens eines unter „Repository access“ aus oder füge owner/repo ein.';
+  String get connectListHintNoPrivateRepositories => 'Dieser Token hat keine privaten Repositorys. Wähle beim Erstellen des Tokens eines unter „Repository access“ aus oder füge owner/repo ein.';
 
   @override
   String get remoteFormConnect => 'Verbinden';
@@ -1611,8 +1503,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get remoteFormLocation => 'Speicherort';
 
   @override
-  String get remoteFormChangeLocationHint =>
-      'Um ein anderes Repository oder einen anderen Ordner zu verwenden, lege ein neues Archiv an.';
+  String get remoteFormChangeLocationHint => 'Um ein anderes Repository oder einen anderen Ordner zu verwenden, lege ein neues Archiv an.';
 
   @override
   String get remoteFormTrustedCertificate => 'Vertrauenswürdiges Zertifikat';
@@ -1624,8 +1515,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get remoteFormBranch => 'Branch';
 
   @override
-  String get remoteFormBranchWillBeCreated =>
-      'Wird bei der ersten Synchronisierung erstellt';
+  String get remoteFormBranchWillBeCreated => 'Wird bei der ersten Synchronisierung erstellt';
 
   @override
   String get remoteFormRepository => 'Repository';
@@ -1634,8 +1524,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get remoteFormFolder => 'Ordner';
 
   @override
-  String get remoteFormFolderHelper =>
-      'Leer bedeutet: Stammverzeichnis des Repositorys.';
+  String get remoteFormFolderHelper => 'Leer bedeutet: Stammverzeichnis des Repositorys.';
 
   @override
   String get vaultFormName => 'Name';
@@ -1678,8 +1567,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get remoteFormTrustWarning =>
-      'Nur genau dieses Zertifikat wird akzeptiert. Vergleiche den Fingerabdruck mit dem deines Servers, bevor du dem Zertifikat vertraust.';
+  String get remoteFormTrustWarning => 'Nur genau dieses Zertifikat wird akzeptiert. Vergleiche den Fingerabdruck mit dem deines Servers, bevor du dem Zertifikat vertraust.';
 
   @override
   String get remoteFormTrustConfirm => 'Vertrauen';
@@ -1694,26 +1582,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get gitlabFormProject => 'Projekt';
 
   @override
-  String get gitlabFormProjectHint =>
-      'Zum Suchen tippen oder group/repo einfügen';
+  String get gitlabFormProjectHint => 'Zum Suchen tippen oder group/repo einfügen';
 
   @override
-  String get gitlabFormAvatarsForbidden =>
-      'Für Projektlogos braucht der Token die Berechtigung Avatar: Read; stattdessen werden Initialen angezeigt.';
+  String get gitlabFormAvatarsForbidden => 'Für Projektlogos braucht der Token die Berechtigung Avatar: Read; stattdessen werden Initialen angezeigt.';
 
   @override
   String get gitlabFormFineGrainedTitle => 'Fine-grained token (empfohlen)';
 
   @override
-  String get gitlabFormFineGrainedHelp =>
-      'User settings → Access → Personal access tokens → Generate token → Fine-grained. Wähle unter „Group and project access“ das Repository des Archivs und erteile dann Project: Read, Branch: Read, Repository: Read und Commit: Create; füge Avatar: Read hinzu, um Projektlogos zu sehen. Erteile auf dem Tab „User“ die Berechtigung Project: Read. Verfügbar in allen Tarifen ab GitLab 19.2.';
+  String get gitlabFormFineGrainedHelp => 'User settings → Access → Personal access tokens → Generate token → Fine-grained. Wähle unter „Group and project access“ das Repository des Archivs und erteile dann Project: Read, Branch: Read, Repository: Read und Commit: Create; füge Avatar: Read hinzu, um Projektlogos zu sehen. Erteile auf dem Tab „User“ die Berechtigung Project: Read. Verfügbar in allen Tarifen ab GitLab 19.2.';
 
   @override
   String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
-  String get gitlabFormLegacyHelp =>
-      'Scope „api“. Nötig auf Instanzen, die älter als GitLab 18.10 sind. Admins können Legacy-Tokens ab einem selbst gewählten Datum sperren; GitLab nennt dann die Fine-grained-Berechtigungen, die stattdessen nötig sind.';
+  String get gitlabFormLegacyHelp => 'Scope „api“. Nötig auf Instanzen, die älter als GitLab 18.10 sind. Admins können Legacy-Tokens ab einem selbst gewählten Datum sperren; GitLab nennt dann die Fine-grained-Berechtigungen, die stattdessen nötig sind.';
 
   @override
   String get giteaFormServerUrl => 'Server-URL';
@@ -1727,16 +1611,13 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get giteaFormRepositoryHint =>
-      'Zum Suchen tippen oder owner/repo einfügen';
+  String get giteaFormRepositoryHint => 'Zum Suchen tippen oder owner/repo einfügen';
 
   @override
-  String get giteaFormPublicRepositoryHint =>
-      'Öffentliches Repository? Gib seinen Namen ein oder füge owner/repo ein.';
+  String get giteaFormPublicRepositoryHint => 'Öffentliches Repository? Gib seinen Namen ein oder füge owner/repo ein.';
 
   @override
-  String get giteaFormTokenHelp =>
-      'Erstelle unter User settings → Applications einen neuen Token. Gib ihm einen Namen, setze „Repository and organization access“ auf „All“ (oder, wo der Server es anbietet, auf die Repositorys, die das Archiv braucht) und setze die Berechtigung „repository“ auf Lesen und Schreiben. Mehr ist nicht nötig. Der Token wird nur einmal angezeigt; kopiere ihn, bevor du die Seite verlässt.';
+  String get giteaFormTokenHelp => 'Erstelle unter User settings → Applications einen neuen Token. Gib ihm einen Namen, setze „Repository and organization access“ auf „All“ (oder, wo der Server es anbietet, auf die Repositorys, die das Archiv braucht) und setze die Berechtigung „repository“ auf Lesen und Schreiben. Mehr ist nicht nötig. Der Token wird nur einmal angezeigt; kopiere ihn, bevor du die Seite verlässt.';
 
   @override
   String get githubFormCreateToken => 'Token auf GitHub erstellen';
@@ -1751,15 +1632,296 @@ class AppLocalizationsDe extends AppLocalizations {
   String get githubFormTokenHelpTitle => 'Was der Token braucht';
 
   @override
-  String get githubFormTokenHelp =>
-      'Wähle unter „Repository access“ die Option „Only select repositories“ und dann das Repository für dein Budget. „Contents: Read and write“ ist bereits gesetzt. Du kannst die Gültigkeitsdauer ändern, bis hin zu „No expiration“. Klicke auf „Generate token“ und füge den Token hier ein: GitHub zeigt ihn nur einmal an.';
+  String get githubFormTokenHelp => 'Wähle unter „Repository access“ die Option „Only select repositories“ und dann das Repository für dein Budget. „Contents: Read and write“ ist bereits gesetzt. Du kannst die Gültigkeitsdauer ändern, bis hin zu „No expiration“. Klicke auf „Generate token“ und füge den Token hier ein: GitHub zeigt ihn nur einmal an.';
 
   @override
-  String wizardStepOf({
-    required int number,
-    required int count,
-    required String label,
-  }) {
+  String syncProblemS3KeyUnknown({required String accessKeyId}) {
+    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3SignatureMismatch({required String accessKeyId}) {
+    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3AccessDenied({required String operation, required String location}) {
+    String _temp0 = intl.Intl.selectLogic(
+      operation,
+      {
+        'list': 'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
+        'read': 'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
+        'write': 'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
+        'other': 'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3AccessDeniedDetail({required String operation, required String location, required String detail}) {
+    String _temp0 = intl.Intl.selectLogic(
+      operation,
+      {
+        'list': 'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
+        'read': 'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
+        'write': 'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
+        'other': 'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3BucketMissing({required String bucket}) {
+    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+  }
+
+  @override
+  String syncProblemS3WrongRegion({required String bucket, required String region}) {
+    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
+  }
+
+  @override
+  String syncProblemS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+  }
+
+  @override
+  String syncProblemS3ClockSkewed({required String host}) {
+    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+  }
+
+  @override
+  String syncProblemS3PartialListing({required String location}) {
+    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerMissing({required String location}) {
+    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerReplaced({required String location}) {
+    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectTooLarge({required String location, required int megabytes}) {
+    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectNotText({required String location}) {
+    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3UnexpectedAnswer({required String fault, required String value}) {
+    String _temp0 = intl.Intl.selectLogic(
+      fault,
+      {
+        'notAListing': 'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+        'otherBucket': 'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+        'otherPrefix': 'The server listed another folder ($value) than the one asked for.',
+        'noTruncationFlag': 'The server\'s listing does not say whether more of it follows.',
+        'entryIncomplete': 'The server\'s listing has a file without a name, version or size.',
+        'subfolderIncomplete': 'The server\'s listing has a subfolder without a name.',
+        'keyOutsideFolder': 'The server\'s listing holds $value, which is outside the folder.',
+        'probeObjectExists': 'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
+        'other': 'The server\'s answer cannot be read.',
+      },
+    );
+    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+  }
+
+  @override
+  String connectS3FieldMissing({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(
+      field,
+      {
+        'endpoint': 'Enter the endpoint first.',
+        'region': 'Enter the region first.',
+        'bucket': 'Enter the bucket name first.',
+        'accessKeyId': 'Enter the access key ID first.',
+        'secretAccessKey': 'Enter the secret access key first.',
+        'other': 'Fill in every field first.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3FieldInvalid({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(
+      field,
+      {
+        'endpoint': 'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+        'region': 'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+        'bucket': 'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
+        'folder': 'A folder name cannot be . or .. anywhere in its path.',
+        'accessKeyId': 'An access key ID has no spaces or slashes.',
+        'other': 'Check this field.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3VirtualHostUnsuitable({required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(
+      reason,
+      {
+        'ipOrLocalhost': 'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+        'capitals': 'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
+        'other': 'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3KeyRejected({required String reason, required String accessKeyId}) {
+    String _temp0 = intl.Intl.selectLogic(
+      reason,
+      {
+        'unknownKey': 'The server does not know the access key ID $accessKeyId. Check it and try again.',
+        'other': 'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3TlsTryHttp({required String host, required String detail}) {
+    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+  }
+
+  @override
+  String get connectS3KeyReadOnly => 'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+
+  @override
+  String connectS3KeyReadOnlyDetail({required String detail}) {
+    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+  }
+
+  @override
+  String get connectS3KeyCannotDelete => 'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+
+  @override
+  String connectS3KeyCannotDeleteDetail({required String detail}) {
+    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+  }
+
+  @override
+  String connectS3MarkerUnreadable({required String detail}) {
+    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+  }
+
+  @override
+  String get connectS3OtherVault => 'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+
+  @override
+  String connectS3WrongRegion({required String bucket, required String region}) {
+    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+  }
+
+  @override
+  String connectS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+  }
+
+  @override
+  String get vaultKindS3 => 'S3-compatible storage';
+
+  @override
+  String get s3FormEndpoint => 'Endpoint';
+
+  @override
+  String get s3FormRegion => 'Region';
+
+  @override
+  String get s3FormAddressing => 'Addressing';
+
+  @override
+  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+
+  @override
+  String get s3FormAddressingVirtualHost => 'Virtual-hosted style (bucket.endpoint)';
+
+  @override
+  String get s3FormBucket => 'Bucket';
+
+  @override
+  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+
+  @override
+  String get s3FormAccessKeyId => 'Access key ID';
+
+  @override
+  String get s3FormSecretAccessKey => 'Secret access key';
+
+  @override
+  String get s3FormHelpTitle => 'Where to find these';
+
+  @override
+  String get s3FormHelpAws => 'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+
+  @override
+  String get s3FormHelpR2 => 'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+
+  @override
+  String get s3FormHelpB2 => 'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+
+  @override
+  String get s3FormHelpSelfHosted => 'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+
+  @override
+  String get s3FormHelpLifecycle => 'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
+
+  @override
+  String s3FormOtherFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The folder also holds $count other files, which will be synced too.',
+      one: 'The folder also holds $count other file, which will be synced too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get s3ConditionsUnchecked => 'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+
+  @override
+  String get s3FormKeyStored => 'Key stored';
+
+  @override
+  String get s3FormReplaceKey => 'Replace key';
+
+  @override
+  String get s3FormChangeLocationHint => 'To use a different bucket or folder, create a new vault.';
+
+  @override
+  String s3FormLocationDetail({required String region, required String addressing}) {
+    String _temp0 = intl.Intl.selectLogic(
+      addressing,
+      {
+        'path': 'path style',
+        'other': 'virtual-hosted style',
+      },
+    );
+    return 'Region $region · $_temp0';
+  }
+
+  @override
+  String s3FormStoredKeyUnreadable({required String detail}) {
+    return 'Could not read the stored key: $detail';
+  }
+
+  @override
+  String wizardStepOf({required int number, required int count, required String label}) {
     return 'Schritt $number von $count: $label';
   }
 }

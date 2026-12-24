@@ -1,3 +1,4 @@
+import '../sync/s3/s3_settings.dart';
 import '../sync/sync_problem.dart';
 
 /// Why a connect wizard cannot go on, as a typed value. The three wizard
@@ -100,6 +101,95 @@ final class ConnectUnexpected extends ConnectProblem {
   final String detail;
 
   const ConnectUnexpected(this.detail);
+}
+
+/// A field of the S3 connect form, as a problem names it.
+enum S3Field { endpoint, region, bucket, folder, accessKeyId, secretAccessKey }
+
+/// A required field of the S3 form is empty.
+final class ConnectS3FieldMissing extends ConnectProblem {
+  final S3Field field;
+
+  const ConnectS3FieldMissing(this.field);
+}
+
+/// A field of the S3 form holds what no request can carry: an endpoint
+/// with a path, a bucket with a `/` or a space, a folder with a `.` or
+/// `..` segment, a region or key ID with a space or `/`.
+final class ConnectS3FieldInvalid extends ConnectProblem {
+  final S3Field field;
+
+  const ConnectS3FieldInvalid(this.field);
+}
+
+/// Virtual-hosted style cannot address this bucket at this endpoint.
+final class ConnectS3VirtualHostUnsuitable extends ConnectProblem {
+  final S3VirtualHostProblem reason;
+
+  const ConnectS3VirtualHostUnsuitable(this.reason);
+}
+
+/// The server refused the typed key: the connect form's wording of
+/// [S3KeyRejected], which asks to check the key rather than replace it in
+/// the vault settings.
+final class ConnectS3KeyRejected extends ConnectProblem {
+  final S3KeyRejection reason;
+  final String accessKeyId;
+
+  const ConnectS3KeyRejected(this.reason, this.accessKeyId);
+}
+
+/// A TLS failure at an endpoint typed without a scheme, where `https://`
+/// was assumed: the server may speak plain http.
+final class ConnectS3TlsTryHttp extends ConnectProblem {
+  final String host;
+
+  /// The TLS message, untranslated.
+  final String detail;
+
+  const ConnectS3TlsTryHttp(this.host, this.detail);
+}
+
+/// The write test showed that the key may list the folder but not write
+/// to it.
+final class ConnectS3KeyReadOnly extends ConnectProblem {
+  /// The server's own message, when it sent one.
+  final String? detail;
+
+  const ConnectS3KeyReadOnly([this.detail]);
+}
+
+/// The write test could write but not delete; its object stays in the
+/// folder, hidden from sync by the dot its name starts with.
+final class ConnectS3KeyCannotDelete extends ConnectProblem {
+  /// The server's own message, when it sent one.
+  final String? detail;
+
+  const ConnectS3KeyCannotDelete([this.detail]);
+}
+
+/// The folder holds a `.flatplan-vault` object FlatPlan did not write.
+final class ConnectS3MarkerUnreadable extends ConnectProblem {
+  /// The start of what the object holds, untranslated.
+  final String detail;
+
+  const ConnectS3MarkerUnreadable(this.detail);
+}
+
+/// A replacement key sees another vault's marker, or none, at the stored
+/// bucket and folder: it reaches another bucket than the vault's.
+final class ConnectS3OtherVault extends ConnectProblem {
+  const ConnectS3OtherVault();
+}
+
+/// The create form's bucket is in another region than the one typed;
+/// [region] is the one the server named, when it named one. Unlike the
+/// sync problem, the form can still take another region.
+final class ConnectS3WrongRegion extends ConnectProblem {
+  final String bucket;
+  final String? region;
+
+  const ConnectS3WrongRegion(this.bucket, [this.region]);
 }
 
 /// The line under GitHub's repository field: how to reach a public

@@ -6,9 +6,11 @@ import '../sync/git_host/token_expiry.dart';
 import '../sync/gitea/gitea_settings.dart';
 import '../sync/github/github_settings.dart';
 import '../sync/gitlab/gitlab_settings.dart';
+import '../sync/s3/s3_settings.dart';
 import 'gitea_vault_form.dart';
 import 'github_vault_form.dart';
 import 'gitlab_vault_form.dart';
+import 's3_vault_form.dart';
 import 'vault_form_view.dart';
 
 /// A short line the vault list shows under a vault, such as a token that
@@ -199,6 +201,45 @@ const gitHubVaultKind = VaultKindDescriptor(
   notice: tokenExpiryNotice,
 );
 
+String _s3Label(AppLocalizations l10n) => l10n.vaultKindS3;
+
+String _s3Location(Vault vault, AppLocalizations l10n) =>
+    switch (vault.location) {
+      RemoteVaultLocation(:final settings) => S3Settings.fromSettings(
+        settings,
+      ).locationLine,
+      LocalVaultLocation() => '',
+    };
+
+Widget _s3Form(BuildContext context, Vault? existing) =>
+    S3VaultForm(key: ValueKey(existing?.id), existing: existing);
+
+/// While the server does not check a condition, two devices saving the
+/// same file at the same moment can overwrite each other: the vault list
+/// says so under the vault.
+VaultNotice? _s3Notice(
+  Vault vault,
+  DateTime now,
+  AppLocalizations l10n,
+  AppFormats formats,
+) {
+  if (vault.location case RemoteVaultLocation(:final settings)) {
+    if (!S3Settings.fromSettings(settings).allConditionsHonoured) {
+      return VaultNotice(l10n.s3ConditionsUnchecked, urgent: false);
+    }
+  }
+  return null;
+}
+
+const s3VaultKind = VaultKindDescriptor(
+  kind: S3Settings.kind,
+  label: _s3Label,
+  icon: Icons.all_inbox_rounded,
+  locationLine: _s3Location,
+  buildForm: _s3Form,
+  notice: _s3Notice,
+);
+
 /// A remote kind this build does not know.
 VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
   kind: kind,
@@ -209,8 +250,13 @@ VaultKindDescriptor unsupportedVaultKind(String kind) => VaultKindDescriptor(
 );
 
 /// Kinds a user can create. Providers append to this list.
-List<VaultKindDescriptor> get vaultKinds =>
-    const [localVaultKind, gitLabVaultKind, giteaVaultKind, gitHubVaultKind];
+List<VaultKindDescriptor> get vaultKinds => const [
+  localVaultKind,
+  gitLabVaultKind,
+  giteaVaultKind,
+  gitHubVaultKind,
+  s3VaultKind,
+];
 
 VaultKindDescriptor vaultKindFor(Vault vault) => switch (vault.location) {
   LocalVaultLocation() => localVaultKind,

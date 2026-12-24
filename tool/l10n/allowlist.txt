@@ -197,3 +197,63 @@ lib/src/providers/gitea_connect_controller.dart:Gitea $version
 # word, not UI text.
 lib/src/providers/gitea_connect_controller.dart:main
 lib/src/providers/gitlab_connect_controller.dart:main
+
+# The S3 client's protocol words: the HTTP methods, the header names, the
+# content types it sends, the XML element names of a listing and an error, the
+# S3 error codes it reads, and the phrases it looks for in Garage's own
+# AccessDenied message ("invalid signature", "no such key") to tell a wrong
+# secret or an unknown key from a missing permission.
+lib/src/sync/s3/s3_api.dart:GET
+lib/src/sync/s3/s3_api.dart:ListBucketResult
+lib/src/sync/s3/s3_api.dart:Name
+lib/src/sync/s3/s3_api.dart:Prefix
+lib/src/sync/s3/s3_api.dart:IsTruncated
+lib/src/sync/s3/s3_api.dart:Contents
+lib/src/sync/s3/s3_api.dart:Key
+lib/src/sync/s3/s3_api.dart:ETag
+lib/src/sync/s3/s3_api.dart:Size
+lib/src/sync/s3/s3_api.dart:CommonPrefixes
+lib/src/sync/s3/s3_api.dart:NextContinuationToken
+lib/src/sync/s3/s3_api.dart:PUT
+lib/src/sync/s3/s3_api.dart:Content-Type
+lib/src/sync/s3/s3_api.dart:If-Match
+lib/src/sync/s3/s3_api.dart:If-None-Match
+lib/src/sync/s3/s3_api.dart:DELETE
+lib/src/sync/s3/s3_api.dart:application/yaml; charset=utf-8
+lib/src/sync/s3/s3_api.dart:text/markdown; charset=utf-8
+lib/src/sync/s3/s3_api.dart:text/plain; charset=utf-8
+lib/src/sync/s3/s3_api.dart:NoSuchKey
+lib/src/sync/s3/s3_api.dart:AuthorizationHeaderMalformed
+lib/src/sync/s3/s3_api.dart:InvalidAccessKeyId
+lib/src/sync/s3/s3_api.dart:SignatureDoesNotMatch
+lib/src/sync/s3/s3_api.dart:RequestTimeTooSkewed
+lib/src/sync/s3/s3_api.dart:NoSuchBucket
+lib/src/sync/s3/s3_api.dart:Error
+lib/src/sync/s3/s3_api.dart:Code
+lib/src/sync/s3/s3_api.dart:Message
+lib/src/sync/s3/s3_api.dart:Region
+lib/src/sync/s3/s3_api.dart:AccessDenied
+lib/src/sync/s3/s3_api.dart:invalid signature
+lib/src/sync/s3/s3_api.dart:no such key
+
+# The debug names of the three exceptions the S3 store and probe read; they
+# never reach the user.
+lib/src/sync/s3/s3_api.dart:S3PreconditionFailed($key)
+lib/src/sync/s3/s3_api.dart:S3NoSuchKey($key)
+lib/src/sync/s3/s3_api.dart:S3ConditionsNotImplemented($status)
+
+# A programming error: an S3 vault opened without its secret, which the resolver
+# catches as a missing secret before it gets here.
+lib/src/sync/s3/s3_provider.dart:The S3 vault has no secret access key in secure storage.
+
+# Signature Version 4's fixed strings: the algorithm name, the key prefix, the
+# Authorization header's layout and the x-amz-date format.
+lib/src/sync/s3/sigv4.dart:AWS4-HMAC-SHA256 Credential=$accessKeyId/${_scope(time)}, 
+lib/src/sync/s3/sigv4.dart:SignedHeaders=$signedNames, Signature=$signature
+lib/src/sync/s3/sigv4.dart:AWS4-HMAC-SHA256
+lib/src/sync/s3/sigv4.dart:AWS4$secretAccessKey
+lib/src/sync/s3/sigv4.dart:${_date(t)}T${_two(t.hour)}${_two(t.minute)}${_two(t.second)}Z
+
+# Example endpoint and region in the S3 form's fields.
+lib/src/views/s3_vault_form.dart:https://s3.eu-central-1.amazonaws.com
+lib/src/views/s3_vault_form.dart:eu-central-1

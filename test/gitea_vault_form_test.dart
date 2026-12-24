@@ -711,6 +711,6 @@ void main() {
       giteaVaultKind.notice(vault, DateTime.utc(2026, 12, 9), enL10n, AppFormats('en')),
       isNull,
     );
-    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea', 'github']);
+    expect(vaultKinds.map((k) => k.kind).take(4), ['local', 'gitlab', 'gitea', 'github']);
   });
 }
