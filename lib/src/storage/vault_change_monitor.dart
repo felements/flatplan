@@ -141,7 +141,13 @@ class VaultChangeMonitor {
       _gone = false;
       _goneTimer?.cancel();
       _goneTimer = null;
-      if (_mayResubscribe) _subscribe();
+      if (wasGone) {
+        // A remounted share may leave the old watch open and silent: watch
+        // the folder that is there now.
+        unawaited(_hints?.cancel());
+        _hints = null;
+      }
+      if (_mayResubscribe || wasGone) _subscribe();
       if (changed.isNotEmpty || wasGone) onChanged(changed);
     } on VaultFolderGone {
       if (_disposed || _gone) return;

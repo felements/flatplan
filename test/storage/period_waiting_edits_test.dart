@@ -152,6 +152,22 @@ void main() {
     expect(announced.whereType<PeriodUnsavedChanged>(), hasLength(2));
   });
 
+  test('an edit waiting behind a failing one learns of the failure', () async {
+    ws.failWrites = true;
+    unawaited(
+      repo.saveLater(withExpense(loaded, 'a'), delay: const Duration(hours: 1)),
+    );
+
+    // Not made from the first edit: it waits behind it, and its caller
+    // hears that it could not be saved rather than waiting for ever.
+    await expectLater(
+      repo
+          .savePeriod(withExpense(loaded, 'b'))
+          .timeout(const Duration(seconds: 2)),
+      throwsA(isA<FileSystemException>()),
+    );
+  });
+
   test('a long task says the vault is not responding', () async {
     final slow = PeriodRepository(
       workspace: ws,

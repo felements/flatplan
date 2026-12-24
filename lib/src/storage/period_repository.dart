@@ -168,7 +168,16 @@ final class PeriodSaved extends PeriodRepositoryEvent {
   /// caller that waited for it.
   final bool debounced;
 
-  const PeriodSaved(this.periodId, {required this.debounced});
+  /// An edit this repository took over from the vault's kept edits (one
+  /// made on a screen of an earlier repository): the screens showing the
+  /// period have not seen it and read it again.
+  final bool adopted;
+
+  const PeriodSaved(
+    this.periodId, {
+    required this.debounced,
+    this.adopted = false,
+  });
 
   /// A debug form, never shown to a person.
   @override
@@ -338,6 +347,10 @@ class PeriodRepository {
 
   /// Period id → its edits not on disk yet, oldest first.
   final Map<String, List<_Waiting>> _waiting = {};
+
+  /// Period id → the last edit of it that reached this repository after it
+  /// was disposed; see [_keepLate].
+  final Map<String, Period> _lateEdits = {};
 
   final _events = StreamController<PeriodRepositoryEvent>.broadcast();
 
@@ -527,6 +540,12 @@ class PeriodRepository {
   /// An edit that reached this repository after it was disposed (a screen
   /// still holding it). It is kept in [notes], and the vault's live
   /// repository, or the next one, saves it.
+  ///
+  /// Each is kept under its own key: the live repository may already be
+  /// saving an earlier one, and a key reused for a newer edit would be
+  /// skipped as held and then forgotten with the earlier one. An edit made
+  /// from the previous late edit of its period names that edit's content as
+  /// its origin, so it is saved cleanly on top of it.
   Future<void> _keepLate(Period period) async {
     final notes = this.notes;
     if (notes == null) {
@@ -536,7 +555,17 @@ class PeriodRepository {
       );
       return;
     }
-    await notes.keepEdit(VaultNotes.newKey(), _unsavedEditOf(period), by: this);
+    var edit = _unsavedEditOf(period);
+    final previous = _lateEdits[period.id];
+    if (previous != null && descendsFrom(period, previous)) {
+      edit = UnsavedEdit(
+        period: period,
+        fileName: edit.fileName,
+        hash: contentHash(_encode(previous)),
+      );
+    }
+    _lateEdits[period.id] = period;
+    await notes.keepEdit(VaultNotes.newKey(), edit, by: this);
   }
 
   /// Saves every waiting edit now.
@@ -607,8 +636,11 @@ class PeriodRepository {
       for (final list in _waiting.values)
         for (final entry in list) entry.key,
     };
-    var adopted = false;
-    for (final MapEntry(key: key, value: edit) in kept.entries) {
+    final adoptedById = <String, List<_Waiting>>{};
+    // Keys begin with the time they were made: oldest first.
+    final keys = kept.keys.toList()..sort();
+    for (final key in keys) {
+      final edit = kept[key]!;
       if (held.contains(key)) continue;
       final period = edit.period;
       if (edit.fileName case final fileName?) {
@@ -624,13 +656,20 @@ class PeriodRepository {
       }
       final entry = _Waiting(period, debounced: false, key: key)
         ..kept = true
+        ..adopted = true
         // A file holding exactly this edit was written by the repository
         // that kept it: replacing it loses nothing.
         ..alsoClean.add(contentHash(_encode(period)));
-      _waiting.putIfAbsent(period.id, () => []).insert(0, entry);
-      adopted = true;
+      adoptedById.putIfAbsent(period.id, () => []).add(entry);
     }
-    if (adopted) _emit(const PeriodUnsavedChanged());
+    // After the kept edits adopted before, which are older, and before the
+    // edits made here, which are newer; in the order they were made.
+    for (final MapEntry(key: id, value: entries) in adoptedById.entries) {
+      final list = _waiting.putIfAbsent(id, () => []);
+      final at = list.lastIndexWhere((e) => e.adopted) + 1;
+      list.insertAll(at, entries);
+    }
+    if (adoptedById.isNotEmpty) _emit(const PeriodUnsavedChanged());
   }
 
   /// Saves the waiting edits, oldest first per period, stopping at a
@@ -645,6 +684,7 @@ class PeriodRepository {
 
     final attempted = Map<_Waiting, Period>.identity();
     final failedIds = <String>{};
+    final failedWith = <String, (Object, StackTrace)>{};
     var unsavedChanged = false;
     while (true) {
       _Waiting? next;
@@ -678,9 +718,17 @@ class PeriodRepository {
         for (final waiter in waiters) {
           waiter.completer.complete(conflict);
         }
-        _emit(conflict ?? PeriodSaved(saving.id, debounced: entry.debounced));
+        _emit(
+          conflict ??
+              PeriodSaved(
+                saving.id,
+                debounced: entry.debounced,
+                adopted: entry.adopted,
+              ),
+        );
       } catch (e, stack) {
         failedIds.add(saving.id);
+        failedWith[saving.id] = (e, stack);
         final problem = _saveProblemOf(e);
         final wasFailing = entry.problem != null;
         entry
@@ -708,6 +756,22 @@ class PeriodRepository {
               problem: problem,
             ),
           );
+        }
+      }
+    }
+
+    // The edits waiting behind a failed one were not tried: their callers
+    // hear of the failure rather than waiting for as long as it lasts.
+    for (final MapEntry(key: id, value: (error, stack)) in failedWith.entries) {
+      for (final entry in _waiting[id] ?? const <_Waiting>[]) {
+        final waiters = entry.waiters.toList();
+        entry.waiters.clear();
+        for (final waiter in waiters) {
+          if (waiter.throws) {
+            waiter.completer.completeError(error, stack);
+          } else {
+            waiter.completer.complete(null);
+          }
         }
       }
     }
@@ -1392,6 +1456,9 @@ class _Waiting {
   /// Content hashes that count as clean besides the period's origins: the
   /// edit's own content, for an edit adopted from [VaultNotes].
   final Set<String> alsoClean = {};
+
+  /// Taken over from the vault's kept edits; see [PeriodSaved.adopted].
+  bool adopted = false;
 
   /// Content hash → the side file already holding that content, written by
   /// an earlier attempt of this edit whose save then failed: a retry reuses

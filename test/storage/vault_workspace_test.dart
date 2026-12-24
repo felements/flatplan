@@ -143,6 +143,15 @@ void main() {
       await hint.future.timeout(const Duration(seconds: 5));
     });
 
+    test('a cancelled watch lets go of the folder at once', () async {
+      final ws = DirectoryWorkspace(tempDir.path);
+      final sub = ws.watch().listen((_) {});
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      // No file event follows: the cancel must not wait for one.
+      await sub.cancel().timeout(const Duration(seconds: 1));
+    });
+
     test('watch of a missing folder ends quietly', () async {
       final ws = DirectoryWorkspace(p.join(tempDir.path, 'nowhere'));
 

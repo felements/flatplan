@@ -9,6 +9,7 @@ import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/period_yaml.dart';
+import 'package:flatplan/src/storage/vault_notes.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -319,6 +320,37 @@ void main() {
       final inB = (await PeriodRepository(workspace: slow).loadAllPeriods());
       expect(inB.single.categories.map((c) => c.id), ['rent']);
     });
+
+    test(
+      'taken over from an earlier repository shows on the open screen',
+      () async {
+        final notes = VaultNotes(MemoryWorkspace());
+        final earlier = PeriodRepository(workspace: workspace, notes: notes);
+        final fromEarlier = (await earlier.loadAllPeriods()).single;
+        await earlier.dispose();
+        final live = PeriodRepository(workspace: workspace, notes: notes);
+        switchTo(live);
+        await container.read(periodProvider('p1').future);
+
+        // A dialog still holding the earlier repository saves into it.
+        await earlier.saveLater(
+          markEdited(
+            fromEarlier,
+            fromEarlier.copyWith(
+              categories: [
+                ...fromEarlier.categories,
+                const Category(id: 'late', name: 'Late'),
+              ],
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await container.read(periodProvider('p1').future);
+
+        expect(onScreen().categories.map((c) => c.id), ['rent', 'late']);
+        expect((await onDisk()).categories.map((c) => c.id), ['rent', 'late']);
+      },
+    );
 
     test('goes to the repository the period was loaded from', () async {
       final other = PeriodRepository(workspace: MemoryWorkspace());

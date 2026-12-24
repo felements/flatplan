@@ -300,18 +300,43 @@ class DirectoryWorkspace implements VaultWorkspace {
   }
 
   @override
-  Stream<void> watch() async* {
-    if (!FileSystemEntity.isWatchSupported) return;
-    final dir = Directory(path);
-    if (!await dir.exists()) return;
-    try {
-      await for (final _ in dir.watch()) {
-        yield null;
-      }
-    } catch (_) {
-      // Watching failed or stopped (the folder went away, a watch limit was
-      // reached): the stream ends, and the app's own checks remain.
+  Stream<void> watch() {
+    // A controller rather than an async* generator: cancelling a generator
+    // that waits inside `await for` only takes effect at the next file event,
+    // and until then the system watch stays open.
+    StreamSubscription<FileSystemEvent>? inner;
+    var cancelled = false;
+    late final StreamController<void> hints;
+    void end() {
+      if (!hints.isClosed) unawaited(hints.close());
     }
+
+    hints = StreamController<void>(
+      onListen: () async {
+        final dir = Directory(path);
+        if (!FileSystemEntity.isWatchSupported || !await dir.exists()) {
+          return end();
+        }
+        if (cancelled) return;
+        try {
+          inner = dir.watch().listen(
+            (_) => hints.add(null),
+            // Watching failed or stopped (the folder went away, a watch
+            // limit was reached): the stream ends, and the app's own checks
+            // remain.
+            onError: (Object _) => end(),
+            onDone: end,
+          );
+        } on Exception {
+          end();
+        }
+      },
+      onCancel: () {
+        cancelled = true;
+        return inner?.cancel();
+      },
+    );
+    return hints.stream;
   }
 
   @override

@@ -81,6 +81,38 @@ void main() {
       expect(changes.first, {'2026-12-december.yaml'});
     });
 
+    test('watches the folder anew once it is back', () async {
+      // A remounted share may leave the old watch open and silent.
+      final vanishing = repositoryOver(ws, folderMayVanish: true);
+      await vanishing.loadAll();
+      var subscriptions = 0;
+      var cancels = 0;
+      final watching = VaultChangeMonitor(
+        repository: vanishing,
+        hints: () {
+          subscriptions++;
+          return StreamController<void>(onCancel: () => cancels++).stream;
+        },
+        onChanged: (_) {},
+        onFolderGone: () {},
+        settle: _settle,
+        settleCap: _cap,
+        goneRetry: const Duration(milliseconds: 50),
+      );
+      addTearDown(watching.dispose);
+      final saved = Map.of(ws.files);
+      ws.files.clear();
+      await watching.checkNow();
+      expect(watching.folderGone, isTrue);
+
+      ws.files.addAll(saved);
+      await _wait(const Duration(milliseconds: 150));
+
+      expect(watching.folderGone, isFalse);
+      expect(subscriptions, 2);
+      expect(cancels, 1);
+    });
+
     test('checkNow reports a change with no hint at all', () async {
       ws.files['2026-12-january.yaml'] = encodePeriodYaml(
         december().copyWith(id: 'jan', name: 'January').toJson(),

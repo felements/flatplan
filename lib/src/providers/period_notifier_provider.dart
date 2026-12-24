@@ -41,11 +41,15 @@ class PeriodNotifier extends _$PeriodNotifier {
     final repo = await ref.watch(periodRepositoryProvider.future);
     if (superseded) return null;
     // A save that met another version may have left the other one in the
-    // file: show what the file holds now.
+    // file, and an edit taken over from an earlier repository was never on
+    // this screen: show what the file holds now.
     events = repo.events.listen((event) {
-      if (event is PeriodSaveConflict && event.periodId == periodId) {
-        ref.invalidateSelf();
-      }
+      final concerned = switch (event) {
+        PeriodSaveConflict(periodId: final id) => id == periodId,
+        PeriodSaved(periodId: final id, adopted: true) => id == periodId,
+        _ => false,
+      };
+      if (concerned) ref.invalidateSelf();
     });
     final periods = await repo.loadAllPeriods();
     if (!superseded) _repo = repo;

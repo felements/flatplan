@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/period_save_problem.dart';
 import 'package:flatplan/src/storage/vault_notes.dart';
@@ -221,6 +222,44 @@ void main() {
         expect(expenseIds(onDisk[_main]!), ['late']);
       },
     );
+  });
+
+  group('edits reaching a disposed repository', () {
+    late PeriodRepository old;
+    late PeriodRepository live;
+    late Period loaded;
+    late List<PeriodRepositoryEvent> events;
+
+    setUp(() async {
+      old = picked();
+      loaded = (await old.loadAllPeriods()).single;
+      await old.dispose();
+      live = picked();
+      events = [];
+      live.events.listen(events.add);
+      await live.loadAll();
+    });
+
+    test('are kept as one edit when each is made from the last', () async {
+      final first = withExpense(loaded, 'x');
+      unawaited(old.saveLater(first));
+      await old.saveLater(withExpense(first, 'y'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await live.flushPending();
+
+      expect(Directory(folder).listSync(), hasLength(1));
+      final onDisk = await periodsOnDisk(DirectoryWorkspace(folder));
+      expect(expenseIds(onDisk[_main]!), ['x', 'y']);
+      expect(events.whereType<PeriodSaveConflict>(), isEmpty);
+    });
+
+    test('once saved, tell the screens to read the period again', () async {
+      await old.saveLater(withExpense(loaded, 'x'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await live.flushPending();
+
+      expect(events.whereType<PeriodSaved>().single.adopted, isTrue);
+    });
   });
 
   group('a temporary file a crash left behind', () {
