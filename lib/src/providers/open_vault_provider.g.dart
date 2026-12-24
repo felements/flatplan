@@ -202,4 +202,4 @@ final class OpenVaultProvider
   }
 }
 
-String _$openVaultHash() => r'b7a96eb45326ed8773bd2cb74c87f086448e6114';
+String _$openVaultHash() => r'c4307ecdc38c357f96e0d7504ba79ea6271818c4';

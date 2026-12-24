@@ -95,7 +95,7 @@ final class LocaleSettingProvider
   LocaleSetting create() => LocaleSetting();
 }
 
-String _$localeSettingHash() => r'a49b38e60b79c1ed8bee4394d9938fcc204f0fc7';
+String _$localeSettingHash() => r'c4874c286f68c76deac08552cc011e7ecac9fe7a';
 
 /// Exposes and manages the app language the user picked.
 ///

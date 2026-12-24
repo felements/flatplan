@@ -1852,6 +1852,12 @@ abstract class AppLocalizations {
   /// **'The folder \"{path}\" could not be found. Choose it again in the vault settings.'**
   String vaultAccessFolderMissing({required String path});
 
+  /// Why the selected vault cannot be used right now: every period file of the user-picked vault folder vanished at once, as when a network share is unmounted or a disk unplugged and only the empty mount point is left. FlatPlan writes nothing there and shows the vault as unavailable until the files are back. Shown on the dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'The vault folder \"{path}\" has no period files any more. If it is on a disk or a network share, connect it again.'**
+  String vaultFolderEmptied({required String path});
+
   /// Why the selected vault cannot be opened: the system refused FlatPlan access to the folder the user picked (macOS asks for permission once per folder). Shown in the red box of the Vault section in Settings and on the dashboard. The sibling message with a reason is used when the system explains.
   ///
   /// In en, this message translates to:

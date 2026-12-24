@@ -8,10 +8,8 @@ import '../sync/github/github_provider.dart';
 import '../sync/gitlab/gitlab_provider.dart';
 import '../sync/remote_store.dart';
 import '../sync/sync_status.dart';
-import 'all_periods_provider.dart';
 import 'app_paths_provider.dart';
-import 'current_period_provider.dart';
-import 'repository_provider.dart';
+import 'period_reload.dart';
 import 'vaults_provider.dart';
 
 part 'open_vault_provider.g.dart';
@@ -77,8 +75,8 @@ Future<OpenVault> openVault(Ref ref) async {
     onStatus: (value) {
       if (live) status.set(value);
     },
-    onMirrorChanged: (names) {
-      if (live && ref.mounted) _reloadPeriods(ref.container, names);
+    onMirrorChanged: (_) {
+      if (live && ref.mounted) _reloadPeriods(ref.container);
     },
   );
   if (!ref.mounted) {
@@ -96,21 +94,11 @@ Future<OpenVault> openVault(Ref ref) async {
   return open;
 }
 
-/// A pull changed [names] in the mirror the app is reading. The period
-/// list always re-reads; the open period is re-read only when it has no
-/// value yet or its own file changed, so an edit still waiting for its
-/// debounced save is not thrown away over an unrelated file.
+/// A pull changed files in the mirror the app is reading: every period is
+/// read again. An edit still waiting for its save stays on screen, because
+/// each load puts what is not yet on disk back over what it read.
 ///
 /// Through the container: these providers depend on [openVaultProvider],
 /// and `ref.read` from here would report that as a circular dependency.
-void _reloadPeriods(ProviderContainer container, Set<String> names) {
-  container.invalidate(periodLoadResultProvider);
-  if (!container.read(currentPeriodProvider.exists)) return;
-  final current = container.read(currentPeriodProvider).value;
-  final file = current == null
-      ? null
-      : container.read(periodRepositoryProvider).value?.filenameForPeriod(current.id);
-  if (current == null || file == null || names.contains(file)) {
-    container.invalidate(currentPeriodProvider);
-  }
-}
+void _reloadPeriods(ProviderContainer container) =>
+    reloadPeriods(container.invalidate);

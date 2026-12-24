@@ -1,7 +1,9 @@
 import 'package:flatplan/src/components/error_texts.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
+import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_access_problem.dart';
+import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/sync_problem.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +16,22 @@ void main() {
         errorText(enL10n, const VaultUnavailable(VaultFolderMissing('/gone'))),
         'The folder "/gone" could not be found. '
         'Choose it again in the vault settings.',
+      );
+    });
+
+    test('a vault folder gone during the session says so', () {
+      expect(
+        errorText(enL10n, const WorkspaceFolderMissing('/media/usb/budget')),
+        'The folder "/media/usb/budget" could not be found. '
+        'Choose it again in the vault settings.',
+      );
+    });
+
+    test('a vault folder that lost its period files says so', () {
+      expect(
+        errorText(enL10n, const VaultFolderEmptied('/mnt/share/budget')),
+        'The vault folder "/mnt/share/budget" has no period files any more. '
+        'If it is on a disk or a network share, connect it again.',
       );
     });
 

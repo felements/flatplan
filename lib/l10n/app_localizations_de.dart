@@ -1321,6 +1321,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String vaultFolderEmptied({required String path}) {
+    return 'The vault folder \"$path\" has no period files any more. If it is on a disk or a network share, connect it again.';
+  }
+
+  @override
   String vaultAccessFolderDenied({required String path}) {
     return 'FlatPlan konnte „$path“ nicht öffnen: Der Zugriff wurde verweigert. Wähle den Ordner in den Archiveinstellungen erneut aus.';
   }
