@@ -259,6 +259,13 @@ final _stops = <_Stop>[
   _route('/settings/vaults'),
   _route('/settings/vaults/new'),
   _open('GitHub form', (l) => find.text('GitHub'), find.byType(TextField)),
+  _route('/settings/vaults'),
+  _route('/settings/vaults/new'),
+  _open(
+    'WebDAV / Nextcloud form',
+    (l) => find.text('WebDAV / Nextcloud'),
+    find.byType(TextField),
+  ),
 ];
 
 void main() {

@@ -259,3 +259,8 @@ lib/src/sync/webdav/webdav_probe.dart:being overwritten. It is deleted right awa
 # finds the file there, never shown in the app.
 lib/src/providers/webdav_connect_controller.dart:This folder is a FlatPlan vault. FlatPlan looks for this file before every sync,\n
 lib/src/providers/webdav_connect_controller.dart:so an empty or unmounted folder is never taken for an empty vault. Do not delete it.\n
+
+# The WebDAV vault kind's label (a brand name, the same in every language) and
+# the example folder address in its form's address field.
+lib/src/views/vault_kinds.dart:WebDAV / Nextcloud
+lib/src/views/webdav_vault_form.dart:https://cloud.example.com/remote.php/dav/files/alice/Budget
