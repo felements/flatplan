@@ -356,8 +356,15 @@ as well as its permissions.
 
 The store reads three more answers for writes, on top of these: 412, 409,
 and 404 `NoSuchKey` under `If-Match` are `S3PreconditionFailed(key)`; 501
-under a condition is `S3ConditionsNotImplemented`. Both are internal
-exceptions the store turns into its own outcome (section 5).
+under a condition is `S3ConditionsNotImplemented`. A 404 `NoSuchKey`
+without a condition is `S3NoSuchKey(key)`: a read makes it
+`SyncKeptChanging`, a delete takes it as done, and the marker read takes it
+as a missing marker. All three are internal exceptions the store turns into
+its own outcome (section 5).
+
+For the integration test of a listing over several pages, `S3Api` takes a
+test-only `listPageSize`, sent as `max-keys`; the app never sets it, so the
+server's own page size (1000 on AWS) applies.
 
 ## 4. Sync problems and connect problems
 
@@ -917,12 +924,15 @@ lib/src/sync/s3/s3_settings.dart
 lib/src/sync/s3/s3_api.dart
 lib/src/sync/s3/s3_remote_store.dart
 lib/src/sync/s3/s3_provider.dart
+lib/src/sync/s3/s3_marker.dart (the marker id and content)
+lib/src/sync/s3/s3_probe.dart (S3WriteProbe and its outcomes)
 lib/src/providers/s3_connect_controller.dart (+ .g.dart)
 lib/src/views/s3_vault_form.dart
 test/fixtures/s3/sigv4_botocore.json
 test/sync/s3/fake_s3.dart
 test/sync/s3/*_test.dart
 test/s3_connect_controller_test.dart
+test/s3_connect_texts_test.dart
 test/s3_vault_form_test.dart
 test/integration/s3_*_test.dart
 test/integration/support/s3_servers.dart
@@ -935,8 +945,14 @@ tool/s3/sigv4_vectors.py
 Changed, additively: `sync_problem.dart` (the `s3` provider and the new
 problems), `connect_problem.dart`, `sync_texts.dart`, `connect_texts.dart`,
 `open_vault_provider.dart` (registration), `vault_kinds.dart`,
+`vault_list_view.dart` (a tooltip carrying a location line cut short: the
+layout test found an S3 location line too long at 900×700),
 `app_en.arb` and the generated `app_localizations*.dart`,
-`translated_layout_test.dart` (one stop), `tool/integration/run.sh` and
+`tool/l10n/allowlist.txt` (the protocol words), `translated_layout_test.dart`
+(five stops: the form, its help, the connected form, the edit form and
+Replace key), `vault_form_view_test.dart` and `open_vault_provider_test.dart`
+(the chooser and the registry), `test/helpers/unexpected_answer.dart` (the
+`s3` case), `tool/integration/run.sh` and
 `README.md`, `pubspec.yaml` and `pubspec.lock` (`xml` becomes direct), the
 docs of section 10. No platform changes: macOS already has the network
 entitlement.

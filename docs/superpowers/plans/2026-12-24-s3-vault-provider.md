@@ -44,79 +44,79 @@
 - [x] AWS suite vectors, S3 API Reference examples, botocore vectors, encoder and host tests pass
 - [x] Committed
 
-### Task 2: Settings for the revised design
+### Task 2: Settings for the revised design (done)
 
 **Files:** Modify `lib/src/sync/s3/s3_settings.dart`, `test/sync/s3/s3_settings_test.dart`
 
 **Interfaces — Produces:** `enum S3Condition { honoured, ignored, refused }` (stored by `name`); `S3Settings` fields `markerId`, `markerEtag`, `putIfMatch`, `putIfNoneMatch`, `deleteIfMatch` (default `ignored`); `markerKey`, `allConditionsHonoured`; statics `isValidEndpoint` (no path), `regionFor(endpoint) → String?`, `virtualHostProblem(endpoint, bucket) → S3VirtualHostProblem?` with `enum S3VirtualHostProblem { ipOrLocalhost, dottedBucketOverHttps, capitals }`. Remove the endpoint path from `endpointUri` use.
 
-- [ ] Tests: round trip with all keys; absent findings read `ignored`; `isValidEndpoint('https://example.com/s3')` is false; `regionFor('https://s3.eu-west-3.amazonaws.com') == 'eu-west-3'`, `regionFor('https://s3.us-west-004.backblazeb2.com') == 'us-west-004'`, `regionFor('https://abc.r2.cloudflarestorage.com') == 'auto'`, `regionFor('http://localhost:9444') == null`; the three virtual-host problems and `null` for `https://s3.amazonaws.com` + `family-budget`; `markerKey == 'budget/.flatplan-vault'`.
-- [ ] Run `flutter test test/sync/s3/s3_settings_test.dart`, expect FAIL, implement, expect PASS
-- [ ] Commit `feat(s3): keep the marker and each condition's finding in the settings`
+- [x] Tests: round trip with all keys; absent findings read `ignored`; `isValidEndpoint('https://example.com/s3')` is false; `regionFor('https://s3.eu-west-3.amazonaws.com') == 'eu-west-3'`, `regionFor('https://s3.us-west-004.backblazeb2.com') == 'us-west-004'`, `regionFor('https://abc.r2.cloudflarestorage.com') == 'auto'`, `regionFor('http://localhost:9444') == null`; the three virtual-host problems and `null` for `https://s3.amazonaws.com` + `family-budget`; `markerKey == 'budget/.flatplan-vault'`.
+- [x] Run `flutter test test/sync/s3/s3_settings_test.dart`, expect FAIL, implement, expect PASS
+- [x] Commit `feat(s3): keep the marker and each condition's finding in the settings`
 
-### Task 3: Problems for the revised design
+### Task 3: Problems for the revised design (done)
 
 **Files:** Modify `lib/src/sync/sync_problem.dart`, `lib/src/components/sync_texts.dart`, `lib/l10n/app_en.arb`, `test/sync/s3/s3_sync_problem_test.dart`
 
 **Interfaces — Produces:** `S3FolderChanged({bucket, folder, change})` with `enum S3FolderChange { markerMissing, markerReplaced }` (kind `s3_folder_changed`); `S3ObjectTooLarge({bucket, key, size})` (`s3_object_too_large`); `S3ObjectNotText({bucket, key})` (`s3_object_not_text`); `S3PartialListing` now `RemoteNeedsAttention`. `RemoteProvider` comment updated.
 
-- [ ] Tests: round trip for the three, a missing field reads unknown, all S3 problems need attention, English texts (folder changed both ways, too large in whole MiB rounded up, not text, the reworded signature-mismatch, access-denied and wrong-region texts of spec section 4)
-- [ ] Implement, `flutter gen-l10n`, PASS
-- [ ] Commit `feat(s3): name a changed folder and objects FlatPlan cannot sync`
+- [x] Tests: round trip for the three, a missing field reads unknown, all S3 problems need attention, English texts (folder changed both ways, too large in whole MiB rounded up, not text, the reworded signature-mismatch, access-denied and wrong-region texts of spec section 4)
+- [x] Implement, `flutter gen-l10n`, PASS
+- [x] Commit `feat(s3): name a changed folder and objects FlatPlan cannot sync`
 
-### Task 4: `S3Api` for the revised design
+### Task 4: `S3Api` for the revised design (done)
 
 **Files:** Modify `lib/src/sync/s3/s3_api.dart`, `test/sync/s3/fake_s3.dart`, `test/sync/s3/s3_api_test.dart`; Create `test/sync/s3/s3_loopback_test.dart`
 
 **Interfaces — Produces:** `S3Object{key, etag, size}`; `S3File{bytes, etag?}` (content decoding moves to the store); `listFolder(prefix) → S3Listing`; `putObject(...) → String?`; `deleteObject(...)`; `S3PreconditionFailed(key)`, `S3ConditionsNotImplemented`; `S3Api.unquoteEtag` strips `W/`. FakeS3 gains `etagMode` (`unique` | `md5`), `delayAnswer` (a Duration), and records aborts.
 
-- [ ] Tests: each wrong listing shape of spec section 3 throws `RemoteUnexpectedAnswer` (ListAllMyBucketsResult, XHTML, wrong Name, Prefix missing or different, IsTruncated missing or `maybe`, entry without Size); weak ETag; GET without ETag returns `etag == null`; 401 without S3 code is `RemoteRequestFailed`; 500 is busy; the deadline fires the abort trigger (a client that records `AbortableRequest.abortTrigger` completion) and maps to timeout; no endpoint path.
-- [ ] Loopback test: `HttpServer.bind(InternetAddress.loopbackIPv4, 0)`, `IOClient`, the server recomputes each signature from `request.headers` (host with port) for a listing, a conditional PUT with body and a DELETE, and answers a minimal valid document.
-- [ ] Run, FAIL, implement, PASS
-- [ ] Commit `feat(s3): accept only this bucket's listing and abort late requests`
+- [x] Tests: each wrong listing shape of spec section 3 throws `RemoteUnexpectedAnswer` (ListAllMyBucketsResult, XHTML, wrong Name, Prefix missing or different, IsTruncated missing or `maybe`, entry without Size); weak ETag; GET without ETag returns `etag == null`; 401 without S3 code is `RemoteRequestFailed`; 500 is busy; the deadline fires the abort trigger (a client that records `AbortableRequest.abortTrigger` completion) and maps to timeout; no endpoint path.
+- [x] Loopback test: `HttpServer.bind(InternetAddress.loopbackIPv4, 0)`, `IOClient`, the server recomputes each signature from `request.headers` (host with port) for a listing, a conditional PUT with body and a DELETE, and answers a minimal valid document.
+- [x] Run, FAIL, implement, PASS
+- [x] Commit `feat(s3): accept only this bucket's listing and abort late requests`
 
-### Task 5: `S3RemoteStore` and registration
+### Task 5: `S3RemoteStore` and registration (done)
 
 **Files:** Create `lib/src/sync/s3/s3_remote_store.dart`, `lib/src/sync/s3/s3_provider.dart`, `test/sync/s3/s3_remote_store_test.dart`, `test/sync/s3/s3_engine_test.dart`; Modify `lib/src/providers/open_vault_provider.dart`, `test/` registry test if present
 
 **Interfaces — Consumes:** Tasks 2–4. **Produces:** `S3RemoteStore({required S3Api api})` implementing `RemoteStore`; `s3ApiFor({settings, secret, client?}) → S3Api` (pinned client on `requestHost`); `s3StoreFactory`; `registerS3Provider(registry)`; `const s3MaxObjectBytes = 4 * 1024 * 1024`.
 
-- [ ] Store tests per spec section 8 (marker missing / replaced / new ETag same content read once; skipped names; too large; not text; puts non-yaml, yaml, deletes; per-condition 501 fallback; DELETE 501 keeps PUT conditions; GET 404 is `SyncKeptChanging`), run in both ETag modes where the result could differ
-- [ ] Engine tests with two `SyncEngine`s over one `FakeS3` (`MemoryWorkspace` mirrors, as `test/sync/sync_engine_test.dart` builds them): push/pull; race on honouring vs ignoring; half-done batch then edit leaves the conflict copy
-- [ ] Register after GitHub; registry test that `s3` is supported and opening makes no request
-- [ ] Run, FAIL, implement, PASS; commit `feat(s3): sync a vault folder through an S3 bucket`
+- [x] Store tests per spec section 8 (marker missing / replaced / new ETag same content read once; skipped names; too large; not text; puts non-yaml, yaml, deletes; per-condition 501 fallback; DELETE 501 keeps PUT conditions; GET 404 is `SyncKeptChanging`), run in both ETag modes where the result could differ
+- [x] Engine tests with two `SyncEngine`s over one `FakeS3` (`MemoryWorkspace` mirrors, as `test/sync/sync_engine_test.dart` builds them): push/pull; race on honouring vs ignoring; half-done batch then edit leaves the conflict copy
+- [x] Register after GitHub; registry test that `s3` is supported and opening makes no request
+- [x] Run, FAIL, implement, PASS; commit `feat(s3): sync a vault folder through an S3 bucket`
 
-### Task 6: Connect problems and texts
+### Task 6: Connect problems and texts (done)
 
 **Files:** Modify `lib/src/providers/connect_problem.dart`, `lib/src/components/connect_texts.dart`, `lib/l10n/app_en.arb`; Create `test/s3_connect_texts_test.dart`
 
 **Interfaces — Produces:** `ConnectS3FieldMissing(S3Field)`, `ConnectS3FieldInvalid(S3Field)` with `enum S3Field { endpoint, region, bucket, folder, accessKeyId, secretAccessKey }`; `ConnectS3VirtualHostUnsuitable(S3VirtualHostProblem)`; `ConnectS3KeyRejected(S3KeyRejection)`; `ConnectS3TlsTryHttp(host, detail)`; `ConnectS3KeyReadOnly(detail?)`; `ConnectS3KeyCannotDelete(detail?)`; `ConnectS3MarkerUnreadable(detail)`; `ConnectS3OtherVault()`.
 
-- [ ] English text test for each; implement; commit `feat(s3): name what stops an S3 vault from connecting`
+- [x] English text test for each; implement; commit `feat(s3): name what stops an S3 vault from connecting`
 
-### Task 7: `S3ConnectController`
+### Task 7: `S3ConnectController` (done)
 
 **Files:** Create `lib/src/providers/s3_connect_controller.dart` (+ `.g.dart` by `dart run build_runner build`), `test/s3_connect_controller_test.dart`
 
 **Interfaces — Produces:** `s3ApiFactoryProvider` (`S3Api Function({required S3Settings settings, required String secret})`); `S3ConnectController(ref/factory)` with fields `endpoint, region, addressing, bucket, folder, accessKeyId` setters that drop the connection (and the pin/offer when the request host changes); `connect(secret)`, `trustCertificate()`, `dismissCertificate()`, `prepareCreate(secret) → S3Settings`, `verifyReplacementKey(stored, accessKeyId, secret) → S3Settings`, `fetchCurrentCertificate(stored, secret)`; state `busy`, `connected`, `connectError`, `pendingCertificate`, `folderCheck`, `otherFileCount`, `conditionsHonoured`, `canSave`.
 
-- [ ] Tests per spec section 8 controller list, probe tables against FakeS3 in honoured / ignored / refused modes, read-only and no-delete keys via `denied`, cleanup after a failure, marker make / adopt / race, replacement key seeing another vault
-- [ ] Run, FAIL, implement, PASS; commit `feat(s3): connect, probe and create an S3 vault`
+- [x] Tests per spec section 8 controller list, probe tables against FakeS3 in honoured / ignored / refused modes, read-only and no-delete keys via `denied`, cleanup after a failure, marker make / adopt / race, replacement key seeing another vault
+- [x] Run, FAIL, implement, PASS; commit `feat(s3): connect, probe and create an S3 vault`
 
-### Task 8: Form, vault kind, layout stop
+### Task 8: Form, vault kind, layout stop (done)
 
 **Files:** Create `lib/src/views/s3_vault_form.dart`, `test/s3_vault_form_test.dart`; Modify `lib/src/views/vault_kinds.dart`, `test/translated_layout_test.dart`, `lib/l10n/app_en.arb`
 
 **Interfaces — Consumes:** Task 7. **Produces:** `S3VaultForm({existing})`, `s3VaultKind` appended to `vaultKinds`.
 
-- [ ] Widget tests per spec section 8; layout stop that connects against FakeS3 so every line shows
-- [ ] Run full `flutter test test/translated_layout_test.dart` and the form test; commit `feat(s3): add the S3-compatible storage form`
+- [x] Widget tests per spec section 8; layout stop that connects against FakeS3 so every line shows
+- [x] Run full `flutter test test/translated_layout_test.dart` and the form test; commit `feat(s3): add the S3-compatible storage form`
 
-### Task 9: Integration target
+### Task 9: Integration target (done)
 
 **Files:** Create `tool/integration/compose.s3.yaml`, `tool/integration/s3.sh`, `tool/integration/garage.toml`, `test/integration/support/s3_servers.dart`, `test/integration/s3_store_test.dart`, `test/integration/s3_connect_test.dart`; Modify `tool/integration/run.sh`, `tool/integration/README.md`
 
-- [ ] `flock /tmp/flatplan-it.lock tool/integration/run.sh s3` green on both servers; commit `test(s3): run the S3 provider against Garage and SeaweedFS`
+- [x] `flock /tmp/flatplan-it.lock tool/integration/run.sh s3` green on both servers (45 tests, 2026-12-24); the store's listing takes a test-only `listPageSize` (`max-keys`) for the 120-over-50 test; commit `test(s3): run the S3 provider against Garage and SeaweedFS`
 
 ### Task 10: Documentation and verification
 
