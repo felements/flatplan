@@ -9,37 +9,42 @@ author; see the handoff "FlatPlan vault storage: synced folder, S3, WebDAV")
 The fourth remote vault provider, and the first that is not a git host. A
 vault of kind `webdav` lives in a folder on Nextcloud, ownCloud, a Synology
 NAS or any standard WebDAV server. The user gives the folder's address, a
-user name and an app password. Sign-in is HTTP Basic authentication; the
+user name and an app password, sent with HTTP Basic authentication; the
 password goes to the platform keychain.
 
-The provider plugs into the existing `RemoteStore` contract. Unlike the git
-providers, it writes file by file: the engine already tolerates a push that
-lands only part of a batch (vault design, "Recovery after a partial,
-non-atomic push"), so the engine needs no change. Versions are the server's
-ETags, sent back as `If-Match` and `If-None-Match: *` so a stale write is
-refused by the server, and checked against a fresh listing before any write
-so a stale batch sends nothing at all.
+The provider plugs into the existing `RemoteStore` contract and writes file
+by file. The engine already tolerates a push that lands only part of a batch
+(vault design, "Recovery after a partial, non-atomic push"), so the engine
+does not change.
 
-The code is pure Dart over the existing `http` client and the existing
-pinned-certificate client, so it runs unchanged on Android and iOS. The only
-new package is `xml` (pure Dart, already in the lock file as a transitive
-dependency) for the PROPFIND answers.
+Three rules carry the safety:
 
-A Docker target of `tool/integration/run.sh` starts pinned Nextcloud and
-Apache `mod_dav` servers over HTTPS and runs the provider against them.
+- **The folder must prove it is the vault.** Each vault folder holds a
+  hidden marker file, `.flatplan-vault-<id>`, and every listing must contain
+  the marker the vault was created with. A missing folder, an unmounted disk
+  behind an empty mount directory, a folder deleted and recreated, or another
+  account's folder therefore fails the listing and never empties the mirror.
+- **Versions are strong ETags.** A weak ETag is waited out; writes carry
+  `If-Match` or `If-None-Match: *`, and the connect check proves that the
+  server honours both, in refusing and in accepting.
+- **A stale batch sends nothing.** `writeBatch` lists the folder first and
+  throws `RemoteConflict` before any request when an expected version is
+  stale.
+
+The code is pure Dart over `http` and the existing pinned-certificate client,
+so it runs unchanged on Android and iOS. The one new direct dependency is
+`xml` (pure Dart, already in the lock file as a transitive dependency).
 
 ## Goals
 
-- A "WebDAV / Nextcloud" vault kind with the guarantees of the other
-  providers:
-  - a stale write is rejected, never silently overwritten
-  - a missing, unreadable or ambiguous folder is an error, never an empty
-    listing, because the engine deletes mirror files a listing omits
-- Works with Nextcloud, ownCloud, Synology and plain servers such as Apache
-  `mod_dav`, without per-server code paths.
-- A connect form that tells a Nextcloud user where to find the address and
-  how to create an app password, and that refuses a server which would not
-  protect the data.
+- A "WebDAV / Nextcloud" vault kind with the other providers' guarantees: a
+  write based on a stale version is refused, and a listing is complete or an
+  error, never a false empty folder.
+- One code path for Nextcloud, ownCloud, Synology and plain servers such as
+  Apache `mod_dav`.
+- A connect form that says where Nextcloud users find the address and create
+  an app password, and that refuses a server which would not protect the
+  data.
 - Self-signed certificates through the existing fingerprint pin.
 - Unit tests over a scripted fake server, and an opt-in Docker integration
   target against real Nextcloud and Apache.
@@ -47,278 +52,298 @@ Apache `mod_dav` servers over HTTPS and runs the provider against them.
 ## Non-goals
 
 - Merging expenses (handoff: separate work).
-- WebDAV locks (`LOCK`/`UNLOCK`). Conditional writes give the same
-  protection for whole-file writes without lock bookkeeping, and a lock left
-  behind by a crashed device would block every other device.
-- Folders below the vault folder. Like every provider, a vault is the files
-  directly inside one folder; subfolders are ignored.
-- OAuth, Nextcloud Login Flow v2, or any server-specific API (OCS, Nextcloud
-  file ids). The provider speaks RFC 4918 WebDAV and RFC 9110 conditional
-  requests only.
-- Testing on Synology, ownCloud or a server behind a real CA. Synology cannot
-  run here; the PR lists them as untested.
+- WebDAV locks (`LOCK`/`UNLOCK`); see "Approaches considered".
+- Subfolders of the vault folder. As for every provider, a vault is the files
+  directly in one folder.
+- OAuth, Nextcloud Login Flow v2, or any server-specific API.
+- Synology, ownCloud and servers behind a public CA are not tested here; the
+  PR lists them as untested.
 
 ## Anti-goals
 
-These would make the work a failure even if it ran:
-
 - Reading a 404, an empty answer, or an answer that cannot be parsed as an
   empty folder.
-- Writing without a precondition, or "repairing" a 412 by retrying without
-  one.
-- Following a redirect, as in the other providers.
+- Writing without a precondition, or retrying a 412 without one.
+- Following a redirect.
 - A "skip certificate verification" switch.
-- Merging, renaming or deleting a user's file to resolve a conflict.
+- Merging, renaming or deleting a user's file to settle a conflict.
 
 ## Decisions
 
-The handoff left these to the session; each takes the option that cannot
-lose data.
+Each takes the option that cannot lose data. The mechanisms are in sections
+3 and 4.
 
 | Question | Decision | Why |
 |---|---|---|
-| Version | **The ETag with a leading `W/` removed**, compared only for equality. | Apache marks a file's tag weak for about a second after it changes, then strong with the same value (appendix). Keeping `W/` would make that flip look like a remote change after every push and turn a local edit made meanwhile into a false conflict copy. |
-| Weak ETags | **Accepted as versions** (without `W/`). Before a write, a file listed with a weak tag that otherwise matches is listed again after a short wait (1.2 s, at most once). | A server sends a weak tag for a file it changed in the last second, and answers `412` to every `If-Match` meanwhile (appendix). Waiting once lets a quick second push go through instead of failing three engine rounds. Nothing is ever written without a precondition. |
-| Absent ETags | **An error.** A listed file, or the folder itself, without `getetag` makes the listing fail with `WebDavVersionMissing`. The connect check refuses such a server. | Without a version there is no way to see a remote change, and an `If-Match` cannot be built. Requiring the folder's own tag also catches the case in the next row. |
-| Another user's Nextcloud root | **An error**, through the rule above. | Nextcloud answers a PROPFIND on another user's root (`…/dav/files/<other>/`) with 207, the folder itself and no children, which would read as an empty vault. The only sign is that the folder has no `getetag` (appendix). |
-| Upload without an ETag | **Ask with a GET and take its tag only when the body equals what was written**; otherwise return no version for that file. | The handoff asks to fetch the tag afterwards. A PROPFIND would not bind the tag to the content: a write by another device between the PUT and the PROPFIND would be adopted as ours and later overwritten. With no version back the engine keeps the file dirty, and its next pull compares content (vault design, pull step 3), so nothing is lost. |
-| Server ignores preconditions | **Refused at connect.** A write probe in a hidden subfolder checks that `If-None-Match: *` and a wrong `If-Match` are both refused with 412 on PUT, and a wrong `If-Match` on DELETE. | A server that ignores them would let a device overwrite another's change whenever two pushes cross. The probe writes only inside its own subfolder, which sync ignores, and removes it. |
-| Stale-check before writing | **Yes, like the git providers.** `writeBatch` lists the folder first and throws `RemoteConflict` without sending anything when an expected version is stale. | Keeps a stale batch all-or-nothing in the common case; the server's precondition then covers only the race between the listing and the write. |
-| Missing folder | **An error once the vault exists** (`WebDavFolderMissing`); the connect form offers to create it, one level only. | Handoff rule. Creating only the last level means a typo in the user part of a Nextcloud address cannot create a tree of folders. |
-| Order of a batch | The engine's order, one request per change. | Every order is safe: a partial push is healed by the next pull. |
-| Hidden files (names starting with `.`) | **Synced like any other file.** | Consistent with the other providers; no name the user wrote is ever skipped silently. The probe uses a subfolder, so a probe left behind is never synced. |
-| Editable after creation | **Name, user name with password (together), trusted certificate.** The address is fixed. | Same rule as the other providers: the mirror and journal belong to one remote location. Changing the account does not change the location; a wrong account fails the listing checks above. |
-| `http://` | **Allowed, with the Gitea form's helper text** ("http:// is allowed for internal servers."). | Handoff: follow the Gitea rule. |
-| Kind label | **"WebDAV / Nextcloud"**, the same in every language. | Most people with such a server know it as Nextcloud, not as WebDAV; the label mirrors "Gitea / Forgejo". |
-| Shared code with S3 | **None new.** Problems and texts are prefixed `WebDav`. | Handoff: streams 2 and 3 do not share new code; common parts are extracted after both merge. The prefix keeps the two PRs from defining the same names. |
+| Is the folder still the vault? | **A marker file, `.flatplan-vault-<16 hex>`**, made or adopted at connect, named in the settings, required in every listing. | An empty, well-formed listing (unmounted disk, recreated folder, another account's folder) would make the engine delete the mirror, and could later overwrite an edit (review finding). |
+| Version | **The ETag as the server lists it.** A weak tag is listed again after a wait; one still weak keeps its `W/`. | Apache marks a tag weak for the second after a change. In that second a same-size rewrite on a coarse-time file system can keep the tag, so a weak tag is never adopted as if strong. |
+| Absent ETag on a file | **An error** (`WebDavVersionMissing`). | Without a version neither a remote change nor a stale write can be seen. |
+| Upload without an ETag | **Fetch with GET; adopt the tag only when the body equals what was written and the tag is strong.** | Binds the tag to the content. A tag adopted from a PROPFIND could belong to another device's write. |
+| Server that ignores, or never satisfies, preconditions | **Refused at connect** by a probe of refusals and acceptances. | Ignoring them loses data; never satisfying them makes every update a conflict. |
+| Hidden files (names starting with `.`) | **Not synced from the server.** | macOS Finder leaves `.DS_Store` and `._*` on shares; one binary file would stop every pull. FlatPlan writes none. The marker and the probe file are hidden too. |
+| A file the vault cannot hold (not UTF-8, over 4 MiB, a name the mirror refuses) | **An error naming the file** (`WebDavFileUnusable`). | Skipping it silently would hide a file the user put there; mirroring a lossy copy could write it back. |
+| Missing folder | **An error** once the vault exists; the connect form offers to create one level. | Handoff rule. One level only, so a typo cannot create a tree. |
+| Editable after creation | **Name; user name with password; trusted certificate.** The address is fixed. | A new account must still find the vault's marker, so it cannot point the vault at another folder. |
+| `http://` | **Allowed**, with the Gitea form's helper text. | Handoff rule. |
+| Kind label | **"WebDAV / Nextcloud"**, the same in every language. | Most owners of such a server know it as Nextcloud. |
+| Code shared with S3 | **None new.** New names start with `WebDav`. | Handoff rule; the prefix keeps the parallel PRs from defining the same names. |
 
 ## Approaches considered
 
-1. **A `RemoteStore` over plain WebDAV with conditional requests (chosen).**
+1. **Plain WebDAV with conditional requests and a marker file (chosen).**
    PROPFIND `Depth: 1` lists, GET reads, PUT and DELETE write with
-   preconditions. Works on every server tested and on phones.
-2. **WebDAV with `LOCK` around each push.** Rejected: locks need timeouts,
-   lock tokens and unlock on every path; a device that dies mid-push blocks
-   the others until the lock times out; several servers (and proxies in
-   front of them) handle locks poorly. Preconditions protect each file
-   without state on the server.
-3. **Nextcloud-specific APIs** (OCS for checks, `oc:fileid` for folder
-   identity, chunked uploads). Rejected for this round: it would split the
-   code by server and leave Apache and Synology on the generic path anyway.
-   A folder-identity check like Gitea's `repo_id` can be added later for
-   servers that report an id.
+   preconditions.
+2. **`LOCK` around each push.** Rejected: a device that dies mid-push blocks
+   the others until the lock times out, servers and proxies handle locks
+   unevenly, and lock tokens would have to survive app restarts. It would
+   close the server-side race in section 10, which is the price of rejecting
+   it.
+3. **Server-specific identity** (Nextcloud's `oc:fileid`, OCS). Rejected:
+   it splits the code by server and leaves Apache and Synology unguarded. The
+   marker works everywhere.
 
 ## 1. Vault location and secrets
 
 `VaultLocation.remote(kind: 'webdav', settings: {...}, secretNames:
-['password'])`. Settings keys, all non-secret:
+['password'])`. Settings, all non-secret:
 
 | key | example | notes |
 |---|---|---|
-| `url` | `https://cloud.example.com/remote.php/dav/files/alice/Budget/` | the folder, normalised (below); always ends with `/` |
-| `username` | `alice` | the login name sent with Basic authentication |
-| `cert_fingerprint` | `AB:CD:…` | as for the git providers; absent when the system trust store is used |
+| `url` | `https://cloud.example.com/remote.php/dav/files/alice/Budget/` | the folder, normalised; always ends with `/` |
+| `username` | `alice` | the login sent with Basic authentication |
+| `marker` | `.flatplan-vault-3f9a0c41d2b7e855` | the marker file this vault requires |
+| `cert_fingerprint` | `AB:CD:…` | as for the git providers; absent with the system trust store |
 
-`WebDavSettings` (`sync/webdav/webdav_settings.dart`) is the typed view:
-`fromSettings`, `toSettings`, `copyWith`, `folderUri`, `fileUri(name)`,
-`host`, `locationLine`, `suggestedName`, and the static `normalizeUrl`.
+`WebDavSettings` (`sync/webdav/webdav_settings.dart`): `fromSettings`,
+`toSettings`, `copyWith`, `folderUri`, `fileUri(name)`, `host`,
+`locationLine`, `suggestedName`, and the static `normalizeUrl`.
 
-`normalizeUrl(raw)`: trim; default to `https://` when there is no scheme;
-drop the query and fragment; rebuild the path from its decoded segments,
-without empty ones, plus a trailing `/`. So `My Budget`, `My%20Budget` and
-`My%20Budget/` all become `…/My%20Budget/`, and Cyrillic is percent-encoded
-as UTF-8. A file URL is the folder URL plus the file name encoded as one
-segment (`Uri.encodeComponent`).
+`normalizeUrl(raw)` returns the canonical folder URL or throws
+`FormatException`:
 
-The location line is `<host> · <path>`, the decoded path without slashes at
-either end. When the path starts with Nextcloud's or ownCloud's user root,
-`remote.php/dav/files/<user>/` or `remote.php/webdav/`, that part is left
-out, so the line reads `cloud.example.com · Budget`. The suggested vault
-name is the last decoded segment.
+1. Trim. `dav://` becomes `http://`, `davs://` becomes `https://`; no scheme
+   means `https://`. Any other scheme is refused.
+2. The user info (`alice:secret@`) is dropped, so a password pasted into the
+   address never reaches `vaults.json`.
+3. In the path, `?` and `#` are literal characters (`Budget #1` is a folder
+   name; a folder address has no query), and a `%` not followed by two hex
+   digits is a literal `%`.
+4. The path is rebuilt from its decoded segments, without empty ones, plus a
+   trailing `/`. An escape that does not decode to UTF-8 (`%ff`) is refused.
+   No host is refused.
 
-Secrets reuse `SecureVaultSecrets` unchanged: password written first,
-registry entry second.
+So `My Budget`, `My%20Budget` and `My%20Budget/` give the same URL. A file
+URL is the folder URL plus the name as one encoded segment
+(`Uri.encodeComponent`).
+
+Location line: `<host> · <path>`, the decoded path without slashes at the
+ends. A leading `remote.php/dav/files/<user>/` or `remote.php/webdav/`
+(Nextcloud and ownCloud user roots) is left out when something follows it:
+`cloud.example.com · Budget`. With nothing after it, the whole path shows.
+The suggested name is the last decoded segment.
+
+Secrets reuse `SecureVaultSecrets`: password first, registry entry second.
 
 ## 2. `WebDavApi`
 
-`sync/webdav/webdav_api.dart`, a thin client. Every request sends
-`Authorization: Basic base64(utf8(user:password))`, sets `followRedirects =
-false`, and has one 30-second deadline for the whole exchange, as in
-`GiteaApi`.
+`sync/webdav/webdav_api.dart`. Every request sends `Authorization: Basic
+base64(utf8("user:password"))` and `Accept-Encoding: identity` (a
+compressing proxy may rewrite a tag), never follows a redirect, and has one
+30-second deadline. The deadline aborts the request (`http.AbortableRequest`),
+so a timed-out PUT cannot land later.
 
 | method | request | answer |
 |---|---|---|
-| `list(folder)` | `PROPFIND` `Depth: 1`, body asking for `resourcetype` and `getetag` | `DavListing`: the folder's own entry and its direct children |
-| `stat(uri)` | `PROPFIND` `Depth: 0`, same body | one `DavEntry` |
-| `get(file)` | `GET` | content (UTF-8) and the `ETag` header, if any |
-| `put(file, content, {ifMatch, ifNoneMatch})` | `PUT` with `Content-Type: application/octet-stream` | the `ETag` header, if any |
-| `delete(uri, {ifMatch})` | `DELETE` | — |
+| `list(folder)` | `PROPFIND`, `Depth: 1` | `DavListing`: the folder's entry and its direct children |
+| `stat(uri)` | `PROPFIND`, `Depth: 0` | one `DavEntry` |
+| `get(file)` | `GET` | the bytes and the `ETag` header |
+| `put(file, content, {ifMatch, ifNoneMatch})` | `PUT`, `Content-Type: application/octet-stream` | the `ETag` header, if any |
+| `delete(file, {ifMatch})` | `DELETE` | — |
 | `mkcol(folder)` | `MKCOL` | — |
 
-### Parsing a multistatus
+The PROPFIND body asks for `resourcetype`, `getetag` and
+`getcontentlength`.
 
-Parsed with `package:xml` by namespace (`DAV:`), never by prefix: Apache
-writes `lp1:getetag`, Nextcloud `d:getetag`. For each `response`:
+### Reading a multistatus
 
-- `href` is resolved against the request URL (absolute URLs, absolute paths
-  and relative references alike), and only its path is used, decoded segment
-  by segment (servers send lowercase escapes such as `%d0%be`).
-- Properties are read from the `propstat` whose status is 200. A property in
-  a 404 `propstat` counts as absent.
-- `resourcetype` containing `collection` makes it a folder.
-- `getetag` is trimmed; a value without quotes is wrapped in quotes.
+Parsed with `package:xml` by namespace (`DAV:`), never by prefix (Apache
+writes `lp1:getetag`, Nextcloud `d:getetag`). Per `response`:
 
-`list` then requires exactly one entry whose decoded path equals the
-folder's (the folder itself) and that every other entry is exactly one
-segment below it. Any other shape is `RemoteUnexpectedAnswer`. A child whose
-decoded name is empty, `.`, `..` or contains `/` is also unexpected.
+- `href` is resolved against the request URL (absolute URL, absolute path or
+  relative reference), and only the path is kept, decoded per segment.
+  Servers send lowercase escapes (`%d0%be`). A malformed escape is an
+  unexpected answer.
+- Properties come from the `propstat` with status 200; one in a 404
+  `propstat` is absent. A `response` with a `status` and no `propstat` is
+  unexpected.
+- A `resourcetype` holding `collection` is a folder.
+- `getetag` is trimmed; a value without quotes gets them.
 
-A 207 that is not a well-formed multistatus, a 200 instead of a 207, or a
-body that is not UTF-8 is `RemoteUnexpectedAnswer(provider: webdav)`.
+`list` requires exactly one entry whose decoded segments equal the folder's
+(a trailing slash does not matter; Nextcloud answers a case-changed user id
+with hrefs in that same case), every other entry exactly one segment below
+it, and no two children with the same name. Anything else is
+`RemoteUnexpectedAnswer(provider: webdav)`, as is a 207 that is not a
+multistatus or a 200 instead of a 207.
 
 ### Status mapping
 
 | answer | becomes |
 |---|---|
-| socket error, handshake failure, timeout | `RemoteUnreachable` (as Gitea) |
+| socket error, handshake failure, timeout | `RemoteUnreachable`, as in `GiteaApi` |
 | handshake failure with a rejected certificate | `CertificateRejected` |
 | 3xx | `RemoteRedirected(provider: webdav)` with the resolved `Location` |
 | 401 | `RemoteAuthRejected(provider: webdav)` |
-| 423, 429, 502, 503, 504 | `RemoteUnreachable(reason: busy)` (Nextcloud answers 423 while another client writes the file, 503 while external storage is unavailable) |
+| 423, 429, 502, 503, 504 | `RemoteUnreachable(reason: busy)` (Nextcloud answers 423 while another client writes a file, 503 while external storage is away) |
 | 507 | `WebDavStorageFull` |
-| other non-2xx | `RemoteRequestFailed(provider: webdav, status, detail)`; `detail` is Sabre's `<s:message>` when the body is a DAV error, else null |
-
-The store refines these per operation (section 3).
+| other non-2xx | `RemoteRequestFailed(provider: webdav, status, detail)`, `detail` being Sabre's `<s:message>` when present |
 
 ## 3. `WebDavRemoteStore`
 
 `sync/webdav/webdav_remote_store.dart`. Names are file names directly in the
 vault folder.
 
-`listTree()`:
+### Listing
 
-1. `api.list(folderUri)`.
-   - 404 → `WebDavFolderMissing(folder)`.
-   - The folder entry is not a collection → `RemoteNotAFolder(path)`.
-   - The folder entry has no ETag → `WebDavVersionMissing(name: '')`.
-2. Children that are collections are skipped. Every other child must have an
-   ETag, else `WebDavVersionMissing(name)`. Result: `name → version`, where
-   version is the ETag without `W/`.
+`listTree()` lists with **settling**:
 
-`read(name)`: `api.get`; content and the normalised `ETag`. When the answer
-has no `ETag`, the version comes from `api.stat` (the engine uses the
-listing's version for its baseline; this one is informational). 404 is
-`RemoteRequestFailed(404)`: the engine reads only names it has just listed.
+1. `api.list(folderUri)`. 404 → `WebDavFolderMissing`. The folder entry not a
+   collection → `RemoteNotAFolder`.
+2. Entries whose name starts with `.` are set aside; the marker must be among
+   them as a file, else `WebDavVaultMarkerMissing(marker)`. Collections are
+   skipped.
+3. Every remaining file needs an ETag (else `WebDavVersionMissing(name)`), a
+   name `assertSafeName` accepts, and a `getcontentlength` of at most 4 MiB
+   when the server gives one (else `WebDavFileUnusable(name, reason)`).
+4. If a file's tag is weak, wait `settleDelay` (1.2 s) and list again, at most
+   twice. A tag still weak keeps its `W/`, so it never equals the later strong
+   tag and the file is read again then.
+
+Result: `name → tag`. The marker never appears in it, so the engine never
+mirrors, writes or deletes it.
+
+`read(name)`: `api.get`. The body is decoded as strict UTF-8; failure →
+`WebDavFileUnusable(name, notText)`. The version is the `ETag` header, or a
+`stat` when the header is missing (the engine's baseline uses the listing's
+version; this one is informational). 404 → `RemoteRequestFailed(404)`.
+
+### Writing
 
 `writeBatch(changes)`:
 
-1. `entries = api.list(...)` with the checks of `listTree`.
-2. **Settle.** If a put with an expected version or a delete targets a file
-   whose listed tag is weak and whose version equals the expected one, wait
-   `settleDelay` (1.2 s) and list again, once.
-3. **Stale check**, the five cases of the git stores: a create whose name is
-   listed, an update or delete whose listed version differs (or is absent).
-   Any stale name → `RemoteConflict(stale)`, nothing sent.
-4. For each change, in order:
-   - create: `PUT` with `If-None-Match: *`;
-   - update: `PUT` with `If-Match: <expected version>`;
-   - delete: `DELETE` with `If-Match: <expected version>`.
-5. Per-request refusals:
+1. List as above (with the marker check and settling).
+2. Stale check, the git stores' five cases. Any stale name →
+   `RemoteConflict(stale)` and nothing is sent.
+3. One request per change, in the engine's order: create → `PUT` with
+   `If-None-Match: *`; update → `PUT` with `If-Match: <version without W/>`;
+   delete → `DELETE` with `If-Match`.
 
    | answer | becomes |
    |---|---|
-   | 412 | `RemoteConflict([name])`; the engine pulls again and rebuilds |
-   | 404 on DELETE | `RemoteConflict([name])` (someone deleted it) |
-   | 404 or 409 on PUT | `WebDavFolderMissing` (the folder went away; a PUT with a precondition on a missing file answers 412, not 404, on both servers) |
+   | 412 | `RemoteConflict([name])` |
+   | 404 on DELETE | `RemoteConflict([name])` |
+   | 404 or 409 on PUT | `WebDavFolderMissing` (a PUT with a precondition on a missing file answers 412 on both servers) |
    | 401, 403, 405 on PUT or DELETE | `WebDavWriteRefused(status)` (Apache answers 401 to an account that may only read) |
 
-6. The new version of a put: the response's `ETag` when it is strong;
-   otherwise `api.get` and its `ETag` (weak allowed) when the body equals
-   what was written; otherwise none, and the engine's next pull settles it.
+4. A put's new version: the `ETag` of its answer when strong. Otherwise,
+   after all requests, each such file is fetched with GET; if any tag is weak,
+   wait `settleDelay` once and fetch those again. Equal body and strong tag →
+   that tag; equal body and still weak → the tag with `W/`; another body, or a
+   failed GET → no version. A failed GET never fails the batch.
 
-Earlier requests of a batch that fails later have landed. The engine's next
-pull adopts them by content (vault design, pull step 3) and the batch
-shrinks to what is left.
+With no version back, the engine keeps the name dirty and settles it by
+content at its next pull (pull step 3).
+
+Requests that landed before a later one failed stay landed; the next pull
+adopts them by content. Two side effects follow when the user changes such a
+file before that pull: the pull sees remote ≠ local and keeps the remote
+copy (the user's own earlier save) as a `.conflict-` file; and a file the
+user deleted there comes back from the server. Nothing is lost. The status
+line shows "1 change pending" until the next trigger.
 
 Registration: `webDavStoreFactory` in `sync/webdav/webdav_provider.dart`,
-registered under `webdav` in `remoteStoreRegistryProvider`, after GitHub.
-Opening a vault makes no request.
+under `webdav` in `remoteStoreRegistryProvider`, after GitHub. Opening a
+vault makes no request.
 
 ## 4. Connect flow
 
-### Write probe
+### Probe
 
-`probeWebDavWrites(api, folderUri)` in `sync/webdav/webdav_probe.dart`,
-used by the connect controller and the integration tests. In a new hidden
-subfolder `.flatplan-check-<8 random hex>/`:
+`probeWebDavWrites(api, folderUri)` (`sync/webdav/webdav_probe.dart`), used
+by the controller and the integration tests. Two hidden files in the vault
+folder, `.flatplan-check-<8 hex>-a` and `-b`, which listings skip:
 
-1. `MKCOL` the subfolder. 401, 403 or 405 → `readOnly`.
-2. `PUT check.txt` with `If-None-Match: *`. 401, 403, 405 → `readOnly`.
-3. `PUT check.txt` with `If-None-Match: *` again. 2xx → `ignoresIfNoneMatch`.
-4. `PUT check.txt` with `If-Match: "flatplan-never"`. 2xx →
-   `ignoresIfMatch`.
-5. `DELETE check.txt` with `If-Match: "flatplan-never"`. 2xx →
-   `ignoresIfMatch`.
-6. `PROPFIND Depth: 1` on the subfolder: the folder and the file must both
-   carry an ETag, else `noVersions`.
-7. Always, last: `DELETE` the subfolder without a precondition (it is
-   ours). A failure here is reported with the subfolder's name so the user
-   can remove it; a 404 counts as removed.
+1. `PUT a` and `PUT b`, each with `If-None-Match: *`. 401, 403, 405 →
+   `readOnly`.
+2. `PUT a` with `If-None-Match: *` → must be 412, else `ignoresIfNoneMatch`.
+3. `PUT a` with `If-Match: "flatplan-never"` and `DELETE b` with the same →
+   must be 412, else `ignoresIfMatch`.
+4. `PROPFIND Depth: 1`, settled as in `listTree`: both files need a tag
+   (`noVersions`), not weak after settling (`weakVersions`).
+5. `GET a` → its tag must equal the listed one (`tagsDiffer`).
+6. `PUT a` with `If-Match: <a's tag>` and `DELETE b` with `If-Match: <b's
+   tag>` → must both succeed (`refusesCurrentVersion`).
+7. Always, last, on every path: `DELETE a` and `DELETE b` without a
+   precondition; 404 counts as gone. A file that stays is reported by name
+   as a warning; it never blocks saving.
 
-Any other failure (network, certificate) propagates as the problem it is.
+Each connect leaves the two files in a Nextcloud trash bin.
 
 ### Controller
 
 `WebDavConnectController` (`providers/webdav_connect_controller.dart`), a
-`ChangeNotifier` built by the form with an API factory from
-`webDavApiFactoryProvider`, like the Gitea controller. Steps (shared
-`ConnectStep`): `token` (sign in) and `target` (the folder and the name).
+`ChangeNotifier` built with an API factory from `webDavApiFactoryProvider`,
+with the Gitea controller's guards: a sequence number per address change,
+and `_run` dropping answers that belong to a superseded action. Its own
+`webDavConnectProblemOf` maps a 401 to `ConnectWebDavCredentialsRejected`
+on every path (the shared `connectProblemOf` would say "token"). Steps
+(shared `ConnectStep`): `token` (sign in) and `target` (folder and name).
+The folder state is the controller's own `WebDavFolderState`, rendered by
+the WebDAV form: the shared `FolderCheck.missing` says "it will be created
+on first sync", the opposite of the rule here.
 
 `connect(url, user, password)`:
 
-1. Empty address → `ConnectAddressMissing`; empty user name or password →
-   `ConnectWebDavCredentialsMissing`.
+1. An empty field → `ConnectWebDavFieldMissing(field)`; an address
+   `normalizeUrl` refuses → `ConnectWebDavAddressInvalid`.
 2. `api.stat(folder)`:
    - `CertificateRejected` → offered for trust; "Trust" reruns `connect`.
    - 401 → `ConnectWebDavCredentialsRejected`.
-   - 404 → the step becomes `target` with `FolderCheck.missing()` and a
-     "Create folder" button; nothing is saved until the folder exists.
-   - 3xx → `ConnectWebDavRedirects(location)`, with a "Use this address"
-     button when the location is known.
-   - 405, a 200, or anything not a multistatus → `ConnectWebDavNotWebDav`.
-   - Not a collection → `RemoteNotAFolder`; no ETag →
-     `WebDavVersionMissing` (through `ConnectRemoteFailed`).
-3. The write probe. `readOnly` → `ConnectWebDavReadOnly`;
-   `ignoresIfNoneMatch`, `ignoresIfMatch`, `noVersions` →
-   `ConnectWebDavUnsafe(reason)`; a left-behind probe →
-   `ConnectWebDavProbeLeftover(name)`.
-4. `api.list(folder)` → `FolderCheck.fromFileNames` over the files (period
-   files with first and last name, or empty).
-5. The step becomes `target`; the password counts as verified; the name is
-   suggested from the folder.
+   - 404 → step `target`, state `missing`, with "Create folder".
+   - 3xx → `ConnectWebDavRedirects(location)`; "Use this address" only when
+     the host is unchanged, so one click never sends the password elsewhere.
+   - 405, a 200, or no multistatus → `ConnectWebDavNotWebDav(address)`.
+   - Not a collection → `RemoteNotAFolder` (through `ConnectRemoteFailed`).
+3. The probe. `readOnly` → `ConnectWebDavReadOnly`; the other outcomes →
+   `ConnectWebDavUnsafe(reason)`; a leftover file → `probeLeftover`, a
+   warning.
+4. **Marker.** List the folder. If it holds files named `.flatplan-vault-*`,
+   adopt the first by name; else `PUT .flatplan-vault-<16 random hex>` with
+   `If-None-Match: *` and a two-line text saying what the file is. A 412 means
+   another device made it at the same moment: list again and adopt.
+5. State from the listing: period files (count, first, last), other files
+   (count of non-hidden files that are not period files), or empty.
+6. Step `target`; the password counts as verified; the name is suggested
+   from the folder.
 
-`createFolder()`: `MKCOL`; 201 → steps 3–5. 405 (it exists after all) →
-steps 2–5. 409 → `ConnectWebDavParentMissing(parent)`. 401/403 →
+`createFolder()`: `MKCOL`. 201 → steps 3–6. 405 (it exists) → steps 2–6.
+409 → `ConnectWebDavParentMissing(parent)`. 401, 403 →
 `ConnectWebDavReadOnly`.
 
-Edit form: `verifyReplacementCredentials(user, password)` runs steps 2–3
-against the stored address (a missing folder is an error there, not an
-offer); `fetchCurrentCertificate(storedPassword)` runs `stat` only, so a
-changed certificate is offered again.
+Edit form: `verifyReplacementCredentials(user, password)` runs `stat`, the
+probe, and a listing that must hold the stored marker (else
+`ConnectWebDavMarkerMissing`); a missing folder is an error there.
+`fetchCurrentCertificate(storedPassword)` runs `stat` only.
 
-`canSave`: verified password, an existing folder that passed the probe,
-step `target`.
-
-The controller keeps the Gitea controller's guards against stale answers: a
-sequence number per server change, and `_run` dropping failures that belong
-to a superseded action.
+`canSave`: a verified password, a folder that passed the probe and has a
+marker, step `target`.
 
 ### Form
 
-`WebDavVaultForm` (`views/webdav_vault_form.dart`), registered as
-`webDavVaultKind`, label "WebDAV / Nextcloud", icon
-`Icons.cloud_sync_rounded`. A two-step wizard (`WizardSteps`: "Sign in",
-"Vault") in create mode; everything visible in edit mode.
+`WebDavVaultForm` (`views/webdav_vault_form.dart`), kind descriptor
+`webDavVaultKind` (label "WebDAV / Nextcloud", icon
+`Icons.cloud_sync_rounded`). Create mode is a two-step wizard ("Sign in",
+"Vault"); edit mode shows everything.
 
 ```
 Folder address [ https://cloud.example.com/remote.php/dav/files/alice/Budget ]
@@ -329,200 +354,283 @@ App password   [ •••••••••••• ]  [Connect]
                ▸ How to create an app password
 ───────────────
 ✓ cloud.example.com · Budget · signed in
-Folder: 3 period files found (2026-01-january … 2026-03-march)
-        or: This folder does not exist yet.  [Create folder]
-Name    [ Budget ]                                   [Create vault]
+3 period files found          2026-01-january … 2026-03-march
+   or: This folder does not exist yet.   [Create folder]
+Name    [ Budget ]                                    [Create vault]
 ```
 
-"Where to find the address": In Nextcloud, open Files and choose Files
-settings at the bottom left; copy the WebDAV URL and add the folder's name
-to its end, for example …/remote.php/dav/files/alice/Budget. On other
-servers, use the folder's full WebDAV address.
-
-"How to create an app password": In Nextcloud, open Personal settings →
-Security → Devices & sessions, enter an app name and choose Create new app
-password; use the login and password it shows. On other servers, use your
-password or an app password if the server offers one.
-
-The labels were read from Nextcloud 35.0.4's own texts (appendix).
+The help texts name Nextcloud 35.0.4's own labels (appendix).
 
 ## 5. Problems and texts
 
-New `SyncProblem`s, appended to `sync_problem.dart` with their JSON kinds:
+New `SyncProblem`s, appended to `sync_problem.dart`:
 
-| class | kind | fields | needs attention |
+| class | JSON kind | fields | needs attention |
 |---|---|---|---|
-| `WebDavFolderMissing` | `webdav_folder_missing` | `folder` (decoded path) | yes |
-| `WebDavVersionMissing` | `webdav_version_missing` | `name` (empty: the folder) | yes |
+| `WebDavFolderMissing` | `webdav_folder_missing` | `folder` | no (a remounted disk fixes it) |
+| `WebDavVaultMarkerMissing` | `webdav_vault_marker_missing` | `marker` | yes |
+| `WebDavVersionMissing` | `webdav_version_missing` | `name` | yes |
+| `WebDavFileUnusable` | `webdav_file_unusable` | `name`, `reason` (`notText`, `tooLarge`, `badName`) | no |
 | `WebDavWriteRefused` | `webdav_write_refused` | `status` | yes |
-| `WebDavStorageFull` | `webdav_storage_full` | — | yes |
+| `WebDavStorageFull` | `webdav_storage_full` | — | no |
 
-`RemoteProvider` gains `webdav`, appended after `github`. The existing
-`select` messages fall back to their `other` wording for it ("The server
-…"), which fits, except the two that say "token": `syncProblemAuthRejected`
-and `connectTokenRejected` keep their keys and cases, and the renderers name
-a WebDAV rejection with new keys (`syncProblemWebDavAuthRejected`,
-`connectWebDavCredentialsRejected`) that say "user name or app password".
+`RemoteProvider` gains `webdav` after `github`. The existing `select`
+messages fall back to `other` ("The server …"), which fits, except the
+"token" wordings: a WebDAV `RemoteAuthRejected` renders with its own key.
 Adding a `webdav` case to an existing `select` would be a select-case
-mismatch in every translation (`tool/l10n/check.dart` fails on it), and the
-handoff keeps translations out of this PR.
+mismatch in every translation, which `tool/l10n/check.dart` fails on.
 
-New `ConnectProblem`s: `ConnectWebDavCredentialsMissing`,
-`ConnectWebDavCredentialsRejected`, `ConnectWebDavNotWebDav(address)`,
-`ConnectWebDavRedirects(location)`, `ConnectWebDavReadOnly`,
-`ConnectWebDavUnsafe(reason)`, `ConnectWebDavParentMissing(parent)`,
-`ConnectWebDavProbeLeftover(name)`. Every text is a new key in
-`app_en.arb` with a description; no existing key changes.
+New `ConnectProblem`s: `ConnectWebDavFieldMissing(field)`,
+`ConnectWebDavAddressInvalid`, `ConnectWebDavCredentialsRejected`,
+`ConnectWebDavNotWebDav(address)`, `ConnectWebDavRedirects(location)`,
+`ConnectWebDavReadOnly`, `ConnectWebDavUnsafe(reason)`,
+`ConnectWebDavParentMissing(parent)`, `ConnectWebDavMarkerMissing`.
 
-## 6. Error handling
+Every new text is a new key in `app_en.arb`; no existing key changes. The
+WebDAV form uses none of the token-worded form keys.
 
-| situation | behaviour |
+| key | English |
 |---|---|
-| no network, timeout, 423, 429, 5xx gateway | Offline; dirty files wait |
-| 401 | "The server rejected the user name or app password. Replace them in the vault settings." |
-| folder missing (unmounted disk, moved, deleted) | `WebDavFolderMissing`; the mirror is untouched |
-| folder or file without an ETag | `WebDavVersionMissing`; the mirror is untouched |
-| write refused | `WebDavWriteRefused` |
-| quota exceeded | `WebDavStorageFull` |
-| stale versions | `RemoteConflict`, the engine's retry |
-| redirect | `RemoteRedirected`, never followed |
-| certificate changed | as for the other providers |
+| `syncProblemWebDavAuthRejected` | The server rejected the user name or app password. Replace them in the vault settings. |
+| `syncProblemWebDavFolderMissing` | The folder {folder} is not on the server. If its disk is not mounted, mount it. |
+| `syncProblemWebDavMarkerMissing` | The folder no longer holds this vault's marker file {marker}. If its disk is not mounted, mount it; if the folder was replaced, create a new vault. |
+| `syncProblemWebDavVersionMissing` | The server gave no version (ETag) for {name}, so FlatPlan cannot sync it safely. |
+| `syncProblemWebDavFileUnusable` | {reason, select, notText{{name} is not a text file. Move it out of the vault folder.} tooLarge{{name} is larger than 4 MB. Move it out of the vault folder.} other{FlatPlan cannot store a file named {name}. Rename it on the server.}} |
+| `syncProblemWebDavWriteRefused` | The server refused to change files in this folder (HTTP {status}). Check that the account may write there. |
+| `syncProblemWebDavStorageFull` | The server has no space left for this folder. |
+| `connectWebDavAddressMissing` | Enter the folder address first. |
+| `connectWebDavUserMissing` | Enter the user name. |
+| `connectWebDavPasswordMissing` | Enter the app password. |
+| `connectWebDavAddressInvalid` | This is not a folder address. Start it with https:// and the server's name. |
+| `connectWebDavCredentialsRejected` | The server rejected this user name or app password. Check them and try again. |
+| `connectWebDavNotWebDav` | No WebDAV folder answers at {address}. Check the address. |
+| `connectWebDavRedirects` | This address redirects to {location}. |
+| `connectWebDavUseAddress` | Use this address |
+| `connectWebDavReadOnly` | This account can read the folder but not change files in it. |
+| `connectWebDavUnsafe` | {reason, select, ignoresIfNoneMatch{…} ignoresIfMatch{…} noVersions{…} weakVersions{…} tagsDiffer{…} other{…}}: one sentence per reason, each ending "FlatPlan cannot sync with this server safely." |
+| `connectWebDavParentMissing` | The folder {parent} does not exist either. Check the address. |
+| `connectWebDavMarkerMissing` | This folder does not hold this vault's marker file. Use the account the vault was created with. |
+| `webDavFormProbeLeftover` | FlatPlan could not remove its test file {name}. You can delete it. |
+| `webDavFolderPeriodFiles` | {count, plural, …} period files found |
+| `webDavFolderOtherFiles` | {count, plural, …} other files, which will be synced too |
+| `webDavFolderEmpty` | This folder is empty. |
+| `webDavFolderMissing` | This folder does not exist yet. |
+| `webDavFormCreateFolder` | Create folder |
+| `webDavFormAddress`, `webDavFormUserName`, `webDavFormPassword` | Folder address · User name · App password |
+| `webDavFormAddressHelpTitle`, `webDavFormAddressHelp` | Where to find the address · In Nextcloud, open Files and choose Files settings at the bottom left. Copy the WebDAV URL and add the folder's name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder's full WebDAV address. |
+| `webDavFormPasswordHelpTitle`, `webDavFormPasswordHelp` | How to create an app password · In Nextcloud, open Personal settings, then Security, then Devices & sessions. Enter an app name and choose Create new app password; use the login and password it shows. On other servers, use your password or an app password if the server offers one. |
+| `webDavFormStepSignIn`, `webDavFormStepVault` | Sign in · Vault |
+| `webDavFormSignedIn` | signed in |
+| `webDavFormPasswordStored`, `webDavFormReplacePassword`, `webDavFormPasswordUnreadable` | The app password is stored. · Replace password · The stored password could not be read: {detail} |
+| `webDavFormChangeLocationHint` | To use a different folder, create a new vault. |
 
-## 7. Unit tests
+The plural and select keys are spelled out in the plan.
+
+## 6. Unit tests
 
 All with fakes, no network.
 
-- `WebDavSettings`: round trip; normalisation (scheme, spaces, encoded and
-  raw Cyrillic, trailing slashes, query and fragment); file URLs; location
-  line with and without a Nextcloud prefix; suggested name.
-- `WebDavApi` over `MockClient`: Basic header (UTF-8 credentials), `Depth`,
-  PROPFIND body, redirects not followed; Nextcloud and Apache multistatus
-  samples (prefixes, lowercase escapes, absolute and relative hrefs,
-  `getetag` in a 404 propstat); malformed XML, 200 instead of 207, an href
-  outside the folder, a missing folder entry; every status mapping; timeout.
-- `WebDavRemoteStore` over a scripted `FakeWebDav` with an Apache flavour
-  (no ETag on PUT, weak tags for a second, 409 for a missing parent) and a
-  Nextcloud flavour (strong ETag on PUT, 404 for a missing parent, the empty
-  answer for another user's root): listing rules; the five stale cases with
-  nothing sent; preconditions sent; 412, 404 and refusal mapping; versions
-  from PUT and from the verifying GET, and none when the GET shows other
-  content; the settle wait (with a zero delay in tests); partial batches.
+- `WebDavSettings`: round trip; normalisation (scheme default, `dav`/`davs`,
+  user info dropped, spaces, raw and encoded Cyrillic, `#`, `?`, `%`, `+`,
+  trailing slashes, `%ff` refused); file URLs for names with a space, `#`,
+  `?`, `%`, `+` and Cyrillic; location line with and without a user-root
+  prefix, and with only the prefix; suggested name.
+- `WebDavApi` over `MockClient`: Basic header with UTF-8 credentials,
+  `Depth`, `Accept-Encoding`, body; redirects not followed; Nextcloud and
+  Apache multistatus samples (prefixes, lowercase escapes, absolute and
+  relative hrefs, a property in a 404 propstat, a response with a status and
+  no propstat); malformed XML; 200 instead of 207; an href outside the
+  folder; a missing folder entry; a duplicate name; a malformed escape; every
+  status mapping; a timeout that aborts.
+- `WebDavRemoteStore` over `FakeWebDav`, a scripted server with an Apache
+  flavour (no ETag on PUT, weak tags for a second, 409 for a missing parent,
+  401 for a read-only account) and a Nextcloud flavour (strong ETag on PUT,
+  404 for a missing parent, the empty answer for another user's root):
+  marker required; hidden files skipped; collections skipped; weak tags
+  settled and, still weak, kept with `W/`; unusable files; the five stale
+  cases with no request sent; preconditions sent; 412, 404, 409 and refusal
+  mapping; versions from the PUT, from the verifying GET after settling, and
+  none when the GET shows another body or fails; a partial batch.
 - Engine scenarios over `FakeWebDav`, as `gitea_engine_test.dart`: first
-  pull, push, edit, remote edit, conflict copy, remote delete, a partial
-  push healed by the next pull, a missing folder leaving the mirror intact.
-- `probeWebDavWrites`: each outcome, and cleanup on every path.
-- `WebDavConnectController`: happy path; certificate offer and trust;
-  missing fields; 401; redirect with "Use this address"; not WebDAV; missing
-  folder then create; parent missing; read-only; each unsafe reason; probe
-  left behind; edit-form replacement and trust again; stale answers dropped.
-- Widgets: the kind is listed; steps reveal in order; create folder; trust
-  dialog; edit form's read-only location and "Replace password".
+  pull; push; remote edit; conflict copy; remote delete; a partial push
+  healed by the next pull; **an emptied folder without the marker keeps the
+  mirror, and an edit made meanwhile stays dirty**; a missing folder keeps the
+  mirror.
+- Probe: each outcome; cleanup on every path; a leftover reported.
+- Controller: happy path with a new marker and with an adopted one; marker
+  race (412 then adopt); certificate offer and trust; each missing field;
+  invalid address; 401 on every path; redirect, with "Use this address" only
+  for the same host; not WebDAV; missing folder then create; parent missing;
+  read-only; each unsafe reason; leftover warning; other files counted; edit
+  form with another user (marker missing), trust again; stale answers
+  dropped.
+- Widgets: the kind listed; steps in order; create folder; trust dialog;
+  edit form's read-only location and "Replace password".
 - `sync_problem_test`, `sync_texts_test`, `connect_texts_test`: the new
   problems round-trip and render; the WebDAV rejection wording.
 - `translated_layout_test`: a stop on the WebDAV form.
 
-## 8. Integration target
+Existing tests pinned to the provider set change with this PR: the
+exhaustive switch in `test/helpers/unexpected_answer.dart`; the problem
+counts in `sync_texts_test.dart` and `sync_problem_test.dart`; the
+per-provider cases of `RemoteRepositoryChanged` and `RemotePushRefused`
+there (they gain `webdav` samples rendering the `other` wording); the kind
+lists in the three `*_vault_form_test.dart` files; and
+`tool/l10n/allowlist.txt` (protocol words and the label).
 
-`tool/integration/run.sh nextcloud apache` (or `webdav` for both), opt-in
-like GitLab, part of `all`:
+## 7. Integration target
 
-- `nextcloud`: `nextcloud:35.0.4-apache` over HTTPS on `127.0.0.1:9543`,
-  SQLite, installed from the environment; the script creates user `flat`
-  and an app password with `occ`.
-- `apache`: `httpd:2.4.72` with `mod_dav_fs` over HTTPS on
-  `127.0.0.1:9544`; users `flat` (read and write) and `reader` (read only)
-  in an `htpasswd` file with random passwords.
+`tool/integration/run.sh` gains the targets `nextcloud` and `apache` (kind
+`webdav`), and `webdav` for both. Opt-in like GitLab, part of `all`.
 
-Both use the run's certificate. Tests in `test/integration/webdav_*_test.dart`,
-tagged `integration`, skipped without the servers file:
+| target | image | port | DAV root | users |
+|---|---|---|---|---|
+| `nextcloud` | `nextcloud:35.0.4-apache` | 9543 | `/remote.php/dav/files/flat` | `flat` (app password from `occ user:add-app-password`), `other` (for the foreign-root test) |
+| `apache` | `httpd:2.4.72` | 9544 | `/dav` | `flat` (read and write), `reader` (read only), in an `htpasswd` file |
 
-- store: empty folder; missing folder is an error; round trip with
-  multi-byte content and a folder named with a space and Cyrillic; versions
-  equal the listing; stale put and delete are conflicts and change nothing;
-  a stale `If-Match` and a create over an existing file sent straight to the
-  server are conflicts; a 120-file folder lists completely; subfolders are
-  ignored; a quick second write of the same file succeeds (the settle
-  wait); a file is not a folder; on Nextcloud, another user's root is an
-  error.
-- probe: passes on both; the Apache `reader` is read-only.
-- connect controller end to end, certificate pin (no pin offers the run's
-  fingerprint, a wrong pin is refused, the right one connects), and two
-  engines on one folder: a push from A reaches B, and concurrent edits end
-  in the newest-wins result plus a `.conflict-` copy.
+- HTTPS with the run's certificate: Nextcloud's image enables `mod_ssl` and
+  its `default-ssl` site, with the certificate mounted at the snakeoil paths
+  that site names; Apache runs from a mounted `httpd.conf` (in
+  `tool/integration/webdav/`). Both were run this way on 2026-12-24.
+- Ready checks: Nextcloud `/status.php`, Apache `/` (an unauthenticated 200
+  page). The script's kind-keyed helpers become target-keyed for these two.
+- `servers.json`: `base_url` is the DAV root, `username` and `password` the
+  `flat` credentials, `token` empty; `read_only_username` and
+  `read_only_password` for Apache's `reader`; `other_user` for Nextcloud.
+  Every variable the script reads is set for every target, so `set -u`
+  holds.
+- The git-shaped `store_contract.dart` (branch, head, a missing folder that
+  is empty) does not apply. The WebDAV tests have their own, and
+  `tool/integration/README.md` says so.
 
-## 9. Documentation
+Tests (`test/integration/webdav_*_test.dart`, tagged `integration`, skipped
+without the servers file): an empty folder lists empty; a folder without
+the marker, a missing folder and a file are errors; multi-byte round trip in
+a folder named with a space and Cyrillic; versions equal the listing; stale
+put and delete are conflicts that change nothing; a stale `If-Match` and a
+create over an existing file sent straight to the server are conflicts; a
+120-file folder lists completely; subfolders and hidden files are ignored; a
+quick second write of one file succeeds; on Nextcloud, another user's root
+is an error. The probe passes on both and finds Apache's `reader`
+read-only. The connect controller end to end; the certificate pin; two
+engines on one folder (a push from A reaches B; concurrent edits give the
+newest-wins result and a `.conflict-` copy).
 
-`AGENTS.md`, `doc/01_storage_models.md`, `doc/02_architecture.md`,
-`doc/05_implementation_plan.md` (7.4 WebDAV completed), `README.md`,
-`PRIVACY.md` (a WebDAV vault sends period files only to the configured
-server; the password is in the keychain; the user name is stored in the
-vault list), `CHANGELOG.md`, `tool/integration/README.md`.
+## 8. Documentation
+
+`AGENTS.md`; `doc/01_storage_models.md`, `doc/02_architecture.md`,
+`doc/05_implementation_plan.md` (7.4 WebDAV); `README.md`; `PRIVACY.md` (a
+WebDAV vault sends period files only to the configured server, the password
+sits in the keychain, the user name and address in the vault list, and the
+vault writes a marker file into the folder); `CHANGELOG.md`;
+`tool/integration/README.md`.
+
+## 9. File map
+
+New:
+
+```
+lib/src/sync/webdav/webdav_settings.dart
+lib/src/sync/webdav/webdav_api.dart            DavEntry, DavListing, WebDavApi
+lib/src/sync/webdav/webdav_remote_store.dart
+lib/src/sync/webdav/webdav_probe.dart
+lib/src/sync/webdav/webdav_provider.dart
+lib/src/providers/webdav_connect_controller.dart (+ .g.dart)
+lib/src/views/webdav_vault_form.dart
+test/sync/webdav/fake_webdav.dart
+test/sync/webdav/*_test.dart
+test/webdav_connect_controller_test.dart
+test/webdav_vault_form_test.dart
+test/integration/webdav_*_test.dart, test/integration/support/webdav_admin.dart
+tool/integration/webdav/httpd.conf
+```
+
+Changed, additively (shared with the S3 stream, appended after the GitHub
+entries): `sync_problem.dart`, `connect_problem.dart`, `sync_texts.dart`,
+`connect_texts.dart`, `vault_kinds.dart`, `open_vault_provider.dart`,
+`app_en.arb` and the generated localizations, `allowlist.txt`,
+`tool/integration/{run.sh,compose.yaml,README.md}`, `pubspec.yaml` (`xml`),
+the tests listed at the end of section 6, and the docs of section 8.
 
 ## 10. Remaining gaps
 
-- **Atomicity.** A push writes file by file; another device can see a
-  partial push for a moment. The engine heals it; nothing is lost.
+- **Not atomic across files.** Another device can see half a push for a
+  moment; the engine heals it (section 3).
+- **Server-side check-then-write.** `mod_dav_fs` evaluates a precondition and
+  then writes, with no lock between, so two PUTs a few milliseconds apart can
+  both pass. The likely case is two devices creating next month's file at the
+  same instant. On Apache the earlier device's verifying GET comes after the
+  settle wait, sees the later body, and leaves the file to the engine's
+  content comparison, which keeps both versions. The gap stays open on a
+  server that answers a PUT with an ETag and does not lock: there the earlier
+  device keeps the tag of a write that was overwritten. Nextcloud locks files
+  while it writes them. Only `LOCK` would close it everywhere (rejected
+  above).
 - **Coarse file times.** Apache's tag is size plus modification time. On a
-  file system that keeps times in whole seconds (FAT, exFAT, HFS+), two
-  writes of the same size within one tick get the same tag, and no client
-  can tell them apart. Apache's weak tag covers only the first second.
-- **A vault pointed at a mount point.** If the vault folder is itself the
-  root of a disk that is not mounted, the server shows the empty mount
-  directory, which has an ETag. Point a vault at a folder on the disk, not at
-  its mount point. A folder that is missing is always an error.
-- **Untested servers.** Synology, ownCloud, servers behind a public CA, and
-  proxies in front of Nextcloud. The rules above are RFC behaviour, checked
-  on the two servers in the appendix.
+  file system with whole-second times (FAT, exFAT, HFS+), two same-size
+  writes in one tick by a client that sends no precondition (an editor, a
+  sync tool) keep the tag. Settling covers FlatPlan's own reads; another
+  client's unconditional write is out of reach for any client.
+- **A deleted marker** stops the vault, by design; the fix is a new vault.
+- **Untested servers.** Synology, ownCloud, rclone, SFTPGo, servers behind a
+  public CA or a proxy.
+
+## 11. Left to the builder
+
+- Exact names of private helpers and the fake server's knobs.
+- The text of the marker file.
+- How many plural forms the English keys spell.
 
 ## Appendix: verified against live servers
 
-Probed on 2026-12-24 with curl against `httpd:2.4.72` (`mod_dav_fs`, Basic
-authentication) and `nextcloud:35.0.4-apache` (35.0.4), both over HTTPS
-with a self-signed certificate.
+Probed on 2026-12-24 with curl, against `httpd:2.4.72` (`mod_dav_fs`, Basic
+authentication) and `nextcloud:35.0.4-apache` (35.0.4), both over HTTPS with
+a self-signed certificate.
 
 Apache 2.4.72:
 
-- `PUT` answers 201 or 204 with **no `ETag`**.
-- For about a second after a file changes, PROPFIND's `getetag` and GET's
-  `ETag` are weak, `W/"7-6635ebb08f9a2"`; after that the same value is
-  strong, `"7-6635ebb08f9a2"` (size and modification time in microseconds,
-  hex). The folder's own tag behaves the same.
-- `If-None-Match: *` on an existing file: 412. `If-Match` with a wrong tag:
-  412, for PUT and DELETE. `If-Match` with the right strong tag: 204, but
-  412 while the current tag is weak, and 412 for the `W/` form. `If-Match`
-  on a missing file: 412.
-- `PUT` into a missing folder: 409. `PROPFIND` of a missing folder: 404.
-  `PROPFIND` of a folder without its trailing slash: 301 to the slash form.
-  `PROPFIND` without `Depth`: 403.
+- `PUT` answers 201 or 204 with no `ETag`.
+- For about a second after a change, PROPFIND's `getetag` and GET's `ETag`
+  are weak, `W/"7-6635ebb08f9a2"` (size and modification time in
+  microseconds, hex); then the same value is strong. The folder's own tag
+  behaves the same.
+- `If-None-Match: *` on an existing file: 412. A wrong `If-Match`: 412, for
+  PUT and DELETE. The right strong tag: 204, but 412 while the current tag is
+  weak, and 412 for the `W/` form. `If-Match` on a missing file: 412.
+- `PUT` into a missing folder: 409. `PROPFIND` of a missing folder: 404; of a
+  folder without its trailing slash: 301 to the slash form; without `Depth`:
+  403.
 - `MKCOL` of an existing folder: 405; below a missing parent: 409.
-- An account allowed only GET, HEAD, OPTIONS and PROPFIND gets 401 for PUT
-  and MKCOL; a bad password gets 401.
+- An account allowed only GET, HEAD, OPTIONS and PROPFIND gets 401 for PUT and
+  MKCOL; a bad password gets 401.
 - hrefs are absolute paths with lowercase escapes
-  (`/dav/%d0%9c%d0%be%d0%b9%20budget/a%20b%20%c3%a9.yaml`); subfolders end
-  with `/`; properties use the `lp1` prefix for `DAV:`.
-- Deleting a folder deletes what it holds (204).
+  (`/dav/%d0%9c%d0%be%d0%b9%20budget/a%20b%20%c3%a9.yaml`); subfolders end in
+  `/`; `DAV:` properties use the prefix `lp1`.
 
 Nextcloud 35.0.4:
 
 - `PUT` answers with a strong `ETag` (and `OC-ETag`) equal to PROPFIND's
-  `getetag` and GET's `ETag`. Tags change on every write.
-- `If-None-Match: *` on an existing file, a wrong `If-Match` (PUT and
-  DELETE), the `W/` form, and `If-Match` on a missing file: 412. The right
-  tag: 204.
-- `PUT` into a missing folder: 404. `PROPFIND` of a missing folder: 404; of
-  a folder without its trailing slash: 207 (no redirect). `DELETE` of a
-  missing file: 404.
+  `getetag` and GET's `ETag`. Every write changes it.
+- `If-None-Match: *` on an existing file, a wrong `If-Match` (PUT and DELETE),
+  the `W/` form, and `If-Match` on a missing file: 412. The right tag: 204.
+- `PUT` into a missing folder: 404. `PROPFIND` of a missing folder: 404; of a
+  folder without its trailing slash: 207. `DELETE` of a missing file: 404.
 - `MKCOL` of an existing folder: 405; below a missing parent: 409.
 - hrefs are absolute paths with lowercase escapes
   (`/remote.php/dav/files/flat/M%d0%be%d0%b9%20budget/a%20b.yaml`).
-- **PROPFIND `Depth: 1` on another user's root** (`/remote.php/dav/files/admin/`
-  with `flat`'s app password) answers 207 with the folder alone, its
-  `resourcetype` in a 200 `propstat` and its `getetag` in a **404**
-  `propstat`, and no children. Below that root, 404. A user id in another
-  case (`FLAT`) reaches the user's own files.
-- `/remote.php/webdav/` (the older address) works as well.
-- The web UI's texts: Files → "Files settings" → "WebDAV URL"; Personal
-  settings → Security → "Devices & sessions", "App name", "Create new app
-  password".
+- PROPFIND `Depth: 1` on **another user's root**
+  (`/remote.php/dav/files/admin/` with `flat`'s app password) answers 207 with
+  the folder alone, its `getetag` in a 404 `propstat`, and no children. Below
+  that root: 404. A user id in another case (`FLAT`) reaches the user's own
+  files, with hrefs in that case.
+- `/remote.php/webdav/` works as well.
+- Web UI texts: Files → "Files settings" → "WebDAV URL"; Personal settings →
+  Security → "Devices & sessions", "App name", "Create new app password".
 - `occ user:add-app-password --password-from-env <user>` prints an app
-  password, which the integration script uses.
+  password.
+
+Elsewhere (source read by the design review, not run): Apache weakens a tag
+in `modules/http/http_etag.c` when the request is within a second of the
+file's time; `golang.org/x/net/webdav` (rclone, SFTPGo, Caddy) gives no
+`getetag` for collections, which is why the folder's own tag is not
+required.
