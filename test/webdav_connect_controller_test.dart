@@ -264,7 +264,7 @@ void main() {
       expect(
         c.connectError,
         isA<ConnectWebDavRedirects>()
-            .having((e) => e.location, 'location', 'https://login.example/sso')
+            .having((e) => e.location, 'location', 'https://login.example/sso/')
             .having((e) => e.sameHost, 'sameHost', isFalse),
       );
       final sent = server.requests.length;
@@ -273,6 +273,32 @@ void main() {
 
       expect(server.requests.length, sent);
       expect(c.url, server.url);
+    });
+
+    test('a redirect whose user info hides another host is not offered', () async {
+      server.answerOverride = (request) => request.url.path.startsWith('/old')
+          ? http.Response('', 301, headers: {'location': 'https://nas.local?x@evil.example/dav/'})
+          : null;
+      final c = make();
+
+      await c.connect('https://nas.local/old/', 'alice', 'secret');
+      expect(c.connectError, isA<ConnectWebDavRedirects>().having((e) => e.sameHost, 'sameHost', isFalse));
+      final sent = server.requests.length;
+
+      await c.useRedirectedAddress();
+
+      expect(server.requests.length, sent);
+    });
+
+    test('the offered address is the one connected to', () async {
+      server.answerOverride = (request) => request.url.path.startsWith('/old')
+          ? http.Response('', 301, headers: {'location': '/dav/Мой бюджет'})
+          : null;
+      final c = make();
+
+      await c.connect('https://nas.local/old/', 'alice', 'secret');
+
+      expect(c.connectError, isA<ConnectWebDavRedirects>().having((e) => e.location, 'location', server.url));
     });
 
     test('a redirect without a Location is not WebDAV', () async {
@@ -422,6 +448,32 @@ void main() {
 
       await c.connect(server.url, 'alice', 'secret');
 
+      expect(c.connectError, isNull);
+    });
+
+    test('a refusal for a previous address is dropped', () async {
+      final c = make();
+      server.beforeAnswer = (request) => c.setUrl('https://other.example/dav/');
+      server.answerOverride = (_) => http.Response('', 405);
+
+      await c.connect(server.url, 'alice', 'secret');
+
+      expect(c.connectError, isNull);
+    });
+
+    test('creating a folder sends nothing more once the address changed', () async {
+      server.folderExists = false;
+      final c = make();
+      await c.connect(server.url, 'alice', 'secret');
+      server.beforeAnswer = (request) {
+        if (request.method == 'MKCOL') c.setUrl('https://other.example/dav/');
+      };
+      server.answerOverride = (request) => request.method == 'MKCOL' ? http.Response('', 405) : null;
+      final before = server.requests.length;
+
+      await c.createFolder();
+
+      expect(server.requests.length - before, 1, reason: 'only the MKCOL');
       expect(c.connectError, isNull);
     });
 

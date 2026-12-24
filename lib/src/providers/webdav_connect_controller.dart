@@ -93,6 +93,14 @@ class WebDavFolderState {
 
 enum _Reached { folder, missing }
 
+/// Ends an action with [problem] as the form's error, unless the action
+/// went stale.
+class _Stop implements Exception {
+  final ConnectProblem problem;
+
+  const _Stop(this.problem);
+}
+
 /// The text of a vault's marker file, for whoever finds it on the server.
 const _markerText =
     'This folder is a FlatPlan vault. FlatPlan looks for this file before every sync,\n'
@@ -223,12 +231,11 @@ class WebDavConnectController extends ChangeNotifier {
     }
   }
 
-  Uri get _folderUri => Uri.parse(url);
-
-  WebDavSettings _settingsFor(String user, {String? marker}) =>
-      WebDavSettings(url: url, username: user, marker: marker ?? this.marker ?? '', certFingerprint: certFingerprint);
-
-  WebDavApi _apiFor(String user, String password) => apiFactory(settings: _settingsFor(user), password: password);
+  /// The settings an action works with, taken when it starts: every
+  /// request of the action goes to this address with this pin, whatever the
+  /// form says by the time an answer comes back.
+  WebDavSettings _settingsFor(String user) =>
+      WebDavSettings(url: url, username: user, marker: marker ?? '', certFingerprint: certFingerprint);
 
   /// Signs in, probes the server, finds or makes the marker and checks the
   /// folder; a missing folder stops at the vault step with an offer to
@@ -246,34 +253,23 @@ class WebDavConnectController extends ChangeNotifier {
       pendingCertificate = null;
       _dropConnection();
       final name = user.trim();
-      if (rawUrl.trim().isEmpty) {
-        connectError = const ConnectWebDavFieldMissing(WebDavField.address);
-        return;
-      }
-      if (address == null) {
-        connectError = const ConnectWebDavAddressInvalid();
-        return;
-      }
-      if (name.isEmpty) {
-        connectError = const ConnectWebDavFieldMissing(WebDavField.user);
-        return;
-      }
-      if (password.isEmpty) {
-        connectError = const ConnectWebDavFieldMissing(WebDavField.password);
-        return;
-      }
+      if (rawUrl.trim().isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.address));
+      if (address == null) throw const _Stop(ConnectWebDavAddressInvalid());
+      if (name.isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.user));
+      if (password.isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.password));
       _pendingUser = name;
       _pendingPassword = password;
-      final api = _apiFor(name, password);
-      final reached = await _stat(api);
-      if (stale() || reached == null) return;
+      final at = _settingsFor(name);
+      final api = apiFactory(settings: at, password: password);
+      final reached = await _stat(api, at);
+      if (stale()) return;
       if (reached == _Reached.missing) {
         folder = const WebDavFolderState.missing();
-        suggestedName = _settingsFor(name).suggestedName;
+        suggestedName = at.suggestedName;
         step = ConnectStep.target;
         return;
       }
-      await _prepare(api, name, password, stale);
+      await _prepare(api, at, password, stale);
     }, stale: stale);
   }
 
@@ -288,44 +284,41 @@ class WebDavConnectController extends ChangeNotifier {
     bool stale() => attempt != _attempt;
     return _run(() async {
       _retry = createFolder;
-      final api = _apiFor(user, password);
+      final at = _settingsFor(user);
+      final api = apiFactory(settings: at, password: password);
       try {
-        await api.mkcol(_folderUri);
+        await api.mkcol(at.folderUri);
       } on RemoteAuthRejected {
         // The sign-in has just been accepted: Apache refuses a read-only
         // account with 401.
-        connectError = const ConnectWebDavReadOnly();
-        return;
+        throw const _Stop(ConnectWebDavReadOnly());
       } on RemoteRequestFailed catch (e) {
+        if (stale()) return;
         switch (e.status) {
           case 405:
             // Someone made it meanwhile: check it as connect would.
-            final reached = await _stat(api);
-            if (stale() || reached == null) return;
-            if (reached == _Reached.missing) {
-              connectError = ConnectRemoteFailed(e);
-              return;
-            }
+            final reached = await _stat(api, at);
+            if (stale()) return;
+            if (reached == _Reached.missing) throw _Stop(ConnectRemoteFailed(e));
           case 409:
-            final parent = WebDavSettings.parentUrl(url);
-            connectError = ConnectWebDavParentMissing(WebDavSettings.locationLineOf(parent ?? url));
-            return;
+            final parent = WebDavSettings.parentUrl(at.url);
+            throw _Stop(ConnectWebDavParentMissing(WebDavSettings.locationLineOf(parent ?? at.url)));
           case 403:
-            connectError = const ConnectWebDavReadOnly();
-            return;
+            throw const _Stop(ConnectWebDavReadOnly());
           default:
             rethrow;
         }
       }
       if (stale()) return;
       folder = null;
-      await _prepare(api, user, password, stale);
+      await _prepare(api, at, password, stale);
     }, stale: stale);
   }
 
   /// Reconnects at the address a redirect named, when it is on the same
   /// host and not a step down from https to http, so one click never sends
-  /// the password elsewhere.
+  /// the password elsewhere. The address was normalised when it was judged,
+  /// so the one judged is the one used.
   Future<void> useRedirectedAddress() {
     final problem = connectError;
     final user = _pendingUser;
@@ -380,29 +373,24 @@ class WebDavConnectController extends ChangeNotifier {
       newMarker = null;
       probeLeftover = null;
       final name = user.trim();
-      if (name.isEmpty) {
-        connectError = const ConnectWebDavFieldMissing(WebDavField.user);
-        return;
-      }
-      if (password.isEmpty) {
-        connectError = const ConnectWebDavFieldMissing(WebDavField.password);
-        return;
-      }
-      final api = _apiFor(name, password);
-      if (!await _reachExisting(api) || stale()) return;
-      final listing = await api.list(_folderUri);
+      if (name.isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.user));
+      if (password.isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.password));
+      final at = _settingsFor(name);
+      final api = apiFactory(settings: at, password: password);
+      await _reachExisting(api, at);
+      if (stale()) return;
+      final listing = await api.list(at.folderUri);
       if (stale()) return;
       _pendingUser = name;
       _pendingPassword = password;
-      final found = _holdsMarker(listing, marker!);
+      final found = _holdsMarker(listing, at.marker);
       markerFound = found;
       if (!found) {
         folder = WebDavFolderState.fromNames(_syncedNames(listing));
-        connectError = const ConnectWebDavMarkerMissing();
-        return;
+        throw const _Stop(ConnectWebDavMarkerMissing());
       }
-      if (!await _probe(api, stale)) return;
-      final state = await _folderState(api, marker!);
+      if (!await _probe(api, at, stale)) return;
+      final state = await _folderState(api, at);
       if (stale()) return;
       folder = state;
       username = name;
@@ -420,10 +408,10 @@ class WebDavConnectController extends ChangeNotifier {
       _retry = () => fetchCurrentCertificate(storedPassword);
       pendingCertificate = null;
       password = null;
-      final api = _apiFor(username, storedPassword);
-      final reached = await _stat(api);
-      if (stale() || reached == null) return;
-      _pendingUser = username;
+      final at = _settingsFor(username);
+      await _stat(apiFactory(settings: at, password: storedPassword), at);
+      if (stale()) return;
+      _pendingUser = at.username;
       _pendingPassword = storedPassword;
       password = storedPassword;
     }, stale: stale);
@@ -439,20 +427,22 @@ class WebDavConnectController extends ChangeNotifier {
       markerFound = null;
       newMarker = null;
       folder = null;
-      final api = _apiFor(username, storedPassword);
-      if (!await _reachExisting(api) || stale()) return;
-      final listing = await api.list(_folderUri);
+      final at = _settingsFor(username);
+      final api = apiFactory(settings: at, password: storedPassword);
+      await _reachExisting(api, at);
       if (stale()) return;
-      _pendingUser = username;
+      final listing = await api.list(at.folderUri);
+      if (stale()) return;
+      _pendingUser = at.username;
       _pendingPassword = storedPassword;
       password = storedPassword;
-      final found = _holdsMarker(listing, marker!);
+      final found = _holdsMarker(listing, at.marker);
       markerFound = found;
       if (!found) {
         folder = WebDavFolderState.fromNames(_syncedNames(listing));
         return;
       }
-      final state = await _folderState(api, marker!);
+      final state = await _folderState(api, at);
       if (stale()) return;
       folder = state;
     }, stale: stale);
@@ -470,11 +460,12 @@ class WebDavConnectController extends ChangeNotifier {
     return _run(() async {
       _retry = useFolder;
       probeLeftover = null;
-      final api = _apiFor(user, password);
-      if (!await _probe(api, stale)) return;
-      final chosen = await _settleMarker(api, stale);
-      if (chosen == null || stale()) return;
-      final state = await _folderState(api, chosen);
+      final at = _settingsFor(user);
+      final api = apiFactory(settings: at, password: password);
+      if (!await _probe(api, at, stale)) return;
+      final chosen = await _settleMarker(api, at, stale);
+      if (chosen == null) return;
+      final state = await _folderState(api, at.copyWith(marker: chosen));
       if (stale()) return;
       newMarker = chosen;
       markerFound = true;
@@ -497,93 +488,80 @@ class WebDavConnectController extends ChangeNotifier {
     certFingerprint: certFingerprint,
   );
 
-  /// Whether the folder is there: null with [connectError] saying why the
+  /// Whether the folder at [at] is there; throws a [_Stop] saying why the
   /// address cannot be used.
-  Future<_Reached?> _stat(WebDavApi api) async {
+  Future<_Reached> _stat(WebDavApi api, WebDavSettings at) async {
     try {
-      final entry = await api.stat(_folderUri);
-      if (!entry.isCollection) {
-        connectError = ConnectRemoteFailed(RemoteNotAFolder(path: WebDavSettings.locationLineOf(url)));
-        return null;
-      }
+      final entry = await api.stat(at.folderUri);
+      if (!entry.isCollection) throw _Stop(ConnectRemoteFailed(RemoteNotAFolder(path: at.locationLine)));
       return _Reached.folder;
     } on RemoteRedirected catch (e) {
       final location = e.location;
-      connectError = location == null
-          ? ConnectWebDavNotWebDav(url)
-          : ConnectWebDavRedirects(location, sameHost: _isSafeRedirect(location));
-      return null;
+      if (location == null) throw _Stop(ConnectWebDavNotWebDav(at.url));
+      final address = _normalized(location);
+      throw _Stop(
+        ConnectWebDavRedirects(
+          address ?? location,
+          sameHost: address != null && _isSafeRedirect(from: at.url, to: address),
+        ),
+      );
     } on RemoteRequestFailed catch (e) {
-      switch (e.status) {
-        case 404:
-          return _Reached.missing;
-        case 400 || 405 || 501:
-          connectError = ConnectWebDavNotWebDav(url);
-          return null;
-        default:
-          rethrow;
-      }
+      return switch (e.status) {
+        404 => _Reached.missing,
+        400 || 405 || 501 => throw _Stop(ConnectWebDavNotWebDav(at.url)),
+        _ => throw e,
+      };
     } on RemoteUnexpectedAnswer {
-      connectError = ConnectWebDavNotWebDav(url);
-      return null;
+      throw _Stop(ConnectWebDavNotWebDav(at.url));
     }
   }
 
   /// [_stat] for the edit form, where a missing folder is an error.
-  Future<bool> _reachExisting(WebDavApi api) async {
-    final reached = await _stat(api);
-    if (reached == _Reached.missing) {
-      connectError = ConnectRemoteFailed(WebDavFolderMissing(folder: WebDavSettings.locationLineOf(url)));
-      return false;
+  Future<void> _reachExisting(WebDavApi api, WebDavSettings at) async {
+    if (await _stat(api, at) == _Reached.missing) {
+      throw _Stop(ConnectRemoteFailed(WebDavFolderMissing(folder: at.locationLine)));
     }
-    return reached != null;
   }
 
   /// The same host, and the same scheme and port or a step up from http to
-  /// https.
-  bool _isSafeRedirect(String location) {
-    final target = Uri.tryParse(location);
-    final here = Uri.tryParse(url);
-    if (target == null || here == null || target.host != here.host) return false;
+  /// https. Both addresses are normalised.
+  static bool _isSafeRedirect({required String from, required String to}) {
+    final here = Uri.parse(from);
+    final target = Uri.parse(to);
+    if (target.host != here.host) return false;
     if (target.scheme == here.scheme) return target.port == here.port;
     return here.scheme == 'http' && target.scheme == 'https';
   }
 
-  /// The probe; false with [connectError] set when the server fails it.
-  Future<bool> _probe(WebDavApi api, bool Function() stale) async {
-    final result = await probeWebDavWrites(api, _folderUri, id: randomHex(8), settleDelay: settleDelay);
+  /// The probe; false when the server fails it or the action went stale.
+  Future<bool> _probe(WebDavApi api, WebDavSettings at, bool Function() stale) async {
+    final result = await probeWebDavWrites(api, at.folderUri, id: randomHex(8), settleDelay: settleDelay);
     if (stale()) return false;
     probeLeftover = result.leftovers.isEmpty ? null : result.leftovers.join(', ');
-    switch (result) {
-      case WebDavProbePassed():
-        return true;
-      case WebDavProbeReadOnly():
-        connectError = const ConnectWebDavReadOnly();
-        return false;
-      case WebDavProbeUnsafe(:final reason):
-        connectError = ConnectWebDavUnsafe(reason);
-        return false;
-    }
+    return switch (result) {
+      WebDavProbePassed() => true,
+      WebDavProbeReadOnly() => throw const _Stop(ConnectWebDavReadOnly()),
+      WebDavProbeUnsafe(:final reason) => throw _Stop(ConnectWebDavUnsafe(reason)),
+    };
   }
 
   /// The first marker in the folder by name, or a new one made with
-  /// `If-None-Match: *`. Two devices connecting at once may both make one:
-  /// each lists again and keeps the first by name, deleting its own if that
-  /// is not it.
-  Future<String?> _settleMarker(WebDavApi api, bool Function() stale) async {
-    final found = _markersIn(await api.list(_folderUri));
+  /// `If-None-Match: *`; null once the action went stale. Two devices
+  /// connecting at once may both make one: each lists again and keeps the
+  /// first by name, deleting its own if that is not it.
+  Future<String?> _settleMarker(WebDavApi api, WebDavSettings at, bool Function() stale) async {
+    final found = _markersIn(await api.list(at.folderUri));
     if (stale()) return null;
     if (found.isNotEmpty) return found.first;
     final mine = WebDavSettings.markerFor(randomHex(16));
-    final mineUri = _settingsFor('').fileUri(mine);
+    final mineUri = at.fileUri(mine);
     await api.put(mineUri, utf8.encode(_markerText), ifNoneMatch: true);
     if (stale()) return null;
-    final after = _markersIn(await api.list(_folderUri));
+    final after = _markersIn(await api.list(at.folderUri));
     if (stale()) return null;
     if (!after.contains(mine)) {
       await _deleteQuietly(api, mineUri);
-      connectError = const ConnectWebDavUnsafe(WebDavUnsafeReason.hidesDotFiles);
-      return null;
+      throw const _Stop(ConnectWebDavUnsafe(WebDavUnsafeReason.hidesDotFiles));
     }
     if (after.first != mine) await _deleteQuietly(api, mineUri);
     return after.first;
@@ -599,27 +577,23 @@ class WebDavConnectController extends ChangeNotifier {
 
   /// What the folder holds, by the store's own rules, so the wizard cannot
   /// save a vault that fails its first sync.
-  Future<WebDavFolderState> _folderState(WebDavApi api, String marker) async {
-    final store = WebDavRemoteStore(
-      api: api,
-      settings: _settingsFor(api.username, marker: marker),
-      settleDelay: settleDelay,
-    );
+  Future<WebDavFolderState> _folderState(WebDavApi api, WebDavSettings at) async {
+    final store = WebDavRemoteStore(api: api, settings: at, settleDelay: settleDelay);
     return WebDavFolderState.fromNames((await store.listTree()).keys);
   }
 
   /// Steps 3 to 6 of the wizard: probe, marker, folder, vault step.
-  Future<void> _prepare(WebDavApi api, String user, String password, bool Function() stale) async {
-    if (!await _probe(api, stale)) return;
-    final chosen = await _settleMarker(api, stale);
-    if (chosen == null || stale()) return;
-    final state = await _folderState(api, chosen);
+  Future<void> _prepare(WebDavApi api, WebDavSettings at, String password, bool Function() stale) async {
+    if (!await _probe(api, at, stale)) return;
+    final chosen = await _settleMarker(api, at, stale);
+    if (chosen == null) return;
+    final state = await _folderState(api, at.copyWith(marker: chosen));
     if (stale()) return;
     marker = chosen;
     folder = state;
-    username = user;
+    username = at.username;
     this.password = password;
-    suggestedName = _settingsFor(user).suggestedName;
+    suggestedName = at.suggestedName;
     step = ConnectStep.target;
   }
 
@@ -637,10 +611,11 @@ class WebDavConnectController extends ChangeNotifier {
   ];
 
   /// Runs one action: clears the previous error, tracks [busy], maps every
-  /// failure to [connectError] or [pendingCertificate], and notifies. A
-  /// failure that arrives once [stale] says another action, an address
-  /// change or Back took over is dropped, so an offer to trust one
-  /// server's certificate is never pinned for another.
+  /// failure (a [_Stop] the action threw included) to [connectError] or
+  /// [pendingCertificate], and notifies. A failure that arrives once
+  /// [stale] says another action, an address change or Back took over is
+  /// dropped, so an offer to trust one server's certificate is never pinned
+  /// for another, and no error shows for an address nobody looks at.
   Future<void> _run(Future<void> Function() action, {required bool Function() stale}) async {
     if (_disposed) return;
     connectError = null;
@@ -652,6 +627,8 @@ class WebDavConnectController extends ChangeNotifier {
       } catch (_) {
         if (!stale()) rethrow;
       }
+    } on _Stop catch (stop) {
+      connectError = stop.problem;
     } on CertificateRejected catch (e) {
       pendingCertificate = e;
     } catch (e) {

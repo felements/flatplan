@@ -31,6 +31,10 @@ void main() {
       expect(() => norm('https:///Budget'), throwsFormatException);
       expect(() => norm(''), throwsFormatException);
       expect(() => norm('   '), throwsFormatException);
+      // A `?` or `#` before the `@` would hide another host behind user
+      // info that a URI parser reads as a query or a fragment.
+      expect(() => norm('https://nas.local?x@evil.example/'), throwsFormatException);
+      expect(() => norm('https://nas.local#@evil.example/'), throwsFormatException);
     });
 
     test('drops a user name and password typed into the address', () {

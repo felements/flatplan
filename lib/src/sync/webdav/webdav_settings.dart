@@ -114,7 +114,8 @@ class WebDavSettings {
   /// - no scheme means `https://`; `dav://` and `davs://` (file managers)
   ///   mean `http://` and `https://`; any other scheme is refused;
   /// - a user name and password in the address are dropped, so a password
-  ///   never reaches the vault list;
+  ///   never reaches the vault list; a `?` or `#` before the path is
+  ///   refused;
   /// - in the path, `?` and `#` are parts of a folder name (a folder address
   ///   has no query), and a `%` without two hex digits after it is a `%`;
   /// - the path is rebuilt from its decoded segments, without empty ones,
@@ -138,11 +139,14 @@ class WebDavSettings {
     final slash = rest.indexOf('/');
     var authority = slash < 0 ? rest : rest.substring(0, slash);
     final path = slash < 0 ? '' : rest.substring(slash);
-    final at = authority.lastIndexOf('@');
-    if (at >= 0) authority = authority.substring(at + 1);
+    // Before the user info goes: a `?` or `#` ahead of an `@` is read by a
+    // URI parser as a query or a fragment, which would hide the host this
+    // address really names.
     if (authority.contains('?') || authority.contains('#')) {
       throw FormatException('not a server address', authority);
     }
+    final at = authority.lastIndexOf('@');
+    if (at >= 0) authority = authority.substring(at + 1);
 
     final Uri server;
     try {
