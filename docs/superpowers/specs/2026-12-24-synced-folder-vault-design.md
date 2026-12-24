@@ -3,7 +3,8 @@
 Date: 2026-12-24
 Status: design approved by delegation (the author handed design approval for
 this stream to the session; see the storage handoff), reviewed by Fable,
-awaiting the plan
+implemented on `feat/synced-folder-vault` (see "Changed during
+implementation")
 
 ## Summary
 
@@ -75,7 +76,8 @@ Each picks the option that cannot lose data.
    the dialog's snapshot and its result, and copy onto the category on screen
    only the fields that differ between the two; expense lists and check-offs
    always come from the period on screen. If the category or payment was
-   deleted elsewhere meanwhile, the edit is not applied and the dialog says so.
+   deleted elsewhere meanwhile, the edit is not applied, and a message says
+   so when the dialog closes.
 4. **The main file of a period with copies is the one with the shortest name,
    then the first in code-unit order.** Every sync client we know of makes its
    copy by adding to the original name (Syncthing `.sync-conflict-…`, Dropbox
@@ -455,31 +457,50 @@ check at a time with at most one queued. Changes call `onChanged`;
 succeeds, which then calls `onChanged`. When the hint stream ends (the folder
 went away) the monitor checks at once; the next check subscribes again.
 
-**The reload** (`reloadPeriods(container)`, `lib/src/providers/period_reload.dart`):
-invalidate `periodLoadResultProvider`, `currentPeriodProvider` and the whole
+**The reload** (`reloadPeriods(invalidate)`, `lib/src/providers/period_reload.dart`,
+taking `ref.invalidate` or `container.invalidate`): invalidate
+`periodLoadResultProvider`, `currentPeriodProvider` and the whole
 `periodProvider` family. Every load saves what is waiting and puts back what is
 not yet on disk, so the reload needs no flush of its own.
 
 **Where it runs.**
 
-- `periodLoadResultProvider`, `currentPeriodProvider` and `periodProvider`
-  do not retry `WorkspaceFolderMissing` and `VaultFolderEmptied` (Riverpod's
-  default retry would show loading instead of the unavailable view).
-- `periodRepositoryProvider` subscribes to the repository's events through
-  the provider's container and cancels on dispose: `PeriodSaved` invalidates
-  `periodLoadResultProvider` and `currentPeriodProvider` (the notifiers did
-  this before, and failed when the category screen had closed);
-  `PeriodSaveConflict` runs `reloadPeriods` and sets `saveNoticeProvider`;
-  `PeriodSaveFailed` and `VaultNotResponding` set `saveNoticeProvider`;
-  `PeriodUnsavedChanged` refreshes `unsavedEditsProvider`, which the
-  dashboard shows in every state, the unavailable one included. On dispose
-  it calls `flushPending()` and then stops the repository's timers; anything
-  still failing is in the kept edit files for the next repository.
+- Every period provider (`periodLoadResultProvider` and the three derived
+  from it, `currentPeriodProvider`, `periodProvider`, `periodStatsProvider`,
+  `currentPeriodStatsSyncProvider`) retries with `retryUnlessVaultUnavailable`:
+  never `VaultUnavailable`, `WorkspaceFolderMissing` or `VaultFolderEmptied`,
+  Riverpod's default otherwise. Riverpod's default retry would show loading
+  instead of the unavailable view, and a derived provider that awaited the
+  load while it failed would retry the raw error for ever. The views reach the
+  cause through `rootError`, which unwraps Riverpod's `ProviderException`.
+- Each provider that holds periods listens to the repository's events itself
+  and invalidates itself, so it follows a save made after the screen that made
+  it closed: `periodLoadResultProvider` on `PeriodSaved`, `PeriodSaveConflict`
+  and `PeriodSaveFailed`; `currentPeriodProvider` on a debounced
+  `PeriodSaved`, `PeriodSaveConflict` and `PeriodSaveFailed`; `periodProvider`
+  on a `PeriodSaveConflict` of its period. A failed save re-reads too, because
+  the load puts the waiting edit in place of its file's version: every screen
+  then shows the edit, and an edit made on another screen builds on it rather
+  than meeting it as a conflict.
+- `saveNoticeProvider` is the stream of the repository's events; `AppShell`
+  shows a SnackBar for each one `periodSaveNoticeText` names (conflicts,
+  failed saves, not responding). `unsavedEditsProvider` reads `unsaved` and
+  reads again on `PeriodUnsavedChanged`; when there is no repository because
+  the vault cannot be opened, it reads the vault's kept edits through
+  `OpenVault.notes` (the resolver attaches them to every result, failures
+  included) and names them with `PeriodSaveVaultUnavailable`. The dashboard
+  shows it in every state, the unavailable one included.
+- `periodRepositoryProvider` disposes the repository with it: `dispose()`
+  saves what waits (at most 2 s) and keeps whatever is still not on disk in
+  the kept edit files for the next repository.
 - `vaultChangeMonitorProvider` builds a monitor for the open vault's
   repository, with the workspace's hints for a local vault and none for a
-  remote one. `onChanged` and `onFolderGone` both run `reloadPeriods`: the
-  load then reports the folder missing or emptied, and the dashboard shows the
-  vault as unavailable, with "Check again".
+  remote one (the sync engine's mirror callback covers that). `onChanged` and
+  `onFolderGone` both run `reloadPeriods`: the load then reports the folder
+  missing or emptied, and the dashboard shows the vault as unavailable. When a
+  load reports the folder missing or emptied first, the provider tells the
+  monitor (`noteFolderGone()`), so the 30 s check starts either way and the
+  vault comes back by itself.
 - `SyncLifecycleBridge` keeps the monitor alive. `onResume` (desktop Flutter
   sends it when the window regains focus, mobile when the app returns) calls
   `checkNow()`; when the vault could not be opened at all
@@ -491,15 +512,18 @@ not yet on disk, so the reload needs no flush of its own.
   kept edit file without waiting for the vault.
 - The remote mirror's `onMirrorChanged` calls `reloadPeriods`, replacing
   today's `_reloadPeriods`, which kept the open period stale whenever another
-  file changed and never refreshed the category screen. Only that callback and
-  the private function change in `open_vault_provider.dart`; its imports of
-  providers and the registry block stay as they are.
+  file changed and never refreshed the category screen. In
+  `open_vault_provider.dart` only that callback, the private function and the
+  imports it needs change (the three period-provider imports give way to
+  `period_reload.dart`); the registry block stays as it is.
 
 ### 5. Announcing
 
 - **Copies, dashboard:** `PeriodCopiesBanner`, laid out as `PeriodLoadBanner`
-  in the tertiary container colours (a notice, not an error): "1 period file
-  has a copy in the vault" with "View details", which opens Settings.
+  in the tertiary container colours (a notice, not an error): "1 copy of a
+  period file is in the vault" with "View copies", which opens Settings. The
+  copies come from the load, so neither the banner nor the list shows while the
+  vault is unavailable.
 - **Copies, Settings, under the vault card:** `PeriodCopyList`. A hint says
   what the copies are and what to do. For a local vault: compare the copy with
   the period, enter anything missing in FlatPlan, then delete the copy from the
@@ -515,8 +539,14 @@ not yet on disk, so the reload needs no flush of its own.
 - **Unavailable during a session:** the dashboard's existing unavailable view
   names the problem (folder missing, folder emptied: "The vault folder … has
   no period files any more. If it is on a disk or a network share, connect it
-  again.") and gains "Check again", which runs the check (or re-resolves a
-  vault that could not be opened).
+  again.") and gains "Check again", which reads the vault again (or
+  re-resolves a vault that could not be opened). For an emptied folder it adds
+  "If you emptied the folder on purpose, FlatPlan can start again in it." and
+  "Use this folder as it is" (`acceptEmptyFolder()`, call 9). "Open vault
+  settings" stays, as an outlined button beside them.
+- **The sidebar** keeps its period list on screen while the periods are read
+  again (`skipLoadingOnReload`), as the Stats page already did: outside changes
+  now reload often, and a spinner in place of the list on each would flicker.
 - **At the moment it happens:** a SnackBar from `AppShell`, which listens to
   `saveNoticeProvider`. Conflict, the app's version kept: "“December 2026” was
   also changed elsewhere. Your version is saved; the other one is kept in
@@ -530,14 +560,16 @@ not yet on disk, so the reload needs no flush of its own.
   edit the person just made may leave the screen or not reach the disk, so they
   are said there and then.
 - **A dialog whose category or payment was deleted elsewhere:** the dialog
-  stays open and says "This category was removed elsewhere, so the change
-  could not be applied." (and the same for a payment).
+  closes, as after any save, and a SnackBar says "This category was removed
+  elsewhere, so the change was not applied" (and the same for a planned
+  expense). Kept open, the dialog would offer a save that can only fail again.
 
 All texts go into `app_en.arb`; dates go through `AppFormats.dateTime()`. The
 save problems are typed (`PeriodSaveProblem`: `PeriodSaveFolderMissing(path)`,
-`PeriodSaveVaultEmptied(path)`, `PeriodSaveFailedWith(detail)`, in
-`lib/src/storage/period_save_problem.dart`) and named by
-`periodSaveProblemText` in `period_texts.dart`. `errorText` names
+`PeriodSaveVaultEmptied(path)`, `PeriodSaveFailedWith(detail)`,
+`PeriodSaveVaultUnavailable()`, in `lib/src/storage/period_save_problem.dart`)
+and named by `periodSaveProblemText` in `period_texts.dart`;
+`periodSaveNoticeText` there names the repository's events. `errorText` names
 `WorkspaceFolderMissing` with the existing folder-missing text and
 `VaultFolderEmptied` with its own.
 
@@ -648,9 +680,22 @@ save problems are typed (`PeriodSaveProblem`: `PeriodSaveFolderMissing(path)`,
   missing folder re-resolves to `VaultFolderMissing` and back on resume; a
   conflict and a failed save reach `saveNoticeProvider`.
 - **Widgets:** the copies banner and list (local and remote hints, the
-  same-data line, an interrupted write), the unsaved banner, the SnackBars; the
-  translated layout sweep draws the banners and the list in every language at
+  same-data line, an interrupted write), the unsaved banner, the SnackBars, the
+  unavailable view's buttons for a missing and an emptied folder, the sidebar
+  list kept during a reload; the translated layout sweep draws the banners,
+  the list, the unsaved banner and the emptied-folder view in every language at
   both window sizes.
+
+Where they are: `test/storage_test.dart` (workspace contract, side names,
+lineage), `test/storage/` (`period_copies_test`, `period_save_conflict_test`,
+`period_waiting_edits_test`, `period_availability_test`,
+`period_changes_test`, `vault_change_monitor_test`,
+`synced_folder_scenario_test`, over `period_fixtures.dart`),
+`test/providers/period_notifier_saves_test.dart`,
+`test/sync_lifecycle_bridge_test.dart`, `test/editor_dialogs_test.dart`,
+`test/error_texts_test.dart`, `test/period_save_texts_test.dart`,
+`test/period_copies_view_test.dart`, `test/dashboard_vault_folder_test.dart`,
+`test/app_shell_save_notice_test.dart` and `test/translated_layout_test.dart`.
 
 ## File map
 
@@ -661,20 +706,37 @@ New: `lib/src/storage/period_lineage.dart`,
 `lib/src/providers/period_reload.dart`,
 `lib/src/providers/vault_change_monitor_provider.dart`,
 `lib/src/providers/save_notice_provider.dart`,
-`lib/src/components/period_copies.dart` (copies banner and list, unsaved
-banner).
+`lib/src/components/period_copies.dart` (copies banner and list),
+`lib/src/components/period_save_banner.dart` (unsaved banner).
 
 Changed: `vault_workspace.dart`,
-`vault_resolver.dart` (`createFolder`),
+`vault_resolver.dart` (`createFolder`; `open` is async and attaches the
+vault's notes to every result),
 `period_repository.dart`, `conflict_policy.dart` (`theirsWin`, free side
 names), `sync_engine.dart` (`_resolveConflict` uses both),
 `current_period_provider.dart`, `period_notifier_provider.dart`,
-`repository_provider.dart`, `all_periods_provider.dart` (copies and unsaved),
-`open_vault_provider.dart` (the mirror callback only),
-`sync_lifecycle_bridge.dart`, `period_texts.dart`, `error_texts.dart`,
-`category_dialog.dart` and `planned_expense_dialog.dart` (unchanged calls, new
-semantics), `app_shell.dart`, `dashboard_view.dart`, `settings_view.dart`,
-`app_en.arb`, and the docs listed in the handoff's step 4.
+`repository_provider.dart` (`retryUnlessVaultUnavailable`, dispose),
+`all_periods_provider.dart` (copies), `period_stats_provider.dart` and
+`current_period_stats_sync_provider.dart` (retry),
+`open_vault_provider.dart` (the mirror callback and its imports),
+`sync_lifecycle_bridge.dart`, `period_texts.dart`, `error_texts.dart`
+(`rootError`), `category_dialog.dart` and `planned_expense_dialog.dart`
+(field-level updates, the removed-elsewhere message), `app_shell.dart`,
+`dashboard_view.dart`, `settings_view.dart`, `app_en.arb`,
+`tool/l10n/allowlist.txt` (two programming-error messages), and the docs
+listed in the handoff's step 4.
+
+## Changed during implementation
+
+Four points of the reviewed design changed while it was built, each for a
+reason found then; none loosens a guarantee.
+
+| Design said | Built | Why |
+|---|---|---|
+| `periodRepositoryProvider` subscribes to the events and invalidates the others. | Each period provider invalidates itself (§4). | A provider invalidating others keeps them alive and outlives a vault switch; listening in each one ties the subscription to that provider's life. |
+| The dialog for a category removed elsewhere stays open. | It closes with a SnackBar (§5). | Kept open, it can only fail again; every other dialog save closes. |
+| `unsavedEditsProvider` reads the repository. | It also reads the kept edits when there is no repository (§4). | A vault that cannot be opened has no repository, and its unsaved edits must still show. |
+| A failed save is announced. | It also makes the period providers read again (§4). | Seen in the running app: the dashboard kept the file's version while the edit waited, so an edit made there would have met the waiting one as a conflict and left a side file. |
 
 ## Design review
 

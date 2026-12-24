@@ -68,7 +68,7 @@ Triggered when starting a new period.
 - **Review Step**: Shows the list of categories and planned expenses to be carried over. Allows quick adjustments before generating the YAML file.
 
 ## 4. Settings Page
-- Vault card: the open vault's name and location, an access-error banner when it cannot be opened, the list of unreadable period files, and a "Manage vaults" button.
+- Vault card: the open vault's name and location, an access-error banner when it cannot be opened, the list of unreadable period files, the list of copies of a period (each with its file name, its date, the file FlatPlan shows instead, and a hint on comparing and deleting it, worded for a local or a remote vault), and a "Manage vaults" button.
 - AI stats toggle, active tracking instance (period creation and rollover), and the About section.
 
 ## 5. Vault Switcher (sidebar footer)
@@ -80,7 +80,13 @@ Triggered when starting a new period.
 - Form (`/settings/vaults/new`, `/settings/vaults/:id/edit`): a kind chooser (only "Local folder" today; each remote provider adds one descriptor and one form), then the kind's form. The local form takes a name and, on desktop, an optional folder; without a folder the vault is stored inside the app, which is the only option on mobile.
 
 ## 7. Vault Unavailable View (dashboard)
-- Shown instead of the dashboard when the selected vault cannot be opened: the reason and an "Open vault settings" button. Other vaults stay reachable from the switcher.
+- Shown instead of the dashboard when the selected vault cannot be opened, or its folder went missing or lost every period file during the session: the reason, "Check again", and "Open vault settings". For a folder emptied of period files it also offers "Use this folder as it is", for a folder emptied on purpose. Other vaults stay reachable from the switcher.
+
+## 7a. Save and copy notices (dashboard and shell)
+- **Unsaved edits banner** (error colours, above the cards, also in the unavailable view): one line per period whose changes are not saved yet, with the reason; it goes once they are saved.
+- **Copies banner** (tertiary colours): "N copies of period files are in the vault" with "View copies", which opens Settings.
+- **SnackBar** at the moment it happens: a save that met another version (which one is in the period file and which side file holds the other), a save that failed, and a vault folder that stops answering.
+- **Dialogs** for a category or planned expense removed elsewhere close with a SnackBar saying the change was not applied.
 
 ## 8. Stats Page (`/stats`)
 - Reached from the sidebar's Stats item, under Today. A graph of recorded (fact) payments, one point per period, to show whether spending is falling or some months always run higher.

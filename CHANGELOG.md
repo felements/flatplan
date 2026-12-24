@@ -24,6 +24,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - For developers: tool/integration/run.sh starts real Gitea, Forgejo and (on request) GitLab servers in Docker and runs the sync providers against them. Its opt-in `github` target runs the GitHub provider against real github.com with your own tokens; it is not part of the default run or of `all`.
 - FlatPlan speaks Russian, Ukrainian, Czech, Slovak, Polish, German, Italian and Georgian as well as English. Pick one under Settings → Language, or keep System to follow the computer's language; the choice is remembered between launches. Material's own texts (date pickers, menus) follow the same language.
 - Settings → About links to the open-source licenses: those of the packages FlatPlan is built from and of its two bundled fonts.
+- A vault folder that a sync client (Syncthing, Dropbox, Nextcloud, OneDrive, iCloud Drive and the like) or a text editor also writes is now safe to use. FlatPlan notices a period file changed outside the app within moments, or when its window regains focus, and shows the new version. A save made from an older version than the file now holds no longer writes over it: the newer version, by its `last_modified`, stays in the period's file and the other is kept beside it as `<name>.conflict-<date>.yaml`, and a message names that file.
+- Copies of a period, whether a sync client made them (`… (conflicted copy …).yaml`, `….sync-conflict-….yaml`, `… (1).yaml`) or FlatPlan did (`.conflict-` files, in local and remote vaults alike), are recognised by the period they hold and announced: a banner on the dashboard counts them, and Settings lists each with its date, the file FlatPlan shows instead, and what to do. FlatPlan never deletes, renames or merges a copy.
+- An edit that could not be saved (a read-only folder, a full disk, a vault folder that went away) is kept and saved again by itself, and the dashboard says so until it is. It survives a restart and a vault that cannot be opened.
 
 ### Changed
 - "Change Folder" and "Reset to default folder" moved into the vault's edit form.
@@ -40,6 +43,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Settings names a remote vault by its kind, "GitLab vault", "GitHub vault" or "Gitea / Forgejo vault", instead of the internal id ("gitlab vault").
 - Long labels wrap instead of ending in "…": the dashboard's card titles, the Top tags title and column headers, the Stats page's subject list and the sidebar's "Next period" button. Each row of dashboard cards is as tall as its tallest card, so a title on two lines no longer leaves one card sticking out, and a Top tags title too long to sit beside its column headers goes above them. The category editor's type field is as wide as the fields above it.
 - Cyrillic and Georgian text, such as a period or category named in Russian, Ukrainian or Georgian, draws in Google Sans, chosen to sit well beside Outfit, instead of whichever font the system falls back to, and its lines are as tall as Latin ones. Georgian text no longer needs a Georgian font on the computer. Latin text and all digits stay in Outfit.
+- Period files are written to a temporary file first and then renamed over the old one, so a sync client never picks up half a file. A copy of a period no longer hides it: the period loads from its main file, the one with the shortest name.
+- A vault folder that is missing, or whose period files have all gone at once (a disk unplugged, a network share disconnected and its empty mount point left behind), shows the vault as unavailable instead of empty, with "Check again". Nothing is written into it meanwhile, and the vault comes back by itself when the folder does. A folder emptied on purpose can be used again with "Use this folder as it is".
+- An old period file named after the period's id is no longer deleted when its period is saved under a newer name: beside the newer file it is a copy, and copies are kept.
+- The sidebar keeps its list of periods on screen while they are read again, instead of showing a spinner each time.
 
 ### Fixed
 - A category whose payments add up to exactly its limit no longer shows as over budget when the sum lands a fraction of a cent above it in floating point (0.10 + 0.20 against a limit of 0.30). Spending is now compared to the limit in whole cents, on the dashboard and in the AI stats export alike.
@@ -58,6 +65,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A vault wizard that meets a busy or rate-limited server (HTTP 429, 502, 503 or 504, or GitHub's rate limit) no longer says "will retry later", because the wizard does not retry: it reads "git.example.org answered 503. Try again in a moment." or "GitHub asked FlatPlan to slow down. Try again in a moment.". The sync status keeps "will retry later".
 - A new period named in Russian, Ukrainian, Georgian or with accented Latin letters gets a readable file name: "Декабрь 2026" is saved as `2026-12-dekabr_2026.yaml` and "Září" as `2026-09-zari.yaml`. Those letters used to be dropped (`2026-12-2026.yaml`, `2026-09-z.yaml`). Files that already exist keep their names.
 - A period file with a missing or wrong field says which one, and on which line, in Settings (`line 9: missing field "name"`, `line 5: invalid field "start_date": Invalid date format`), where it used to show "type 'Null' is not a subtype of type 'String' in type cast".
+- Two devices editing the same period through a synced folder no longer lose one device's change. Before, the second save wrote over the first, and a sync client's copy of the file showed up as a duplicate period or hid it.
+- A category or planned expense dialog saves only the fields changed in it, so a payment or limit another device added while it was open is kept, and a dialog for a category removed elsewhere changes nothing and says so. Before, it wrote back the category as it was when the dialog opened.
+- An edit made less than half a second before closing the window, leaving the category screen, switching to another app or switching vaults is saved; it used to be lost.
+- Two save conflicts on the same file within a minute keep both side files; the second used to overwrite the first, in remote vaults too.
 
 ### Planned
 - Multi-currency support
