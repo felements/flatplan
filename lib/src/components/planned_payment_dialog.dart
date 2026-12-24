@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/l10n.dart';
-import '../logic/amount_input.dart';
 import '../models/models.dart';
+import 'amount_field.dart';
 
 /// Asks how much was actually paid — or received, for an income — when a
 /// planned payment is checked off.
@@ -42,14 +42,21 @@ class _PlannedPaymentDialog extends StatefulWidget {
 }
 
 class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
-  late final TextEditingController _amount;
+  final _amount = TextEditingController();
+  bool _filled = false;
 
   @override
-  void initState() {
-    super.initState();
-    final text = widget.planned.amount.toStringAsFixed(2);
-    _amount = TextEditingController(text: text)
-      ..selection = TextSelection(baseOffset: 0, extentOffset: text.length);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Not in initState: the amount is written the way the language does, and
+    // the language is not known there yet.
+    if (_filled) return;
+    _filled = true;
+    final text = context.formats.amountInput().format(widget.planned.amount);
+    _amount.value = TextEditingValue(
+      text: text,
+      selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+    );
   }
 
   @override
@@ -58,10 +65,10 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
     super.dispose();
   }
 
-  /// The typed amount, accepting a decimal comma; null unless it is a
-  /// positive number, the same rule as the quick-add row.
+  /// The typed amount; null unless it is a positive number, the same rule as
+  /// the quick-add row.
   double? get _parsed {
-    final value = parseAmount(_amount.text);
+    final value = AmountField.amountIn(context, _amount);
     return value != null && value.isFinite && value > 0 ? value : null;
   }
 
@@ -107,16 +114,13 @@ class _PlannedPaymentDialogState extends State<_PlannedPaymentDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            TextField(
+            AmountField(
               controller: _amount,
               autofocus: true,
               decoration: InputDecoration(
                 labelText: isIncome
                     ? l10n.plannedPaymentAmountReceived
                     : l10n.plannedPaymentAmountPaid,
-              ),
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
               ),
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),

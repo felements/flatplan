@@ -85,6 +85,7 @@
   "commonCancel": "Zrušiť",
   "commonSave": "Uložiť",
   "commonAdd": "Pridať",
+  "commonAmountInvalid": "Zadajte číslo, napr. {example}",
   "commonLoadError": "Chyba: {detail}",
   "commonPeriodNotFound": "Obdobie sa nenašlo.",
   "categoryDetailCategoryNotFound": "Kategória sa nenašla.",

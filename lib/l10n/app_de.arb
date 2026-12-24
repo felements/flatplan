@@ -85,6 +85,7 @@
   "commonCancel": "Abbrechen",
   "commonSave": "Speichern",
   "commonAdd": "Hinzufügen",
+  "commonAmountInvalid": "Gib eine Zahl ein, z. B. {example}",
   "commonLoadError": "Fehler: {detail}",
   "commonPeriodNotFound": "Zeitraum nicht gefunden.",
   "categoryDetailCategoryNotFound": "Kategorie nicht gefunden.",

@@ -85,6 +85,7 @@
   "commonCancel": "İptal",
   "commonSave": "Kaydet",
   "commonAdd": "Ekle",
+  "commonAmountInvalid": "Bir sayı girin, ör. {example}",
   "commonLoadError": "Hata: {detail}",
   "commonPeriodNotFound": "Dönem bulunamadı.",
   "categoryDetailCategoryNotFound": "Kategori bulunamadı.",

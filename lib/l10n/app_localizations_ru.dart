@@ -378,6 +378,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get commonAdd => 'Добавить';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Введите число, например $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Ошибка: $detail';
   }

@@ -65,6 +65,7 @@ void main() {
     WidgetTester tester, {
     CategoryType type = CategoryType.mandatoryExpense,
     Size size = const Size(1400, 1800),
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -80,6 +81,7 @@ void main() {
           overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
           child: localizedApp(
             CategoryDetailView(periodId: 'current', categoryId: 'bills'),
+            locale: locale,
           ),
         ),
       );
@@ -133,6 +135,17 @@ void main() {
     expect(bills().plannedExpenses.first.isCompleted, isFalse);
   });
 
+  testWidgets('the planned amount is filled in as the language writes it', (
+    tester,
+  ) async {
+    await pumpDetail(tester, locale: const Locale('de'));
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(dialogField()).controller!.text, '600,00');
+  });
+
   testWidgets('the amount typed in is recorded as the payment', (tester) async {
     await pumpDetail(tester);
 
@@ -151,6 +164,117 @@ void main() {
     expect(fact.amount, 615.40);
     expect(find.byType(AlertDialog), findsNothing);
     await flushSave(tester);
+  });
+
+  testWidgets('thousands typed with a comma are thousands', (tester) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+    await tester.enterText(dialogField(), '1,615');
+    await tester.tap(find.text('Mark paid'));
+    await tester.pumpAndSettle();
+
+    final fact = bills().factExpenses.singleWhere(
+      (f) => f.linkedPlannedExpenseId == 'rent',
+    );
+    expect(fact.amount, 1615);
+    await flushSave(tester);
+  });
+
+  testWidgets('the dialog says when the amount is no number', (tester) async {
+    await pumpDetail(tester);
+
+    await tester.tap(checkboxOf('Rent'));
+    await tester.pumpAndSettle();
+    await tester.enterText(dialogField(), 'abc');
+    await tester.pump();
+
+    expect(find.text('Enter a number, e.g. 1,234.50'), findsOneWidget);
+  });
+
+  testWidgets('the quick-add row reads thousands and refuses words', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+    final amount = find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.labelText == 'Amount',
+    );
+
+    await tester.enterText(amount, 'abc');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text('Enter a number, e.g. 1,234.50'), findsOneWidget);
+    expect(bills().factExpenses, hasLength(1));
+
+    // `double.parse` takes it, and saving it made the period unreadable.
+    await tester.enterText(amount, 'Infinity');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text('Enter a number, e.g. 1,234.50'), findsOneWidget);
+    expect(bills().factExpenses, hasLength(1));
+
+    await tester.enterText(amount, '1,000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a number, e.g. 1,234.50'), findsNothing);
+    expect(bills().factExpenses.last.amount, 1000);
+    await flushSave(tester);
+  });
+
+  testWidgets('a grouped million is no error while it is typed', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+    final amount = find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.labelText == 'Amount',
+    );
+    final error = find.text('Enter a number, e.g. 1,234.50');
+
+    for (final typed in ['1,234,', '1,234,5', '1,234,56', '1,234,567']) {
+      await tester.enterText(amount, typed);
+      await tester.pump();
+      expect(error, findsNothing, reason: typed);
+    }
+
+    // Entered half-typed it is refused, and says why.
+    await tester.enterText(amount, '1,234,5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(error, findsOneWidget);
+    expect(bills().factExpenses, hasLength(1));
+
+    // Typing on, then leaving the field half-typed, as well.
+    await tester.enterText(amount, '1,234,56');
+    await tester.pump();
+    expect(error, findsNothing);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(error, findsOneWidget);
+    expect(bills().factExpenses, hasLength(1));
+  });
+
+  testWidgets('a refused amount leaves the quick-add row in line', (
+    tester,
+  ) async {
+    await pumpDetail(tester);
+    Finder field(String label) => find.byWidgetPredicate(
+      (w) => w is TextField && w.decoration?.labelText == label,
+    );
+    final amount = field('Amount');
+    final comment = field('Comment / Merchant (Optional)');
+    final button = find.byType(FloatingActionButton);
+
+    for (final text in ['12', 'abc']) {
+      await tester.enterText(amount, text);
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(amount).top, tester.getRect(comment).top);
+      expect(
+        tester.getCenter(button).dy,
+        moreOrLessEquals(tester.getCenter(comment).dy, epsilon: 0.5),
+      );
+    }
   });
 
   testWidgets('Enter confirms the planned amount as it stands', (tester) async {
