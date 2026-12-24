@@ -102,7 +102,7 @@ class S3Api {
 
   /// Statuses that a conditional request answers when the server refuses
   /// the condition rather than check it. Only 501 means that for certain;
-  /// the probe also reads 400 and 405 so ([readsRefusal]).
+  /// the probe also reads 400 and 405 that way ([readsRefusal]).
   final bool readsRefusal;
 
   S3Api({

@@ -61,6 +61,10 @@ class FakeS3 {
   /// Whether DELETE honours `If-Match` (R2 does not document it).
   bool deleteConditions = true;
 
+  /// The status a server refusing conditions answers with: 501, or 400 or
+  /// 405 as some servers do.
+  int refusalStatus = 501;
+
   /// Answers a DELETE carrying `If-Match` with 501, whatever [conditions]
   /// says for PUT.
   bool refuseDeleteConditions = false;
@@ -191,11 +195,13 @@ class FakeS3 {
         request.headers.containsKey('if-match') ||
         request.headers.containsKey('if-none-match');
     if (conditional && conditions == ConditionSupport.refused) {
-      return _error(
-        501,
-        'NotImplemented',
-        'A header you provided implies functionality that is not implemented',
-      );
+      return refusalStatus == 501
+          ? _error(
+              501,
+              'NotImplemented',
+              'A header you provided implies functionality that is not implemented',
+            )
+          : _error(refusalStatus, 'InvalidArgument', 'Unsupported header.');
     }
     return null;
   }

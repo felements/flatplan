@@ -22,6 +22,26 @@ bool isS3SyncedName(String name) {
   }
 }
 
+/// The files of [listing] a vault on [settings] syncs, by name with their
+/// ETags. An object too large to be a period file stops sync and is named,
+/// so a folder holding a backup or a photo is caught rather than read.
+Map<String, String> s3SyncedFiles(S3Listing listing, S3Settings settings) {
+  final files = <String, String>{};
+  for (final object in listing.objects) {
+    final name = object.key.substring(settings.prefix.length);
+    if (!isS3SyncedName(name)) continue;
+    if (object.size > s3MaxObjectBytes) {
+      throw S3ObjectTooLarge(
+        bucket: settings.bucket,
+        key: object.key,
+        size: object.size,
+      );
+    }
+    files[name] = object.etag;
+  }
+  return files;
+}
+
 /// A vault folder in an S3 bucket. S3 writes object by object, so a batch
 /// can stop halfway; the engine's recovery after a partial push covers
 /// that.
@@ -50,20 +70,7 @@ class S3RemoteStore implements RemoteStore {
     final listing = await api.listFolder(settings.prefix);
     await _checkMarker(listing);
 
-    final tree = <String, String>{};
-    for (final object in listing.objects) {
-      final name = object.key.substring(settings.prefix.length);
-      if (!isS3SyncedName(name)) continue;
-      if (object.size > s3MaxObjectBytes) {
-        throw S3ObjectTooLarge(
-          bucket: settings.bucket,
-          key: object.key,
-          size: object.size,
-        );
-      }
-      tree[name] = object.etag;
-    }
-    return tree;
+    return s3SyncedFiles(listing, settings);
   }
 
   /// Refuses a folder whose marker is gone or holds another vault's id: an
