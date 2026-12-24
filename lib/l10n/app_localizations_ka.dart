@@ -809,6 +809,10 @@ class AppLocalizationsKa extends AppLocalizations {
   }
 
   @override
+  String get categoryDialogRemovedElsewhere =>
+      'This category was removed elsewhere, so the change was not applied';
+
+  @override
   String categoryDialogAdded({required String name}) {
     return 'კატეგორია „$name“ დაემატა';
   }
@@ -946,6 +950,10 @@ class AppLocalizationsKa extends AppLocalizations {
   String plannedExpenseUpdated({required String description}) {
     return 'დაგეგმილი ხარჯი „$description“ განახლდა';
   }
+
+  @override
+  String get plannedExpenseRemovedElsewhere =>
+      'This planned expense was removed elsewhere, so the change was not applied';
 
   @override
   String plannedExpenseAdded({required String description}) {

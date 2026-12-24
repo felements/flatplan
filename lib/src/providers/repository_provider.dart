@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../storage/period_repository.dart';
 import '../storage/vault_access_problem.dart';
+import '../storage/vault_workspace.dart';
 import 'open_vault_provider.dart';
 
 part 'repository_provider.g.dart';
@@ -24,9 +27,23 @@ class VaultUnavailable implements Exception {
 /// fixes it, and the fix re-resolves [openVaultProvider] anyway.
 Duration? _neverRetry(int retryCount, Object error) => null;
 
+/// The retry of the providers that read periods: none for a vault that is
+/// unavailable (its folder missing or emptied), which the views show as such
+/// and the change monitor checks again; Riverpod's default otherwise.
+Duration? retryUnlessVaultUnavailable(int retryCount, Object error) =>
+    switch (error) {
+      VaultUnavailable() ||
+      WorkspaceFolderMissing() ||
+      VaultFolderEmptied() => null,
+      _ => ProviderContainer.defaultRetry(retryCount, error),
+    };
+
 /// A [PeriodRepository] over the open vault. Rebuilds when the vault
 /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
 /// so nothing ever runs against a placeholder folder.
+///
+/// On dispose the repository saves what waits, keeps anything it could not
+/// save in the vault's notes for the next repository, and stops.
 @Riverpod(retry: _neverRetry)
 Future<PeriodRepository> periodRepository(Ref ref) async {
   final open = await ref.watch(openVaultProvider.future);
@@ -34,5 +51,11 @@ Future<PeriodRepository> periodRepository(Ref ref) async {
   if (workspace == null) {
     throw VaultUnavailable(open.accessError ?? const VaultOpenFailed());
   }
-  return PeriodRepository(workspace: workspace);
+  final repo = PeriodRepository(
+    workspace: workspace,
+    folderMayVanish: workspace is DirectoryWorkspace && !workspace.createFolder,
+    notes: open.notes,
+  );
+  ref.onDispose(() => unawaited(repo.dispose()));
+  return repo;
 }

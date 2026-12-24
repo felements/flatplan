@@ -231,9 +231,11 @@ void showPlannedExpenseDialog(
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
 
+                  var applied = true;
                   if (isEditing) {
-                    notifier.updatePlannedExpense(
+                    applied = notifier.updatePlannedExpense(
                       categoryId,
+                      existing,
                       existing.copyWith(
                         description: description,
                         amount: amount,
@@ -257,13 +259,15 @@ void showPlannedExpenseDialog(
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isEditing
+                        !isEditing
+                            ? l10n.plannedExpenseAdded(
+                                description: description,
+                              )
+                            : applied
                             ? l10n.plannedExpenseUpdated(
                                 description: description,
                               )
-                            : l10n.plannedExpenseAdded(
-                                description: description,
-                              ),
+                            : l10n.plannedExpenseRemovedElsewhere,
                       ),
                     ),
                   );

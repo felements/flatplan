@@ -822,6 +822,10 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
+  String get categoryDialogRemovedElsewhere =>
+      'This category was removed elsewhere, so the change was not applied';
+
+  @override
   String categoryDialogAdded({required String name}) {
     return 'Kategória „$name“ bola pridaná';
   }
@@ -959,6 +963,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String plannedExpenseUpdated({required String description}) {
     return 'Plánovaný výdavok „$description“ bol aktualizovaný';
   }
+
+  @override
+  String get plannedExpenseRemovedElsewhere =>
+      'This planned expense was removed elsewhere, so the change was not applied';
 
   @override
   String plannedExpenseAdded({required String description}) {

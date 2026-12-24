@@ -36,6 +36,13 @@ class VaultNotes {
 
   VaultNotes(this.area);
 
+  static final _byArea = <String, VaultNotes>{};
+
+  /// The one instance for the private area at [path], shared by every
+  /// repository of that vault in this run of the app.
+  factory VaultNotes.forArea(String path) =>
+      _byArea.putIfAbsent(path, () => VaultNotes(DirectoryWorkspace(path)));
+
   static const _editPrefix = 'unsaved-';
   static const _editSuffix = '.json';
   static const _folderFile = 'folder.json';

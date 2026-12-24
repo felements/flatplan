@@ -1218,6 +1218,12 @@ abstract class AppLocalizations {
   /// **'Category \"{name}\" updated'**
   String categoryDialogUpdated({required String name});
 
+  /// Snackbar shown instead of 'Category … updated' when the category being edited in the dialog was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied.
+  ///
+  /// In en, this message translates to:
+  /// **'This category was removed elsewhere, so the change was not applied'**
+  String get categoryDialogRemovedElsewhere;
+
   /// Snackbar shown after a new category was created from the category dialog.
   ///
   /// In en, this message translates to:
@@ -1430,6 +1436,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Planned expense \"{description}\" updated'**
   String plannedExpenseUpdated({required String description});
+
+  /// Snackbar shown instead of 'Planned expense … updated' when the planned expense being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied; also shown for a planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'This planned expense was removed elsewhere, so the change was not applied'**
+  String get plannedExpenseRemovedElsewhere;
 
   /// Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.
   ///

@@ -8,17 +8,32 @@ part of 'current_period_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The period the dashboard opens on: the one whose dates contain today,
+/// else the latest.
+///
+/// Edits go through `periodProvider(id)`; this provider reads again after a
+/// debounced save and after a save conflict, so it shows them.
 
 @ProviderFor(CurrentPeriod)
 final currentPeriodProvider = CurrentPeriodProvider._();
 
+/// The period the dashboard opens on: the one whose dates contain today,
+/// else the latest.
+///
+/// Edits go through `periodProvider(id)`; this provider reads again after a
+/// debounced save and after a save conflict, so it shows them.
 final class CurrentPeriodProvider
     extends $AsyncNotifierProvider<CurrentPeriod, Period?> {
+  /// The period the dashboard opens on: the one whose dates contain today,
+  /// else the latest.
+  ///
+  /// Edits go through `periodProvider(id)`; this provider reads again after a
+  /// debounced save and after a save conflict, so it shows them.
   CurrentPeriodProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'currentPeriodProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -33,7 +48,13 @@ final class CurrentPeriodProvider
   CurrentPeriod create() => CurrentPeriod();
 }
 
-String _$currentPeriodHash() => r'dfa71d8fd8ec7314cffbedf6b6fc2efeb6d8c2eb';
+String _$currentPeriodHash() => r'ee370631469e2bd1b96e16202d28007cd04a3832';
+
+/// The period the dashboard opens on: the one whose dates contain today,
+/// else the latest.
+///
+/// Edits go through `periodProvider(id)`; this provider reads again after a
+/// debounced save and after a save conflict, so it shows them.
 
 abstract class _$CurrentPeriod extends $AsyncNotifier<Period?> {
   FutureOr<Period?> build();

@@ -11,6 +11,9 @@ part of 'repository_provider.dart';
 /// A [PeriodRepository] over the open vault. Rebuilds when the vault
 /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
 /// so nothing ever runs against a placeholder folder.
+///
+/// On dispose the repository saves what waits, keeps anything it could not
+/// save in the vault's notes for the next repository, and stops.
 
 @ProviderFor(periodRepository)
 final periodRepositoryProvider = PeriodRepositoryProvider._();
@@ -18,6 +21,9 @@ final periodRepositoryProvider = PeriodRepositoryProvider._();
 /// A [PeriodRepository] over the open vault. Rebuilds when the vault
 /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
 /// so nothing ever runs against a placeholder folder.
+///
+/// On dispose the repository saves what waits, keeps anything it could not
+/// save in the vault's notes for the next repository, and stops.
 
 final class PeriodRepositoryProvider
     extends
@@ -30,6 +36,9 @@ final class PeriodRepositoryProvider
   /// A [PeriodRepository] over the open vault. Rebuilds when the vault
   /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
   /// so nothing ever runs against a placeholder folder.
+  ///
+  /// On dispose the repository saves what waits, keeps anything it could not
+  /// save in the vault's notes for the next repository, and stops.
   PeriodRepositoryProvider._()
     : super(
         from: null,
@@ -56,4 +65,4 @@ final class PeriodRepositoryProvider
   }
 }
 
-String _$periodRepositoryHash() => r'40bef24abff39145184950c82f4a76e708c029ff';
+String _$periodRepositoryHash() => r'c400b4a3eeebf537dd53ad070fbee5536cca5366';

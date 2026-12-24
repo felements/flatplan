@@ -187,8 +187,10 @@ void showCategoryDialog(
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
 
+                  var applied = true;
                   if (isEditing) {
-                    notifier.updateCategory(
+                    applied = notifier.updateCategory(
+                      existing,
                       existing.copyWith(
                         name: name,
                         description: desc.isEmpty ? null : desc,
@@ -221,9 +223,11 @@ void showCategoryDialog(
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isEditing
+                        !isEditing
+                            ? l10n.categoryDialogAdded(name: name)
+                            : applied
                             ? l10n.categoryDialogUpdated(name: name)
-                            : l10n.categoryDialogAdded(name: name),
+                            : l10n.categoryDialogRemovedElsewhere,
                       ),
                     ),
                   );

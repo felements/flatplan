@@ -13,6 +13,7 @@ import '../sync/sync_status.dart';
 import 'app_paths.dart';
 import 'security_scoped_bookmarks.dart';
 import 'vault_access_problem.dart';
+import 'vault_notes.dart';
 import 'vault_secrets.dart';
 import 'vault_workspace.dart';
 
@@ -30,11 +31,16 @@ class OpenVault {
   /// names the problem and points at the vault's settings.
   final VaultAccessProblem? accessError;
 
+  /// What the app remembers about the vault between sessions, kept in its
+  /// private area. Null when there is nowhere to keep it.
+  final VaultNotes? notes;
+
   const OpenVault({
     required this.vault,
     this.workspace,
     this.scheduler,
     this.accessError,
+    this.notes,
   });
 
   bool get isUsable => workspace != null;
@@ -120,7 +126,13 @@ class VaultResolver {
     if (!insideApp && !await Directory(resolvedPath).exists()) {
       return OpenVault(vault: vault, accessError: VaultFolderMissing(path));
     }
-    return OpenVault(vault: vault, workspace: DirectoryWorkspace(resolvedPath));
+    return OpenVault(
+      vault: vault,
+      // A user-picked folder is never created again: an unplugged disk or
+      // an unmounted share must show as missing, not as an empty vault.
+      workspace: DirectoryWorkspace(resolvedPath, createFolder: insideApp),
+      notes: VaultNotes.forArea(paths.privateAreaFor(vault.id)),
+    );
   }
 
   Future<OpenVault> _openRemote(
@@ -182,6 +194,7 @@ class VaultResolver {
       vault: vault,
       workspace: DirectoryWorkspace(mirrorPath, changeListener: journal, lock: lock),
       scheduler: scheduler,
+      notes: VaultNotes.forArea(paths.privateAreaFor(vault.id)),
     );
   }
 }

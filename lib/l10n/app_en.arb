@@ -1448,6 +1448,11 @@
     }
   },
 
+  "categoryDialogRemovedElsewhere": "This category was removed elsewhere, so the change was not applied",
+  "@categoryDialogRemovedElsewhere": {
+    "description": "Snackbar shown instead of 'Category … updated' when the category being edited in the dialog was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied."
+  },
+
   "categoryDialogAdded": "Category \"{name}\" added",
   "@categoryDialogAdded": {
     "description": "Snackbar shown after a new category was created from the category dialog.",
@@ -1701,6 +1706,11 @@
         "example": "Rent"
       }
     }
+  },
+
+  "plannedExpenseRemovedElsewhere": "This planned expense was removed elsewhere, so the change was not applied",
+  "@plannedExpenseRemovedElsewhere": {
+    "description": "Snackbar shown instead of 'Planned expense … updated' when the planned expense being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied; also shown for a planned income."
   },
 
   "plannedExpenseAdded": "Planned expense \"{description}\" added",

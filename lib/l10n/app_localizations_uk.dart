@@ -833,6 +833,10 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get categoryDialogRemovedElsewhere =>
+      'This category was removed elsewhere, so the change was not applied';
+
+  @override
   String categoryDialogAdded({required String name}) {
     return 'Категорію «$name» додано';
   }
@@ -971,6 +975,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String plannedExpenseUpdated({required String description}) {
     return 'Заплановану витрату «$description» оновлено';
   }
+
+  @override
+  String get plannedExpenseRemovedElsewhere =>
+      'This planned expense was removed elsewhere, so the change was not applied';
 
   @override
   String plannedExpenseAdded({required String description}) {
