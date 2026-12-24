@@ -588,6 +588,26 @@ void main() {
       expect(c.canSave, isFalse);
     });
 
+    test('a redirect while editing offers no address and keeps the marker', () async {
+      server.write(storedMarker, 'FlatPlan vault');
+      final c = make(existing: existing);
+      await c.checkFolder('pw');
+      expect(c.markerFound, isTrue);
+      server.answerOverride = (request) =>
+          http.Response('', 301, headers: {'location': 'https://${FakeWebDav.host}/elsewhere/'});
+      await c.checkFolder('pw');
+      expect(c.connectError, isA<ConnectWebDavRedirects>());
+      final sent = server.requests.length;
+
+      await c.useRedirectedAddress();
+      await c.connect('https://${FakeWebDav.host}/elsewhere/', 'alice', 'pw');
+
+      expect(server.requests.length, sent, reason: 'the address of a vault cannot change while editing');
+      expect(c.url, existing.url);
+      expect(c.marker, storedMarker);
+      expect(c.step, ConnectStep.target);
+    });
+
     test('a missing folder is an error when editing', () async {
       server.folderExists = false;
       final c = make(existing: existing);

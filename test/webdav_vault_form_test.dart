@@ -342,6 +342,64 @@ void main() {
       expect(saved.settings['marker'], storedMarker);
     });
 
+    testWidgets('a redirect while editing offers no address to use', (tester) async {
+      await secrets.write('w', 'password', 'stored');
+      server.answerOverride = (request) =>
+          http.Response('', 301, headers: {'location': 'https://${FakeWebDav.host}/elsewhere/'});
+      await tester.pumpWidget(app(WebDavVaultForm(existing: webDavVault())));
+      await tester.pumpAndSettle();
+      // The sign-in part, where the offer would show, is open while a
+      // password is being replaced.
+      await tester.tap(find.text('Replace password'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Check folder'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('This address redirects to https://${FakeWebDav.host}/elsewhere/.'), findsWidgets);
+      expect(find.byKey(const Key('webdav-use-address')), findsNothing);
+    });
+
+    testWidgets('Trust again after a verified replacement keeps the new password', (tester) async {
+      await secrets.write('w', 'password', 'old');
+      server.write(storedMarker, 'FlatPlan vault');
+      var handshakes = 0;
+      const offer = CertificateRejected(host: FakeWebDav.host, subject: 'CN=nas', fingerprint: 'CC:DD');
+      final client = MockClient((request) async {
+        // The certificate changes once the replacement has been verified.
+        if (request.headers['authorization'] != null && handshakes == 1) {
+          handshakes++;
+          throw const HandshakeException('untrusted');
+        }
+        return forward(server.client, request);
+      });
+      await tester.pumpWidget(
+        app(WebDavVaultForm(existing: webDavVault(fingerprint: 'AA:BB')), offer: offer, client: client),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Replace password'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('webdav-password')), 'new');
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+      handshakes = 1;
+      final before = server.requests.length;
+
+      await tester.tap(find.text('Trust again'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trust'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final basicNew = 'Basic ${base64Encode(utf8.encode('alice:new'))}';
+      expect([for (final r in server.requests.skip(before)) r.headers['authorization']], everyElement(basicNew));
+      expect(await secrets.read('w', 'password'), 'new');
+      final saved = fakeVaults.updated.single.location as RemoteVaultLocation;
+      expect(saved.settings['cert_fingerprint'], 'CC:DD');
+    });
+
     testWidgets('a replacement for a folder without the marker is refused', (tester) async {
       await secrets.write('w', 'password', 'old');
       await tester.pumpWidget(app(WebDavVaultForm(existing: webDavVault())));

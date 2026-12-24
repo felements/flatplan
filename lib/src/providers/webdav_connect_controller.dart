@@ -239,10 +239,12 @@ class WebDavConnectController extends ChangeNotifier {
 
   /// Signs in, probes the server, finds or makes the marker and checks the
   /// folder; a missing folder stops at the vault step with an offer to
-  /// create it.
+  /// create it. New vaults only: an edited vault keeps its address and its
+  /// marker, and checks its credentials with [verifyReplacementCredentials].
   Future<void> connect(String rawUrl, String user, String password) {
+    if (_editing) return Future.value();
     final address = _normalized(rawUrl);
-    if (address != null && address != url && !_editing) {
+    if (address != null && address != url) {
       url = address;
       _addressChanged();
     }
@@ -318,12 +320,16 @@ class WebDavConnectController extends ChangeNotifier {
   /// Reconnects at the address a redirect named, when it is on the same
   /// host and not a step down from https to http, so one click never sends
   /// the password elsewhere. The address was normalised when it was judged,
-  /// so the one judged is the one used.
+  /// so the one judged is the one used. New vaults only, as [connect].
   Future<void> useRedirectedAddress() {
     final problem = connectError;
     final user = _pendingUser;
     final password = _pendingPassword;
-    if (problem is! ConnectWebDavRedirects || !problem.sameHost || user == null || password == null) {
+    if (_editing ||
+        problem is! ConnectWebDavRedirects ||
+        !problem.sameHost ||
+        user == null ||
+        password == null) {
       return Future.value();
     }
     return connect(problem.location, user, password);

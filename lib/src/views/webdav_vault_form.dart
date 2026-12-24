@@ -176,7 +176,8 @@ class WebDavVaultForm extends HookConsumerWidget {
     final atSignIn = controller.step != ConnectStep.target;
     final error = controller.connectError;
     final errorLine = error == null ? null : ErrorLine(connectProblemText(l10n, error));
-    final redirect = error is ConnectWebDavRedirects && error.sameHost
+    // An edited vault keeps its address: a redirect is only named there.
+    final redirect = !isEdit && error is ConnectWebDavRedirects && error.sameHost
         ? Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -311,9 +312,11 @@ class WebDavVaultForm extends HookConsumerWidget {
               Text(l10n.remoteFormTrustedCertificate, style: theme.textTheme.labelLarge),
               Text(fingerprint, style: const TextStyle(fontFamily: 'monospace')),
               TextButton(
-                onPressed: storedPassword.value == null || controller.busy
+                // The verified replacement when there is one: the stored
+                // password would undo it.
+                onPressed: storedOrVerified == null || controller.busy
                     ? null
-                    : () => controller.fetchCurrentCertificate(storedPassword.value!),
+                    : () => controller.fetchCurrentCertificate(storedOrVerified),
                 child: Text(l10n.remoteFormTrustAgain),
               ),
               const SizedBox(height: 12),
