@@ -1750,6 +1750,81 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wähle unter „Repository access“ die Option „Only select repositories“ und dann das Repository für dein Budget. „Contents: Read and write“ ist bereits gesetzt. Du kannst die Gültigkeitsdauer ändern, bis hin zu „No expiration“. Klicke auf „Generate token“ und füge den Token hier ein: GitHub zeigt ihn nur einmal an.';
 
   @override
+  String syncProblemS3KeyUnknown({required String accessKeyId}) {
+    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3SignatureMismatch({required String accessKeyId}) {
+    return 'The S3 server rejected the secret key of $accessKeyId. Replace the key in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3AccessDenied({
+    required String operation,
+    required String location,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(operation, {
+      'list':
+          'The access key may not list $location. Give it that permission, or replace it in the vault settings.',
+      'read':
+          'The access key may not read $location. Give it that permission, or replace it in the vault settings.',
+      'write':
+          'The access key may not write $location. Give it that permission, or replace it in the vault settings.',
+      'other':
+          'The access key may not delete $location. Give it that permission, or replace it in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3AccessDeniedDetail({
+    required String operation,
+    required String location,
+    required String detail,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(operation, {
+      'list':
+          'The access key may not list $location ($detail). Give it that permission, or replace it in the vault settings.',
+      'read':
+          'The access key may not read $location ($detail). Give it that permission, or replace it in the vault settings.',
+      'write':
+          'The access key may not write $location ($detail). Give it that permission, or replace it in the vault settings.',
+      'other':
+          'The access key may not delete $location ($detail). Give it that permission, or replace it in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3BucketMissing({required String bucket}) {
+    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+  }
+
+  @override
+  String syncProblemS3WrongRegion({
+    required String bucket,
+    required String region,
+  }) {
+    return 'Bucket $bucket is in region $region. Create a new vault with that region.';
+  }
+
+  @override
+  String syncProblemS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+  }
+
+  @override
+  String syncProblemS3ClockSkewed({required String host}) {
+    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+  }
+
+  @override
+  String syncProblemS3PartialListing({required String location}) {
+    return 'The server listed $location only in part, so FlatPlan will not sync it.';
+  }
+
+  @override
   String wizardStepOf({
     required int number,
     required int count,

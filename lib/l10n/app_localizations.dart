@@ -2488,6 +2488,70 @@ abstract class AppLocalizations {
   /// **'Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.'**
   String get githubFormTokenHelp;
 
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's server does not know its access key ID (deleted or mistyped). S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The S3 server does not know the access key {accessKeyId}. Replace it in the vault settings.'**
+  String syncProblemS3KeyUnknown({required String accessKeyId});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The S3 server rejected the secret key of {accessKeyId}. Replace the key in the vault settings.'**
+  String syncProblemS3SignatureMismatch({required String accessKeyId});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. "list" is reading which files a folder holds; "other" is deleting a file.
+  ///
+  /// In en, this message translates to:
+  /// **'{operation, select, list{The access key may not list {location}. Give it that permission, or replace it in the vault settings.} read{The access key may not read {location}. Give it that permission, or replace it in the vault settings.} write{The access key may not write {location}. Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location}. Give it that permission, or replace it in the vault settings.}}'**
+  String syncProblemS3AccessDenied({
+    required String operation,
+    required String location,
+  });
+
+  /// Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.
+  ///
+  /// In en, this message translates to:
+  /// **'{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or replace it in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or replace it in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or replace it in the vault settings.}}'**
+  String syncProblemS3AccessDeniedDetail({
+    required String operation,
+    required String location,
+    required String detail,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. A bucket is S3's name for a storage container.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} was not found. It may have been deleted, or the access key cannot see it.'**
+  String syncProblemS3BucketMissing({required String bucket});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} is in region {region}. Create a new vault with that region.'**
+  String syncProblemS3WrongRegion({
+    required String bucket,
+    required String region,
+  });
+
+  /// Sync problem, shown like syncProblemS3WrongRegion, when the server redirected without naming the region.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sends bucket {bucket} to another address. Check the endpoint and region, and create a new vault with the right ones.'**
+  String syncProblemS3WrongRegionUnnamed({required String bucket});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. S3 servers check the time inside every request.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.'**
+  String syncProblemS3ClockSkewed({required String host});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The server listed {location} only in part, so FlatPlan will not sync it.'**
+  String syncProblemS3PartialListing({required String location});
+
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///
   /// In en, this message translates to:

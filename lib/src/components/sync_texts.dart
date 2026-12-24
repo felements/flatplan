@@ -73,7 +73,47 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
     SyncKeptChanging() => l10n.syncProblemKeptChanging,
     UnknownSyncProblem(:final hasNoText, :final detail) =>
       hasNoText ? l10n.syncProblemUnknown : detail!,
+    S3KeyRejected(:final reason, :final accessKeyId) => switch (reason) {
+      S3KeyRejection.unknownKey => l10n.syncProblemS3KeyUnknown(
+        accessKeyId: accessKeyId,
+      ),
+      S3KeyRejection.signatureMismatch => l10n.syncProblemS3SignatureMismatch(
+        accessKeyId: accessKeyId,
+      ),
+    },
+    S3AccessDenied(
+      :final operation,
+      :final bucket,
+      :final key,
+      :final detail,
+    ) =>
+      detail == null || detail.isEmpty
+          ? l10n.syncProblemS3AccessDenied(
+              operation: operation.name,
+              location: _s3Location(bucket, key),
+            )
+          : l10n.syncProblemS3AccessDeniedDetail(
+              operation: operation.name,
+              location: _s3Location(bucket, key),
+              detail: detail,
+            ),
+    S3BucketMissing(:final bucket) => l10n.syncProblemS3BucketMissing(
+      bucket: bucket,
+    ),
+    S3WrongRegion(:final bucket, :final region) =>
+      region == null || region.isEmpty
+          ? l10n.syncProblemS3WrongRegionUnnamed(bucket: bucket)
+          : l10n.syncProblemS3WrongRegion(bucket: bucket, region: region),
+    S3ClockSkewed(:final host) => l10n.syncProblemS3ClockSkewed(host: host),
+    S3PartialListing(:final bucket, :final folder) =>
+      l10n.syncProblemS3PartialListing(location: _s3Location(bucket, folder)),
   };
+}
+
+/// `bucket/key`, or the bucket alone for its root.
+String _s3Location(String bucket, String key) {
+  final path = key.endsWith('/') ? key.substring(0, key.length - 1) : key;
+  return path.isEmpty ? bucket : '$bucket/$path';
 }
 
 String _unreachableText(AppLocalizations l10n, RemoteUnreachable problem) {

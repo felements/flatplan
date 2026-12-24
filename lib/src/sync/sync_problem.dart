@@ -2,7 +2,7 @@ import 'dart:convert';
 
 /// The git host a problem came from. The names equal the vault kind ids, and
 /// a view picks its wording by [name].
-enum RemoteProvider { gitlab, gitea, github }
+enum RemoteProvider { gitlab, gitea, github, s3 }
 
 /// Why a server could not be reached.
 enum UnreachableReason {
@@ -377,6 +377,120 @@ final class UnknownSyncProblem extends SyncProblem {
   };
 }
 
+// --- S3 ---------------------------------------------------------------------
+
+/// Why an S3 server refused the vault's access key.
+enum S3KeyRejection {
+  /// The server knows no key of that ID (`InvalidAccessKeyId`).
+  unknownKey,
+
+  /// The secret does not belong to the ID (`SignatureDoesNotMatch`).
+  signatureMismatch,
+}
+
+/// What a request refused with [S3AccessDenied] was trying to do.
+enum S3Operation { list, read, write, delete }
+
+/// The S3 server does not accept the vault's access key or its secret.
+final class S3KeyRejected extends SyncProblem implements RemoteNeedsAttention {
+  final S3KeyRejection reason;
+  final String accessKeyId;
+
+  const S3KeyRejected({required this.reason, required this.accessKeyId});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_key_rejected',
+    'reason': reason.name,
+    'access_key_id': accessKeyId,
+  };
+}
+
+/// The key is valid but may not do [operation] on [key] (an object key, or
+/// the folder's prefix for a listing) in [bucket].
+final class S3AccessDenied extends SyncProblem implements RemoteNeedsAttention {
+  final S3Operation operation;
+  final String bucket;
+  final String key;
+
+  /// The server's own message, if any.
+  final String? detail;
+
+  const S3AccessDenied({
+    required this.operation,
+    required this.bucket,
+    required this.key,
+    this.detail,
+  });
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_access_denied',
+    'operation': operation.name,
+    'bucket': bucket,
+    'key': key,
+    if (detail != null) 'detail': detail,
+  };
+}
+
+/// The vault's bucket does not exist (any more) on the server.
+final class S3BucketMissing extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+
+  const S3BucketMissing({required this.bucket});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_bucket_missing',
+    'bucket': bucket,
+  };
+}
+
+/// The bucket is in another region than the vault signs for, or the server
+/// redirected to another endpoint. [region] is the one the server named.
+final class S3WrongRegion extends SyncProblem implements RemoteNeedsAttention {
+  final String bucket;
+  final String? region;
+
+  const S3WrongRegion({required this.bucket, this.region});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_wrong_region',
+    'bucket': bucket,
+    if (region != null) 'region': region,
+  };
+}
+
+/// The server refused a request because this device's clock is too far
+/// off (`RequestTimeTooSkewed`): every signature carries the time.
+final class S3ClockSkewed extends SyncProblem implements RemoteNeedsAttention {
+  final String host;
+
+  const S3ClockSkewed({required this.host});
+
+  @override
+  Map<String, Object?> toJson() => {'kind': 's3_clock_skewed', 'host': host};
+}
+
+/// The server listed the folder only in part (a truncated page without a
+/// continuation token, a token seen before, or more pages than any vault
+/// has), so syncing it could delete files that exist.
+final class S3PartialListing extends SyncProblem {
+  final String bucket;
+  final String folder;
+
+  const S3PartialListing({required this.bucket, required this.folder});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_partial_listing',
+    'bucket': bucket,
+    'folder': folder,
+  };
+}
+
 // --- Reading the stored form ------------------------------------------------
 
 SyncProblem? _fromMap(Map json) {
@@ -460,6 +574,32 @@ SyncProblem? _fromMap(Map json) {
       return const SyncKeptChanging();
     case 'unknown':
       return UnknownSyncProblem(detail: _optString(json, 'detail'));
+    case 's3_key_rejected':
+      return S3KeyRejected(
+        reason: _enum(json, 'reason', S3KeyRejection.values),
+        accessKeyId: _string(json, 'access_key_id'),
+      );
+    case 's3_access_denied':
+      return S3AccessDenied(
+        operation: _enum(json, 'operation', S3Operation.values),
+        bucket: _string(json, 'bucket'),
+        key: _string(json, 'key'),
+        detail: _optString(json, 'detail'),
+      );
+    case 's3_bucket_missing':
+      return S3BucketMissing(bucket: _string(json, 'bucket'));
+    case 's3_wrong_region':
+      return S3WrongRegion(
+        bucket: _string(json, 'bucket'),
+        region: _optString(json, 'region'),
+      );
+    case 's3_clock_skewed':
+      return S3ClockSkewed(host: _string(json, 'host'));
+    case 's3_partial_listing':
+      return S3PartialListing(
+        bucket: _string(json, 'bucket'),
+        folder: _string(json, 'folder'),
+      );
   }
   return null;
 }

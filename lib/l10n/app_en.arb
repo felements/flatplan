@@ -3040,6 +3040,134 @@
     "description": "Steps in the token help of the GitHub vault form for finishing the token on GitHub's page, which the \"Create a token on GitHub\" button opens. The names of the page's sections, choices and buttons (\"Repository access\", \"Only select repositories\", \"Contents: Read and write\", \"No expiration\", \"Generate token\") are the labels on GitHub's own page: keep them as written, in quotes. \"GitHub\" is a brand name."
   },
 
+  "syncProblemS3KeyUnknown": "The S3 server does not know the access key {accessKeyId}. Replace it in the vault settings.",
+  "@syncProblemS3KeyUnknown": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. An S3 vault's server does not know its access key ID (deleted or mistyped). S3 is a product name: keep it as written.",
+    "placeholders": {
+      "accessKeyId": {
+        "type": "String",
+        "description": "The access key ID, as the user typed it.",
+        "example": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  },
+
+  "syncProblemS3SignatureMismatch": "The S3 server rejected the secret key of {accessKeyId}. Replace the key in the vault settings.",
+  "@syncProblemS3SignatureMismatch": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.",
+    "placeholders": {
+      "accessKeyId": {
+        "type": "String",
+        "description": "The access key ID, as the user typed it.",
+        "example": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  },
+
+  "syncProblemS3AccessDenied": "{operation, select, list{The access key may not list {location}. Give it that permission, or replace it in the vault settings.} read{The access key may not read {location}. Give it that permission, or replace it in the vault settings.} write{The access key may not write {location}. Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location}. Give it that permission, or replace it in the vault settings.}}",
+  "@syncProblemS3AccessDenied": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. \"list\" is reading which files a folder holds; \"other\" is deleting a file.",
+    "placeholders": {
+      "operation": {
+        "type": "String",
+        "description": "What was refused: list, read, write, or anything else for delete. Not shown.",
+        "example": "write"
+      },
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file or folder, as bucket/path.",
+        "example": "family-budget/budget/2026-09-september.yaml"
+      }
+    }
+  },
+
+  "syncProblemS3AccessDeniedDetail": "{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or replace it in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or replace it in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or replace it in the vault settings.}}",
+  "@syncProblemS3AccessDeniedDetail": {
+    "description": "Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.",
+    "placeholders": {
+      "operation": {
+        "type": "String",
+        "description": "What was refused: list, read, write, or anything else for delete. Not shown.",
+        "example": "write"
+      },
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file or folder, as bucket/path.",
+        "example": "family-budget/budget/2026-09-september.yaml"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The server's own message, untranslated.",
+        "example": "Forbidden: Operation is not allowed for this key."
+      }
+    }
+  },
+
+  "syncProblemS3BucketMissing": "Bucket {bucket} was not found. It may have been deleted, or the access key cannot see it.",
+  "@syncProblemS3BucketMissing": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. A bucket is S3's name for a storage container.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket name.",
+        "example": "family-budget"
+      }
+    }
+  },
+
+  "syncProblemS3WrongRegion": "Bucket {bucket} is in region {region}. Create a new vault with that region.",
+  "@syncProblemS3WrongRegion": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket name.",
+        "example": "family-budget"
+      },
+      "region": {
+        "type": "String",
+        "description": "The region the server named, as it named it.",
+        "example": "eu-central-1"
+      }
+    }
+  },
+
+  "syncProblemS3WrongRegionUnnamed": "The server sends bucket {bucket} to another address. Check the endpoint and region, and create a new vault with the right ones.",
+  "@syncProblemS3WrongRegionUnnamed": {
+    "description": "Sync problem, shown like syncProblemS3WrongRegion, when the server redirected without naming the region.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket name.",
+        "example": "family-budget"
+      }
+    }
+  },
+
+  "syncProblemS3ClockSkewed": "{host} refused the request because this device's clock is wrong. Correct the date and time, then sync again.",
+  "@syncProblemS3ClockSkewed": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. S3 servers check the time inside every request.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The server's host name.",
+        "example": "s3.eu-central-1.amazonaws.com"
+      }
+    }
+  },
+
+  "syncProblemS3PartialListing": "The server listed {location} only in part, so FlatPlan will not sync it.",
+  "@syncProblemS3PartialListing": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the folder, as bucket/folder.",
+        "example": "family-budget/budget"
+      }
+    }
+  },
+
   "wizardStepOf": "Step {number} of {count}: {label}",
   "@wizardStepOf": {
     "description": "Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.",
