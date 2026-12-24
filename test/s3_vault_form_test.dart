@@ -448,7 +448,7 @@ void main() {
       expect(vaultKinds, contains(s3VaultKind));
       expect(kind, same(s3VaultKind));
       expect(kind.label(enL10n), 'S3-compatible storage');
-      expect(kind.icon, Icons.inventory_2_rounded);
+      expect(kind.icon, Icons.all_inbox_rounded);
       expect(
         kind.locationLine(s3Vault(), enL10n),
         's3.eu-central-1.amazonaws.com · family',

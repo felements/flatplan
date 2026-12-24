@@ -234,7 +234,7 @@ VaultNotice? _s3Notice(
 const s3VaultKind = VaultKindDescriptor(
   kind: S3Settings.kind,
   label: _s3Label,
-  icon: Icons.inventory_2_rounded,
+  icon: Icons.all_inbox_rounded,
   locationLine: _s3Location,
   buildForm: _s3Form,
   notice: _s3Notice,

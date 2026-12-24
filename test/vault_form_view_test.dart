@@ -233,7 +233,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('S3-compatible storage'), findsOneWidget);
-    expect(find.byIcon(Icons.inventory_2_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.all_inbox_rounded), findsOneWidget);
     // Appended after GitHub, the kinds before it unchanged.
     expect(vaultKinds.map((k) => k.kind).take(5), ['local', 'gitlab', 'gitea', 'github', 's3']);
     expect(vaultKinds[4], same(s3VaultKind));
