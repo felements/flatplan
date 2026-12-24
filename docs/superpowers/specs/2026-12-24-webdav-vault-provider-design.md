@@ -27,6 +27,9 @@ Three rules carry the safety:
 - **Versions are strong ETags.** A weak ETag is waited out; writes carry
   `If-Match` or `If-None-Match: *`, and the connect check proves that the
   server honours both, in refusing and in accepting.
+- **Only FlatPlan's own kinds of file are synced:** visible `.yaml` and `.md`
+  files. A photo, a PDF or a Finder file in the folder is left alone and can
+  never stop sync.
 - **A stale batch sends nothing.** `writeBatch` lists the folder first and
   throws `RemoteConflict` before any request when an expected version is
   stale.
@@ -76,14 +79,15 @@ Each takes the option that cannot lose data. The mechanisms are in sections
 | Question | Decision | Why |
 |---|---|---|
 | Is the folder still the vault? | **A marker file, `.flatplan-vault-<16 hex>`**, made or adopted at connect, named in the settings, required in every listing. | An empty, well-formed listing (unmounted disk, recreated folder, another account's folder) would make the engine delete the mirror, and could later overwrite an edit (review finding). |
-| Version | **The ETag as the server lists it.** A weak tag is listed again after a wait; one still weak keeps its `W/`. | Apache marks a tag weak for the second after a change. In that second a same-size rewrite on a coarse-time file system can keep the tag, so a weak tag is never adopted as if strong. |
+| Version | **The ETag as the server lists it.** A weak tag is listed again after a wait; one still weak keeps its `W/`, and a write to such a file is refused with a problem of its own. | Apache marks a tag weak for the second after a change. In that second a same-size rewrite on a coarse-time file system can keep the tag, so a weak tag is never adopted as if strong. |
 | Absent ETag on a file | **An error** (`WebDavVersionMissing`). | Without a version neither a remote change nor a stale write can be seen. |
-| Upload without an ETag | **Fetch with GET; adopt the tag only when the body equals what was written and the tag is strong.** | Binds the tag to the content. A tag adopted from a PROPFIND could belong to another device's write. |
+| Upload without an ETag | **Fetch with GET; adopt the tag only when the body equals what was written and the tag is strong.** Otherwise no version. | Binds the tag to the content. A tag adopted from a PROPFIND could belong to another device's write. |
 | Server that ignores, or never satisfies, preconditions | **Refused at connect** by a probe of refusals and acceptances. | Ignoring them loses data; never satisfying them makes every update a conflict. |
-| Hidden files (names starting with `.`) | **Not synced from the server.** | macOS Finder leaves `.DS_Store` and `._*` on shares; one binary file would stop every pull. FlatPlan writes none. The marker and the probe file are hidden too. |
-| A file the vault cannot hold (not UTF-8, over 4 MiB, a name the mirror refuses) | **An error naming the file** (`WebDavFileUnusable`). | Skipping it silently would hide a file the user put there; mirroring a lossy copy could write it back. |
+| Which files sync | **Visible files ending in `.yaml` or `.md`**, in both directions. Everything else in the folder (hidden files, photos, PDFs) is left alone. | FlatPlan writes only period `.yaml` files, `current_stats.md` and `.conflict-` copies of them. A binary file in the list would stop every pull; macOS leaves `.DS_Store` and `._*` on shares. The marker and the probe files are hidden. |
+| A synced file the vault cannot hold (not UTF-8, over 4 MiB, a name the mirror refuses) | **An error naming the file** (`WebDavFileUnusable`); the connect check applies the same rules. | Skipping it silently would hide the user's data; mirroring a lossy copy could write it back. |
+| The marker is gone | **"Use this folder for this vault"** in the vault's settings: a new marker, and a journal reset that makes the next sync compare every file by content. | Losing a hidden file is easy (a tidy-up, a restore). Creating a new vault would throw away the changes not yet synced. |
 | Missing folder | **An error** once the vault exists; the connect form offers to create one level. | Handoff rule. One level only, so a typo cannot create a tree. |
-| Editable after creation | **Name; user name with password; trusted certificate.** The address is fixed. | A new account must still find the vault's marker, so it cannot point the vault at another folder. |
+| Editable after creation | **Name; user name with password; trusted certificate; the marker, through "Use this folder for this vault".** The address is fixed. | A new account must find the vault's marker, so it cannot silently point the vault at another folder. |
 | `http://` | **Allowed**, with the Gitea form's helper text. | Handoff rule. |
 | Kind label | **"WebDAV / Nextcloud"**, the same in every language. | Most owners of such a server know it as Nextcloud. |
 | Code shared with S3 | **None new.** New names start with `WebDav`. | Handoff rule; the prefix keeps the parallel PRs from defining the same names. |
@@ -149,8 +153,10 @@ Secrets reuse `SecureVaultSecrets`: password first, registry entry second.
 `sync/webdav/webdav_api.dart`. Every request sends `Authorization: Basic
 base64(utf8("user:password"))` and `Accept-Encoding: identity` (a
 compressing proxy may rewrite a tag), never follows a redirect, and has one
-30-second deadline. The deadline aborts the request (`http.AbortableRequest`),
-so a timed-out PUT cannot land later.
+30-second deadline. At the deadline the request is aborted
+(`http.AbortableRequest`) and the call fails as a timeout. Aborting closes
+only the client side: a PUT the server had already read may still be
+written, and the next pull settles that by content.
 
 | method | request | answer |
 |---|---|---|
@@ -209,23 +215,27 @@ vault folder.
 
 1. `api.list(folderUri)`. 404 → `WebDavFolderMissing`. The folder entry not a
    collection → `RemoteNotAFolder`.
-2. Entries whose name starts with `.` are set aside; the marker must be among
-   them as a file, else `WebDavVaultMarkerMissing(marker)`. Collections are
-   skipped.
-3. Every remaining file needs an ETag (else `WebDavVersionMissing(name)`), a
-   name `assertSafeName` accepts, and a `getcontentlength` of at most 4 MiB
-   when the server gives one (else `WebDavFileUnusable(name, reason)`).
-4. If a file's tag is weak, wait `settleDelay` (1.2 s) and list again, at most
-   twice. A tag still weak keeps its `W/`, so it never equals the later strong
-   tag and the file is read again then.
+2. The marker must be among the files, by its exact name, else
+   `WebDavVaultMarkerMissing(marker)`.
+3. Synced files are the non-collection entries whose name does not start
+   with `.` and ends in `.yaml` or `.md`. Each needs an ETag (else
+   `WebDavVersionMissing(name)`), a name `assertSafeName` accepts, and a
+   `getcontentlength` of at most 4 MiB when the server gives one (else
+   `WebDavFileUnusable(name, reason)`). Every other entry is ignored.
+4. If a synced file's tag is weak, wait `settleDelay` (1.2 s) and list
+   again, at most twice; each listing replaces the previous one whole, steps
+   1–3 included. Ignored entries never cause a wait. A tag still weak keeps
+   its `W/`, so it never equals the later strong tag and the file is read
+   again then.
 
-Result: `name → tag`. The marker never appears in it, so the engine never
-mirrors, writes or deletes it.
+Result: `name → tag` for the synced files. The marker never appears in it,
+so the engine never mirrors, writes or deletes it.
 
 `read(name)`: `api.get`. The body is decoded as strict UTF-8; failure →
-`WebDavFileUnusable(name, notText)`. The version is the `ETag` header, or a
-`stat` when the header is missing (the engine's baseline uses the listing's
-version; this one is informational). 404 → `RemoteRequestFailed(404)`.
+`WebDavFileUnusable(name, notText)`. The version is the `ETag` header; none
+is `WebDavVersionMissing(name)` (the probe refuses such servers). The
+engine's baseline uses the listing's version. 404 →
+`RemoteRequestFailed(404)`.
 
 ### Writing
 
@@ -233,7 +243,11 @@ version; this one is informational). 404 → `RemoteRequestFailed(404)`.
 
 1. List as above (with the marker check and settling).
 2. Stale check, the git stores' five cases. Any stale name →
-   `RemoteConflict(stale)` and nothing is sent.
+   `RemoteConflict(stale)` and nothing is sent. A change whose current tag is
+   still weak after settling → `WebDavVersionsWeak(name)`, nothing sent: an
+   `If-Match` would be refused on every round, which would end as "kept
+   changing". A change for a name the store does not sync (hidden, another
+   extension) is not sent and gets no version; FlatPlan never makes one.
 3. One request per change, in the engine's order: create → `PUT` with
    `If-None-Match: *`; update → `PUT` with `If-Match: <version without W/>`;
    delete → `DELETE` with `If-Match`.
@@ -245,11 +259,15 @@ version; this one is informational). 404 → `RemoteRequestFailed(404)`.
    | 404 or 409 on PUT | `WebDavFolderMissing` (a PUT with a precondition on a missing file answers 412 on both servers) |
    | 401, 403, 405 on PUT or DELETE | `WebDavWriteRefused(status)` (Apache answers 401 to an account that may only read) |
 
-4. A put's new version: the `ETag` of its answer when strong. Otherwise,
+4. If the batch created a file, `stat` the marker: gone → throw
+   `WebDavVaultMarkerMissing` before returning versions. A create with
+   `If-None-Match: *` is the one write that succeeds in a bare mount point,
+   so this catches a disk unmounted between the listing and the batch.
+5. A put's new version: the `ETag` of its answer when strong. Otherwise,
    after all requests, each such file is fetched with GET; if any tag is weak,
    wait `settleDelay` once and fetch those again. Equal body and strong tag →
-   that tag; equal body and still weak → the tag with `W/`; another body, or a
-   failed GET → no version. A failed GET never fails the batch.
+   that tag; anything else (another body, a tag still weak, a failed GET) →
+   no version. A failed GET never fails the batch.
 
 With no version back, the engine keeps the name dirty and settles it by
 content at its next pull (pull step 3).
@@ -271,15 +289,19 @@ vault makes no request.
 
 `probeWebDavWrites(api, folderUri)` (`sync/webdav/webdav_probe.dart`), used
 by the controller and the integration tests. Two hidden files in the vault
-folder, `.flatplan-check-<8 hex>-a` and `-b`, which listings skip:
+folder, `.flatplan-check-<8 hex>-a` and `-b`, which the store never syncs:
 
 1. `PUT a` and `PUT b`, each with `If-None-Match: *`. 401, 403, 405 →
    `readOnly`.
 2. `PUT a` with `If-None-Match: *` → must be 412, else `ignoresIfNoneMatch`.
-3. `PUT a` with `If-Match: "flatplan-never"` and `DELETE b` with the same →
-   must be 412, else `ignoresIfMatch`.
-4. `PROPFIND Depth: 1`, settled as in `listTree`: both files need a tag
-   (`noVersions`), not weak after settling (`weakVersions`).
+3. `PROPFIND Depth: 1`, looking at the two probe files only: both listed
+   (else `hidesDotFiles`), both with a tag (`noVersions`); while a tag is
+   weak, wait `settleDelay` and list again, at most twice, then
+   `weakVersions`. When step 1's answer for `a` carried a strong tag, it must
+   equal the listed one (`tagsDiffer`).
+4. After that settled listing, so the server judges by strong tags: `PUT a`
+   with `If-Match: "flatplan-never"` and `DELETE b` with the same → must be
+   412, else `ignoresIfMatch`.
 5. `GET a` → its tag must equal the listed one (`tagsDiffer`).
 6. `PUT a` with `If-Match: <a's tag>` and `DELETE b` with `If-Match: <b's
    tag>` → must both succeed (`refusesCurrentVersion`).
@@ -312,17 +334,24 @@ on first sync", the opposite of the rule here.
    - 404 → step `target`, state `missing`, with "Create folder".
    - 3xx → `ConnectWebDavRedirects(location)`; "Use this address" only when
      the host is unchanged, so one click never sends the password elsewhere.
+     A 3xx without `Location` → `ConnectWebDavNotWebDav`.
    - 405, a 200, or no multistatus → `ConnectWebDavNotWebDav(address)`.
    - Not a collection → `RemoteNotAFolder` (through `ConnectRemoteFailed`).
 3. The probe. `readOnly` → `ConnectWebDavReadOnly`; the other outcomes →
    `ConnectWebDavUnsafe(reason)`; a leftover file → `probeLeftover`, a
    warning.
-4. **Marker.** List the folder. If it holds files named `.flatplan-vault-*`,
-   adopt the first by name; else `PUT .flatplan-vault-<16 random hex>` with
-   `If-None-Match: *` and a two-line text saying what the file is. A 412 means
-   another device made it at the same moment: list again and adopt.
-5. State from the listing: period files (count, first, last), other files
-   (count of non-hidden files that are not period files), or empty.
+4. **Marker.** List the folder. If it holds files named `.flatplan-vault-`
+   plus 16 hex digits, adopt the first by name. Else `PUT` a new one with
+   `If-None-Match: *` and a two-line text saying what the file is, list
+   again, and adopt the first marker by name: when that is not the one just
+   made (another device connected at the same moment), delete the one just
+   made. A marker that the second listing does not show →
+   `ConnectWebDavUnsafe(hidesDotFiles)`.
+5. `listTree()` of a `WebDavRemoteStore` built for the result, so the
+   wizard applies the store's own rules and cannot save a vault that fails
+   its first sync; a problem shows as `ConnectRemoteFailed`. State from its
+   names: period files (count, first, last), other synced files (count), or
+   empty.
 6. Step `target`; the password counts as verified; the name is suggested
    from the folder.
 
@@ -330,10 +359,26 @@ on first sync", the opposite of the rule here.
 409 → `ConnectWebDavParentMissing(parent)`. 401, 403 →
 `ConnectWebDavReadOnly`.
 
-Edit form: `verifyReplacementCredentials(user, password)` runs `stat`, the
-probe, and a listing that must hold the stored marker (else
-`ConnectWebDavMarkerMissing`); a missing folder is an error there.
-`fetchCurrentCertificate(storedPassword)` runs `stat` only.
+Edit form:
+
+- `verifyReplacementCredentials(user, password)` runs `stat` and a listing
+  that must hold the stored marker before anything is written (else
+  `ConnectWebDavMarkerMissing`, with "Use this folder for this vault"
+  offered), then the probe. A missing folder is an error there.
+- `fetchCurrentCertificate(storedPassword)` runs `stat` only.
+- `checkFolder(password)` lists the folder and says whether it holds the
+  stored marker, with what it holds.
+- `useFolder()` ("Use this folder for this vault", offered only when the
+  marker is missing) runs the probe, makes a new marker as in step 4, and
+  checks the folder as in step 5. Saving then first resets the vault's
+  journal and only then stores the new marker: the baseline is cleared and
+  every mirror file is marked dirty, in the open engine's journal under its
+  lock when the vault is open, in `sync.json` otherwise. The next pull then
+  deletes nothing from the mirror (the baseline is empty) and compares every
+  file by content: equal files are adopted, differing ones keep both
+  versions, files only on one side are copied to the other. The order
+  matters: a new marker with the old baseline would let an empty folder
+  delete the mirror.
 
 `canSave`: a verified password, a folder that passed the probe and has a
 marker, step `target`.
@@ -370,7 +415,8 @@ New `SyncProblem`s, appended to `sync_problem.dart`:
 | `WebDavFolderMissing` | `webdav_folder_missing` | `folder` | no (a remounted disk fixes it) |
 | `WebDavVaultMarkerMissing` | `webdav_vault_marker_missing` | `marker` | yes |
 | `WebDavVersionMissing` | `webdav_version_missing` | `name` | yes |
-| `WebDavFileUnusable` | `webdav_file_unusable` | `name`, `reason` (`notText`, `tooLarge`, `badName`) | no |
+| `WebDavVersionsWeak` | `webdav_versions_weak` | `name` | no (often a server clock behind; it may pass) |
+| `WebDavFileUnusable` | `webdav_file_unusable` | `name`, `reason` (`notText`, `tooLarge`, `badName`) | yes (sync stops until the file is moved) |
 | `WebDavWriteRefused` | `webdav_write_refused` | `status` | yes |
 | `WebDavStorageFull` | `webdav_storage_full` | — | no |
 
@@ -392,8 +438,9 @@ WebDAV form uses none of the token-worded form keys.
 | key | English |
 |---|---|
 | `syncProblemWebDavAuthRejected` | The server rejected the user name or app password. Replace them in the vault settings. |
-| `syncProblemWebDavFolderMissing` | The folder {folder} is not on the server. If its disk is not mounted, mount it. |
-| `syncProblemWebDavMarkerMissing` | The folder no longer holds this vault's marker file {marker}. If its disk is not mounted, mount it; if the folder was replaced, create a new vault. |
+| `syncProblemWebDavFolderMissing` | The folder {folder} is not on the server. If it is on a disk that is not mounted, mount the disk. |
+| `syncProblemWebDavMarkerMissing` | The folder no longer holds this vault's marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault's settings and check the folder; do not remove the vault, it holds the changes not yet synced. |
+| `syncProblemWebDavVersionsWeak` | The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later. |
 | `syncProblemWebDavVersionMissing` | The server gave no version (ETag) for {name}, so FlatPlan cannot sync it safely. |
 | `syncProblemWebDavFileUnusable` | {reason, select, notText{{name} is not a text file. Move it out of the vault folder.} tooLarge{{name} is larger than 4 MB. Move it out of the vault folder.} other{FlatPlan cannot store a file named {name}. Rename it on the server.}} |
 | `syncProblemWebDavWriteRefused` | The server refused to change files in this folder (HTTP {status}). Check that the account may write there. |
@@ -407,12 +454,14 @@ WebDAV form uses none of the token-worded form keys.
 | `connectWebDavRedirects` | This address redirects to {location}. |
 | `connectWebDavUseAddress` | Use this address |
 | `connectWebDavReadOnly` | This account can read the folder but not change files in it. |
-| `connectWebDavUnsafe` | {reason, select, ignoresIfNoneMatch{…} ignoresIfMatch{…} noVersions{…} weakVersions{…} tagsDiffer{…} other{…}}: one sentence per reason, each ending "FlatPlan cannot sync with this server safely." |
+| `connectWebDavUnsafe` | {reason, select, ignoresIfNoneMatch{…} ignoresIfMatch{…} hidesDotFiles{…} noVersions{…} weakVersions{…} tagsDiffer{…} other{…}}: one sentence per reason, each ending "FlatPlan cannot sync with this server safely." |
 | `connectWebDavParentMissing` | The folder {parent} does not exist either. Check the address. |
 | `connectWebDavMarkerMissing` | This folder does not hold this vault's marker file. Use the account the vault was created with. |
 | `webDavFormProbeLeftover` | FlatPlan could not remove its test file {name}. You can delete it. |
 | `webDavFolderPeriodFiles` | {count, plural, …} period files found |
-| `webDavFolderOtherFiles` | {count, plural, …} other files, which will be synced too |
+| `webDavFolderOtherFiles` | {count, plural, …} other FlatPlan files, which will be synced too |
+| `webDavFormCheckFolder`, `webDavFormMarkerFound`, `webDavFormMarkerMissing` | Check folder · The folder holds this vault's marker file. · The folder does not hold this vault's marker file. |
+| `webDavFormUseFolder`, `webDavFormUseFolderHint`, `webDavFormFolderTaken` | Use this folder for this vault · FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept. · Saving makes this folder the vault's folder again. |
 | `webDavFolderEmpty` | This folder is empty. |
 | `webDavFolderMissing` | This folder does not exist yet. |
 | `webDavFormCreateFolder` | Create folder |
@@ -446,24 +495,35 @@ All with fakes, no network.
   flavour (no ETag on PUT, weak tags for a second, 409 for a missing parent,
   401 for a read-only account) and a Nextcloud flavour (strong ETag on PUT,
   404 for a missing parent, the empty answer for another user's root):
-  marker required; hidden files skipped; collections skipped; weak tags
-  settled and, still weak, kept with `W/`; unusable files; the five stale
-  cases with no request sent; preconditions sent; 412, 404, 409 and refusal
-  mapping; versions from the PUT, from the verifying GET after settling, and
-  none when the GET shows another body or fails; a partial batch.
+  marker required; only visible `.yaml` and `.md` files synced; collections
+  skipped; weak tags settled and, still weak, kept with `W/`; a write to a
+  file still weak refused unsent; unusable files; the five stale cases with
+  no request sent; preconditions sent; 412, 404, 409 and refusal mapping; the
+  marker checked after a create; versions from the PUT, from the verifying
+  GET after settling, and none when the GET shows another body, stays weak or
+  fails; a partial batch.
 - Engine scenarios over `FakeWebDav`, as `gitea_engine_test.dart`: first
   pull; push; remote edit; conflict copy; remote delete; a partial push
-  healed by the next pull; **an emptied folder without the marker keeps the
-  mirror, and an edit made meanwhile stays dirty**; a missing folder keeps the
-  mirror.
-- Probe: each outcome; cleanup on every path; a leftover reported.
-- Controller: happy path with a new marker and with an adopted one; marker
-  race (412 then adopt); certificate offer and trust; each missing field;
+  healed by the next pull; a partial push followed by an edit of a file that
+  landed (a `.conflict-` copy of the user's own earlier save, nothing lost);
+  **an emptied folder without the marker keeps the mirror, and an edit made
+  meanwhile stays dirty**; a missing folder keeps the mirror; after "use
+  this folder" on an empty folder, nothing is deleted and every file is
+  pushed again.
+- Probe: each outcome (`hidesDotFiles` included, and a PUT tag that differs
+  from the listed one); cleanup on every path; a leftover reported.
+- Controller: happy path with a new marker and with an adopted one; two
+  devices connecting at once (both markers made, the second one deleted);
+  certificate offer and trust; each missing field;
   invalid address; 401 on every path; redirect, with "Use this address" only
   for the same host; not WebDAV; missing folder then create; parent missing;
-  read-only; each unsafe reason; leftover warning; other files counted; edit
-  form with another user (marker missing), trust again; stale answers
+  read-only; each unsafe reason; leftover warning; other files counted; an
+  unusable file shown; edit form with another user (marker missing, nothing
+  written), trust again, check folder, use this folder; stale answers
   dropped.
+- The journal reset: an open vault's journal under its lock, a closed
+  vault's `sync.json`, both leaving an empty baseline and every mirror file
+  dirty.
 - Widgets: the kind listed; steps in order; create folder; trust dialog;
   edit form's read-only location and "Replace password".
 - `sync_problem_test`, `sync_texts_test`, `connect_texts_test`: the new
@@ -473,8 +533,9 @@ All with fakes, no network.
 Existing tests pinned to the provider set change with this PR: the
 exhaustive switch in `test/helpers/unexpected_answer.dart`; the problem
 counts in `sync_texts_test.dart` and `sync_problem_test.dart`; the
-per-provider cases of `RemoteRepositoryChanged` and `RemotePushRefused`
-there (they gain `webdav` samples rendering the `other` wording); the kind
+per-provider check there, which exempts `webdav` for
+`RemoteRepositoryChanged` and `RemotePushRefused` (WebDAV never throws
+them, and their `other` wording speaks of repositories and tokens); the kind
 lists in the three `*_vault_form_test.dart` files; and
 `tool/l10n/allowlist.txt` (protocol words and the label).
 
@@ -506,7 +567,8 @@ lists in the three `*_vault_form_test.dart` files; and
 Tests (`test/integration/webdav_*_test.dart`, tagged `integration`, skipped
 without the servers file): an empty folder lists empty; a folder without
 the marker, a missing folder and a file are errors; multi-byte round trip in
-a folder named with a space and Cyrillic; versions equal the listing; stale
+a folder named with a space and Cyrillic, of files named with a space, `#`,
+`?`, `%`, `+` and Cyrillic; versions equal the listing; stale
 put and delete are conflicts that change nothing; a stale `If-Match` and a
 create over an existing file sent straight to the server are conflicts; a
 120-file folder lists completely; subfolders and hidden files are ignored; a
@@ -549,29 +611,48 @@ Changed, additively (shared with the S3 stream, appended after the GitHub
 entries): `sync_problem.dart`, `connect_problem.dart`, `sync_texts.dart`,
 `connect_texts.dart`, `vault_kinds.dart`, `open_vault_provider.dart`,
 `app_en.arb` and the generated localizations, `allowlist.txt`,
-`tool/integration/{run.sh,compose.yaml,README.md}`, `pubspec.yaml` (`xml`),
-the tests listed at the end of section 6, and the docs of section 8.
+`tool/integration/{run.sh,compose.yaml,README.md}`,
+`test/integration/support/servers.dart`, `test/translated_layout_test.dart`,
+`pubspec.yaml` (`xml`), the tests listed at the end of section 6, and the
+docs of section 8.
+
+Also changed, as a fix of an older bug that this provider makes likelier:
+`lib/src/sync/sync_scheduler.dart` (`whenIdle`) and
+`lib/src/providers/vaults_provider.dart` (section 10).
+
+New for the journal reset: `lib/src/providers/sync_reset.dart`.
 
 ## 10. Remaining gaps
 
 - **Not atomic across files.** Another device can see half a push for a
   moment; the engine heals it (section 3).
 - **Server-side check-then-write.** `mod_dav_fs` evaluates a precondition and
-  then writes, with no lock between, so two PUTs a few milliseconds apart can
-  both pass. The likely case is two devices creating next month's file at the
-  same instant. On Apache the earlier device's verifying GET comes after the
-  settle wait, sees the later body, and leaves the file to the engine's
-  content comparison, which keeps both versions. The gap stays open on a
-  server that answers a PUT with an ETag and does not lock: there the earlier
-  device keeps the tag of a write that was overwritten. Nextcloud locks files
-  while it writes them. Only `LOCK` would close it everywhere (rejected
-  above).
-- **Coarse file times.** Apache's tag is size plus modification time. On a
-  file system with whole-second times (FAT, exFAT, HFS+), two same-size
-  writes in one tick by a client that sends no precondition (an editor, a
-  sync tool) keep the tag. Settling covers FlatPlan's own reads; another
-  client's unconditional write is out of reach for any client.
-- **A deleted marker** stops the vault, by design; the fix is a new vault.
+  then writes, with no lock between, so two PUTs that overlap while the
+  later one uploads can both pass. The likely case is two devices creating
+  next month's file at the same moment. On Apache the earlier device's
+  verifying GET comes after the settle wait; when the later write landed by
+  then (within about 1.3 s), it sees the other body and leaves the file to
+  the engine's content comparison, which keeps both versions. A later
+  landing, or a server that answers a PUT with an ETag and does not lock,
+  leaves the earlier device with the tag of a write that was overwritten.
+  Nextcloud locks files while it writes them. Only `LOCK` would close it
+  everywhere (rejected above).
+- **Coarse file times.** Apache's tag is size plus modification time, and
+  settling waits out its one weak second. A file system whose time ticks
+  more coarsely than that (FAT, two seconds) can still give two same-size
+  writes in one tick the same tag.
+- **A deleted marker** stops the vault until the user mounts the disk or
+  chooses "Use this folder for this vault"; the changes not yet synced stay
+  in the vault meanwhile.
+- **Dot-files.** The marker and the probe need a server that stores and
+  lists files whose names start with `.`; one that hides them is refused at
+  connect (`hidesDotFiles`). Synology is untested here.
+- **Removing a vault while it syncs** (an older bug, fixed here): removing
+  a vault waited at most 5 s for its sync and then deleted the mirror, so a
+  push still running could read the missing files as deletions and delete
+  them on the server. WebDAV pushes wait longer than git pushes (settling),
+  which made it likelier. `Vaults.remove` now waits for the running sync to
+  end (`SyncScheduler.whenIdle`) before it deletes the mirror.
 - **Untested servers.** Synology, ownCloud, rclone, SFTPGo, servers behind a
   public CA or a proxy.
 
