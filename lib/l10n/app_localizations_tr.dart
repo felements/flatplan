@@ -369,6 +369,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonAdd => 'Ekle';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Bir sayı girin, ör. $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Hata: $detail';
   }

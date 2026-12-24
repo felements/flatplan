@@ -380,6 +380,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String get commonAdd => 'Dodaj';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Wpisz liczbę, np. $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Błąd: $detail';
   }

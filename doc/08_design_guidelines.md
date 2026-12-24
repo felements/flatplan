@@ -65,6 +65,7 @@ Used on `SummaryCard` for visual differentiation:
 - Filled, `surfaceContainerHigh` fill
 - Border radius: **12 px**
 - Focused border: gold 1.5 px
+- Error border: coral 1 px, 1.5 px while focused; the error text stands under the field
 
 ### Sidebar Navigation (`AppShell`)
 - Width: **220 px**, full-height dark surface panel

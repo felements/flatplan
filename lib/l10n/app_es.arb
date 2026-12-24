@@ -85,6 +85,7 @@
   "commonCancel": "Cancelar",
   "commonSave": "Guardar",
   "commonAdd": "Añadir",
+  "commonAmountInvalid": "Escribe un número, p. ej., {example}",
   "commonLoadError": "Error: {detail}",
   "commonPeriodNotFound": "Periodo no encontrado.",
   "categoryDetailCategoryNotFound": "Categoría no encontrada.",
