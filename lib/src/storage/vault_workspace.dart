@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:path/path.dart' as p;
 
@@ -28,6 +30,19 @@ void assertSafeName(String name) {
   }
 }
 
+/// A user-picked vault folder that is not there (an unplugged disk, an
+/// unmounted share). The app never creates such a folder again: files written
+/// into an empty mount point would be hidden once the share is back.
+class WorkspaceFolderMissing implements Exception {
+  final String path;
+
+  const WorkspaceFolderMissing(this.path);
+
+  /// A debug form, never shown to a person.
+  @override
+  String toString() => 'WorkspaceFolderMissing($path)';
+}
+
 /// The only surface domain storage code uses to touch a vault's files.
 ///
 /// Flat: names are plain file names, there are no subfolders.
@@ -46,13 +61,38 @@ abstract interface class VaultWorkspace {
   /// Creates the folder when needed.
   Future<void> writeString(String name, String content);
 
+  /// Writes [content] to [name] only if the file holds exactly [expected]
+  /// right before it is replaced. A null [expected] means the file must not
+  /// exist, and the name is then taken exclusively. Returns false, and writes
+  /// nothing, when the file holds anything else.
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  });
+
   /// A no-op when [name] does not exist.
   Future<void> delete(String name);
+
+  /// Hints that files may have changed. A hint is not a list of changes, and
+  /// it may also follow this workspace's own writes. It may never fire: some
+  /// file systems cannot be watched, so the app also checks on its own.
+  Stream<void> watch();
+
+  /// Files a write left behind when the app stopped in the middle of it,
+  /// older than [age]. They never appear in [listFiles], and may hold a
+  /// version newer than the file they were meant to replace.
+  Future<List<String>> listInterruptedWrites({
+    Duration age = const Duration(minutes: 1),
+  });
 }
 
 /// A workspace over a real folder. Used both for the user's own folder and
 /// for the app-private mirror of a remote vault; the [changeListener] is
 /// the only difference between the two.
+///
+/// Every write goes to a temporary file in the folder first and is renamed
+/// over its target, so a sync client never sees half a file.
 class DirectoryWorkspace implements VaultWorkspace {
   final String path;
   final WorkspaceChangeListener? changeListener;
@@ -61,7 +101,32 @@ class DirectoryWorkspace implements VaultWorkspace {
   /// never land while the engine is comparing or resolving that file.
   final Lock? lock;
 
-  DirectoryWorkspace(this.path, {this.changeListener, this.lock});
+  /// False for a folder the user picked: when it is missing, listing and
+  /// writing fail with [WorkspaceFolderMissing] instead of creating it.
+  final bool createFolder;
+
+  DirectoryWorkspace(
+    this.path, {
+    this.changeListener,
+    this.lock,
+    this.createFolder = true,
+  });
+
+  static const _tempPrefix = '.flatplan-';
+  static const _tempSuffix = '.tmp';
+  static final _random = Random();
+
+  /// True for the name of a temporary file this class writes before it
+  /// renames it over its target. It never ends in `.yaml`, so it can never
+  /// load as a period.
+  static bool isTemporaryName(String name) =>
+      name.startsWith(_tempPrefix) && name.endsWith(_tempSuffix);
+
+  static String _temporaryName() {
+    final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+    final noise = _random.nextInt(1 << 32).toRadixString(36);
+    return '$_tempPrefix$stamp$noise$_tempSuffix';
+  }
 
   Future<T> _guarded<T>(Future<T> Function() action) =>
       lock?.synchronized(action) ?? action();
@@ -74,10 +139,15 @@ class DirectoryWorkspace implements VaultWorkspace {
   @override
   Future<List<String>> listFiles() async {
     final dir = Directory(path);
-    if (!await dir.exists()) return const [];
+    if (!await dir.exists()) {
+      if (!createFolder) throw WorkspaceFolderMissing(path);
+      return const [];
+    }
     final names = <String>[];
     await for (final entity in dir.list(followLinks: false)) {
-      if (entity is File) names.add(p.basename(entity.path));
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      if (!isTemporaryName(name)) names.add(name);
     }
     names.sort();
     return names;
@@ -99,11 +169,101 @@ class DirectoryWorkspace implements VaultWorkspace {
   Future<void> writeString(String name, String content) {
     assertSafeName(name);
     return _guarded(() async {
+      await _ensureFolder();
+      final temp = await _writeTemporary(content);
       await changeListener?.onChanged(name);
-      final dir = Directory(path);
-      if (!await dir.exists()) await dir.create(recursive: true);
-      await _file(name).writeAsString(content, flush: true);
+      await _replace(temp, _file(name));
     });
+  }
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) {
+    assertSafeName(name);
+    return _guarded(() async {
+      await _ensureFolder();
+      final temp = await _writeTemporary(content);
+      final target = _file(name);
+      if (expected == null) {
+        try {
+          await target.create(exclusive: true);
+        } on FileSystemException {
+          await _discard(temp);
+          if (await target.exists()) return false;
+          rethrow;
+        }
+        try {
+          await changeListener?.onChanged(name);
+          await _replace(temp, target);
+        } catch (_) {
+          // The empty file is ours: nothing else could have written it yet.
+          await _discard(target);
+          rethrow;
+        }
+        return true;
+      }
+      String? current;
+      try {
+        current = await target.readAsString();
+      } on FileSystemException {
+        current = null; // gone, or no longer readable: not what was expected
+      }
+      if (current != expected) {
+        await _discard(temp);
+        return false;
+      }
+      await changeListener?.onChanged(name);
+      await _replace(temp, target);
+      return true;
+    });
+  }
+
+  Future<void> _ensureFolder() async {
+    final dir = Directory(path);
+    if (await dir.exists()) return;
+    if (!createFolder) throw WorkspaceFolderMissing(path);
+    await dir.create(recursive: true);
+  }
+
+  /// [content] in a new temporary file of the folder, flushed to disk.
+  Future<File> _writeTemporary(String content) async {
+    final temp = File(p.join(path, _temporaryName()));
+    try {
+      await temp.writeAsString(content, flush: true);
+    } catch (_) {
+      await _discard(temp);
+      rethrow;
+    }
+    return temp;
+  }
+
+  /// Renames [temp] over [target], deleting [temp] if that fails. On Windows a
+  /// sync client reading the target can hold it open for a moment, so the
+  /// rename is tried twice more first.
+  Future<void> _replace(File temp, File target) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        await temp.rename(target.path);
+        return;
+      } on FileSystemException {
+        if (!Platform.isWindows || attempt >= 2) {
+          await _discard(temp);
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 50 * (attempt + 1)));
+      }
+    }
+  }
+
+  static Future<void> _discard(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } on FileSystemException {
+      // Best effort: a leftover temporary file is listed, never loaded.
+    }
   }
 
   @override
@@ -115,6 +275,44 @@ class DirectoryWorkspace implements VaultWorkspace {
       await changeListener?.onChanged(name);
       await file.delete();
     });
+  }
+
+  @override
+  Stream<void> watch() async* {
+    if (!FileSystemEntity.isWatchSupported) return;
+    final dir = Directory(path);
+    if (!await dir.exists()) return;
+    try {
+      await for (final _ in dir.watch()) {
+        yield null;
+      }
+    } catch (_) {
+      // Watching failed or stopped (the folder went away, a watch limit was
+      // reached): the stream ends, and the app's own checks remain.
+    }
+  }
+
+  @override
+  Future<List<String>> listInterruptedWrites({
+    Duration age = const Duration(minutes: 1),
+  }) async {
+    final dir = Directory(path);
+    if (!await dir.exists()) return const [];
+    final now = DateTime.now();
+    final names = <String>[];
+    await for (final entity in dir.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      if (!isTemporaryName(name)) continue;
+      try {
+        final modified = (await entity.stat()).modified;
+        if (now.difference(modified) >= age) names.add(name);
+      } on FileSystemException {
+        // Renamed away while we looked: a write that finished.
+      }
+    }
+    names.sort();
+    return names;
   }
 }
 
@@ -131,6 +329,12 @@ class MemoryWorkspace implements VaultWorkspace {
 
   MemoryWorkspace({Map<String, String>? files, this.changeListener, this.lock})
     : files = files ?? {};
+
+  final _hints = StreamController<void>.broadcast();
+
+  /// Hints watchers that [files] changed, as a folder watcher would after
+  /// another program wrote. A test calls it after editing [files] directly.
+  void notifyChanged() => _hints.add(null);
 
   Future<T> _guarded<T>(Future<T> Function() action) =>
       lock?.synchronized(action) ?? action();
@@ -163,6 +367,23 @@ class MemoryWorkspace implements VaultWorkspace {
     return _guarded(() async {
       await changeListener?.onChanged(name);
       files[name] = content;
+      notifyChanged();
+    });
+  }
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) {
+    assertSafeName(name);
+    return _guarded(() async {
+      if (files[name] != expected) return false;
+      await changeListener?.onChanged(name);
+      files[name] = content;
+      notifyChanged();
+      return true;
     });
   }
 
@@ -173,6 +394,15 @@ class MemoryWorkspace implements VaultWorkspace {
       if (!files.containsKey(name)) return;
       await changeListener?.onChanged(name);
       files.remove(name);
+      notifyChanged();
     });
   }
+
+  @override
+  Stream<void> watch() => _hints.stream;
+
+  @override
+  Future<List<String>> listInterruptedWrites({
+    Duration age = const Duration(minutes: 1),
+  }) async => const [];
 }

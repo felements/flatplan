@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flatplan/src/storage/vault_workspace.dart';
@@ -22,7 +23,10 @@ class _RecordingListener implements WorkspaceChangeListener {
 }
 
 void main() {
-  runWorkspaceContract('MemoryWorkspace', () async => MemoryWorkspace());
+  runWorkspaceContract(
+    'MemoryWorkspace',
+    ({listener}) async => MemoryWorkspace(changeListener: listener),
+  );
 
   group('DirectoryWorkspace', () {
     late Directory tempDir;
@@ -37,8 +41,102 @@ void main() {
 
     runWorkspaceContract(
       'DirectoryWorkspace',
-      () async => DirectoryWorkspace(p.join(tempDir.path, 'files')),
+      ({listener}) async => DirectoryWorkspace(
+        p.join(tempDir.path, 'files'),
+        changeListener: listener,
+      ),
     );
+
+    /// Every entry in [dir] as the file system has it, temporary files too.
+    List<String> rawNames(String dir) =>
+        [for (final e in Directory(dir).listSync()) p.basename(e.path)]..sort();
+
+    test('a write leaves no temporary file behind', () async {
+      final ws = DirectoryWorkspace(tempDir.path);
+
+      await ws.writeString('a.yaml', 'one');
+      await ws.writeStringIf('a.yaml', 'two', expected: 'one');
+      await ws.writeStringIf('a.yaml', 'x', expected: 'nope');
+      await ws.writeStringIf('b.yaml', 'new', expected: null);
+      await ws.writeStringIf('b.yaml', 'x', expected: null);
+
+      expect(rawNames(tempDir.path), ['a.yaml', 'b.yaml']);
+      expect(File(p.join(tempDir.path, 'a.yaml')).readAsStringSync(), 'two');
+      expect(File(p.join(tempDir.path, 'b.yaml')).readAsStringSync(), 'new');
+    });
+
+    test('temporary files are never listed, and are named as such', () async {
+      File(p.join(tempDir.path, '.flatplan-ab12.tmp')).writeAsStringSync('x');
+      File(p.join(tempDir.path, 'a.yaml')).writeAsStringSync('x');
+
+      expect(await DirectoryWorkspace(tempDir.path).listFiles(), ['a.yaml']);
+      expect(DirectoryWorkspace.isTemporaryName('.flatplan-ab12.tmp'), isTrue);
+      expect(DirectoryWorkspace.isTemporaryName('a.yaml'), isFalse);
+      expect(DirectoryWorkspace.isTemporaryName('.flatplan-x.yaml'), isFalse);
+    });
+
+    test('lists a temporary file left by a crash once it is old', () async {
+      final ws = DirectoryWorkspace(tempDir.path);
+      final old = File(p.join(tempDir.path, '.flatplan-old.tmp'))
+        ..writeAsStringSync('id: p1');
+      old.setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 5)));
+      File(p.join(tempDir.path, '.flatplan-fresh.tmp')).writeAsStringSync('x');
+
+      expect(await ws.listInterruptedWrites(), ['.flatplan-old.tmp']);
+      expect(await ws.readString('.flatplan-old.tmp'), 'id: p1');
+    });
+
+    test('watch hints at a file another program writes', () async {
+      final ws = DirectoryWorkspace(tempDir.path);
+      final hint = Completer<void>();
+      final sub = ws.watch().listen((_) {
+        if (!hint.isCompleted) hint.complete();
+      });
+      addTearDown(sub.cancel);
+      // Give the watcher a moment to start before the outside write.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      File(p.join(tempDir.path, 'outside.yaml')).writeAsStringSync('x');
+
+      await hint.future.timeout(const Duration(seconds: 5));
+    });
+
+    test('watch of a missing folder ends quietly', () async {
+      final ws = DirectoryWorkspace(p.join(tempDir.path, 'nowhere'));
+
+      expect(await ws.watch().toList(), isEmpty);
+    });
+
+    group('a folder the app may not create', () {
+      late String missing;
+      late DirectoryWorkspace ws;
+
+      setUp(() {
+        missing = p.join(tempDir.path, 'unmounted');
+        ws = DirectoryWorkspace(missing, createFolder: false);
+      });
+
+      test('reports itself missing on list and on every write', () async {
+        Matcher folderMissing() => throwsA(
+          isA<WorkspaceFolderMissing>().having((e) => e.path, 'path', missing),
+        );
+        await expectLater(ws.listFiles(), folderMissing());
+        await expectLater(ws.writeString('a.yaml', 'x'), folderMissing());
+        await expectLater(
+          ws.writeStringIf('a.yaml', 'x', expected: null),
+          folderMissing(),
+        );
+        expect(Directory(missing).existsSync(), isFalse);
+      });
+
+      test('works as usual once the folder is there', () async {
+        Directory(missing).createSync();
+
+        await ws.writeString('a.yaml', 'x');
+
+        expect(await ws.listFiles(), ['a.yaml']);
+      });
+    });
 
     test('creates the folder on first write', () async {
       final dir = p.join(tempDir.path, 'fresh');
@@ -94,6 +192,26 @@ void main() {
       await ws.delete('a.yaml');
 
       expect(calls, ['a.yaml', 'a.yaml']);
+    });
+
+    test('watch hints after writes, deletes and notifyChanged', () async {
+      final ws = MemoryWorkspace();
+      var hints = 0;
+      final sub = ws.watch().listen((_) => hints++);
+      addTearDown(sub.cancel);
+
+      await ws.writeString('a.yaml', 'x');
+      await ws.writeStringIf('a.yaml', 'y', expected: 'x');
+      await ws.delete('a.yaml');
+      ws.files['b.yaml'] = 'outside';
+      ws.notifyChanged();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hints, 4);
+    });
+
+    test('has no interrupted writes', () async {
+      expect(await MemoryWorkspace().listInterruptedWrites(), isEmpty);
     });
 
     test('two instances over one map see each other\'s files', () async {
