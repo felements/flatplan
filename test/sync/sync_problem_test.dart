@@ -88,6 +88,14 @@ const _samples = <SyncProblem>[
     detail: 'Token is expired',
   ),
   SyncKeptChanging(),
+  WebDavFolderMissing(folder: 'cloud.example.com · Budget'),
+  WebDavVaultMarkerMissing(marker: '.flatplan-vault-0123456789abcdef'),
+  WebDavVersionMissing(name: '2026-05.yaml'),
+  WebDavFileUnusable(name: 'photo.jpg', reason: WebDavFileProblem.notText),
+  WebDavFileUnusable(name: 'big.yaml', reason: WebDavFileProblem.tooLarge),
+  WebDavFileUnusable(name: r'a\b', reason: WebDavFileProblem.badName),
+  WebDavWriteRefused(status: 403),
+  WebDavStorageFull(),
   UnknownSyncProblem(detail: 'disk full'),
   UnknownSyncProblem(),
 ];
@@ -130,7 +138,29 @@ void main() {
     test('every variant has a kind of its own', () {
       final kinds = [for (final problem in _samples) problem.toJson()['kind']];
 
-      expect(kinds.toSet().length, 15);
+      expect(kinds.toSet().length, 21);
+    });
+
+    test('WebDAV problems name their kind and fields', () {
+      const problem = WebDavFileUnusable(
+        name: 'a.yaml',
+        reason: WebDavFileProblem.notText,
+      );
+
+      expect(problem.toJson(), {
+        'kind': 'webdav_file_unusable',
+        'name': 'a.yaml',
+        'reason': 'notText',
+      });
+      expect(SyncProblem.fromJson(problem.toJson()), problem);
+      expect(const WebDavStorageFull().toJson(), {'kind': 'webdav_storage_full'});
+    });
+
+    test('a webdav_file_unusable without its reason is unknown', () {
+      expect(
+        SyncProblem.fromJson({'kind': 'webdav_file_unusable', 'name': 'a.yaml'}),
+        const UnknownSyncProblem(),
+      );
     });
 
     test('null is no problem', () {
@@ -265,6 +295,9 @@ void main() {
         CertificateRejected,
         RemoteRepositoryChanged,
         RemoteRepositoryArchived,
+        WebDavVaultMarkerMissing,
+        WebDavVersionMissing,
+        WebDavWriteRefused,
       };
 
       for (final problem in _samples) {

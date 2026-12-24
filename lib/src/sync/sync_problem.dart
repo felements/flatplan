@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-/// The git host a problem came from. The names equal the vault kind ids, and
+/// The server a problem came from. The names equal the vault kind ids, and
 /// a view picks its wording by [name].
-enum RemoteProvider { gitlab, gitea, github }
+enum RemoteProvider { gitlab, gitea, github, webdav }
 
 /// Why a server could not be reached.
 enum UnreachableReason {
@@ -358,6 +358,105 @@ final class SyncKeptChanging extends SyncProblem {
   Map<String, Object?> toJson() => {'kind': 'kept_changing'};
 }
 
+// --- WebDAV ----------------------------------------------------------------
+
+/// Why a file in a WebDAV vault folder cannot be synced.
+enum WebDavFileProblem {
+  /// Its bytes are not UTF-8 text.
+  notText,
+
+  /// It is larger than the store reads.
+  tooLarge,
+
+  /// Its name is not one the mirror can hold (a backslash, for one).
+  badName,
+}
+
+/// The vault's WebDAV folder is not on the server. A disk that is not
+/// mounted can cause it, so a retry may fix it.
+final class WebDavFolderMissing extends SyncProblem {
+  /// The folder as the vault list names it.
+  final String folder;
+
+  const WebDavFolderMissing({required this.folder});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'webdav_folder_missing',
+    'folder': folder,
+  };
+}
+
+/// The vault's WebDAV folder answers, but without the marker file the vault
+/// was created with: an empty mount point, a recreated folder, or another
+/// account's folder. Never read as an empty folder.
+final class WebDavVaultMarkerMissing extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String marker;
+
+  const WebDavVaultMarkerMissing({required this.marker});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'webdav_vault_marker_missing',
+    'marker': marker,
+  };
+}
+
+/// The server listed a file without an ETag, so neither a remote change nor a
+/// stale write could be seen.
+final class WebDavVersionMissing extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String name;
+
+  const WebDavVersionMissing({required this.name});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'webdav_version_missing',
+    'name': name,
+  };
+}
+
+/// A file in the vault folder that the vault cannot hold. Moving or renaming
+/// it on the server fixes it.
+final class WebDavFileUnusable extends SyncProblem {
+  final String name;
+  final WebDavFileProblem reason;
+
+  const WebDavFileUnusable({required this.name, required this.reason});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'webdav_file_unusable',
+    'name': name,
+    'reason': reason.name,
+  };
+}
+
+/// The server refused to write or delete a file (401, 403 or 405 on a PUT or
+/// DELETE): the account may read the folder but not change it.
+final class WebDavWriteRefused extends SyncProblem
+    implements RemoteNeedsAttention {
+  final int status;
+
+  const WebDavWriteRefused({required this.status});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'webdav_write_refused',
+    'status': status,
+  };
+}
+
+/// The server answered 507 Insufficient Storage.
+final class WebDavStorageFull extends SyncProblem {
+  const WebDavStorageFull();
+
+  @override
+  Map<String, Object?> toJson() => {'kind': 'webdav_storage_full'};
+}
+
 /// Anything else: an exception from the file system or a provider that has no
 /// problem of its own, or a problem a newer build stored. The text, when
 /// there is one, is shown as it came.
@@ -458,6 +557,21 @@ SyncProblem? _fromMap(Map json) {
       );
     case 'kept_changing':
       return const SyncKeptChanging();
+    case 'webdav_folder_missing':
+      return WebDavFolderMissing(folder: _string(json, 'folder'));
+    case 'webdav_vault_marker_missing':
+      return WebDavVaultMarkerMissing(marker: _string(json, 'marker'));
+    case 'webdav_version_missing':
+      return WebDavVersionMissing(name: _string(json, 'name'));
+    case 'webdav_file_unusable':
+      return WebDavFileUnusable(
+        name: _string(json, 'name'),
+        reason: _enum(json, 'reason', WebDavFileProblem.values),
+      );
+    case 'webdav_write_refused':
+      return WebDavWriteRefused(status: _int(json, 'status'));
+    case 'webdav_storage_full':
+      return const WebDavStorageFull();
     case 'unknown':
       return UnknownSyncProblem(detail: _optString(json, 'detail'));
   }

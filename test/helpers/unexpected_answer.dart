@@ -12,6 +12,7 @@ String unexpectedAnswerPrefix(RemoteProvider provider) => switch (provider) {
   RemoteProvider.gitlab => 'Unexpected answer from GitLab: ',
   RemoteProvider.github => 'Unexpected answer from GitHub: ',
   RemoteProvider.gitea => 'Unexpected answer from the server: ',
+  RemoteProvider.webdav => 'Unexpected answer from the server: ',
 };
 
 /// A [RemoteUnexpectedAnswer] of [provider].

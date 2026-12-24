@@ -9,6 +9,10 @@ import '../sync/sync_status.dart';
 String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
   return switch (problem) {
     RemoteUnreachable() => _unreachableText(l10n, problem),
+    // A WebDAV server is signed in to with a user name and a password, not
+    // a token, and gives no reason.
+    RemoteAuthRejected(provider: RemoteProvider.webdav) =>
+      l10n.syncProblemWebDavAuthRejected,
     RemoteAuthRejected(:final provider, :final reason) =>
       reason == null || reason.isEmpty
           ? l10n.syncProblemAuthRejected(provider: provider.name)
@@ -71,6 +75,20 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
         detail: detail,
       ),
     SyncKeptChanging() => l10n.syncProblemKeptChanging,
+    WebDavFolderMissing(:final folder) => l10n.syncProblemWebDavFolderMissing(
+      folder: folder,
+    ),
+    WebDavVaultMarkerMissing(:final marker) =>
+      l10n.syncProblemWebDavMarkerMissing(marker: marker),
+    WebDavVersionMissing(:final name) => l10n.syncProblemWebDavVersionMissing(
+      name: name,
+    ),
+    WebDavFileUnusable(:final name, :final reason) =>
+      l10n.syncProblemWebDavFileUnusable(reason: reason.name, name: name),
+    WebDavWriteRefused(:final status) => l10n.syncProblemWebDavWriteRefused(
+      status: status,
+    ),
+    WebDavStorageFull() => l10n.syncProblemWebDavStorageFull,
     UnknownSyncProblem(:final hasNoText, :final detail) =>
       hasNoText ? l10n.syncProblemUnknown : detail!,
   };

@@ -350,6 +350,87 @@ const _cases = <_Case>[
     "The server refused the push to 'main': Token is expired. Check that the token has write:repository and the branch is not protected.",
     ['main', 'Token is expired'],
   ),
+  // WebDAV.
+  _Case(
+    'credentials rejected: WebDAV',
+    RemoteAuthRejected(provider: RemoteProvider.webdav),
+    'The server rejected the user name or app password. Replace them in the vault settings.',
+    [],
+  ),
+  _Case(
+    'unexpected answer: WebDAV',
+    RemoteUnexpectedAnswer(provider: RemoteProvider.webdav, detail: 'no multistatus'),
+    'Unexpected answer from the server: no multistatus',
+    ['no multistatus'],
+  ),
+  _Case(
+    'redirect: WebDAV, with a target',
+    RemoteRedirected(
+      provider: RemoteProvider.webdav,
+      status: 301,
+      location: 'https://cloud.example.com/dav/Budget/',
+    ),
+    'The server redirects to https://cloud.example.com/dav/Budget/.',
+    ['https://cloud.example.com/dav/Budget/'],
+  ),
+  _Case(
+    'redirect: WebDAV, without a target',
+    RemoteRedirected(provider: RemoteProvider.webdav, status: 302),
+    'The server answered HTTP 302 without saying where to.',
+    ['302'],
+  ),
+  _Case(
+    'WebDAV folder missing',
+    WebDavFolderMissing(folder: 'cloud.example.com · Budget'),
+    'The folder cloud.example.com · Budget is not on the server. '
+    'If it is on a disk that is not mounted, mount the disk.',
+    ['cloud.example.com · Budget'],
+  ),
+  _Case(
+    'WebDAV vault marker missing',
+    WebDavVaultMarkerMissing(marker: '.flatplan-vault-0123456789abcdef'),
+    "The folder no longer holds this vault's marker file "
+    '.flatplan-vault-0123456789abcdef. If the folder is on a disk that is '
+    'not mounted, mount the disk; if the folder was replaced, create a new vault.',
+    ['.flatplan-vault-0123456789abcdef'],
+  ),
+  _Case(
+    'WebDAV version missing',
+    WebDavVersionMissing(name: '2026-05.yaml'),
+    'The server gave no version (ETag) for 2026-05.yaml, so FlatPlan cannot sync it safely.',
+    ['2026-05.yaml'],
+  ),
+  _Case(
+    'WebDAV file not text',
+    WebDavFileUnusable(name: 'photo.jpg', reason: WebDavFileProblem.notText),
+    'photo.jpg is not a text file. Move it out of the vault folder.',
+    ['photo.jpg'],
+  ),
+  _Case(
+    'WebDAV file too large',
+    WebDavFileUnusable(name: 'big.yaml', reason: WebDavFileProblem.tooLarge),
+    'big.yaml is larger than 4 MB. Move it out of the vault folder.',
+    ['big.yaml', '4'],
+  ),
+  _Case(
+    'WebDAV file name refused',
+    WebDavFileUnusable(name: r'a\b', reason: WebDavFileProblem.badName),
+    r'FlatPlan cannot store a file named a\b. Rename it on the server.',
+    [r'a\b'],
+  ),
+  _Case(
+    'WebDAV write refused',
+    WebDavWriteRefused(status: 403),
+    'The server refused to change files in this folder (HTTP 403). '
+    'Check that the account may write there.',
+    ['403'],
+  ),
+  _Case(
+    'WebDAV storage full',
+    WebDavStorageFull(),
+    'The server has no space left for this folder.',
+    [],
+  ),
   _Case(
     'kept changing',
     SyncKeptChanging(),
@@ -417,7 +498,7 @@ void main() {
           if (c.problem case RemoteRepositoryChanged(:final change)) change,
       };
 
-      expect(types.length, 15);
+      expect(types.length, 21);
       expect(reasons, UnreachableReason.values.toSet());
       expect(changes, RepositoryChange.values.toSet());
     });
@@ -446,8 +527,18 @@ void main() {
         RemoteRepositoryChanged,
         RemotePushRefused,
       });
+      // WebDAV has no repository and no push to refuse: it never throws
+      // these two.
+      const notThrownBy = {
+        RemoteRepositoryChanged: {RemoteProvider.webdav},
+        RemotePushRefused: {RemoteProvider.webdav},
+      };
       for (final MapEntry(key: type, value: providers) in providersOf.entries) {
-        expect(providers, RemoteProvider.values.toSet(), reason: '$type');
+        expect(
+          providers,
+          RemoteProvider.values.toSet().difference(notThrownBy[type] ?? {}),
+          reason: '$type',
+        );
       }
     });
   });

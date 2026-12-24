@@ -44,6 +44,26 @@ String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
       l10n.connectRemoteRateLimited,
     ConnectRemoteFailed(:final problem) => syncProblemText(l10n, problem),
     ConnectUnexpected(:final detail) => l10n.connectUnexpected(detail: detail),
+    ConnectWebDavFieldMissing(:final field) => switch (field) {
+      WebDavField.address => l10n.connectWebDavAddressMissing,
+      WebDavField.user => l10n.connectWebDavUserMissing,
+      WebDavField.password => l10n.connectWebDavPasswordMissing,
+    },
+    ConnectWebDavAddressInvalid() => l10n.connectWebDavAddressInvalid,
+    ConnectWebDavCredentialsRejected() => l10n.connectWebDavCredentialsRejected,
+    ConnectWebDavNotWebDav(:final address) => l10n.connectWebDavNotWebDav(
+      address: address,
+    ),
+    ConnectWebDavRedirects(:final location) => l10n.connectWebDavRedirects(
+      location: location,
+    ),
+    ConnectWebDavReadOnly() => l10n.connectWebDavReadOnly,
+    ConnectWebDavUnsafe(:final reason) => l10n.connectWebDavUnsafe(
+      reason: reason.name,
+    ),
+    ConnectWebDavParentMissing(:final parent) =>
+      l10n.connectWebDavParentMissing(parent: parent),
+    ConnectWebDavMarkerMissing() => l10n.connectWebDavMarkerMissing,
   };
 }
 

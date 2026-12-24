@@ -169,6 +169,99 @@ const _cases = <_Case>[
     ['main', 'alice/budget'],
   ),
   _Case(ConnectUnexpected('boom'), 'Unexpected error: boom', ['boom']),
+  // WebDAV.
+  _Case(
+    ConnectWebDavFieldMissing(WebDavField.address),
+    'Enter the folder address first.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavFieldMissing(WebDavField.user),
+    'Enter the user name.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavFieldMissing(WebDavField.password),
+    'Enter the app password.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavAddressInvalid(),
+    "This is not a folder address. Start it with https:// and the server's name.",
+    ['https://'],
+  ),
+  _Case(
+    ConnectWebDavCredentialsRejected(),
+    'The server rejected this user name or app password. Check them and try again.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavNotWebDav('https://cloud.example.com/Budget/'),
+    'No WebDAV folder answers at https://cloud.example.com/Budget/. Check the address.',
+    ['https://cloud.example.com/Budget/'],
+  ),
+  _Case(
+    ConnectWebDavRedirects('https://cloud.example.com/dav/Budget/', sameHost: true),
+    'This address redirects to https://cloud.example.com/dav/Budget/.',
+    ['https://cloud.example.com/dav/Budget/'],
+  ),
+  _Case(
+    ConnectWebDavRedirects('https://elsewhere.example/Budget/', sameHost: false),
+    'This address redirects to https://elsewhere.example/Budget/.',
+    ['https://elsewhere.example/Budget/'],
+  ),
+  _Case(
+    ConnectWebDavReadOnly(),
+    'This account can read the folder but not change files in it.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.ignoresIfNoneMatch),
+    'The server overwrites a file that already exists. '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.ignoresIfMatch),
+    'The server ignores file versions when changing a file. '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.noVersions),
+    'The server gives no file versions (ETags). '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.weakVersions),
+    'The server gives only weak file versions, often because its clock is behind. '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.tagsDiffer),
+    'The server gives different versions for the same file. '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavUnsafe(WebDavUnsafeReason.refusesCurrentVersion),
+    'The server refuses changes to a file at its current version. '
+    'FlatPlan cannot sync with this server safely.',
+    [],
+  ),
+  _Case(
+    ConnectWebDavParentMissing('cloud.example.com · Budget'),
+    'The folder cloud.example.com · Budget does not exist either. Check the address.',
+    ['cloud.example.com · Budget'],
+  ),
+  _Case(
+    ConnectWebDavMarkerMissing(),
+    "This folder does not hold this vault's marker file. "
+    'Use the account the vault was created with.',
+    [],
+  ),
 ];
 
 class _FolderCase {
@@ -262,7 +355,30 @@ void main() {
         ConnectServerTooOld,
         ConnectRemoteFailed,
         ConnectUnexpected,
+        ConnectWebDavFieldMissing,
+        ConnectWebDavAddressInvalid,
+        ConnectWebDavCredentialsRejected,
+        ConnectWebDavNotWebDav,
+        ConnectWebDavRedirects,
+        ConnectWebDavReadOnly,
+        ConnectWebDavUnsafe,
+        ConnectWebDavParentMissing,
+        ConnectWebDavMarkerMissing,
       });
+      expect(
+        {
+          for (final c in _cases)
+            if (c.problem case ConnectWebDavUnsafe(:final reason)) reason,
+        },
+        WebDavUnsafeReason.values.toSet(),
+      );
+      expect(
+        {
+          for (final c in _cases)
+            if (c.problem case ConnectWebDavFieldMissing(:final field)) field,
+        },
+        WebDavField.values.toSet(),
+      );
     });
   });
 

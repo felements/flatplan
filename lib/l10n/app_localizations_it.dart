@@ -1758,4 +1758,191 @@ class AppLocalizationsIt extends AppLocalizations {
   }) {
     return 'Passo $number di $count: $label';
   }
+
+  @override
+  String get syncProblemWebDavAuthRejected =>
+      'The server rejected the user name or app password. Replace them in the vault settings.';
+
+  @override
+  String syncProblemWebDavFolderMissing({required String folder}) {
+    return 'The folder $folder is not on the server. If it is on a disk that is not mounted, mount the disk.';
+  }
+
+  @override
+  String syncProblemWebDavMarkerMissing({required String marker}) {
+    return 'The folder no longer holds this vault\'s marker file $marker. If the folder is on a disk that is not mounted, mount the disk; if the folder was replaced, create a new vault.';
+  }
+
+  @override
+  String syncProblemWebDavVersionMissing({required String name}) {
+    return 'The server gave no version (ETag) for $name, so FlatPlan cannot sync it safely.';
+  }
+
+  @override
+  String syncProblemWebDavFileUnusable({
+    required String reason,
+    required String name,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'notText': '$name is not a text file. Move it out of the vault folder.',
+      'tooLarge': '$name is larger than 4 MB. Move it out of the vault folder.',
+      'other':
+          'FlatPlan cannot store a file named $name. Rename it on the server.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemWebDavWriteRefused({required int status}) {
+    return 'The server refused to change files in this folder (HTTP $status). Check that the account may write there.';
+  }
+
+  @override
+  String get syncProblemWebDavStorageFull =>
+      'The server has no space left for this folder.';
+
+  @override
+  String get connectWebDavAddressMissing => 'Enter the folder address first.';
+
+  @override
+  String get connectWebDavUserMissing => 'Enter the user name.';
+
+  @override
+  String get connectWebDavPasswordMissing => 'Enter the app password.';
+
+  @override
+  String get connectWebDavAddressInvalid =>
+      'This is not a folder address. Start it with https:// and the server\'s name.';
+
+  @override
+  String get connectWebDavCredentialsRejected =>
+      'The server rejected this user name or app password. Check them and try again.';
+
+  @override
+  String connectWebDavNotWebDav({required String address}) {
+    return 'No WebDAV folder answers at $address. Check the address.';
+  }
+
+  @override
+  String connectWebDavRedirects({required String location}) {
+    return 'This address redirects to $location.';
+  }
+
+  @override
+  String get connectWebDavUseAddress => 'Use this address';
+
+  @override
+  String get connectWebDavReadOnly =>
+      'This account can read the folder but not change files in it.';
+
+  @override
+  String connectWebDavUnsafe({required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'ignoresIfNoneMatch':
+          'The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.',
+      'ignoresIfMatch':
+          'The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.',
+      'noVersions':
+          'The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.',
+      'weakVersions':
+          'The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.',
+      'tagsDiffer':
+          'The server gives different versions for the same file. FlatPlan cannot sync with this server safely.',
+      'other':
+          'The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectWebDavParentMissing({required String parent}) {
+    return 'The folder $parent does not exist either. Check the address.';
+  }
+
+  @override
+  String get connectWebDavMarkerMissing =>
+      'This folder does not hold this vault\'s marker file. Use the account the vault was created with.';
+
+  @override
+  String get webDavFormAddress => 'Folder address';
+
+  @override
+  String get webDavFormAddressHelpTitle => 'Where to find the address';
+
+  @override
+  String get webDavFormAddressHelp =>
+      'In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder\'s name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder\'s full WebDAV address.';
+
+  @override
+  String get webDavFormUserName => 'User name';
+
+  @override
+  String get webDavFormPassword => 'App password';
+
+  @override
+  String get webDavFormPasswordHelpTitle => 'How to create an app password';
+
+  @override
+  String get webDavFormPasswordHelp =>
+      'In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.';
+
+  @override
+  String get webDavFormStepSignIn => 'Sign in';
+
+  @override
+  String get webDavFormStepVault => 'Vault';
+
+  @override
+  String get webDavFormSignedIn => 'signed in';
+
+  @override
+  String webDavFolderPeriodFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count period files found',
+      one: '$count period file found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String webDavFolderOtherFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other files, which will be synced too',
+      one: '$count other file, which will be synced too',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get webDavFolderEmpty => 'This folder is empty.';
+
+  @override
+  String get webDavFolderMissing => 'This folder does not exist yet.';
+
+  @override
+  String get webDavFormCreateFolder => 'Create folder';
+
+  @override
+  String webDavFormProbeLeftover({required String name}) {
+    return 'FlatPlan could not remove its test file $name. You can delete it.';
+  }
+
+  @override
+  String get webDavFormPasswordStored => 'The app password is stored.';
+
+  @override
+  String get webDavFormReplacePassword => 'Replace password';
+
+  @override
+  String webDavFormPasswordUnreadable({required String detail}) {
+    return 'The stored password could not be read: $detail';
+  }
+
+  @override
+  String get webDavFormChangeLocationHint =>
+      'To use a different folder, create a new vault.';
 }

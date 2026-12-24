@@ -102,6 +102,93 @@ final class ConnectUnexpected extends ConnectProblem {
   const ConnectUnexpected(this.detail);
 }
 
+// --- WebDAV ----------------------------------------------------------------
+
+/// A field of the WebDAV sign-in.
+enum WebDavField { address, user, password }
+
+/// A WebDAV sign-in field is empty.
+final class ConnectWebDavFieldMissing extends ConnectProblem {
+  final WebDavField field;
+
+  const ConnectWebDavFieldMissing(this.field);
+}
+
+/// The WebDAV address is not one a folder can have: no host, another scheme,
+/// or an escape that is not UTF-8.
+final class ConnectWebDavAddressInvalid extends ConnectProblem {
+  const ConnectWebDavAddressInvalid();
+}
+
+/// The WebDAV server refused the user name or app password (HTTP 401).
+final class ConnectWebDavCredentialsRejected extends ConnectProblem {
+  const ConnectWebDavCredentialsRejected();
+}
+
+/// The address answers, but not as a WebDAV folder.
+final class ConnectWebDavNotWebDav extends ConnectProblem {
+  final String address;
+
+  const ConnectWebDavNotWebDav(this.address);
+}
+
+/// The WebDAV address redirects. [sameHost] is true when the target is on
+/// the same server, the only case the form offers to switch to it: one click
+/// must never send the password to another host.
+final class ConnectWebDavRedirects extends ConnectProblem {
+  final String location;
+  final bool sameHost;
+
+  const ConnectWebDavRedirects(this.location, {required this.sameHost});
+}
+
+/// The account may read the WebDAV folder but not write files into it.
+final class ConnectWebDavReadOnly extends ConnectProblem {
+  const ConnectWebDavReadOnly();
+}
+
+/// What the connect probe found that would put data at risk.
+enum WebDavUnsafeReason {
+  /// A create with `If-None-Match: *` overwrote an existing file.
+  ignoresIfNoneMatch,
+
+  /// A write with a wrong `If-Match` went through.
+  ignoresIfMatch,
+
+  /// A listing gave a file no ETag.
+  noVersions,
+
+  /// Tags stayed weak after the settle wait.
+  weakVersions,
+
+  /// GET and PROPFIND gave the same file different tags.
+  tagsDiffer,
+
+  /// A write with the file's current tag was refused.
+  refusesCurrentVersion,
+}
+
+/// The WebDAV server failed the connect probe.
+final class ConnectWebDavUnsafe extends ConnectProblem {
+  final WebDavUnsafeReason reason;
+
+  const ConnectWebDavUnsafe(this.reason);
+}
+
+/// The folder to create has no parent on the server either.
+final class ConnectWebDavParentMissing extends ConnectProblem {
+  /// The parent as the location line names it.
+  final String parent;
+
+  const ConnectWebDavParentMissing(this.parent);
+}
+
+/// The edit form's new account does not see the vault's marker file: it
+/// reaches another folder under the same address.
+final class ConnectWebDavMarkerMissing extends ConnectProblem {
+  const ConnectWebDavMarkerMissing();
+}
+
 /// The line under GitHub's repository field: how to reach a public
 /// repository, or why the list of private ones is empty.
 ///
