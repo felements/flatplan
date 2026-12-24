@@ -397,10 +397,12 @@ void main() {
     container.listen(openVaultProvider, (_, _) {});
     final open = await container.read(openVaultProvider.future);
     await pullLanded();
-    await open.workspace!.writeString('december.yaml', 'edited');
-    // The outgoing push hangs on its listing, past the flush timeout.
+    // The outgoing push hangs on its listing, past the flush timeout. Set
+    // before the edit: on a loaded machine the write can outlast the idle
+    // delay, and the push would run ungated.
     final gate = Completer<void>();
     remote.onListTree = () => gate.future;
+    await open.workspace!.writeString('december.yaml', 'edited');
 
     await container.read(vaultsProvider.notifier).select('a');
     await container.read(openVaultProvider.future);
