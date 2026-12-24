@@ -30,8 +30,8 @@ Future<void> currentPeriodStatsSync(Ref ref) async {
   var superseded = false;
   ref.onDispose(() => superseded = true);
   final repo = await ref.watch(periodRepositoryProvider.future);
-  // On the repository's queue: a stats write never overlaps a save and ends
-  // with the repository, before the vault is opened again.
+  // On the repository's queue: a stats write never overlaps a save, and is
+  // over once the repository's last write is.
   Future<void> withWriter(Future<void> Function(PeriodStatsWriter) task) => repo
       .runQueued((workspace) => task(PeriodStatsWriter(workspace: workspace)));
 

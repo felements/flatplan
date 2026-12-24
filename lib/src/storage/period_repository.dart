@@ -519,6 +519,25 @@ class PeriodRepository {
     _maxDebounceTimer?.cancel();
     _retryTimer?.cancel();
     await keepWaitingEdits();
+    // Edits a save that outlasted the close never reached: kept above, for
+    // the next repository of the vault. Whoever waits for one hears so now,
+    // as for a save that failed, rather than never.
+    for (final list in _waiting.values) {
+      for (final entry in list) {
+        final waiters = entry.waiters.toList();
+        entry.waiters.clear();
+        for (final waiter in waiters) {
+          if (waiter.completer.isCompleted) continue;
+          if (waiter.throws) {
+            waiter.completer.completeError(
+              StateError('PeriodRepository disposed'),
+            );
+          } else {
+            waiter.completer.complete(null);
+          }
+        }
+      }
+    }
     await _notesSettled();
     notes?.detach(this);
     await _events.close();
@@ -787,8 +806,8 @@ class PeriodRepository {
     final failedIds = <String>{};
     final failedWith = <String, (Object, StackTrace)>{};
     var unsavedChanged = false;
-    // A drain that outlasted the close stops after the call it was in: what
-    // still waits was kept for the next repository of the vault.
+    // A drain that outlasted the close stops after the edit it was saving:
+    // what still waits was kept for the next repository of the vault.
     while (!_disposed) {
       _Waiting? next;
       for (final list in _waiting.values) {

@@ -83,7 +83,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Two save conflicts on the same file within a minute keep both side files; the second used to overwrite the first, in remote vaults too.
 - Creating or rolling over a period in a vault that refuses the write no longer says "created": the dashboard says the period is not saved yet, and FlatPlan saves it when the vault takes it. In a vault that cannot be opened, the app says the period was not created and why, where the dashboard turned into an endless spinner.
 - On Windows, the path of an unreadable period file reads with backslashes only (`C:\Budget\2026-12-december.yaml`), where it ended in a forward slash before the file name.
-- An edit made just before switching away from a remote vault goes out with the vault's last push; it used to wait until the vault was opened again. One made just before removing a vault is saved first, and in a remote vault pushed; it used to be dropped with the vault's local copy. A category or planned expense dialog saved without touching an amount keeps the stored amount whole, even past the six decimals the field shows, so a change another device made to it meanwhile is kept.
+- An edit made just before switching away from a remote vault goes out with the vault's last push; it used to wait until the vault was opened again. One made just before removing a vault, or while a remote vault's removal pushes, is saved first, and in a remote vault pushed; it used to be dropped with the vault's local copy. A category or planned expense dialog saved without touching an amount keeps the stored amount whole, even past the six decimals the field shows, so a change another device made to it meanwhile is kept.
 
 ### Planned
 - Multi-currency support

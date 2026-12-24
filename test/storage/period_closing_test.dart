@@ -243,6 +243,37 @@ void main() {
     expect(kept, contains(isNot(landed.single)));
   });
 
+  test('whoever waits for an edit a save that outlasted the close never '
+      'reached hears so', () async {
+    await repositoryOver(
+      share,
+    ).savePeriod(december(id: 'p2', name: 'Spare', categories: [food()]));
+    final old = make();
+    final loaded = {for (final p in await old.loadAllPeriods()) p.id: p};
+    share.hold = Completer<void>();
+    // p1's save hangs on the share; p2's edits wait behind it.
+    final first = old.savePeriod(withExpense(loaded['p1']!, 'x'));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final now = old.savePeriod(withExpense(loaded['p2']!, 'y'));
+    final later = old.saveLater(withExpense(loaded['p2']!, 'z'));
+
+    final heard = [
+      expectLater(first, completes),
+      expectLater(now, throwsStateError),
+      expectLater(later, completes),
+    ];
+
+    await old.dispose(flushTimeout: const Duration(milliseconds: 20));
+    share.hold!.complete();
+    share.hold = null;
+    await Future.wait(heard).timeout(const Duration(seconds: 2));
+    expect(
+      (await notes.unsavedEdits()).values.map((e) => e.period.id),
+      contains('p2'),
+      reason: 'kept for the next repository',
+    );
+  });
+
   test('a task queued on a closing repository is refused', () async {
     final old = make();
     await old.loadAllPeriods();

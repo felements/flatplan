@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'dart:io';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
@@ -36,10 +35,6 @@ class LastVaultNotRemovable implements Exception {
   @override
   String toString() => '$runtimeType()';
 }
-
-/// How long removing the open vault waits for its waiting edits to be
-/// saved before the farewell push, as a switch waits for its flush.
-const _removalFlushLimit = Duration(seconds: 2);
 
 /// The vault registry: every known vault and which one is selected.
 @Riverpod(keepAlive: true)
@@ -117,8 +112,9 @@ class Vaults extends _$Vaults {
     // Order matters. The private area holds the mirror a remote vault syncs
     // from, so it must outlive the vault's last push: deleting it first would
     // make the farewell flush see an empty tree and delete the user's remote
-    // files. Push here and dispose, which also makes the flush that
-    // openVaultProvider runs when the selection changes a no-op.
+    // files. Push here, while the vault is still open: its screens keep
+    // reading its repository, and its scheduler keeps going should saving
+    // the registry fail.
     // Through the container, not `ref`: openVaultProvider watches this
     // provider, and `ref.read` would report that as a circular dependency.
     // `exists` keeps removal from opening a vault that was never opened.
@@ -126,26 +122,7 @@ class Vaults extends _$Vaults {
     if (ref.container.read(openVaultProvider.exists)) {
       final open = ref.container.read(openVaultProvider).value;
       mine = open?.vault.id == id ? open : null;
-      // Edits not on disk yet go into the folder first, so the farewell
-      // push carries them. Saved, not closed: the vault stays open, and its
-      // screens keep reading it, until the registry no longer holds it.
-      final repository = mine == null ? null : repositoryOf(mine);
-      if (repository != null) {
-        try {
-          await repository.flushPending().timeout(_removalFlushLimit);
-        } catch (e) {
-          log('Saving before removal failed: $e', name: 'flatplan.vaults');
-        }
-      }
-      final scheduler = mine?.scheduler;
-      if (scheduler != null) {
-        await scheduler.flushBeforeSwitch();
-        scheduler.dispose();
-        // The flush gives up after a few seconds, but a push it started
-        // goes on reading the mirror: deleting the mirror under it would
-        // read as deleted files and push those deletions.
-        await scheduler.whenIdle();
-      }
+      await mine?.scheduler?.flushBeforeSwitch();
     }
     // A scheduler this vault left behind when it stopped being the open
     // one (a switch, a registry change) may still be pushing from the
@@ -159,11 +136,22 @@ class Vaults extends _$Vaults {
     await _save(
       registry.copyWith(vaults: remaining, lastSelectedVaultId: selectedId),
     );
-    // The vault is closed now: its repository's last save (an edit made
-    // during the push) lands before the private area it writes into goes.
-    final repository = mine == null ? null : repositoryOf(mine);
-    if (mine != null && repository != null) {
-      await closeRepository(mine, repository);
+
+    // The vault is closed now. Its repository's last save (an edit still
+    // waiting, or one made during the push above) lands in the mirror, and
+    // one more push takes it out, before the private area goes.
+    if (mine != null) {
+      final repository = repositoryOf(mine);
+      if (repository != null) await closeRepository(mine, repository);
+      final scheduler = mine.scheduler;
+      if (scheduler != null) {
+        await scheduler.flushBeforeSwitch();
+        scheduler.dispose();
+        // The flush gives up after a few seconds, but a push it started
+        // goes on reading the mirror: deleting the mirror under it would
+        // read as deleted files and push those deletions.
+        await scheduler.whenIdle();
+      }
     }
     await ref.read(retiringSchedulersProvider).whenIdle(id);
 

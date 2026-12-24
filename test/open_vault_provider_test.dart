@@ -336,12 +336,16 @@ void main() {
 
   test('a vault open that a newer one replaced while it ran leaves no '
       'scheduler running', () async {
+    // The replaced open gets a remote of its own, so a pull it should not
+    // make shows there and nowhere else.
+    final replaced = InMemoryRemoteStore();
     final gate = Completer<void>();
     var opens = 0;
     stores.register('gated', (location, secrets) async {
       opens++;
-      if (opens == 1) await gate.future;
-      return remote;
+      if (opens > 1) return remote;
+      await gate.future;
+      return replaced;
     });
     container = makeContainer(
       VaultRegistry(
@@ -371,10 +375,13 @@ void main() {
     container.listen(openVaultProvider, (_, _) {});
     await container.read(openVaultProvider.future);
     expect(opens, 2);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    final pulls = remote.calls.where((c) => c == 'listTree').length;
+    await pullLanded();
 
-    expect(pulls, 1, reason: 'the replaced open pulled with a scheduler of its own');
+    expect(
+      replaced.calls,
+      isEmpty,
+      reason: 'the replaced open pulled with a scheduler of its own',
+    );
   });
 
   test('switching to a local vault clears the sync status', () async {
@@ -470,8 +477,10 @@ void main() {
     expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
   });
 
-  test('removing the open remote vault pushes an edit still waiting to be '
-      'saved, and nothing writes into its private area afterwards', () async {
+  /// Opens the remote vault `r` (beside a local `a`) with the real
+  /// [Vaults] notifier, saves one period, and returns the repository and
+  /// that period as read back.
+  Future<(PeriodRepository, Period)> openRemoteWithPeriod() async {
     container = makeContainerWithRealVaults(
       VaultRegistry(
         lastSelectedVaultId: 'r',
@@ -489,36 +498,53 @@ void main() {
         lastModified: DateTime(2026, 9, 1),
       ),
     );
-    final saved = (await repo.loadAllPeriods()).single;
+    return (repo, (await repo.loadAllPeriods()).single);
+  }
+
+  Future<String> pushedContent() async {
+    final pushed = await remote.listTree();
+    expect(pushed, hasLength(1));
+    return (await remote.read(pushed.keys.single)).content;
+  }
+
+  test('removing the open remote vault pushes an edit still waiting for its '
+      'debounce', () async {
+    final (repo, saved) = await openRemoteWithPeriod();
+    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
+
+    await container.read(vaultsProvider.notifier).remove('r');
+
+    expect(await pushedContent(), contains('CZK'));
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  test('during the farewell push of a removal the vault still reads, and an '
+      'edit made then goes out too', () async {
+    final (repo, saved) = await openRemoteWithPeriod();
     // The sidebar's list, read again on every save.
     final listed = <AsyncValue<List<Period>>>[];
     container.listen(allPeriodsProvider, (_, next) => listed.add(next));
-    // Waits for its debounce when the vault is removed.
-    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
+    await container.read(allPeriodsProvider.future);
 
-    // The farewell push is slow, and the periods are read again meanwhile
-    // (a pull, a check on focus).
+    // The farewell push is slow; the periods are read again meanwhile (a
+    // pull, a check on focus), and the person edits on.
     final pushing = Completer<void>();
     remote.onListTree = () => pushing.future;
     final removing = container.read(vaultsProvider.notifier).remove('r');
     await Future<void>.delayed(const Duration(milliseconds: 100));
     reloadPeriods(container.invalidate);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await container.read(allPeriodsProvider.future);
+    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
     remote.onListTree = null;
     pushing.complete();
     await removing;
-    await Future<void>.delayed(const Duration(milliseconds: 300));
 
     expect(
       listed.where((value) => value.hasError),
       isEmpty,
       reason: 'the vault being removed still answered while it was open',
     );
-
-    final pushed = await remote.listTree();
-    expect(pushed, hasLength(1));
-    final file = pushed.keys.single;
-    expect((await remote.read(file)).content, contains('CZK'));
+    expect(await pushedContent(), contains('CZK'));
     expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
   });
 
