@@ -184,7 +184,7 @@ void main() {
   group('spending cadence hint', () {
     // The live period has about 29 days left; the typical purchase is 1,000.
     // A limit of 29,000 affords one every day, 14,500 one every other day.
-    testWidgets('a purchase every day reads "about one every 1 day"', (
+    testWidgets('a purchase every day reads "about one every day"', (
       tester,
     ) async {
       await _pumpDashboard(
@@ -195,7 +195,7 @@ void main() {
 
       expect(
         find.textContaining(
-          RegExp(r'usually \D*1,000, about one every 1 day$'),
+          RegExp(r'usually \D*1,000, about one every day$'),
         ),
         findsOneWidget,
       );
@@ -277,7 +277,7 @@ void main() {
     test('purchase cadence', () {
       expect(
         l10n.dashboardTypicalLine(amount: '€60', days: 1),
-        'usually €60, about one every 1 day',
+        'usually €60, about one every day',
       );
       expect(
         l10n.dashboardTypicalLine(amount: '€60', days: 2),

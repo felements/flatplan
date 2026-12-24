@@ -8,11 +8,14 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_cs.dart';
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_it.dart';
 import 'app_localizations_ka.dart';
 import 'app_localizations_pl.dart';
+import 'app_localizations_pt.dart';
 import 'app_localizations_ru.dart';
 import 'app_localizations_sk.dart';
+import 'app_localizations_tr.dart';
 import 'app_localizations_uk.dart';
 
 // ignore_for_file: type=lint
@@ -101,11 +104,14 @@ abstract class AppLocalizations {
     Locale('cs'),
     Locale('de'),
     Locale('en'),
+    Locale('es'),
     Locale('it'),
     Locale('ka'),
     Locale('pl'),
+    Locale('pt'),
     Locale('ru'),
     Locale('sk'),
+    Locale('tr'),
     Locale('uk'),
   ];
 
@@ -433,7 +439,7 @@ abstract class AppLocalizations {
   /// Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.
   ///
   /// In en, this message translates to:
-  /// **'usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}'**
+  /// **'usually {amount}, {days, plural, one{about one every day} other{about one every {days} days}}'**
   String dashboardTypicalLine({required String amount, required int days});
 
   /// Insight line on a category tile of the dashboard: at the pace of the previous period the category will end over its limit. The line is in the error colour.
@@ -1266,7 +1272,7 @@ abstract class AppLocalizations {
   /// **'The previous period will end the day before this start date.'**
   String get periodDialogEditPreviousEnds;
 
-  /// Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.
+  /// Warning in red in the Edit Period dialog, shown when the new start date moves the period past other periods. The move can go either way, to a later date or an earlier one, so the text must not say "after" or "later than".
   ///
   /// In en, this message translates to:
   /// **'This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.'**
@@ -2410,13 +2416,13 @@ abstract class AppLocalizations {
   /// **'User settings → Access → Personal access tokens → Generate token → Fine-grained. Under \"Group and project access\" pick the vault repository, then grant Project: Read, Branch: Read, Repository: Read and Commit: Create; add Avatar: Read to see project logos. Under the User tab grant Project: Read. Available on every tier from GitLab 19.2.'**
   String get gitlabFormFineGrainedHelp;
 
-  /// Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts.
+  /// Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts. "Legacy token" is the entry in GitLab's own "Generate token" menu: keep it as written.
   ///
   /// In en, this message translates to:
   /// **'Legacy token'**
   String get gitlabFormLegacyTitle;
 
-  /// Notes in the token help of the GitLab vault form on the legacy token. "api" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator.
+  /// Notes in the token help of the GitLab vault form on the legacy token. "Legacy" is GitLab's own name for this kind of token: keep the word, as with "fine-grained". "api" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator.
   ///
   /// In en, this message translates to:
   /// **'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.'**
@@ -2513,11 +2519,14 @@ class _AppLocalizationsDelegate
     'cs',
     'de',
     'en',
+    'es',
     'it',
     'ka',
     'pl',
+    'pt',
     'ru',
     'sk',
+    'tr',
     'uk',
   ].contains(locale.languageCode);
 
@@ -2534,16 +2543,22 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
     case 'it':
       return AppLocalizationsIt();
     case 'ka':
       return AppLocalizationsKa();
     case 'pl':
       return AppLocalizationsPl();
+    case 'pt':
+      return AppLocalizationsPt();
     case 'ru':
       return AppLocalizationsRu();
     case 'sk':
       return AppLocalizationsSk();
+    case 'tr':
+      return AppLocalizationsTr();
     case 'uk':
       return AppLocalizationsUk();
   }

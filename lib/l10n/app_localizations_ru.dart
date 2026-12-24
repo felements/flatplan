@@ -867,7 +867,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String periodDialogEditMovesPast({required String names}) {
-    return 'Период будет начинаться позже, чем $names. Периоды идут в порядке дат начала, поэтому порядок в боковой панели и текущий период могут измениться.';
+    return 'Период сменит место относительно других: $names. Периоды идут в порядке дат начала, поэтому порядок в боковой панели и текущий период могут измениться.';
   }
 
   @override
@@ -1535,7 +1535,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get connectLegacyTokenWithoutApi =>
-      'Этому устаревшему токену нужна область доступа «api». Создайте новый токен с этой областью или токен типа fine-grained с правами, перечисленными ниже.';
+      'Этому токену типа legacy нужна область доступа «api». Создайте новый токен с этой областью или токен типа fine-grained с правами, перечисленными ниже.';
 
   @override
   String connectNoGiteaApi({required String address}) {
@@ -1741,11 +1741,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'User settings → Access → Personal access tokens → Generate token → Fine-grained. В разделе «Group and project access» выберите репозиторий хранилища, затем выдайте права Project: Read, Branch: Read, Repository: Read и Commit: Create; добавьте Avatar: Read, чтобы видеть логотипы проектов. На вкладке User выдайте Project: Read. Доступно на всех тарифах начиная с GitLab 19.2.';
 
   @override
-  String get gitlabFormLegacyTitle => 'Устаревший токен';
+  String get gitlabFormLegacyTitle => 'Legacy token';
 
   @override
   String get gitlabFormLegacyHelp =>
-      'Область доступа «api». Нужен на серверах с GitLab старше 18.10. Администраторы могут запретить устаревшие токены после заданной ими даты; тогда GitLab отвечает списком прав fine-grained, которые нужно использовать вместо них.';
+      'Область доступа «api». Нужен на серверах с GitLab старше 18.10. Администраторы могут запретить токены типа legacy после заданной ими даты; тогда GitLab отвечает списком прав fine-grained, которые нужно использовать вместо них.';
 
   @override
   String get giteaFormServerUrl => 'URL сервера';

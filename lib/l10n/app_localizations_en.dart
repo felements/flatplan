@@ -231,7 +231,7 @@ class AppLocalizationsEn extends AppLocalizations {
       days,
       locale: localeName,
       other: 'about one every $days days',
-      one: 'about one every $days day',
+      one: 'about one every day',
     );
     return 'usually $amount, $_temp0';
   }
