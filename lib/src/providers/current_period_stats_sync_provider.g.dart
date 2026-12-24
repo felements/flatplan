@@ -72,4 +72,4 @@ final class CurrentPeriodStatsSyncProvider
 }
 
 String _$currentPeriodStatsSyncHash() =>
-    r'2eee561769e88012160486545d92b80cf7e52c00';
+    r'74e3b0f6659cae3b3ab884962490d98ce9dbb581';

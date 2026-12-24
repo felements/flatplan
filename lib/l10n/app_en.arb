@@ -378,7 +378,7 @@
     "description": "Heading of the dashboard's section of income categories; the received and planned totals of the section sit at its right."
   },
 
-  "dashboardTypicalLine": "usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}",
+  "dashboardTypicalLine": "usually {amount}, {days, plural, one{about one every day} other{about one every {days} days}}",
   "@dashboardTypicalLine": {
     "description": "Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.",
     "placeholders": {
@@ -851,6 +851,18 @@
   "commonAdd": "Add",
   "@commonAdd": {
     "description": "Label of the button that confirms a dialog that creates an item, such as a category or a planned expense."
+  },
+
+  "commonAmountInvalid": "Enter a number, e.g. {example}",
+  "@commonAmountInvalid": {
+    "description": "Error under an amount field (a category's limit or threshold, a planned or recorded payment) while its text is no number, such as \"abc\" or \"1.2.3\".",
+    "placeholders": {
+      "example": {
+        "type": "String",
+        "description": "A sample amount written the way the language groups digits and marks decimals, without a currency.",
+        "example": "1,234.50"
+      }
+    }
   },
 
   "commonLoadError": "Error: {detail}",
@@ -1738,7 +1750,7 @@
 
   "periodDialogEditMovesPast": "This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.",
   "@periodDialogEditMovesPast": {
-    "description": "Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.",
+    "description": "Warning in red in the Edit Period dialog, shown when the new start date moves the period past other periods. The move can go either way, to a later date or an earlier one, so the text must not say \"after\" or \"later than\".",
     "placeholders": {
       "names": {
         "type": "String",
@@ -3207,12 +3219,12 @@
 
   "gitlabFormLegacyTitle": "Legacy token",
   "@gitlabFormLegacyTitle": {
-    "description": "Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts."
+    "description": "Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts. \"Legacy token\" is the entry in GitLab's own \"Generate token\" menu: keep it as written."
   },
 
   "gitlabFormLegacyHelp": "Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.",
   "@gitlabFormLegacyHelp": {
-    "description": "Notes in the token help of the GitLab vault form on the legacy token. \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator."
+    "description": "Notes in the token help of the GitLab vault form on the legacy token. \"Legacy\" is GitLab's own name for this kind of token: keep the word, as with \"fine-grained\". \"api\" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator."
   },
 
   "giteaFormServerUrl": "Server URL",
@@ -3277,6 +3289,494 @@
     "description": "Steps in the token help of the GitHub vault form for finishing the token on GitHub's page, which the \"Create a token on GitHub\" button opens. The names of the page's sections, choices and buttons (\"Repository access\", \"Only select repositories\", \"Contents: Read and write\", \"No expiration\", \"Generate token\") are the labels on GitHub's own page: keep them as written, in quotes. \"GitHub\" is a brand name."
   },
 
+  "syncProblemS3KeyUnknown": "The S3 server does not know the access key {accessKeyId}. Replace it in the vault settings.",
+  "@syncProblemS3KeyUnknown": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. An S3 vault's server does not know its access key ID (deleted or mistyped). S3 is a product name: keep it as written.",
+    "placeholders": {
+      "accessKeyId": {
+        "type": "String",
+        "description": "The access key ID, as the user typed it.",
+        "example": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  },
+
+  "syncProblemS3SignatureMismatch": "The S3 server did not accept the signature of the access key {accessKeyId}: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.",
+  "@syncProblemS3SignatureMismatch": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.",
+    "placeholders": {
+      "accessKeyId": {
+        "type": "String",
+        "description": "The access key ID, as the user typed it.",
+        "example": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  },
+
+  "syncProblemS3AccessDenied": "{operation, select, list{The access key may not list {location}. Give it that permission, or check the key in the vault settings.} read{The access key may not read {location}. Give it that permission, or check the key in the vault settings.} write{The access key may not write {location}. Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location}. Give it that permission, or check the key in the vault settings.}}",
+  "@syncProblemS3AccessDenied": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. \"list\" is reading which files a folder holds; \"other\" is deleting a file.",
+    "placeholders": {
+      "operation": {
+        "type": "String",
+        "description": "What was refused: list, read, write, or anything else for delete. Not shown.",
+        "example": "write"
+      },
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file or folder, as bucket/path.",
+        "example": "family-budget/budget/2026-09-september.yaml"
+      }
+    }
+  },
+
+  "syncProblemS3AccessDeniedDetail": "{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or check the key in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or check the key in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or check the key in the vault settings.}}",
+  "@syncProblemS3AccessDeniedDetail": {
+    "description": "Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.",
+    "placeholders": {
+      "operation": {
+        "type": "String",
+        "description": "What was refused: list, read, write, or anything else for delete. Not shown.",
+        "example": "write"
+      },
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file or folder, as bucket/path.",
+        "example": "family-budget/budget/2026-09-september.yaml"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The server's own message, untranslated.",
+        "example": "Forbidden: Operation is not allowed for this key."
+      }
+    }
+  },
+
+  "syncProblemS3BucketMissing": "Bucket {bucket} was not found. It may have been deleted, or the access key cannot see it.",
+  "@syncProblemS3BucketMissing": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. A bucket is S3's name for a storage container.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket name.",
+        "example": "family-budget"
+      }
+    }
+  },
+
+  "syncProblemS3WrongRegion": "Bucket {bucket} is in region {region}. Create a new vault with that region and its endpoint.",
+  "@syncProblemS3WrongRegion": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket name.",
+        "example": "family-budget"
+      },
+      "region": {
+        "type": "String",
+        "description": "The region the server named, as it named it.",
+        "example": "eu-central-1"
+      }
+    }
+  },
+
+  "syncProblemS3WrongRegionUnnamed": "The server sends bucket {bucket} to another address. Check the endpoint and region, and create a new vault with the right ones.",
+  "@syncProblemS3WrongRegionUnnamed": {
+    "description": "Sync problem, shown like syncProblemS3WrongRegion, when the server redirected without naming the region.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket name.",
+        "example": "family-budget"
+      }
+    }
+  },
+
+  "syncProblemS3ClockSkewed": "{host} refused the request because this device's clock is wrong. Correct the date and time, then sync again.",
+  "@syncProblemS3ClockSkewed": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. S3 servers check the time inside every request.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The server's host name.",
+        "example": "s3.eu-central-1.amazonaws.com"
+      }
+    }
+  },
+
+  "syncProblemS3PartialListing": "The server listed {location} only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.",
+  "@syncProblemS3PartialListing": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the folder, as bucket/folder.",
+        "example": "family-budget/budget"
+      }
+    }
+  },
+
+  "syncProblemS3FolderMarkerMissing": "The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder's files, then create a new vault for the folder.",
+  "@syncProblemS3FolderMarkerMissing": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. \".flatplan-vault\" is a file name and FlatPlan the app's name: keep both as written.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the folder, as bucket/folder.",
+        "example": "family-budget/budget"
+      }
+    }
+  },
+
+  "syncProblemS3FolderMarkerReplaced": "{location} now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.",
+  "@syncProblemS3FolderMarkerReplaced": {
+    "description": "Sync problem, shown like syncProblemS3FolderMarkerMissing, when the marker file is there but was made for another vault. \".flatplan-vault\" is a file name and FlatPlan the app's name: keep both as written.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the folder, as bucket/folder.",
+        "example": "family-budget/budget"
+      }
+    }
+  },
+
+  "syncProblemS3ObjectTooLarge": "{location} is {megabytes} MB, larger than any file FlatPlan writes. Move it out of the vault's folder.",
+  "@syncProblemS3ObjectTooLarge": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. A file someone else put into an S3 vault's folder is too large to be a budget file, so sync stops until it is moved. MB is megabytes.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file, as bucket/path.",
+        "example": "family-budget/budget/photos.zip"
+      },
+      "megabytes": {
+        "type": "int",
+        "description": "The file's size in megabytes, rounded up.",
+        "example": "12"
+      }
+    }
+  },
+
+  "syncProblemS3ObjectNotText": "{location} is not a text file, so it cannot be a budget file. Move it out of the vault's folder.",
+  "@syncProblemS3ObjectNotText": {
+    "description": "Sync problem, shown like syncProblemS3ObjectTooLarge, for a file in the vault's folder that is not text (an image, an archive).",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file, as bucket/path.",
+        "example": "family-budget/budget/receipt.jpg"
+      }
+    }
+  },
+
+  "syncProblemS3UnexpectedAnswer": "{fault, select, notAListing{The server answered with {value} instead of the folder's listing. Check the endpoint and addressing.} otherBucket{The server listed bucket {value} instead of this vault's. Check the endpoint and addressing.} otherPrefix{The server listed another folder ({value}) than the one asked for.} noTruncationFlag{The server's listing does not say whether more of it follows.} entryIncomplete{The server's listing has a file without a name, version or size.} subfolderIncomplete{The server's listing has a subfolder without a name.} keyOutsideFolder{The server's listing holds {value}, which is outside the folder.} probeObjectExists{The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.} other{The server's answer cannot be read.}} FlatPlan does not sync with an answer it cannot trust.",
+  "@syncProblemS3UnexpectedAnswer": {
+    "description": "Sync problem, and an error under the S3 connect form: the S3 server answered something that is not the listing or the result FlatPlan asked for, so reading it could make the folder look empty. A listing is the server's list of the files in the folder. Shown after \"Sync failed:\" in the vault list.",
+    "placeholders": {
+      "fault": {
+        "type": "String",
+        "description": "What is wrong with the answer; selects the sentence."
+      },
+      "value": {
+        "type": "String",
+        "description": "The server's own word the sentence quotes: a document name, a bucket, a folder or a file. Untranslated.",
+        "example": "ListAllMyBucketsResult"
+      }
+    }
+  },
+
+  "connectS3FieldMissing": "{field, select, endpoint{Enter the endpoint first.} region{Enter the region first.} bucket{Enter the bucket name first.} accessKeyId{Enter the access key ID first.} secretAccessKey{Enter the secret access key first.} other{Fill in every field first.}}",
+  "@connectS3FieldMissing": {
+    "description": "Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: \"Endpoint\", \"Region\", \"Bucket\", \"Access key ID\", \"Secret access key\". \"Endpoint\" is the address of the S3 server, \"bucket\" the S3 word for the storage container, an \"access key ID\" and a \"secret access key\" the two halves of an S3 key, as the storage services name them.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "Which field is empty. The cases are chosen by the app; other covers the folder, which may be empty and never shows this.",
+        "example": "bucket"
+      }
+    }
+  },
+
+  "connectS3FieldInvalid": "{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits, dots, dashes and underscores, like eu-west-3.} bucket{A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}",
+  "@connectS3FieldInvalid": {
+    "description": "Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in \". or ..\" are the folder names meaning \"this folder\" and \"the parent folder\": keep them.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "Which field is wrong. The cases are chosen by the app; other covers the secret key, which never shows this.",
+        "example": "endpoint"
+      }
+    }
+  },
+
+  "connectS3VirtualHostUnsuitable": "{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server's host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server's https certificate. Choose path style.}}",
+  "@connectS3VirtualHostUnsuitable": {
+    "description": "Error under the S3 connect form when the chosen addressing cannot reach this bucket. \"Virtual-hosted style\" and \"path style\" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Why it cannot: ipOrLocalhost, capitals, or other for a bucket name with dots over https. The cases are chosen by the app.",
+        "example": "ipOrLocalhost"
+      }
+    }
+  },
+
+  "connectS3KeyRejected": "{reason, select, unknownKey{The server does not know the access key ID {accessKeyId}. Check it and try again.} other{The server did not accept the signature: the secret access key does not belong to {accessKeyId}, or a proxy changes the requests. Check it and try again.}}",
+  "@connectS3KeyRejected": {
+    "description": "Error under the S3 connect form when the server refused the key the user typed.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "unknownKey when the server does not know the key ID; other when the secret key does not match it. The cases are chosen by the app.",
+        "example": "unknownKey"
+      },
+      "accessKeyId": {
+        "type": "String",
+        "description": "The access key ID, as typed.",
+        "example": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  },
+
+  "connectS3TlsTryHttp": "A secure connection to {host} failed ({detail}). If the server does not use https, type the endpoint with http:// in front.",
+  "@connectS3TlsTryHttp": {
+    "description": "Error under the S3 connect form when the endpoint was typed without https:// or http://, the app tried https, and the secure connection failed. http:// is what the user types: keep it as written.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The server's host name.",
+        "example": "192.168.1.20"
+      },
+      "detail": {
+        "type": "String",
+        "description": "The system's own message about the failure; it is not translated.",
+        "example": "WRONG_VERSION_NUMBER"
+      }
+    }
+  },
+
+  "connectS3KeyReadOnly": "This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.",
+  "@connectS3KeyReadOnly": {
+    "description": "Error under the S3 connect form when a test showed that the key may list the folder but not write to it. \"Object\" is the S3 word for a stored file."
+  },
+
+  "connectS3KeyReadOnlyDetail": "This key can read the folder but not write to it ({detail}). Give it permission to write and delete objects in the folder, or use another key.",
+  "@connectS3KeyReadOnlyDetail": {
+    "description": "Same as connectS3KeyReadOnly, with the server's own message.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The server's own message; it is not translated.",
+        "example": "Access Denied."
+      }
+    }
+  },
+
+  "connectS3KeyCannotDelete": "This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.",
+  "@connectS3KeyCannotDelete": {
+    "description": "Error under the S3 connect form when a test showed that the key may write objects but not delete them. .flatplan-probe is the start of a file name: keep it as written."
+  },
+
+  "connectS3KeyCannotDeleteDetail": "This key can write to the folder but not delete from it ({detail}), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.",
+  "@connectS3KeyCannotDeleteDetail": {
+    "description": "Same as connectS3KeyCannotDelete, with the server's own message.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The server's own message; it is not translated.",
+        "example": "Access Denied."
+      }
+    }
+  },
+
+  "connectS3MarkerUnreadable": "This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “{detail}”). Use another folder.",
+  "@connectS3MarkerUnreadable": {
+    "description": "Error under the S3 connect form when the folder holds a file named .flatplan-vault whose content is not the identifier FlatPlan writes there. .flatplan-vault is a file name: keep it as written.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The start of what the file holds; it is not translated.",
+        "example": "hello"
+      }
+    }
+  },
+
+  "connectS3OtherVault": "This key reaches a different folder than the vault's: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault's bucket.",
+  "@connectS3OtherVault": {
+    "description": "Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written."
+  },
+
+  "connectS3WrongRegion": "Bucket {bucket} is in region {region}. Enter that region, and that region's endpoint if the provider has one per region.",
+  "@connectS3WrongRegion": {
+    "description": "Error under the S3 connect form when the bucket is in another region than the one typed in the Region field. The form can still change it.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket's name, as typed.",
+        "example": "family-budget"
+      },
+      "region": {
+        "type": "String",
+        "description": "The region the server named, untranslated.",
+        "example": "eu-west-3"
+      }
+    }
+  },
+
+  "connectS3WrongRegionUnnamed": "The server sends bucket {bucket} to another address. Check the endpoint and the region.",
+  "@connectS3WrongRegionUnnamed": {
+    "description": "Error under the S3 connect form when the server redirects the bucket elsewhere without naming the region.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket's name, as typed.",
+        "example": "family-budget"
+      }
+    }
+  },
+
+  "vaultKindS3": "S3-compatible storage",
+  "@vaultKindS3": {
+    "description": "The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written."
+  },
+
+  "s3FormEndpoint": "Endpoint",
+  "@s3FormEndpoint": {
+    "description": "Label of the S3 form's field for the address of the storage service, such as https://s3.eu-central-1.amazonaws.com. \"Endpoint\" is the word the storage services use for it."
+  },
+
+  "s3FormRegion": "Region",
+  "@s3FormRegion": {
+    "description": "Label of the S3 form's field for the storage region, such as eu-central-1, as the storage services call it."
+  },
+
+  "s3FormAddressing": "Addressing",
+  "@s3FormAddressing": {
+    "description": "Label of the S3 form's choice of how the bucket appears in each request's address: after the endpoint, or in front of its host name."
+  },
+
+  "s3FormAddressingPath": "Path style (endpoint/bucket)",
+  "@s3FormAddressingPath": {
+    "description": "One choice of the S3 form's Addressing field: the bucket name follows the endpoint in the address. \"endpoint/bucket\" shows the shape: translate the two words, keep the slash."
+  },
+
+  "s3FormAddressingVirtualHost": "Virtual-hosted style (bucket.endpoint)",
+  "@s3FormAddressingVirtualHost": {
+    "description": "One choice of the S3 form's Addressing field: the bucket name comes in front of the endpoint's host name. \"bucket.endpoint\" shows the shape: translate the two words, keep the dot."
+  },
+
+  "s3FormBucket": "Bucket",
+  "@s3FormBucket": {
+    "description": "Label of the S3 form's field for the bucket name: the storage container a vault's folder is in, as the storage services call it."
+  },
+
+  "s3FormFolderHelper": "Empty means the whole bucket.",
+  "@s3FormFolderHelper": {
+    "description": "Helper under the S3 form's Folder field: an empty folder keeps the vault's files at the top of the bucket."
+  },
+
+  "s3FormAccessKeyId": "Access key ID",
+  "@s3FormAccessKeyId": {
+    "description": "Label of the S3 form's field for the public half of an S3 key, as the storage services name it."
+  },
+
+  "s3FormSecretAccessKey": "Secret access key",
+  "@s3FormSecretAccessKey": {
+    "description": "Label of the S3 form's field for the secret half of an S3 key, as the storage services name it. The app keeps it in the system's keychain."
+  },
+
+  "s3FormHelpTitle": "Where to find these",
+  "@s3FormHelpTitle": {
+    "description": "Title of the S3 form's expandable help about the endpoint, the region and the key on each storage service."
+  },
+
+  "s3FormHelpAws": "Amazon S3: the endpoint of the bucket's region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user's access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder's objects. Nothing else is needed.",
+  "@s3FormHelpAws": {
+    "description": "Help paragraph of the S3 form. IAM, s3:ListBucket, s3:GetObject, s3:PutObject and s3:DeleteObject are names on Amazon's own pages: keep them as written. The address is an example: keep it."
+  },
+
+  "s3FormHelpR2": "Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.",
+  "@s3FormHelpR2": {
+    "description": "Help paragraph of the S3 form. \"auto\" is what the user types: keep it. \"Object Read & Write\" is the label on Cloudflare's own page: keep it as written. Translate \"account ID\" inside the address."
+  },
+
+  "s3FormHelpB2": "Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket's page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.",
+  "@s3FormHelpB2": {
+    "description": "Help paragraph of the S3 form. Translate \"region\" inside the address."
+  },
+
+  "s3FormHelpSelfHosted": "Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.",
+  "@s3FormHelpSelfHosted": {
+    "description": "Help paragraph of the S3 form. Garage, SeaweedFS and MinIO are product names: keep them as written. \"Path style\" is one choice of the form's Addressing field: use the same words."
+  },
+
+  "s3FormHelpLifecycle": "Never let a lifecycle rule expire the folder's files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.",
+  "@s3FormHelpLifecycle": {
+    "description": "Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time."
+  },
+
+  "s3FormOtherFiles": "{count, plural, one{The folder also holds {count} other file, which will be synced too.} other{The folder also holds {count} other files, which will be synced too.}}",
+  "@s3FormOtherFiles": {
+    "description": "Line under the S3 form's folder check once connected: files in the folder that are not period files, which the vault will still copy to every device.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many such files.",
+        "example": "2"
+      }
+    }
+  },
+
+  "s3ConditionsUnchecked": "This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.",
+  "@s3ConditionsUnchecked": {
+    "description": "Notice under an S3 vault in the vault list, and line on the S3 form before Create, when the server does not support the checks that stop two devices from overwriting each other's changes made in the same second."
+  },
+
+  "s3FormKeyStored": "Key stored",
+  "@s3FormKeyStored": {
+    "description": "Line on an S3 vault's settings: its secret access key is in the system's keychain."
+  },
+
+  "s3FormReplaceKey": "Replace key",
+  "@s3FormReplaceKey": {
+    "description": "Button on an S3 vault's settings that shows the fields for a new access key ID and secret access key."
+  },
+
+  "s3FormChangeLocationHint": "To use a different bucket or folder, create a new vault.",
+  "@s3FormChangeLocationHint": {
+    "description": "Hint under the read-only location of an S3 vault's settings."
+  },
+
+  "s3FormLocationDetail": "Region {region} · {addressing, select, path{path style} other{virtual-hosted style}}",
+  "@s3FormLocationDetail": {
+    "description": "Second line of an S3 vault's read-only location in its settings. \"path style\" and \"virtual-hosted style\" are the choices of the form's Addressing field: use the same words.",
+    "placeholders": {
+      "region": {
+        "type": "String",
+        "description": "The region, as typed.",
+        "example": "eu-central-1"
+      },
+      "addressing": {
+        "type": "String",
+        "description": "path, or other for virtual-hosted style. The cases are chosen by the app.",
+        "example": "path"
+      }
+    }
+  },
+
+  "s3FormStoredKeyUnreadable": "Could not read the stored key: {detail}",
+  "@s3FormStoredKeyUnreadable": {
+    "description": "Error on an S3 vault's settings when the system keychain could not give back the secret access key.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The keychain's own message; it is not translated.",
+        "example": "PlatformException(…)"
+      }
+    }
+  },
+
   "wizardStepOf": "Step {number} of {count}: {label}",
   "@wizardStepOf": {
     "description": "Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.",
@@ -3297,5 +3797,343 @@
         "example": "Repository"
       }
     }
+  },
+
+  "syncProblemWebDavAuthRejected": "The server rejected the user name or app password. Replace them in the vault settings.",
+  "@syncProblemWebDavAuthRejected": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server answered 401: the user name or app password is wrong or was revoked. \"App password\" is the password Nextcloud creates for one app (Personal settings → Security)."
+  },
+
+  "syncProblemWebDavFolderMissing": "The folder {folder} is not on the server. If it is on a disk that is not mounted, mount the disk.",
+  "@syncProblemWebDavFolderMissing": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The vault's folder is gone from the server. It can be a disk of the server that is not mounted right now.",
+    "placeholders": {
+      "folder": {
+        "type": "String",
+        "description": "The folder as the vault list names it: the server's host name, a middle dot, and the folder's path.",
+        "example": "cloud.example.com · Budget"
+      }
+    }
+  },
+
+  "syncProblemWebDavMarkerMissing": "The folder no longer holds this vault's marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault's settings and check the folder; do not remove the vault, it holds the changes not yet synced.",
+  "@syncProblemWebDavMarkerMissing": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back, or until the user chooses \"Use this folder for this vault\" in the vault's settings. Removing the vault would lose the changes made since sync stopped.",
+    "placeholders": {
+      "marker": {
+        "type": "String",
+        "description": "The marker file's name, as it is on the server.",
+        "example": ".flatplan-vault-3f9a0c41d2b7e855"
+      }
+    }
+  },
+
+  "syncProblemWebDavVersionMissing": "The server gave no version (ETag) for {name}, so FlatPlan cannot sync it safely.",
+  "@syncProblemWebDavVersionMissing": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server listed a file without its version tag (\"ETag\" is the protocol's word; keep it in parentheses, untranslated).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "2026-05-may.yaml"
+      }
+    }
+  },
+
+  "syncProblemWebDavFileUnusable": "{reason, select, notText{{name} is not a text file. Move it out of the vault folder.} tooLarge{{name} is larger than 4 MB. Move it out of the vault folder.} other{FlatPlan cannot store a file named {name}. Rename it on the server.}}",
+  "@syncProblemWebDavFileUnusable": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. A file in the vault folder that FlatPlan cannot sync. notText: its content is not text (a photo, say). tooLarge: it is larger than 4 megabytes. other: its name has a character FlatPlan's files cannot have (a backslash).",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Why the file cannot be synced: notText, tooLarge or another value.",
+        "example": "notText"
+      },
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "photo.jpg"
+      }
+    }
+  },
+
+  "syncProblemWebDavWriteRefused": "The server refused to change files in this folder (HTTP {status}). Check that the account may write there.",
+  "@syncProblemWebDavWriteRefused": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server let FlatPlan read the folder but refused to write or delete a file.",
+    "placeholders": {
+      "status": {
+        "type": "int",
+        "description": "The HTTP status code of the answer.",
+        "example": "403"
+      }
+    }
+  },
+
+  "syncProblemWebDavStorageFull": "The server has no space left for this folder.",
+  "@syncProblemWebDavStorageFull": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server answered 507 Insufficient Storage: the account's quota or the disk is full."
+  },
+
+  "connectWebDavAddressMissing": "Enter the folder address first.",
+  "@connectWebDavAddressMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the folder address field empty."
+  },
+
+  "connectWebDavUserMissing": "Enter the user name.",
+  "@connectWebDavUserMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the user name field empty."
+  },
+
+  "connectWebDavPasswordMissing": "Enter the app password.",
+  "@connectWebDavPasswordMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the app password field empty."
+  },
+
+  "connectWebDavAddressInvalid": "This is not a folder address. Start it with https:// and the server's name.",
+  "@connectWebDavAddressInvalid": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The address field holds something that is not a web address. \"https://\" is typed as is."
+  },
+
+  "connectWebDavCredentialsRejected": "The server rejected this user name or app password. Check them and try again.",
+  "@connectWebDavCredentialsRejected": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The server answered 401."
+  },
+
+  "connectWebDavNotWebDav": "No WebDAV folder answers at {address}. Check the address.",
+  "@connectWebDavNotWebDav": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The address answers, but not as a WebDAV folder (a web page, say). \"WebDAV\" is the protocol's name.",
+    "placeholders": {
+      "address": {
+        "type": "String",
+        "description": "The address as typed, normalised.",
+        "example": "https://cloud.example.com/Budget/"
+      }
+    }
+  },
+
+  "connectWebDavRedirects": "This address redirects to {location}.",
+  "@connectWebDavRedirects": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The server sends the app on to another address. When it is on the same server, a \"Use this address\" button follows.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The address the server redirects to.",
+        "example": "https://cloud.example.com/remote.php/dav/files/alice/Budget/"
+      }
+    }
+  },
+
+  "connectWebDavUseAddress": "Use this address",
+  "@connectWebDavUseAddress": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button after the redirect error: connects to the address the server redirects to."
+  },
+
+  "connectWebDavReadOnly": "This account can read the folder but not change files in it.",
+  "@connectWebDavReadOnly": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. The write test was refused: the account may only read."
+  },
+
+  "connectWebDavUnsafe": "{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} hidesDotFiles{The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}",
+  "@connectWebDavUnsafe": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. While connecting, FlatPlan writes two hidden test files to check that the server protects files from being overwritten by another device; the server failed one check. Each case names what it did wrong. \"ETags\" is the protocol's word for file versions; keep it in parentheses, untranslated. \"FlatPlan cannot sync with this server safely.\" ends every case.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "Which check failed: ignoresIfNoneMatch, ignoresIfMatch, hidesDotFiles, noVersions, weakVersions, tagsDiffer or another value.",
+        "example": "ignoresIfMatch"
+      }
+    }
+  },
+
+  "connectWebDavParentMissing": "The folder {parent} does not exist either. Check the address.",
+  "@connectWebDavParentMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. \"Create folder\" was pressed, but the folder that would hold the new one is missing too. FlatPlan creates one folder level only.",
+    "placeholders": {
+      "parent": {
+        "type": "String",
+        "description": "The missing parent folder: the server's host name, a middle dot, and the folder's path.",
+        "example": "cloud.example.com · Budget"
+      }
+    }
+  },
+
+  "connectWebDavMarkerMissing": "This folder does not hold this vault's marker file. Use the account the vault was created with.",
+  "@connectWebDavMarkerMissing": {
+    "description": "Error under the sign-in fields of the WebDAV vault form. In the vault's settings, a new user name was signed in, but the folder it reaches does not hold the vault's hidden marker file, so it is another account's folder."
+  },
+
+  "webDavFormAddress": "Folder address",
+  "@webDavFormAddress": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the folder's WebDAV address."
+  },
+
+  "webDavFormAddressHelpTitle": "Where to find the address",
+  "@webDavFormAddressHelpTitle": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the folder address field."
+  },
+
+  "webDavFormAddressHelp": "In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder's name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder's full WebDAV address.",
+  "@webDavFormAddressHelp": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the folder address field. \"Files settings\" and \"WebDAV URL\" are labels in Nextcloud's own web page: keep them as written, in quotes. The example path is typed as is. \"Nextcloud\" is a brand name."
+  },
+
+  "webDavFormUserName": "User name",
+  "@webDavFormUserName": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the account's login name."
+  },
+
+  "webDavFormPassword": "App password",
+  "@webDavFormPassword": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the password. On Nextcloud it is an app password: a separate password created for one app."
+  },
+
+  "webDavFormPasswordHelpTitle": "How to create an app password",
+  "@webDavFormPasswordHelpTitle": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the app password field."
+  },
+
+  "webDavFormPasswordHelp": "In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.",
+  "@webDavFormPasswordHelp": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the app password field. \"Devices & sessions\" and \"Create new app password\" are labels in Nextcloud's own web page: keep them as written, in quotes. \"Nextcloud\" is a brand name."
+  },
+
+  "webDavFormStepSignIn": "Sign in",
+  "@webDavFormStepSignIn": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the first step of the wizard for a new WebDAV vault: the address, user name and password."
+  },
+
+  "webDavFormStepVault": "Vault",
+  "@webDavFormStepVault": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the second step of the wizard for a new WebDAV vault: what the folder holds, and the vault's name."
+  },
+
+  "webDavFormSignedIn": "signed in",
+  "@webDavFormSignedIn": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Ends the summary line of the finished sign-in step, after the server's name and the folder (\"cloud.example.com · Budget · signed in\"). Lowercase in English because it follows a middle dot."
+  },
+
+  "webDavFolderPeriodFiles": "{count, plural, one{{count} period file found} other{{count} period files found}}",
+  "@webDavFolderPeriodFiles": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds period files (one file per budget period). The number decides the plural.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of period files in the folder.",
+        "example": "2"
+      }
+    }
+  },
+
+  "webDavFolderOtherFiles": "{count, plural, one{{count} other .yaml or .md file, which will be synced too} other{{count} other .yaml or .md files, which will be synced too}}",
+  "@webDavFolderOtherFiles": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file, kept copies from a conflict, or notes of the user's own. FlatPlan copies them to the app too. Keep '.yaml' and '.md' as they are. The number decides the plural.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "The number of other files in the folder.",
+        "example": "3"
+      }
+    }
+  },
+
+  "webDavFolderEmpty": "This folder is empty.",
+  "@webDavFolderEmpty": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds no files yet."
+  },
+
+  "webDavFolderMissing": "This folder does not exist yet.",
+  "@webDavFolderMissing": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the address points at a folder that is not on the server. A \"Create folder\" button follows."
+  },
+
+  "webDavFormCreateFolder": "Create folder",
+  "@webDavFormCreateFolder": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button that creates the missing folder on the server."
+  },
+
+  "webDavFormProbeLeftover": "{count, plural, one{FlatPlan could not remove its test file {names}. You can delete it.} other{FlatPlan could not remove its test files {names}. You can delete them.}}",
+  "@webDavFormProbeLeftover": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Warning after connecting: FlatPlan writes two hidden test files to check the server, and one or both could not be removed. They harm nothing. The number decides the plural.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many test files were left: 1 or 2.",
+        "example": "1"
+      },
+      "names": {
+        "type": "String",
+        "description": "The test files' names, separated by commas.",
+        "example": ".flatplan-check-1a2b3c4d-a"
+      }
+    }
+  },
+
+  "webDavFormPasswordStored": "The app password is stored.",
+  "@webDavFormPasswordStored": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line in the vault's settings: the password is kept in the system's secure storage."
+  },
+
+  "webDavFormReplacePassword": "Replace password",
+  "@webDavFormReplacePassword": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that shows the user name and password fields again."
+  },
+
+  "webDavFormPasswordUnreadable": "The stored password could not be read: {detail}",
+  "@webDavFormPasswordUnreadable": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Error in the vault's settings when the system's secure storage would not give the password back.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The system's own message, untranslated.",
+        "example": "The keyring is locked"
+      }
+    }
+  },
+
+  "webDavFormChangeLocationHint": "To use a different folder, create a new vault.",
+  "@webDavFormChangeLocationHint": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Hint under the read-only folder address in the vault's settings."
+  },
+
+  "syncProblemWebDavVersionsWeak": "The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later.",
+  "@syncProblemWebDavVersionsWeak": {
+    "description": "Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The server marks the file's version tag as provisional (\"weak\") even after waiting, so FlatPlan cannot safely change the file now. It retries on its own.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The file's name in the vault folder.",
+        "example": "2026-05-may.yaml"
+      }
+    }
+  },
+
+  "webDavFormCheckFolder": "Check folder",
+  "@webDavFormCheckFolder": {
+    "description": "WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that looks at the vault's folder on the server and says whether it still holds the vault's marker file."
+  },
+
+  "webDavFormMarkerFound": "The folder holds this vault's marker file.",
+  "@webDavFormMarkerFound": {
+    "description": "WebDAV vault form. Result of \"Check folder\": the folder is the vault's folder (it holds the small hidden marker file FlatPlan made when the vault was created)."
+  },
+
+  "webDavFormMarkerMissing": "The folder does not hold this vault's marker file.",
+  "@webDavFormMarkerMissing": {
+    "description": "WebDAV vault form. Result of \"Check folder\", or of signing in with another user name: the folder answers but lacks the vault's hidden marker file, so it may be another folder than the vault's (an empty mount point, a folder made again, another account's folder). What the folder holds follows, then the \"Use this folder for this vault\" button."
+  },
+
+  "webDavFormUseFolder": "Use this folder for this vault",
+  "@webDavFormUseFolder": {
+    "description": "WebDAV vault form. Button shown when the folder lacks the vault's marker file: makes this folder the vault's folder again."
+  },
+
+  "webDavFormUseFolderHint": "FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.",
+  "@webDavFormUseFolderHint": {
+    "description": "WebDAV vault form. Explains the \"Use this folder for this vault\" button: nothing is deleted; every file is compared again."
+  },
+
+  "webDavFormFolderTaken": "Saving makes this folder the vault's folder again.",
+  "@webDavFormFolderTaken": {
+    "description": "WebDAV vault form. Shown after \"Use this folder for this vault\" succeeded: the change takes effect when the user presses Save."
   }
 }

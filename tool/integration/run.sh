@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Starts Gitea, Forgejo and, on request, GitLab CE in Docker over HTTPS with
-# a fresh self-signed certificate, gives each a user and tokens, and runs
+# Starts Gitea, Forgejo and, on request, GitLab CE and the WebDAV servers
+# Nextcloud and Apache httpd in Docker over HTTPS with a fresh self-signed
+# certificate, gives each a user and tokens or passwords, and runs
 # test/integration/ against them. The github target runs the GitHub tests
 # against real github.com instead, with the developer's own tokens, and
-# starts no container. See tool/integration/README.md.
+# starts no container. The S3 targets (seaweedfs, garage, or s3 for both)
+# start S3 servers through s3.sh. See tool/integration/README.md.
 #
 #   tool/integration/run.sh [target...|all] [--keep]
 set -euo pipefail
@@ -16,10 +18,13 @@ TLS="$WORK/tls"
 SERVERS_JSON="$WORK/servers.json"
 # GitLab is opt-in: it needs several minutes and about 4 GB of RAM to start.
 DEFAULT_TARGETS="gitea forgejo gitea-min forgejo-min"
-ALL_TARGETS="$DEFAULT_TARGETS gitlab"
+# The S3 servers are opt-in too, and part of all; s3 names both.
+# The WebDAV servers are opt-in as well, and part of all; webdav names both.
+WEBDAV_TARGETS="nextcloud apache"
+ALL_TARGETS="$DEFAULT_TARGETS gitlab seaweedfs garage $WEBDAV_TARGETS"
 # github is opt-in too, and never part of all: it needs the developer's
 # tokens and the network.
-KNOWN_TARGETS="$ALL_TARGETS github"
+KNOWN_TARGETS="$ALL_TARGETS github s3"
 # The repository and tokens of the github target. Only key names are ever
 # checked or printed, never a value.
 GITHUB_ENV_FILE=${FLATPLAN_GITHUB_ENV:-$HOME/.config/flatplan/integration-github.env}
@@ -29,8 +34,10 @@ USERNAME=flat
 EMAIL=flat@example.invalid
 
 targets=""
-# The chosen targets that run in Docker: all but github.
+# The chosen git servers that run in Docker: all but github and the S3
+# servers, which s3_targets holds.
 docker_targets=""
+s3_targets=""
 keep=false
 fingerprint=""
 started=false
@@ -43,8 +50,10 @@ usage() {
 Usage: tool/integration/run.sh [target...|all] [--keep]
 
 Targets: $KNOWN_TARGETS
+         webdav: $WEBDAV_TARGETS
          all: $ALL_TARGETS
          none given: $DEFAULT_TARGETS
+         s3: seaweedfs garage
          github runs against github.com with the tokens in
          $GITHUB_ENV_FILE
          (FLATPLAN_GITHUB_ENV names another file). It runs only when named:
@@ -60,6 +69,8 @@ port_of() {
     gitea-min) echo 3445 ;;
     forgejo-min) echo 3446 ;;
     gitlab) echo 8443 ;;
+    nextcloud) echo 9543 ;;
+    apache) echo 9544 ;;
   esac
 }
 
@@ -68,29 +79,52 @@ kind_of() {
   case $1 in
     gitea | forgejo | gitea-min | forgejo-min) echo gitea ;;
     gitlab) echo gitlab ;;
+    nextcloud | apache) echo webdav ;;
   esac
 }
 
 # The user the tests act as on the target.
 user_of() {
   case $(kind_of "$1") in
-    gitea) echo "$USERNAME" ;;
+    gitea | webdav) echo "$USERNAME" ;;
     gitlab) echo root ;;
+  esac
+}
+
+# The path of the user's WebDAV root on a WebDAV target; empty on the
+# others.
+dav_root_of() {
+  case $1 in
+    nextcloud) echo "/remote.php/dav/files/$USERNAME" ;;
+    apache) echo /dav ;;
   esac
 }
 
 # Where the target answers 200 once it is ready, and how long to wait for
 # that.
 ready_path_of() {
-  case $(kind_of "$1") in
-    gitea) echo /api/v1/version ;;
-    gitlab) echo /users/sign_in ;;
+  case $1 in
+    nextcloud) echo /status.php ;;
+    apache) echo / ;;
+    *)
+      case $(kind_of "$1") in
+        gitea) echo /api/v1/version ;;
+        gitlab) echo /users/sign_in ;;
+      esac
+      ;;
   esac
 }
 wait_seconds_of() {
-  case $(kind_of "$1") in
-    gitea) echo 120 ;;
-    gitlab) echo 900 ;;
+  case $1 in
+    # The first start copies Nextcloud into its volume and installs it.
+    nextcloud) echo 300 ;;
+    apache) echo 60 ;;
+    *)
+      case $(kind_of "$1") in
+        gitea) echo 120 ;;
+        gitlab) echo 900 ;;
+      esac
+      ;;
   esac
 }
 
@@ -119,6 +153,7 @@ on_exit() {
     fi
     echo "Stop them: docker compose -p $PROJECT down -v" >&2
   fi
+  s3_failure_hint
 }
 
 parse_args() {
@@ -139,6 +174,14 @@ parse_args() {
         # shellcheck disable=SC2086 # the targets are fixed words
         add_targets $ALL_TARGETS
         ;;
+      s3)
+        # shellcheck disable=SC2086 # the targets are fixed words
+        add_targets $S3_TARGETS
+        ;;
+      webdav)
+        # shellcheck disable=SC2086 # the targets are fixed words
+        add_targets $WEBDAV_TARGETS
+        ;;
       *)
         case " $KNOWN_TARGETS " in
           *" $arg "*) ;;
@@ -155,7 +198,11 @@ parse_args() {
   if [ -z "$targets" ]; then targets=$DEFAULT_TARGETS; fi
   local t
   for t in $targets; do
-    if [ "$t" != github ]; then docker_targets="${docker_targets:+$docker_targets }$t"; fi
+    if is_s3_target "$t"; then
+      s3_targets="${s3_targets:+$s3_targets }$t"
+    elif [ "$t" != github ]; then
+      docker_targets="${docker_targets:+$docker_targets }$t"
+    fi
   done
 }
 
@@ -180,14 +227,14 @@ has_target() {
 check_prerequisites() {
   local tool tools=flutter
   step="check the prerequisites"
-  if [ -n "$docker_targets" ]; then tools="docker openssl curl flutter"; fi
+  if [ -n "$docker_targets$s3_targets" ]; then tools="docker openssl curl flutter"; fi
   for tool in $tools; do
     if ! command -v "$tool" >/dev/null; then
       echo "run.sh: $tool is not on the PATH." >&2
       return 1
     fi
   done
-  if [ -n "$docker_targets" ] && ! docker compose version >/dev/null 2>&1; then
+  if [ -n "$docker_targets$s3_targets" ] && ! docker compose version >/dev/null 2>&1; then
     echo "run.sh: 'docker compose' is not available." >&2
     return 1
   fi
@@ -248,13 +295,17 @@ start_servers() {
   rm -f "$SERVERS_JSON"
   # GitLab seeds root with this password when it first starts. It goes to
   # compose's environment alone, not to every command the script runs.
-  local root_password=""
+  local root_password="" nextcloud_admin_password=""
   if has_target gitlab; then
     root_password=$(openssl rand -hex 16)
     put password gitlab "$root_password"
   fi
+  # Nextcloud installs itself with this admin password; the tests never
+  # use the admin.
+  if has_target nextcloud; then nextcloud_admin_password=$(openssl rand -hex 16); fi
   # shellcheck disable=SC2086 # the targets are validated words
-  GITLAB_ROOT_PASSWORD=$root_password compose up -d --quiet-pull $docker_targets
+  GITLAB_ROOT_PASSWORD=$root_password NEXTCLOUD_ADMIN_PASSWORD=$nextcloud_admin_password \
+    compose up -d --quiet-pull $docker_targets
 }
 
 wait_until_ready() {
@@ -350,11 +401,78 @@ provision_gitlab() {
   echo "$target: user root with an api token that expires in 7 days"
 }
 
+# Nextcloud: the user flat with an app password, the way the form asks for
+# one, and the user other, whose root flat must not reach. Passwords reach
+# occ through the environment, never a command line.
+provision_nextcloud() {
+  local password other output app_password
+  step="turn off the brute-force protection"
+  # The tests send wrong passwords on purpose; the protection would then
+  # slow every later request down.
+  compose exec -T -u www-data "$target" php occ config:system:set \
+    auth.bruteforce.protection.enabled --value=false --type=boolean >/dev/null
+
+  step="create the users"
+  password=$(openssl rand -hex 16)
+  OC_PASS=$password compose exec -T -u www-data -e OC_PASS "$target" php occ user:add \
+    --password-from-env "$USERNAME" >/dev/null
+  other=$(openssl rand -hex 16)
+  OC_PASS=$other compose exec -T -u www-data -e OC_PASS "$target" php occ user:add \
+    --password-from-env other >/dev/null
+
+  step="create the app password"
+  output=$(NC_PASS=$password compose exec -T -u www-data -e NC_PASS "$target" php occ \
+    user:add-app-password --password-from-env "$USERNAME")
+  app_password=$(printf '%s\n' "$output" | tail -n 1 | tr -d '\r')
+  # The output is not echoed on failure: it may hold a password after all.
+  if ! [[ $app_password =~ ^[A-Za-z0-9-]{20,}$ ]]; then
+    echo "run.sh: $target: occ did not print an app password." >&2
+    return 1
+  fi
+  put password "$target" "$app_password"
+  put token "$target" ""
+  put other_username "$target" other
+
+  echo "$target: user $USERNAME with an app password, and the user other"
+}
+
+# Adds Apache user $1 with password $2, given to htpasswd on stdin. Its
+# "Adding password" note is shown only when it fails.
+add_dav_user() {
+  local out
+  if ! out=$(printf '%s' "$2" | compose exec -T "$target" htpasswd -i /var/lib/dav/users "$1" 2>&1); then
+    echo "$out" >&2
+    return 1
+  fi
+}
+
+# Apache: the users flat (read and write) and reader (read only, by
+# webdav/httpd.conf).
+provision_apache() {
+  local password reader
+  step="create the users"
+  password=$(openssl rand -hex 16)
+  add_dav_user "$USERNAME" "$password"
+  reader=$(openssl rand -hex 16)
+  add_dav_user reader "$reader"
+  put password "$target" "$password"
+  put token "$target" ""
+  put read_only_password "$target" "$reader"
+
+  echo "$target: user $USERNAME, and the read-only user reader"
+}
+
 provision() {
   target=$1
   case $(kind_of "$target") in
     gitea) provision_gitea ;;
     gitlab) provision_gitlab ;;
+    webdav)
+      case $target in
+        nextcloud) provision_nextcloud ;;
+        apache) provision_apache ;;
+      esac
+      ;;
   esac
 }
 
@@ -367,13 +485,17 @@ write_servers_json() {
     {
       printf '{\n  "fingerprint": "%s",\n  "servers": [' "$fingerprint"
       for t in $docker_targets; do
-        printf '%s\n    {"target": "%s", "kind": "%s", "base_url": "https://localhost:%s", "username": "%s", "password": "%s", "token": "%s"' \
-          "$sep" "$t" "$(kind_of "$t")" "$(port_of "$t")" "$(user_of "$t")" \
+        printf '%s\n    {"target": "%s", "kind": "%s", "base_url": "https://localhost:%s%s", "username": "%s", "password": "%s", "token": "%s"' \
+          "$sep" "$t" "$(kind_of "$t")" "$(port_of "$t")" "$(dav_root_of "$t")" "$(user_of "$t")" \
           "$(get password "$t")" "$(get token "$t")"
         # GitLab has no read-only token.
         if [ "$(kind_of "$t")" = gitea ]; then
           printf ', "read_only_token": "%s"' "$(get read_only_token "$t")"
         fi
+        case $t in
+          apache) printf ', "read_only_username": "reader", "read_only_password": "%s"' "$(get read_only_password "$t")" ;;
+          nextcloud) printf ', "other_username": "%s"' "$(get other_username "$t")" ;;
+        esac
         printf '}'
         sep=","
       done
@@ -385,13 +507,14 @@ write_servers_json() {
 # Each variable is set, empty when its targets were not chosen, so one left
 # in the developer's shell cannot add tests to the run.
 run_tests() {
-  local servers="" github_env=""
+  local servers="" github_env="" s3_servers=""
   step="run the integration tests"
   target=""
   if [ -n "$docker_targets" ]; then servers=$SERVERS_JSON; fi
   if has_target github; then github_env=$GITHUB_ENV_FILE; fi
+  if [ -n "$s3_targets" ]; then s3_servers=$S3_SERVERS_JSON; fi
   (cd "$ROOT" && FLATPLAN_INTEGRATION_SERVERS="$servers" FLATPLAN_GITHUB_ENV="$github_env" \
-    flutter test --tags integration test/integration)
+    FLATPLAN_INTEGRATION_S3="$s3_servers" flutter test --tags integration test/integration)
 }
 
 print_kept_servers() {
@@ -402,10 +525,10 @@ print_kept_servers() {
   for t in $docker_targets; do
     echo
     echo "$t"
-    echo "  URL:      https://localhost:$(port_of "$t")"
+    echo "  URL:      https://localhost:$(port_of "$t")$(dav_root_of "$t")"
     echo "  user:     $(user_of "$t")"
     echo "  password: $(get password "$t")"
-    echo "  token:    $(get token "$t")"
+    if [ "$(kind_of "$t")" != webdav ]; then echo "  token:    $(get token "$t")"; fi
   done
   echo
   echo "Run the tests again:"
@@ -434,10 +557,22 @@ main() {
     for t in $docker_targets; do provision "$t"; done
     write_servers_json
   fi
+  if [ -n "$s3_targets" ]; then
+    s3_make_certificate
+    s3_start_servers "$s3_targets"
+    for t in $s3_targets; do s3_provision "$t"; done
+    s3_write_servers_json "$s3_targets"
+  fi
   run_tests
   if [ -n "$docker_targets" ]; then
     if $keep; then print_kept_servers; else stop_servers; fi
   fi
+  if [ -n "$s3_targets" ]; then
+    if $keep; then s3_print_kept_servers "$s3_targets"; else s3_stop_servers; fi
+  fi
 }
+
+# shellcheck source=tool/integration/s3.sh
+. "$ROOT/tool/integration/s3.sh"
 
 main "$@"

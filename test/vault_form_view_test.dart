@@ -7,6 +7,7 @@ import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/views/vault_form_view.dart';
+import 'package:flatplan/src/views/vault_kinds.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -225,6 +226,24 @@ void main() {
 
     expect(find.text('Gitea / Forgejo'), findsOneWidget);
     expect(find.byIcon(Icons.dns_rounded), findsOneWidget);
+  });
+
+  testWidgets('the kind chooser lists S3-compatible storage', (tester) async {
+    await tester.pumpWidget(app(const VaultFormView()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('S3-compatible storage'), findsOneWidget);
+    expect(find.byIcon(Icons.all_inbox_rounded), findsOneWidget);
+    // After GitHub, the kinds before it unchanged; where the kinds other
+    // branches add go is theirs to say.
+    final kinds = vaultKinds.map((k) => k.kind).toList();
+    expect(kinds.take(4), ['local', 'gitlab', 'gitea', 'github']);
+    expect(kinds.indexOf('s3'), greaterThan(kinds.indexOf('github')));
+    expect(vaultKinds.singleWhere((k) => k.kind == 's3'), same(s3VaultKind));
+    expect(
+      tester.getTopLeft(find.text('S3-compatible storage')).dy,
+      greaterThan(tester.getTopLeft(find.text('GitHub')).dy),
+    );
   });
 
   testWidgets('choosing local folder from the chooser opens the local form', (

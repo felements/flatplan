@@ -269,10 +269,6 @@ class _ScaleCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.l10n;
-    // Sized for the text as scaled, so "Forecast" never breaks mid-word.
-    final labelColumn = MediaQuery.textScalerOf(
-      context,
-    ).scale(stacked ? 54.0 : 62.0);
     final gap = stacked ? 8.0 : 12.0;
     final paints = _SegmentPaints.of(colors);
 
@@ -281,6 +277,16 @@ class _ScaleCard extends StatelessWidget {
       color: colors.onSurfaceVariant,
     );
     final rowLabel = small?.copyWith(fontWeight: FontWeight.w500);
+    // Both labels count even when only the Budget bar shows, so the bars start
+    // at the same place in every category.
+    final labelColumn = [
+      MediaQuery.textScalerOf(context).scale(stacked ? 54.0 : 62.0),
+      for (final label in [
+        l10n.budgetScaleBudgetRow,
+        l10n.budgetScaleForecastRow,
+      ])
+        _longestWordWidth(context, label, rowLabel),
+    ].reduce(math.max);
     final limitStyle = small?.copyWith(
       fontWeight: FontWeight.w600,
       color: colors.onSurface,
@@ -592,6 +598,22 @@ class _SegmentPaints {
     limitMark,
     cardColor,
   );
+}
+
+/// How wide [text]'s longest word is drawn in [style]: a column at least this
+/// wide never breaks a word across lines.
+double _longestWordWidth(BuildContext context, String text, TextStyle? style) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(style),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final width = painter.minIntrinsicWidth.ceilToDouble();
+  painter.dispose();
+  return width;
 }
 
 /// `Limit {amount}` above the Budget bar, beside the limit mark: to its right

@@ -54,7 +54,7 @@ final class CurrentPeriodProvider
   CurrentPeriod create() => CurrentPeriod();
 }
 
-String _$currentPeriodHash() => r'c6b1424234890a6c1f542401fcfafac152335fe2';
+String _$currentPeriodHash() => r'849c0103388ec7fc1eb4cc4a8f7c68e87267532f';
 
 /// The period the dashboard opens on: the one whose dates contain today,
 /// else the latest.

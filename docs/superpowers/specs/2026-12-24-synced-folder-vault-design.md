@@ -866,3 +866,17 @@ fix:
 | 7 | Edits behind a failing one were not kept. | They are. |
 | 8 | The edit-period dialog let a refused save go unhandled. | Caught; no "updated". |
 | 9 | A re-opened vault could say one failure twice. | `saveNoticeProvider` says a failure once until its period saves. |
+
+## Merged with main
+
+`main` gained S3 and WebDAV vaults meanwhile (#50–#54), merged at `1793eb5`.
+What they brought was checked against this design:
+
+| What `main` brought | How it meets this design |
+|---|---|
+| `RetiringSchedulers`: a vault's scheduler outlives the vault being open until its last push ends; opening it again, resetting its journal and removing it wait for that. | The closing repository's last save writes into the same mirror and marks the same journal, so it is held there as well (`RetiringSchedulers.hold`). It starts when the vault closes: `openVaultProvider`'s `onDispose` disposes the repository recorded for that opening (`attachRepository`) and holds the result; the repository's own `onDispose` does the same, and `dispose` is idempotent. An opening of the vault, `restartSyncFromScratch` and a removal then never meet a repository still writing. Removing the open vault saves its waiting edits before the farewell push, so they go out with it, and nothing writes into the private area once it is deleted. |
+| `VaultWorkspace.folderExists()` | `_TimedWorkspace` forwards it, timed like every other call. |
+| The engine forgets the baseline of an update that got no version. | The conflict branch (`theirsWin`, `freeConflictFileName`) is unchanged; the engine and repository tests run on the merge. |
+| The `.flatplan-vault` (S3) and `.flatplan-vault-<16 hex>` (WebDAV) markers | Neither ends in `.yaml`: not a period, a copy, a change nor a temporary file; a test pins both names. |
+| #51: amount fields read in the app language, shown with up to eight decimals. | The dialogs save only the fields changed in them. An amount whose text is still the one the dialog wrote keeps the stored value, so a value with more decimals than the field shows is not counted as changed and cannot replace one another device set meanwhile. |
+| `openVaultProvider` still checked `ref.mounted` after opening. | `live`, the flag its `onDispose` clears, as in the providers above. |

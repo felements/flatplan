@@ -118,12 +118,26 @@ class Vaults extends _$Vaults {
     // `exists` keeps removal from opening a vault that was never opened.
     if (ref.container.read(openVaultProvider.exists)) {
       final open = ref.container.read(openVaultProvider).value;
-      final scheduler = open?.vault.id == id ? open?.scheduler : null;
+      final mine = open?.vault.id == id ? open : null;
+      // Edits not on disk yet go into the folder first, so the farewell
+      // push carries them, and nothing writes into the private area once
+      // it is deleted below.
+      final repository = mine == null ? null : repositoryOf(mine);
+      if (repository != null) await repository.dispose();
+      final scheduler = mine?.scheduler;
       if (scheduler != null) {
         await scheduler.flushBeforeSwitch();
         scheduler.dispose();
+        // The flush gives up after a few seconds, but a push it started
+        // goes on reading the mirror: deleting the mirror under it would
+        // read as deleted files and push those deletions.
+        await scheduler.whenIdle();
       }
     }
+    // A scheduler this vault left behind when it stopped being the open
+    // one (a switch, a registry change) may still be pushing from the
+    // mirror.
+    await ref.read(retiringSchedulersProvider).whenIdle(id);
 
     final remaining = registry.vaults.where((v) => v.id != id).toList();
     final selectedId = registry.selected?.id == id

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,6 +12,7 @@ import 'package:flatplan/src/providers/period_notifier_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/app_paths.dart';
+import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_registry_service.dart';
@@ -19,6 +21,8 @@ import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/github/github_provider.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
+import 'package:flatplan/src/sync/s3/s3_provider.dart';
+import 'package:flatplan/src/sync/webdav/webdav_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -147,6 +151,22 @@ void main() {
 
     expect(registry.supports('github'), isTrue);
     expect(registry.factoryFor('github'), same(gitHubStoreFactory));
+  });
+
+  test('registry opens S3 vaults', () {
+    container = ProviderContainer();
+    final registry = container.read(remoteStoreRegistryProvider);
+
+    expect(registry.supports('s3'), isTrue);
+    expect(registry.factoryFor('s3'), same(s3StoreFactory));
+  });
+
+  test('registry opens WebDAV vaults', () {
+    container = ProviderContainer();
+    final registry = container.read(remoteStoreRegistryProvider);
+
+    expect(registry.supports('webdav'), isTrue);
+    expect(registry.factoryFor('webdav'), same(webDavStoreFactory));
   });
 
   test('opens the selected vault and builds a repository over it', () async {
@@ -366,6 +386,104 @@ void main() {
 
     await container.read(vaultsProvider.notifier).remove('r');
     await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect((await remote.listTree()).keys, contains('new.yaml'));
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  test('removing the open remote vault pushes an edit still waiting to be '
+      'saved, and nothing writes into its private area afterwards', () async {
+    container = makeContainerWithRealVaults(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(periodRepositoryProvider, (_, _) {});
+    final repo = await container.read(periodRepositoryProvider.future);
+    await repo.savePeriod(
+      Period(
+        id: 'p1',
+        name: 'September 2026',
+        startDate: DateTime(2026, 9, 1),
+        baseCurrency: 'EUR',
+        lastModified: DateTime(2026, 9, 1),
+      ),
+    );
+    final saved = (await repo.loadAllPeriods()).single;
+    // Waits for its debounce when the vault is removed.
+    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
+
+    await container.read(vaultsProvider.notifier).remove('r');
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+
+    final pushed = await remote.listTree();
+    expect(pushed, hasLength(1));
+    final file = pushed.keys.single;
+    expect((await remote.read(file)).content, contains('CZK'));
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  test('removing a remote vault after switching away waits for its outgoing '
+      'push, so its mirror is never read as deleted files', () async {
+    remote.seed('december.yaml', 'synced');
+    container = makeContainerWithRealVaults(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(openVaultProvider, (_, _) {});
+    final open = await container.read(openVaultProvider.future);
+    await pullLanded();
+    // The outgoing push hangs on its listing, past the flush timeout. Set
+    // before the edit: on a loaded machine the write can outlast the idle
+    // delay, and the push would run ungated.
+    final gate = Completer<void>();
+    remote.onListTree = () => gate.future;
+    await open.workspace!.writeString('december.yaml', 'edited');
+
+    await container.read(vaultsProvider.notifier).select('a');
+    await container.read(openVaultProvider.future);
+    var removed = false;
+    final removing = container.read(vaultsProvider.notifier).remove('r').then((_) => removed = true);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(removed, isFalse);
+    expect(File(p.join(paths.mirrorFor('r'), 'december.yaml')).existsSync(), isTrue);
+
+    gate.complete();
+    await removing;
+
+    expect((await remote.read('december.yaml')).content, 'edited');
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  test('removing a remote vault whose push outlasts the flush deletes its '
+      'mirror only once the push is done', () async {
+    container = makeContainerWithRealVaults(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(openVaultProvider, (_, _) {});
+    final open = await container.read(openVaultProvider.future);
+    await pullLanded();
+    final gate = Completer<void>();
+    remote.onWriteBatch = () => gate.future;
+    await open.workspace!.writeString('new.yaml', 'n');
+
+    var removed = false;
+    final removing = container.read(vaultsProvider.notifier).remove('r').then((_) => removed = true);
+    // Longer than the 200 ms switch timeout: the flush has given up.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(removed, isFalse);
+    expect(File(p.join(paths.mirrorFor('r'), 'new.yaml')).existsSync(), isTrue);
+
+    gate.complete();
+    await removing;
 
     expect((await remote.listTree()).keys, contains('new.yaml'));
     expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);

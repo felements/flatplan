@@ -609,8 +609,8 @@ void main() {
   });
 
   test('the kind chooser lists GitHub', () {
-    expect(vaultKinds.map((k) => k.kind), ['local', 'gitlab', 'gitea', 'github']);
-    expect(vaultKinds.last, same(gitHubVaultKind));
+    expect(vaultKinds.map((k) => k.kind).take(4), ['local', 'gitlab', 'gitea', 'github']);
+    expect(vaultKinds[3], same(gitHubVaultKind));
     expect(
       vaultKinds.map((k) => k.icon).toSet(),
       hasLength(vaultKinds.length),

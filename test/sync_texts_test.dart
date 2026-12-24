@@ -179,6 +179,15 @@ const _cases = <_Case>[
     ['Connection refused'],
   ),
   _Case(
+    'unexpected answer: S3',
+    RemoteUnexpectedAnswer(
+      provider: RemoteProvider.s3,
+      detail: 'not a listing of this bucket',
+    ),
+    'Unexpected answer from the server: not a listing of this bucket',
+    ['not a listing of this bucket'],
+  ),
+  _Case(
     'blob id missing',
     RemoteBlobIdMissing(path: '2026-05.yaml'),
     'GitLab did not return a blob id for 2026-05.yaml',
@@ -226,6 +235,22 @@ const _cases = <_Case>[
     RemoteRedirected(provider: RemoteProvider.gitea, status: 503),
     'The server answered HTTP 503 without saying where to.',
     ['503'],
+  ),
+  _Case(
+    'redirect: S3, with a target',
+    RemoteRedirected(
+      provider: RemoteProvider.s3,
+      status: 307,
+      location: 'https://family-budget.s3.eu-west-3.amazonaws.com/',
+    ),
+    'The server redirects to https://family-budget.s3.eu-west-3.amazonaws.com/.',
+    ['https://family-budget.s3.eu-west-3.amazonaws.com/'],
+  ),
+  _Case(
+    'redirect: S3, without a target',
+    RemoteRedirected(provider: RemoteProvider.s3, status: 307),
+    'The server answered HTTP 307 without saying where to.',
+    ['307'],
   ),
   _Case(
     'redirect: GitLab, without a target',
@@ -350,6 +375,95 @@ const _cases = <_Case>[
     "The server refused the push to 'main': Token is expired. Check that the token has write:repository and the branch is not protected.",
     ['main', 'Token is expired'],
   ),
+  // WebDAV.
+  _Case(
+    'credentials rejected: WebDAV',
+    RemoteAuthRejected(provider: RemoteProvider.webdav),
+    'The server rejected the user name or app password. Replace them in the vault settings.',
+    [],
+  ),
+  _Case(
+    'unexpected answer: WebDAV',
+    RemoteUnexpectedAnswer(provider: RemoteProvider.webdav, detail: 'no multistatus'),
+    'Unexpected answer from the server: no multistatus',
+    ['no multistatus'],
+  ),
+  _Case(
+    'redirect: WebDAV, with a target',
+    RemoteRedirected(
+      provider: RemoteProvider.webdav,
+      status: 301,
+      location: 'https://cloud.example.com/dav/Budget/',
+    ),
+    'The server redirects to https://cloud.example.com/dav/Budget/.',
+    ['https://cloud.example.com/dav/Budget/'],
+  ),
+  _Case(
+    'redirect: WebDAV, without a target',
+    RemoteRedirected(provider: RemoteProvider.webdav, status: 302),
+    'The server answered HTTP 302 without saying where to.',
+    ['302'],
+  ),
+  _Case(
+    'WebDAV folder missing',
+    WebDavFolderMissing(folder: 'cloud.example.com · Budget'),
+    'The folder cloud.example.com · Budget is not on the server. '
+    'If it is on a disk that is not mounted, mount the disk.',
+    ['cloud.example.com · Budget'],
+  ),
+  _Case(
+    'WebDAV vault marker missing',
+    WebDavVaultMarkerMissing(marker: '.flatplan-vault-0123456789abcdef'),
+    "The folder no longer holds this vault's marker file "
+    '.flatplan-vault-0123456789abcdef. If the folder is on a disk that is '
+    "not mounted, mount the disk. Otherwise, open the vault's settings and "
+    'check the folder; do not remove the vault, it holds the changes not yet synced.',
+    ['.flatplan-vault-0123456789abcdef'],
+  ),
+  _Case(
+    'WebDAV version missing',
+    WebDavVersionMissing(name: '2026-05.yaml'),
+    'The server gave no version (ETag) for 2026-05.yaml, so FlatPlan cannot sync it safely.',
+    ['2026-05.yaml'],
+  ),
+  _Case(
+    'WebDAV versions weak',
+    WebDavVersionsWeak(name: '2026-05.yaml'),
+    'The server keeps giving a weak version for 2026-05.yaml, often because '
+    'its clock is behind. FlatPlan will try again later.',
+    ['2026-05.yaml'],
+  ),
+  _Case(
+    'WebDAV file not text',
+    WebDavFileUnusable(name: 'photo.jpg', reason: WebDavFileProblem.notText),
+    'photo.jpg is not a text file. Move it out of the vault folder.',
+    ['photo.jpg'],
+  ),
+  _Case(
+    'WebDAV file too large',
+    WebDavFileUnusable(name: 'big.yaml', reason: WebDavFileProblem.tooLarge),
+    'big.yaml is larger than 4 MB. Move it out of the vault folder.',
+    ['big.yaml', '4'],
+  ),
+  _Case(
+    'WebDAV file name refused',
+    WebDavFileUnusable(name: r'a\b', reason: WebDavFileProblem.badName),
+    r'FlatPlan cannot store a file named a\b. Rename it on the server.',
+    [r'a\b'],
+  ),
+  _Case(
+    'WebDAV write refused',
+    WebDavWriteRefused(status: 403),
+    'The server refused to change files in this folder (HTTP 403). '
+    'Check that the account may write there.',
+    ['403'],
+  ),
+  _Case(
+    'WebDAV storage full',
+    WebDavStorageFull(),
+    'The server has no space left for this folder.',
+    [],
+  ),
   _Case(
     'kept changing',
     SyncKeptChanging(),
@@ -417,7 +531,7 @@ void main() {
           if (c.problem case RemoteRepositoryChanged(:final change)) change,
       };
 
-      expect(types.length, 15);
+      expect(types.length, 22);
       expect(reasons, UnreachableReason.values.toSet());
       expect(changes, RepositoryChange.values.toSet());
     });
@@ -446,8 +560,21 @@ void main() {
         RemoteRepositoryChanged,
         RemotePushRefused,
       });
+      // S3 names a refused key, a changed folder and a refused write with
+      // problems of its own (S3KeyRejected, S3FolderChanged,
+      // S3AccessDenied), so it never raises these three. WebDAV has no
+      // repository and no push to refuse: it never raises those two.
+      const notRaised = {
+        RemoteAuthRejected: {RemoteProvider.s3},
+        RemoteRepositoryChanged: {RemoteProvider.s3, RemoteProvider.webdav},
+        RemotePushRefused: {RemoteProvider.s3, RemoteProvider.webdav},
+      };
       for (final MapEntry(key: type, value: providers) in providersOf.entries) {
-        expect(providers, RemoteProvider.values.toSet(), reason: '$type');
+        expect(
+          providers,
+          RemoteProvider.values.toSet().difference(notRaised[type] ?? {}),
+          reason: '$type',
+        );
       }
     });
   });

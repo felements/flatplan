@@ -43,15 +43,20 @@ Duration? retryUnlessVaultUnavailable(int retryCount, Object error) =>
 /// so nothing ever runs against a placeholder folder.
 ///
 /// On dispose the repository saves what waits, keeps anything it could not
-/// save in the vault's notes for the next repository, and stops.
+/// save in the vault's notes for the next repository, and stops. That last
+/// save starts when the vault closes ([attachRepository]) and is held in
+/// [retiringSchedulersProvider], so opening the vault again, resetting its
+/// journal or removing it waits for it.
 @Riverpod(retry: _neverRetry)
 Future<PeriodRepository> periodRepository(Ref ref) async {
+  final retiring = ref.read(retiringSchedulersProvider);
   final open = await ref.watch(openVaultProvider.future);
   final workspace = open.workspace;
   if (workspace == null) {
     throw VaultUnavailable(open.accessError ?? const VaultOpenFailed());
   }
   final repo = PeriodRepository(workspace: workspace, notes: open.notes);
-  ref.onDispose(() => unawaited(repo.dispose()));
+  attachRepository(open, repo);
+  ref.onDispose(() => retiring.hold(open.vault.id, repo.dispose()));
   return repo;
 }

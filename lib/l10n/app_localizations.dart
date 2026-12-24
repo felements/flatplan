@@ -8,11 +8,14 @@ import 'package:intl/intl.dart' as intl;
 import 'app_localizations_cs.dart';
 import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_it.dart';
 import 'app_localizations_ka.dart';
 import 'app_localizations_pl.dart';
+import 'app_localizations_pt.dart';
 import 'app_localizations_ru.dart';
 import 'app_localizations_sk.dart';
+import 'app_localizations_tr.dart';
 import 'app_localizations_uk.dart';
 
 // ignore_for_file: type=lint
@@ -101,11 +104,14 @@ abstract class AppLocalizations {
     Locale('cs'),
     Locale('de'),
     Locale('en'),
+    Locale('es'),
     Locale('it'),
     Locale('ka'),
     Locale('pl'),
+    Locale('pt'),
     Locale('ru'),
     Locale('sk'),
+    Locale('tr'),
     Locale('uk'),
   ];
 
@@ -433,7 +439,7 @@ abstract class AppLocalizations {
   /// Insight line on a category tile of the dashboard, after the amount left per day: the usual size of a purchase in this category and how often the budget left affords one.
   ///
   /// In en, this message translates to:
-  /// **'usually {amount}, {days, plural, one{about one every {days} day} other{about one every {days} days}}'**
+  /// **'usually {amount}, {days, plural, one{about one every day} other{about one every {days} days}}'**
   String dashboardTypicalLine({required String amount, required int days});
 
   /// Insight line on a category tile of the dashboard: at the pace of the previous period the category will end over its limit. The line is in the error colour.
@@ -746,6 +752,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get commonAdd;
+
+  /// Error under an amount field (a category's limit or threshold, a planned or recorded payment) while its text is no number, such as "abc" or "1.2.3".
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, e.g. {example}'**
+  String commonAmountInvalid({required String example});
 
   /// Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).
   ///
@@ -1395,7 +1407,7 @@ abstract class AppLocalizations {
   /// **'The previous period will end the day before this start date.'**
   String get periodDialogEditPreviousEnds;
 
-  /// Warning in red in the Edit Period dialog, shown when the new start date lies beyond the start of other periods.
+  /// Warning in red in the Edit Period dialog, shown when the new start date moves the period past other periods. The move can go either way, to a later date or an earlier one, so the text must not say "after" or "later than".
   ///
   /// In en, this message translates to:
   /// **'This moves the period past {names}. Periods run in start-date order, so the sidebar order and the current period may change.'**
@@ -2551,13 +2563,13 @@ abstract class AppLocalizations {
   /// **'User settings → Access → Personal access tokens → Generate token → Fine-grained. Under \"Group and project access\" pick the vault repository, then grant Project: Read, Branch: Read, Repository: Read and Commit: Create; add Avatar: Read to see project logos. Under the User tab grant Project: Read. Available on every tier from GitLab 19.2.'**
   String get gitlabFormFineGrainedHelp;
 
-  /// Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts.
+  /// Heading in the token help of the GitLab vault form, above the notes on the older kind of token, which is the only kind an old GitLab server accepts. "Legacy token" is the entry in GitLab's own "Generate token" menu: keep it as written.
   ///
   /// In en, this message translates to:
   /// **'Legacy token'**
   String get gitlabFormLegacyTitle;
 
-  /// Notes in the token help of the GitLab vault form on the legacy token. "api" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator.
+  /// Notes in the token help of the GitLab vault form on the legacy token. "Legacy" is GitLab's own name for this kind of token: keep the word, as with "fine-grained". "api" is the scope's name on GitLab's token page: keep it as written, in quotes. A scope is the permission set a token carries. An instance is a GitLab installation, an admin its administrator.
   ///
   /// In en, this message translates to:
   /// **'Scope \"api\". Needed on instances older than GitLab 18.10. Admins can block legacy tokens after a date they set; GitLab then answers with the fine-grained permissions to use instead.'**
@@ -2629,6 +2641,328 @@ abstract class AppLocalizations {
   /// **'Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.'**
   String get githubFormTokenHelp;
 
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's server does not know its access key ID (deleted or mistyped). S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The S3 server does not know the access key {accessKeyId}. Replace it in the vault settings.'**
+  String syncProblemS3KeyUnknown({required String accessKeyId});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The S3 server did not accept the signature of the access key {accessKeyId}: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.'**
+  String syncProblemS3SignatureMismatch({required String accessKeyId});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. "list" is reading which files a folder holds; "other" is deleting a file.
+  ///
+  /// In en, this message translates to:
+  /// **'{operation, select, list{The access key may not list {location}. Give it that permission, or check the key in the vault settings.} read{The access key may not read {location}. Give it that permission, or check the key in the vault settings.} write{The access key may not write {location}. Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location}. Give it that permission, or check the key in the vault settings.}}'**
+  String syncProblemS3AccessDenied({
+    required String operation,
+    required String location,
+  });
+
+  /// Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.
+  ///
+  /// In en, this message translates to:
+  /// **'{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or check the key in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or check the key in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or check the key in the vault settings.}}'**
+  String syncProblemS3AccessDeniedDetail({
+    required String operation,
+    required String location,
+    required String detail,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. A bucket is S3's name for a storage container.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} was not found. It may have been deleted, or the access key cannot see it.'**
+  String syncProblemS3BucketMissing({required String bucket});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} is in region {region}. Create a new vault with that region and its endpoint.'**
+  String syncProblemS3WrongRegion({
+    required String bucket,
+    required String region,
+  });
+
+  /// Sync problem, shown like syncProblemS3WrongRegion, when the server redirected without naming the region.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sends bucket {bucket} to another address. Check the endpoint and region, and create a new vault with the right ones.'**
+  String syncProblemS3WrongRegionUnnamed({required String bucket});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. S3 servers check the time inside every request.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.'**
+  String syncProblemS3ClockSkewed({required String host});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The server listed {location} only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.'**
+  String syncProblemS3PartialListing({required String location});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.'**
+  String syncProblemS3FolderMarkerMissing({required String location});
+
+  /// Sync problem, shown like syncProblemS3FolderMarkerMissing, when the marker file is there but was made for another vault. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.'**
+  String syncProblemS3FolderMarkerReplaced({required String location});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. A file someone else put into an S3 vault's folder is too large to be a budget file, so sync stops until it is moved. MB is megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} is {megabytes} MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.'**
+  String syncProblemS3ObjectTooLarge({
+    required String location,
+    required int megabytes,
+  });
+
+  /// Sync problem, shown like syncProblemS3ObjectTooLarge, for a file in the vault's folder that is not text (an image, an archive).
+  ///
+  /// In en, this message translates to:
+  /// **'{location} is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.'**
+  String syncProblemS3ObjectNotText({required String location});
+
+  /// Sync problem, and an error under the S3 connect form: the S3 server answered something that is not the listing or the result FlatPlan asked for, so reading it could make the folder look empty. A listing is the server's list of the files in the folder. Shown after "Sync failed:" in the vault list.
+  ///
+  /// In en, this message translates to:
+  /// **'{fault, select, notAListing{The server answered with {value} instead of the folder\'s listing. Check the endpoint and addressing.} otherBucket{The server listed bucket {value} instead of this vault\'s. Check the endpoint and addressing.} otherPrefix{The server listed another folder ({value}) than the one asked for.} noTruncationFlag{The server\'s listing does not say whether more of it follows.} entryIncomplete{The server\'s listing has a file without a name, version or size.} subfolderIncomplete{The server\'s listing has a subfolder without a name.} keyOutsideFolder{The server\'s listing holds {value}, which is outside the folder.} probeObjectExists{The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.} other{The server\'s answer cannot be read.}} FlatPlan does not sync with an answer it cannot trust.'**
+  String syncProblemS3UnexpectedAnswer({
+    required String fault,
+    required String value,
+  });
+
+  /// Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: "Endpoint", "Region", "Bucket", "Access key ID", "Secret access key". "Endpoint" is the address of the S3 server, "bucket" the S3 word for the storage container, an "access key ID" and a "secret access key" the two halves of an S3 key, as the storage services name them.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, endpoint{Enter the endpoint first.} region{Enter the region first.} bucket{Enter the bucket name first.} accessKeyId{Enter the access key ID first.} secretAccessKey{Enter the secret access key first.} other{Fill in every field first.}}'**
+  String connectS3FieldMissing({required String field});
+
+  /// Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in ". or .." are the folder names meaning "this folder" and "the parent folder": keep them.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits, dots, dashes and underscores, like eu-west-3.} bucket{A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}'**
+  String connectS3FieldInvalid({required String field});
+
+  /// Error under the S3 connect form when the chosen addressing cannot reach this bucket. "Virtual-hosted style" and "path style" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.}}'**
+  String connectS3VirtualHostUnsuitable({required String reason});
+
+  /// Error under the S3 connect form when the server refused the key the user typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, unknownKey{The server does not know the access key ID {accessKeyId}. Check it and try again.} other{The server did not accept the signature: the secret access key does not belong to {accessKeyId}, or a proxy changes the requests. Check it and try again.}}'**
+  String connectS3KeyRejected({
+    required String reason,
+    required String accessKeyId,
+  });
+
+  /// Error under the S3 connect form when the endpoint was typed without https:// or http://, the app tried https, and the secure connection failed. http:// is what the user types: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'A secure connection to {host} failed ({detail}). If the server does not use https, type the endpoint with http:// in front.'**
+  String connectS3TlsTryHttp({required String host, required String detail});
+
+  /// Error under the S3 connect form when a test showed that the key may list the folder but not write to it. "Object" is the S3 word for a stored file.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.'**
+  String get connectS3KeyReadOnly;
+
+  /// Same as connectS3KeyReadOnly, with the server's own message.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can read the folder but not write to it ({detail}). Give it permission to write and delete objects in the folder, or use another key.'**
+  String connectS3KeyReadOnlyDetail({required String detail});
+
+  /// Error under the S3 connect form when a test showed that the key may write objects but not delete them. .flatplan-probe is the start of a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.'**
+  String get connectS3KeyCannotDelete;
+
+  /// Same as connectS3KeyCannotDelete, with the server's own message.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can write to the folder but not delete from it ({detail}), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.'**
+  String connectS3KeyCannotDeleteDetail({required String detail});
+
+  /// Error under the S3 connect form when the folder holds a file named .flatplan-vault whose content is not the identifier FlatPlan writes there. .flatplan-vault is a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “{detail}”). Use another folder.'**
+  String connectS3MarkerUnreadable({required String detail});
+
+  /// Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.'**
+  String get connectS3OtherVault;
+
+  /// Error under the S3 connect form when the bucket is in another region than the one typed in the Region field. The form can still change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} is in region {region}. Enter that region, and that region\'s endpoint if the provider has one per region.'**
+  String connectS3WrongRegion({required String bucket, required String region});
+
+  /// Error under the S3 connect form when the server redirects the bucket elsewhere without naming the region.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sends bucket {bucket} to another address. Check the endpoint and the region.'**
+  String connectS3WrongRegionUnnamed({required String bucket});
+
+  /// The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'S3-compatible storage'**
+  String get vaultKindS3;
+
+  /// Label of the S3 form's field for the address of the storage service, such as https://s3.eu-central-1.amazonaws.com. "Endpoint" is the word the storage services use for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint'**
+  String get s3FormEndpoint;
+
+  /// Label of the S3 form's field for the storage region, such as eu-central-1, as the storage services call it.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get s3FormRegion;
+
+  /// Label of the S3 form's choice of how the bucket appears in each request's address: after the endpoint, or in front of its host name.
+  ///
+  /// In en, this message translates to:
+  /// **'Addressing'**
+  String get s3FormAddressing;
+
+  /// One choice of the S3 form's Addressing field: the bucket name follows the endpoint in the address. "endpoint/bucket" shows the shape: translate the two words, keep the slash.
+  ///
+  /// In en, this message translates to:
+  /// **'Path style (endpoint/bucket)'**
+  String get s3FormAddressingPath;
+
+  /// One choice of the S3 form's Addressing field: the bucket name comes in front of the endpoint's host name. "bucket.endpoint" shows the shape: translate the two words, keep the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual-hosted style (bucket.endpoint)'**
+  String get s3FormAddressingVirtualHost;
+
+  /// Label of the S3 form's field for the bucket name: the storage container a vault's folder is in, as the storage services call it.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get s3FormBucket;
+
+  /// Helper under the S3 form's Folder field: an empty folder keeps the vault's files at the top of the bucket.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means the whole bucket.'**
+  String get s3FormFolderHelper;
+
+  /// Label of the S3 form's field for the public half of an S3 key, as the storage services name it.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key ID'**
+  String get s3FormAccessKeyId;
+
+  /// Label of the S3 form's field for the secret half of an S3 key, as the storage services name it. The app keeps it in the system's keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret access key'**
+  String get s3FormSecretAccessKey;
+
+  /// Title of the S3 form's expandable help about the endpoint, the region and the key on each storage service.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to find these'**
+  String get s3FormHelpTitle;
+
+  /// Help paragraph of the S3 form. IAM, s3:ListBucket, s3:GetObject, s3:PutObject and s3:DeleteObject are names on Amazon's own pages: keep them as written. The address is an example: keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.'**
+  String get s3FormHelpAws;
+
+  /// Help paragraph of the S3 form. "auto" is what the user types: keep it. "Object Read & Write" is the label on Cloudflare's own page: keep it as written. Translate "account ID" inside the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.'**
+  String get s3FormHelpR2;
+
+  /// Help paragraph of the S3 form. Translate "region" inside the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.'**
+  String get s3FormHelpB2;
+
+  /// Help paragraph of the S3 form. Garage, SeaweedFS and MinIO are product names: keep them as written. "Path style" is one choice of the form's Addressing field: use the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.'**
+  String get s3FormHelpSelfHosted;
+
+  /// Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time.
+  ///
+  /// In en, this message translates to:
+  /// **'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.'**
+  String get s3FormHelpLifecycle;
+
+  /// Line under the S3 form's folder check once connected: files in the folder that are not period files, which the vault will still copy to every device.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The folder also holds {count} other file, which will be synced too.} other{The folder also holds {count} other files, which will be synced too.}}'**
+  String s3FormOtherFiles({required int count});
+
+  /// Notice under an S3 vault in the vault list, and line on the S3 form before Create, when the server does not support the checks that stop two devices from overwriting each other's changes made in the same second.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.'**
+  String get s3ConditionsUnchecked;
+
+  /// Line on an S3 vault's settings: its secret access key is in the system's keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Key stored'**
+  String get s3FormKeyStored;
+
+  /// Button on an S3 vault's settings that shows the fields for a new access key ID and secret access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace key'**
+  String get s3FormReplaceKey;
+
+  /// Hint under the read-only location of an S3 vault's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a different bucket or folder, create a new vault.'**
+  String get s3FormChangeLocationHint;
+
+  /// Second line of an S3 vault's read-only location in its settings. "path style" and "virtual-hosted style" are the choices of the form's Addressing field: use the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {region} · {addressing, select, path{path style} other{virtual-hosted style}}'**
+  String s3FormLocationDetail({
+    required String region,
+    required String addressing,
+  });
+
+  /// Error on an S3 vault's settings when the system keychain could not give back the secret access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the stored key: {detail}'**
+  String s3FormStoredKeyUnreadable({required String detail});
+
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///
   /// In en, this message translates to:
@@ -2638,6 +2972,285 @@ abstract class AppLocalizations {
     required int count,
     required String label,
   });
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered 401: the user name or app password is wrong or was revoked. "App password" is the password Nextcloud creates for one app (Personal settings → Security).
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected the user name or app password. Replace them in the vault settings.'**
+  String get syncProblemWebDavAuthRejected;
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The vault's folder is gone from the server. It can be a disk of the server that is not mounted right now.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {folder} is not on the server. If it is on a disk that is not mounted, mount the disk.'**
+  String syncProblemWebDavFolderMissing({required String folder});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every WebDAV vault folder holds a small hidden marker file that FlatPlan made when the vault was created. The folder answers but the marker is gone, so it may not be the vault's folder any more (an empty mount point, a folder deleted and made again). FlatPlan syncs nothing until it is back, or until the user chooses "Use this folder for this vault" in the vault's settings. Removing the vault would lose the changes made since sync stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder no longer holds this vault\'s marker file {marker}. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.'**
+  String syncProblemWebDavMarkerMissing({required String marker});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server listed a file without its version tag ("ETag" is the protocol's word; keep it in parentheses, untranslated).
+  ///
+  /// In en, this message translates to:
+  /// **'The server gave no version (ETag) for {name}, so FlatPlan cannot sync it safely.'**
+  String syncProblemWebDavVersionMissing({required String name});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. A file in the vault folder that FlatPlan cannot sync. notText: its content is not text (a photo, say). tooLarge: it is larger than 4 megabytes. other: its name has a character FlatPlan's files cannot have (a backslash).
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, notText{{name} is not a text file. Move it out of the vault folder.} tooLarge{{name} is larger than 4 MB. Move it out of the vault folder.} other{FlatPlan cannot store a file named {name}. Rename it on the server.}}'**
+  String syncProblemWebDavFileUnusable({
+    required String reason,
+    required String name,
+  });
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server let FlatPlan read the folder but refused to write or delete a file.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused to change files in this folder (HTTP {status}). Check that the account may write there.'**
+  String syncProblemWebDavWriteRefused({required int status});
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server answered 507 Insufficient Storage: the account's quota or the disk is full.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no space left for this folder.'**
+  String get syncProblemWebDavStorageFull;
+
+  /// Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the folder address field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the folder address first.'**
+  String get connectWebDavAddressMissing;
+
+  /// Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the user name field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the user name.'**
+  String get connectWebDavUserMissing;
+
+  /// Error under the sign-in fields of the WebDAV vault form. Connect was pressed with the app password field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the app password.'**
+  String get connectWebDavPasswordMissing;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The address field holds something that is not a web address. "https://" is typed as is.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a folder address. Start it with https:// and the server\'s name.'**
+  String get connectWebDavAddressInvalid;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The server answered 401.
+  ///
+  /// In en, this message translates to:
+  /// **'The server rejected this user name or app password. Check them and try again.'**
+  String get connectWebDavCredentialsRejected;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The address answers, but not as a WebDAV folder (a web page, say). "WebDAV" is the protocol's name.
+  ///
+  /// In en, this message translates to:
+  /// **'No WebDAV folder answers at {address}. Check the address.'**
+  String connectWebDavNotWebDav({required String address});
+
+  /// Error under the sign-in fields of the WebDAV vault form. The server sends the app on to another address. When it is on the same server, a "Use this address" button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'This address redirects to {location}.'**
+  String connectWebDavRedirects({required String location});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button after the redirect error: connects to the address the server redirects to.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this address'**
+  String get connectWebDavUseAddress;
+
+  /// Error under the sign-in fields of the WebDAV vault form. The write test was refused: the account may only read.
+  ///
+  /// In en, this message translates to:
+  /// **'This account can read the folder but not change files in it.'**
+  String get connectWebDavReadOnly;
+
+  /// Error under the sign-in fields of the WebDAV vault form. While connecting, FlatPlan writes two hidden test files to check that the server protects files from being overwritten by another device; the server failed one check. Each case names what it did wrong. "ETags" is the protocol's word for file versions; keep it in parentheses, untranslated. "FlatPlan cannot sync with this server safely." ends every case.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, ignoresIfNoneMatch{The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.} ignoresIfMatch{The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.} hidesDotFiles{The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.} noVersions{The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.} weakVersions{The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.} tagsDiffer{The server gives different versions for the same file. FlatPlan cannot sync with this server safely.} other{The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.}}'**
+  String connectWebDavUnsafe({required String reason});
+
+  /// Error under the sign-in fields of the WebDAV vault form. "Create folder" was pressed, but the folder that would hold the new one is missing too. FlatPlan creates one folder level only.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {parent} does not exist either. Check the address.'**
+  String connectWebDavParentMissing({required String parent});
+
+  /// Error under the sign-in fields of the WebDAV vault form. In the vault's settings, a new user name was signed in, but the folder it reaches does not hold the vault's hidden marker file, so it is another account's folder.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder does not hold this vault\'s marker file. Use the account the vault was created with.'**
+  String get connectWebDavMarkerMissing;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the folder's WebDAV address.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder address'**
+  String get webDavFormAddress;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the folder address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to find the address'**
+  String get webDavFormAddressHelpTitle;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the folder address field. "Files settings" and "WebDAV URL" are labels in Nextcloud's own web page: keep them as written, in quotes. The example path is typed as is. "Nextcloud" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder\'s name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder\'s full WebDAV address.'**
+  String get webDavFormAddressHelp;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the account's login name.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get webDavFormUserName;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Label of the field for the password. On Nextcloud it is an app password: a separate password created for one app.
+  ///
+  /// In en, this message translates to:
+  /// **'App password'**
+  String get webDavFormPassword;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Title of the help that opens under the app password field.
+  ///
+  /// In en, this message translates to:
+  /// **'How to create an app password'**
+  String get webDavFormPasswordHelpTitle;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Help under the app password field. "Devices & sessions" and "Create new app password" are labels in Nextcloud's own web page: keep them as written, in quotes. "Nextcloud" is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.'**
+  String get webDavFormPasswordHelp;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the first step of the wizard for a new WebDAV vault: the address, user name and password.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get webDavFormStepSignIn;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Name of the second step of the wizard for a new WebDAV vault: what the folder holds, and the vault's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault'**
+  String get webDavFormStepVault;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Ends the summary line of the finished sign-in step, after the server's name and the folder ("cloud.example.com · Budget · signed in"). Lowercase in English because it follows a middle dot.
+  ///
+  /// In en, this message translates to:
+  /// **'signed in'**
+  String get webDavFormSignedIn;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds period files (one file per budget period). The number decides the plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} period file found} other{{count} period files found}}'**
+  String webDavFolderPeriodFiles({required int count});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file, kept copies from a conflict, or notes of the user's own. FlatPlan copies them to the app too. Keep '.yaml' and '.md' as they are. The number decides the plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} other .yaml or .md file, which will be synced too} other{{count} other .yaml or .md files, which will be synced too}}'**
+  String webDavFolderOtherFiles({required int count});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds no files yet.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is empty.'**
+  String get webDavFolderEmpty;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the address points at a folder that is not on the server. A "Create folder" button follows.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder does not exist yet.'**
+  String get webDavFolderMissing;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button that creates the missing folder on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Create folder'**
+  String get webDavFormCreateFolder;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Warning after connecting: FlatPlan writes two hidden test files to check the server, and one or both could not be removed. They harm nothing. The number decides the plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{FlatPlan could not remove its test file {names}. You can delete it.} other{FlatPlan could not remove its test files {names}. You can delete them.}}'**
+  String webDavFormProbeLeftover({required int count, required String names});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line in the vault's settings: the password is kept in the system's secure storage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app password is stored.'**
+  String get webDavFormPasswordStored;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that shows the user name and password fields again.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace password'**
+  String get webDavFormReplacePassword;
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Error in the vault's settings when the system's secure storage would not give the password back.
+  ///
+  /// In en, this message translates to:
+  /// **'The stored password could not be read: {detail}'**
+  String webDavFormPasswordUnreadable({required String detail});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Hint under the read-only folder address in the vault's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a different folder, create a new vault.'**
+  String get webDavFormChangeLocationHint;
+
+  /// Sync problem of a WebDAV vault (a folder on Nextcloud, ownCloud, a NAS or another WebDAV server), shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The server marks the file's version tag as provisional ("weak") even after waiting, so FlatPlan cannot safely change the file now. It retries on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'The server keeps giving a weak version for {name}, often because its clock is behind. FlatPlan will try again later.'**
+  String syncProblemWebDavVersionsWeak({required String name});
+
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Button in the vault's settings that looks at the vault's folder on the server and says whether it still holds the vault's marker file.
+  ///
+  /// In en, this message translates to:
+  /// **'Check folder'**
+  String get webDavFormCheckFolder;
+
+  /// WebDAV vault form. Result of "Check folder": the folder is the vault's folder (it holds the small hidden marker file FlatPlan made when the vault was created).
+  ///
+  /// In en, this message translates to:
+  /// **'The folder holds this vault\'s marker file.'**
+  String get webDavFormMarkerFound;
+
+  /// WebDAV vault form. Result of "Check folder", or of signing in with another user name: the folder answers but lacks the vault's hidden marker file, so it may be another folder than the vault's (an empty mount point, a folder made again, another account's folder). What the folder holds follows, then the "Use this folder for this vault" button.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder does not hold this vault\'s marker file.'**
+  String get webDavFormMarkerMissing;
+
+  /// WebDAV vault form. Button shown when the folder lacks the vault's marker file: makes this folder the vault's folder again.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder for this vault'**
+  String get webDavFormUseFolder;
+
+  /// WebDAV vault form. Explains the "Use this folder for this vault" button: nothing is deleted; every file is compared again.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.'**
+  String get webDavFormUseFolderHint;
+
+  /// WebDAV vault form. Shown after "Use this folder for this vault" succeeded: the change takes effect when the user presses Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving makes this folder the vault\'s folder again.'**
+  String get webDavFormFolderTaken;
 }
 
 class _AppLocalizationsDelegate
@@ -2654,11 +3267,14 @@ class _AppLocalizationsDelegate
     'cs',
     'de',
     'en',
+    'es',
     'it',
     'ka',
     'pl',
+    'pt',
     'ru',
     'sk',
+    'tr',
     'uk',
   ].contains(locale.languageCode);
 
@@ -2675,16 +3291,22 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
     case 'it':
       return AppLocalizationsIt();
     case 'ka':
       return AppLocalizationsKa();
     case 'pl':
       return AppLocalizationsPl();
+    case 'pt':
+      return AppLocalizationsPt();
     case 'ru':
       return AppLocalizationsRu();
     case 'sk':
       return AppLocalizationsSk();
+    case 'tr':
+      return AppLocalizationsTr();
     case 'uk':
       return AppLocalizationsUk();
   }

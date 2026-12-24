@@ -213,6 +213,8 @@ cards out of line, a label far from its field.
 - `CHANGELOG.md`, under `## [Unreleased]`: `### Fixed` "Translations caught
   up for Czech, German and Russian: …" (what now shows translated); a new
   language goes under `### Added` (see step 1).
+- `AGENTS.md`: a new language joins the list in the Internationalization line
+  under "Current Progress".
 - Commit `fix: catch up translations`; a new language:
   `feat: translate the app into <Language>`.
 - Write the PR body to `build/l10n_pr_body.md`: per locale the number of keys

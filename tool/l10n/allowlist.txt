@@ -199,3 +199,132 @@ lib/src/providers/gitea_connect_controller.dart:Gitea $version
 # word, not UI text.
 lib/src/providers/gitea_connect_controller.dart:main
 lib/src/providers/gitlab_connect_controller.dart:main
+
+# The S3 client's protocol words: the HTTP methods, the header names, the
+# content types it sends, the XML element names of a listing and an error, the
+# S3 error codes it reads, and the phrases it looks for in Garage's own
+# AccessDenied message ("invalid signature", "no such key") to tell a wrong
+# secret or an unknown key from a missing permission.
+lib/src/sync/s3/s3_api.dart:GET
+lib/src/sync/s3/s3_api.dart:ListBucketResult
+lib/src/sync/s3/s3_api.dart:Name
+lib/src/sync/s3/s3_api.dart:Prefix
+lib/src/sync/s3/s3_api.dart:IsTruncated
+lib/src/sync/s3/s3_api.dart:Contents
+lib/src/sync/s3/s3_api.dart:Key
+lib/src/sync/s3/s3_api.dart:ETag
+lib/src/sync/s3/s3_api.dart:Size
+lib/src/sync/s3/s3_api.dart:CommonPrefixes
+lib/src/sync/s3/s3_api.dart:NextContinuationToken
+lib/src/sync/s3/s3_api.dart:PUT
+lib/src/sync/s3/s3_api.dart:Content-Type
+lib/src/sync/s3/s3_api.dart:If-Match
+lib/src/sync/s3/s3_api.dart:If-None-Match
+lib/src/sync/s3/s3_api.dart:DELETE
+lib/src/sync/s3/s3_api.dart:application/yaml; charset=utf-8
+lib/src/sync/s3/s3_api.dart:text/markdown; charset=utf-8
+lib/src/sync/s3/s3_api.dart:text/plain; charset=utf-8
+lib/src/sync/s3/s3_api.dart:NoSuchKey
+lib/src/sync/s3/s3_api.dart:AuthorizationHeaderMalformed
+lib/src/sync/s3/s3_api.dart:InvalidAccessKeyId
+lib/src/sync/s3/s3_api.dart:SignatureDoesNotMatch
+lib/src/sync/s3/s3_api.dart:RequestTimeTooSkewed
+lib/src/sync/s3/s3_api.dart:NoSuchBucket
+lib/src/sync/s3/s3_api.dart:Error
+lib/src/sync/s3/s3_api.dart:Code
+lib/src/sync/s3/s3_api.dart:Message
+lib/src/sync/s3/s3_api.dart:Region
+lib/src/sync/s3/s3_api.dart:AccessDenied
+lib/src/sync/s3/s3_api.dart:invalid signature
+lib/src/sync/s3/s3_api.dart:no such key
+
+# The debug names of the three exceptions the S3 store and probe read; they
+# never reach the user.
+lib/src/sync/s3/s3_api.dart:S3PreconditionFailed($key)
+lib/src/sync/s3/s3_api.dart:S3NoSuchKey($key)
+lib/src/sync/s3/s3_api.dart:S3ConditionsNotImplemented($status)
+
+# A programming error: an S3 vault opened without its secret, which the resolver
+# catches as a missing secret before it gets here.
+lib/src/sync/s3/s3_provider.dart:The S3 vault has no secret access key in secure storage.
+
+# Signature Version 4's fixed strings: the algorithm name, the key prefix, the
+# Authorization header's layout and the x-amz-date format.
+lib/src/sync/s3/sigv4.dart:AWS4-HMAC-SHA256 Credential=$accessKeyId/${_scope(time)}, 
+lib/src/sync/s3/sigv4.dart:SignedHeaders=$signedNames, Signature=$signature
+lib/src/sync/s3/sigv4.dart:AWS4-HMAC-SHA256
+lib/src/sync/s3/sigv4.dart:AWS4$secretAccessKey
+lib/src/sync/s3/sigv4.dart:${_date(t)}T${_two(t.hour)}${_two(t.minute)}${_two(t.second)}Z
+
+# Example endpoint and region in the S3 form's fields.
+lib/src/views/s3_vault_form.dart:https://s3.eu-central-1.amazonaws.com
+lib/src/views/s3_vault_form.dart:eu-central-1
+
+# WebDAV. The address parser's schemes and its FormatException messages: the
+# connect form names any of them as "not a folder address"
+# (ConnectWebDavAddressInvalid), so they are never shown.
+lib/src/sync/webdav/webdav_settings.dart:https
+lib/src/sync/webdav/webdav_settings.dart:http
+lib/src/sync/webdav/webdav_settings.dart:empty address
+lib/src/sync/webdav/webdav_settings.dart:unsupported scheme
+lib/src/sync/webdav/webdav_settings.dart:not a server address
+lib/src/sync/webdav/webdav_settings.dart:no server
+lib/src/sync/webdav/webdav_settings.dart:dot segment
+lib/src/sync/webdav/webdav_settings.dart:not a host name
+lib/src/sync/webdav/webdav_settings.dart:not a port
+lib/src/sync/webdav/webdav_settings.dart:not UTF-8
+
+# The WebDAV client's protocol words (methods, headers, the PROPFIND body, the
+# DAV: namespace) and its parser details: a detail is what "Unexpected answer
+# from the server: …" quotes, not a sentence of its own.
+lib/src/sync/webdav/webdav_api.dart:DAV:
+lib/src/sync/webdav/webdav_api.dart:<?xml version="1.0" encoding="utf-8"?>
+lib/src/sync/webdav/webdav_api.dart:<d:propfind xmlns:d="DAV:"><d:prop>
+lib/src/sync/webdav/webdav_api.dart:the folder is listed twice
+lib/src/sync/webdav/webdav_api.dart:${entry.name} is listed twice
+lib/src/sync/webdav/webdav_api.dart:${entry.segments.join('/')} is not in the folder
+lib/src/sync/webdav/webdav_api.dart:the folder itself is not listed
+lib/src/sync/webdav/webdav_api.dart:the answer is not about ${target.join('/')}
+lib/src/sync/webdav/webdav_api.dart:GET
+lib/src/sync/webdav/webdav_api.dart:PUT
+lib/src/sync/webdav/webdav_api.dart:Content-Type
+lib/src/sync/webdav/webdav_api.dart:If-Match
+lib/src/sync/webdav/webdav_api.dart:If-None-Match
+lib/src/sync/webdav/webdav_api.dart:DELETE
+lib/src/sync/webdav/webdav_api.dart:MKCOL
+lib/src/sync/webdav/webdav_api.dart:PROPFIND
+lib/src/sync/webdav/webdav_api.dart:Depth
+lib/src/sync/webdav/webdav_api.dart:application/xml; charset=utf-8
+lib/src/sync/webdav/webdav_api.dart:HTTP ${response.statusCode} instead of a multistatus
+lib/src/sync/webdav/webdav_api.dart:no multistatus
+lib/src/sync/webdav/webdav_api.dart:a response has no href
+lib/src/sync/webdav/webdav_api.dart:bad escape in $href
+lib/src/sync/webdav/webdav_api.dart:bad href $href
+lib/src/sync/webdav/webdav_api.dart:$href has no properties
+lib/src/sync/webdav/webdav_api.dart:unescaped character in $href
+lib/src/sync/webdav/webdav_api.dart:$href is not UTF-8
+lib/src/sync/webdav/webdav_api.dart:Authorization
+lib/src/sync/webdav/webdav_api.dart:Basic ${base64.encode(utf8.encode('$username:$password'))}
+lib/src/sync/webdav/webdav_api.dart:Accept-Encoding
+lib/src/sync/webdav/webdav_api.dart:an answer of more than $limit bytes
+
+# Programming errors of the WebDAV store and its factory: the resolver reports
+# a missing password before the factory runs, and the engine never builds a
+# delete without a version.
+lib/src/sync/webdav/webdav_provider.dart:The WebDAV vault has no password in secure storage.
+lib/src/sync/webdav/webdav_remote_store.dart:delete of $name without a version
+
+# The text of the WebDAV probe's test files: written to the server, read by
+# whoever opens one there, never shown in the app.
+lib/src/sync/webdav/webdav_probe.dart:FlatPlan checks with this file that the server keeps files safe from 
+lib/src/sync/webdav/webdav_probe.dart:being overwritten. It is deleted right away.\n
+
+# The text of a WebDAV vault's marker file: written to the server for whoever
+# finds the file there, never shown in the app.
+lib/src/providers/webdav_connect_controller.dart:This folder is a FlatPlan vault. FlatPlan looks for this file before every sync,\n
+lib/src/providers/webdav_connect_controller.dart:so an empty or unmounted folder is never taken for an empty vault. Do not delete it.\n
+
+# The WebDAV vault kind's label (a brand name, the same in every language) and
+# the example folder address in its form's address field.
+lib/src/views/vault_kinds.dart:WebDAV / Nextcloud
+lib/src/views/webdav_vault_form.dart:https://cloud.example.com/remote.php/dav/files/alice/Budget

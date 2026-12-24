@@ -3,11 +3,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
-import '../logic/amount_input.dart';
 import '../logic/basket_insight.dart';
 import '../models/models.dart';
 import '../providers/all_periods_provider.dart';
 import '../providers/period_notifier_provider.dart';
+import 'amount_field.dart';
 
 /// Shows a dialog for adding or editing a category.
 ///
@@ -22,11 +22,23 @@ void showCategoryDialog(
   final nameCtrl = TextEditingController(text: existing?.name ?? '');
   final descCtrl = TextEditingController(text: existing?.description ?? '');
   final limitCtrl = TextEditingController(
-    text: existing?.limit?.toStringAsFixed(2) ?? '',
+    text: switch (existing?.limit) {
+      final limit? => context.formats.amountInput().format(limit),
+      null => '',
+    },
   );
   final thresholdCtrl = TextEditingController(
-    text: existing?.bigPurchaseThreshold?.toStringAsFixed(0) ?? '',
+    text: switch (existing?.bigPurchaseThreshold) {
+      final threshold? =>
+        context.formats.amountInput(minDecimals: 0).format(threshold),
+      null => '',
+    },
   );
+  // An amount left as the dialog wrote it keeps the stored value: read back
+  // from its formatted text it could come out rounded, count as changed and
+  // replace a limit another device set meanwhile.
+  final shownLimit = limitCtrl.text;
+  final shownThreshold = thresholdCtrl.text;
   var type = existing?.type ?? CategoryType.optionalExpense;
   var isDailyAllowance = existing?.isDailyAllowance ?? false;
 
@@ -59,7 +71,9 @@ void showCategoryDialog(
           final thresholdHelper = suggestedThreshold == null
               ? l10n.categoryDialogThresholdHelper
               : l10n.categoryDialogThresholdHelperSuggested(
-                  amount: suggestedThreshold.toStringAsFixed(0),
+                  amount: context.formats.wholeNumber().format(
+                    suggestedThreshold,
+                  ),
                 );
 
           return AlertDialog(
@@ -91,16 +105,13 @@ void showCategoryDialog(
                       ),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
+                    AmountField(
                       controller: limitCtrl,
                       decoration: InputDecoration(
                         labelText: type == CategoryType.income
                             ? l10n.categoryDialogExpectedLabel
                             : l10n.categoryDialogLimitLabel,
                         hintText: l10n.categoryDialogLimitHint,
-                      ),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -159,14 +170,13 @@ void showCategoryDialog(
                       contentPadding: EdgeInsets.zero,
                     ),
                     if (isDailyAllowance)
-                      TextField(
+                      AmountField(
                         controller: thresholdCtrl,
                         decoration: InputDecoration(
                           labelText: l10n.categoryDialogThresholdLabel,
                           helperText: thresholdHelper,
                           helperMaxLines: 3,
                         ),
-                        keyboardType: TextInputType.number,
                       ),
                   ],
                 ),
@@ -182,7 +192,22 @@ void showCategoryDialog(
                   final name = nameCtrl.text.trim();
                   if (name.isEmpty) return;
 
-                  final limit = parseAmount(limitCtrl.text);
+                  // A text that is no number says so under its field; saving
+                  // it would drop the amount the category has.
+                  if (AmountField.refuses(context, limitCtrl)) return;
+                  if (isDailyAllowance &&
+                      AmountField.refuses(context, thresholdCtrl)) {
+                    return;
+                  }
+
+                  final limit = limitCtrl.text == shownLimit
+                      ? existing?.limit
+                      : AmountField.amountIn(context, limitCtrl);
+                  final threshold = !isDailyAllowance
+                      ? null
+                      : thresholdCtrl.text == shownThreshold
+                      ? existing?.bigPurchaseThreshold
+                      : AmountField.amountIn(context, thresholdCtrl);
                   final desc = descCtrl.text.trim();
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
@@ -197,9 +222,7 @@ void showCategoryDialog(
                         type: type,
                         limit: limit,
                         isDailyAllowance: isDailyAllowance,
-                        bigPurchaseThreshold: isDailyAllowance
-                            ? parseAmount(thresholdCtrl.text)
-                            : null,
+                        bigPurchaseThreshold: threshold,
                       ),
                     );
                   } else {
@@ -211,9 +234,7 @@ void showCategoryDialog(
                         type: type,
                         limit: limit,
                         isDailyAllowance: isDailyAllowance,
-                        bigPurchaseThreshold: isDailyAllowance
-                            ? parseAmount(thresholdCtrl.text)
-                            : null,
+                        bigPurchaseThreshold: threshold,
                       ),
                     );
                   }

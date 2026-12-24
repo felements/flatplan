@@ -74,24 +74,32 @@ void main() {
     },
   );
 
-  test('an S3 vault marker is neither a period, a copy nor a change', () async {
-    // S3 vaults keep `.flatplan-vault` in their folder; a local folder
-    // synced from one may carry it too.
-    final repo = repositoryOver(ws);
-    await repo.loadAll();
-    expect(await repo.changedFiles(), isEmpty);
-    ws.files['.flatplan-vault'] = 'flatplan-vault 1';
+  for (final (kind, marker) in [
+    ('S3', '.flatplan-vault'),
+    ('WebDAV', '.flatplan-vault-3f9a0c41d2b7e855'),
+  ]) {
+    test(
+      'a $kind vault marker is neither a period, a copy nor a change',
+      () async {
+        // Remote vaults keep a marker in their folder; a local folder synced
+        // from one may carry it too.
+        final repo = repositoryOver(ws);
+        await repo.loadAll();
+        expect(await repo.changedFiles(), isEmpty);
+        ws.files[marker] = 'flatplan-vault 1';
 
-    final result = await repo.loadAll();
+        final result = await repo.loadAll();
 
-    expect(result.periods.map((p) => p.id), ['p1']);
-    expect(result.copies, isEmpty);
-    expect(result.failures, isEmpty);
-    expect(await repo.changedFiles(), isEmpty);
-    expect(DirectoryWorkspace.isTemporaryName('.flatplan-vault'), isFalse);
-    expect(DirectoryWorkspace.targetOfTemporary('.flatplan-vault'), isNull);
-    expect(ws.targetOfInterruptedWrite('.flatplan-vault'), isNull);
-  });
+        expect(result.periods.map((p) => p.id), ['p1']);
+        expect(result.copies, isEmpty);
+        expect(result.failures, isEmpty);
+        expect(await repo.changedFiles(), isEmpty);
+        expect(DirectoryWorkspace.isTemporaryName(marker), isFalse);
+        expect(DirectoryWorkspace.targetOfTemporary(marker), isNull);
+        expect(ws.targetOfInterruptedWrite(marker), isNull);
+      },
+    );
+  }
 
   test('a copy is located with the separator of the vault path', () async {
     final windows = _WindowsWorkspace({

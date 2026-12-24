@@ -65,7 +65,7 @@ final class PeriodLoadResultProvider
   }
 }
 
-String _$periodLoadResultHash() => r'b6ca8825f82b9b91abcaeb968cdd3f62b14eb18f';
+String _$periodLoadResultHash() => r'1dfaf1edd8be74cf31a1ce0fe372b29d64351c0f';
 
 /// Provides all stored periods sorted descending by start date.
 

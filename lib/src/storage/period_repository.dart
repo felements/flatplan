@@ -1621,6 +1621,9 @@ class _TimedWorkspace implements VaultWorkspace {
   Future<List<String>> listFiles() => _timed(_inner.listFiles);
 
   @override
+  Future<bool> folderExists() => _timed(_inner.folderExists);
+
+  @override
   Future<bool> exists(String name) => _timed(() => _inner.exists(name));
 
   @override

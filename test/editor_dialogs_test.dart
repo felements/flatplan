@@ -27,6 +27,7 @@ void main() {
     WidgetTester tester,
     void Function(BuildContext context, WidgetRef ref) open, {
     List<Period> periods = const [],
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = const Size(1200, 1800);
     tester.view.devicePixelRatio = 1.0;
@@ -62,6 +63,7 @@ void main() {
                 );
               },
             ),
+            locale: locale,
           ),
         ),
       );
@@ -196,9 +198,7 @@ void main() {
       await settleSaves(tester);
     });
 
-    testWidgets('editing a category removed elsewhere says so', (
-      tester,
-    ) async {
+    testWidgets('editing a category removed elsewhere says so', (tester) async {
       const removed = Category(id: 'gone', name: 'Gone');
       await pumpOpener(
         tester,
@@ -218,6 +218,45 @@ void main() {
       );
       final onScreen = capturedRef.read(periodProvider('p1')).value!;
       expect(onScreen.categories.map((c) => c.id), ['rent', 'pay', 'food']);
+      await settleSaves(tester);
+    });
+
+    testWidgets('amounts left as shown keep a limit set elsewhere meanwhile', (
+      tester,
+    ) async {
+      // Stored with more decimals than the field shows (it shows eight):
+      // read back from the field they would come out rounded and count as
+      // changed.
+      final food = Category(
+        id: 'food',
+        name: 'Food',
+        limit: 0.1 + 0.2,
+        isDailyAllowance: true,
+        bigPurchaseThreshold: 12.345678901,
+      );
+      final odd = period('p3', 'P3', DateTime(2026, 3, 1), categories: [food]);
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, food, periodId: 'p3'),
+        periods: [odd],
+      );
+
+      // Another device changes the limit while the dialog is open.
+      final notifier = capturedRef.read(periodProvider('p3').notifier);
+      notifier.updateCategory(food, food.copyWith(limit: 500));
+      await tester.enterText(fieldLabelled('Category Name'), 'Groceries');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = capturedRef
+          .read(periodProvider('p3'))
+          .value!
+          .categories
+          .single;
+      expect(saved.name, 'Groceries');
+      expect(saved.limit, 500);
+      expect(saved.bigPurchaseThreshold, 12.345678901);
       await settleSaves(tester);
     });
 
@@ -280,6 +319,118 @@ void main() {
       final saved = capturedRef.read(periodProvider('p3')).value!;
       expect(saved.categories.first.bigPurchaseThreshold, 75.5);
       await settleSaves(tester);
+    });
+
+    group('an amount', () {
+      final capped = period(
+        'p4',
+        'P4',
+        DateTime(2026, 4, 1),
+        categories: const [
+          Category(
+            id: 'food',
+            name: 'Food',
+            limit: 1100,
+            isDailyAllowance: true,
+            bigPurchaseThreshold: 75.5,
+          ),
+        ],
+      );
+      Category saved() =>
+          capturedRef.read(periodProvider('p4')).value!.categories.first;
+      Future<void> openCapped(
+        WidgetTester tester, [
+        Locale locale = const Locale('en'),
+      ]) => pumpOpener(
+        tester,
+        (context, ref) => showCategoryDialog(
+          context,
+          ref,
+          capped.categories.first,
+          periodId: 'p4',
+        ),
+        periods: [capped],
+        locale: locale,
+      );
+      String textOf(WidgetTester tester, String label) =>
+          tester.widget<TextField>(fieldLabelled(label)).controller!.text;
+
+      testWidgets('is read the way the language writes it', (tester) async {
+        final l10n = lookupAppLocalizations(const Locale('de'));
+        await openCapped(tester, const Locale('de'));
+
+        expect(textOf(tester, l10n.categoryDialogLimitLabel), '1100,00');
+        expect(textOf(tester, l10n.categoryDialogThresholdLabel), '75,5');
+
+        await tester.enterText(
+          fieldLabelled(l10n.categoryDialogLimitLabel),
+          '1.234,50',
+        );
+        await tester.tap(find.widgetWithText(ElevatedButton, l10n.commonSave));
+        await tester.pumpAndSettle();
+
+        expect(saved().limit, 1234.5);
+        await settleSaves(tester);
+      });
+
+      testWidgets('left untouched stays as it was', (tester) async {
+        await openCapped(tester);
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(saved().limit, 1100);
+        expect(saved().bigPurchaseThreshold, 75.5);
+        await settleSaves(tester);
+      });
+
+      for (final label in [
+        'Spending Limit (optional)',
+        'Big-purchase threshold',
+      ]) {
+        testWidgets('that is no number is refused, not erased: $label', (
+          tester,
+        ) async {
+          await openCapped(tester);
+          expect(find.text('Enter a number, e.g. 1,234.50'), findsNothing);
+
+          await tester.enterText(fieldLabelled(label), '1.2.3');
+          await tester.pump();
+          expect(find.text('Enter a number, e.g. 1,234.50'), findsOneWidget);
+          await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+          await tester.pumpAndSettle();
+
+          // Still open, and nothing changed.
+          expect(find.text('Edit Category'), findsOneWidget);
+          expect(saved().limit, 1100);
+          expect(saved().bigPurchaseThreshold, 75.5);
+        });
+      }
+
+      testWidgets('emptied is removed', (tester) async {
+        await openCapped(tester);
+        await tester.enterText(fieldLabelled('Spending Limit (optional)'), '');
+        await tester.enterText(fieldLabelled('Big-purchase threshold'), '');
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(saved().limit, isNull);
+        expect(saved().bigPurchaseThreshold, isNull);
+        await settleSaves(tester);
+      });
+
+      testWidgets('hidden with the daily allowance does not block Save', (
+        tester,
+      ) async {
+        await openCapped(tester);
+        await tester.enterText(fieldLabelled('Big-purchase threshold'), 'abc');
+        await tester.tap(find.byType(SwitchListTile));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Category "Food" updated'), findsOneWidget);
+        await settleSaves(tester);
+      });
     });
 
     testWidgets('the threshold explains itself without a suggestion', (
@@ -389,6 +540,115 @@ void main() {
 
       expect(find.text('Planned expense "Flat" added'), findsOneWidget);
       await settleSaves(tester);
+    });
+
+    testWidgets('an amount that is no number is said so', (tester) async {
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          null,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+      );
+
+      await tester.enterText(fieldLabelled('Description'), 'Flat');
+      await tester.enterText(fieldLabelled('Amount'), '6oo');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New Planned Expense'), findsOneWidget);
+      expect(find.text('Enter a number, e.g. 1,234.50'), findsOneWidget);
+
+      await tester.enterText(fieldLabelled('Amount'), '1,600');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+      await tester.pumpAndSettle();
+
+      final planned = capturedRef
+          .read(periodProvider('p1'))
+          .value!
+          .categories
+          .first
+          .plannedExpenses;
+      expect(planned.single.amount, 1600);
+      await settleSaves(tester);
+    });
+
+    testWidgets('an amount left as shown keeps one set elsewhere meanwhile', (
+      tester,
+    ) async {
+      final odd = PlannedExpense(
+        id: 'flat',
+        description: 'Flat',
+        amount: 600.0000000049,
+        dueDate: const DueDate.dayOfMonth(day: 5),
+      );
+      final withOdd = period(
+        'p4',
+        'P4',
+        DateTime(2026, 4, 1),
+        categories: [
+          Category(
+            id: 'rent',
+            name: 'Rent',
+            type: CategoryType.mandatoryExpense,
+            plannedExpenses: [odd],
+          ),
+        ],
+      );
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showPlannedExpenseDialog(context, ref, 'rent', odd, periodId: 'p4'),
+        periods: [withOdd],
+      );
+
+      // Another device changes the amount while the dialog is open.
+      capturedRef
+          .read(periodProvider('p4').notifier)
+          .updatePlannedExpense('rent', odd, odd.copyWith(amount: 700));
+      await tester.enterText(fieldLabelled('Description'), 'Flat rent');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = capturedRef
+          .read(periodProvider('p4'))
+          .value!
+          .categories
+          .single
+          .plannedExpenses
+          .single;
+      expect(saved.description, 'Flat rent');
+      expect(saved.amount, 700);
+      await settleSaves(tester);
+    });
+
+    testWidgets('an edited amount starts as the language writes it', (
+      tester,
+    ) async {
+      final existing = PlannedExpense(
+        id: 'flat',
+        description: 'Flat',
+        amount: 1600,
+        dueDate: const DueDate.dayOfMonth(day: 5),
+      );
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          existing,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+        locale: const Locale('de'),
+      );
+
+      expect(find.text('1600,00'), findsOneWidget);
     });
 
     final flat = PlannedExpense(

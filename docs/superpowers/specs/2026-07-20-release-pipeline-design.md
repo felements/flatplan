@@ -184,5 +184,7 @@ where to set it:
 ## Out of scope
 
 - macOS builds/signing (repo has a `macos/` dir but no CI for it today).
+  *Since 2026-12-24 `build-macos` ships an un-notarized dmg; see
+  `docs/RELEASE_PIPELINE.md`. Signing and notarization are still open.*
 - Publishing the `.deb` to any apt repository.
 - Committing version bumps or changelog files back to the repo.

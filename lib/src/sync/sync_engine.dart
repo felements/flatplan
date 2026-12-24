@@ -114,6 +114,12 @@ class SyncEngine {
   Future<_Snapshot> _snapshot() async {
     final changes = <RemoteChange>[];
     final hashes = <String, String?>{};
+    // A mirror whose folder is gone (a vault removed under a run that
+    // outlived it) holds nothing to push: reading its files as deleted
+    // would empty the remote.
+    if (!await mirror.folderExists()) {
+      return _Snapshot(changes: changes, hashes: hashes);
+    }
     for (final name in journal.dirty.toList()) {
       await lock.synchronized(() async {
         final base = journal.baseline[name];
@@ -144,10 +150,14 @@ class SyncEngine {
           journal.baseline.remove(name);
         } else {
           final version = versions[name];
-          // No version back means no baseline to record, so the next pull
-          // cannot tell this push apart from a remote edit. Leave the name
-          // dirty and push it again rather than stranding it locally.
-          if (version == null) return;
+          // No version back: the store could not confirm what the remote
+          // now holds. Leave the name dirty, and forget its baseline so the
+          // next pull reads the file and compares it by content instead of
+          // trusting a version that may now name someone else's write.
+          if (version == null) {
+            journal.baseline.remove(name);
+            return;
+          }
           journal.baseline[name] =
               JournalEntry(version: version, contentHash: pushedHash);
         }

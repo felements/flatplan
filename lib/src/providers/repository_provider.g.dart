@@ -13,7 +13,10 @@ part of 'repository_provider.dart';
 /// so nothing ever runs against a placeholder folder.
 ///
 /// On dispose the repository saves what waits, keeps anything it could not
-/// save in the vault's notes for the next repository, and stops.
+/// save in the vault's notes for the next repository, and stops. That last
+/// save starts when the vault closes ([attachRepository]) and is held in
+/// [retiringSchedulersProvider], so opening the vault again, resetting its
+/// journal or removing it waits for it.
 
 @ProviderFor(periodRepository)
 final periodRepositoryProvider = PeriodRepositoryProvider._();
@@ -23,7 +26,10 @@ final periodRepositoryProvider = PeriodRepositoryProvider._();
 /// so nothing ever runs against a placeholder folder.
 ///
 /// On dispose the repository saves what waits, keeps anything it could not
-/// save in the vault's notes for the next repository, and stops.
+/// save in the vault's notes for the next repository, and stops. That last
+/// save starts when the vault closes ([attachRepository]) and is held in
+/// [retiringSchedulersProvider], so opening the vault again, resetting its
+/// journal or removing it waits for it.
 
 final class PeriodRepositoryProvider
     extends
@@ -38,7 +44,10 @@ final class PeriodRepositoryProvider
   /// so nothing ever runs against a placeholder folder.
   ///
   /// On dispose the repository saves what waits, keeps anything it could not
-  /// save in the vault's notes for the next repository, and stops.
+  /// save in the vault's notes for the next repository, and stops. That last
+  /// save starts when the vault closes ([attachRepository]) and is held in
+  /// [retiringSchedulersProvider], so opening the vault again, resetting its
+  /// journal or removing it waits for it.
   PeriodRepositoryProvider._()
     : super(
         from: null,
@@ -65,4 +74,4 @@ final class PeriodRepositoryProvider
   }
 }
 
-String _$periodRepositoryHash() => r'ca2512d7fabe164192ae6d6b5b3cc60528949a6b';
+String _$periodRepositoryHash() => r'3efb8432f75ce00a2448ea8baeb4cab6d542b7f7';

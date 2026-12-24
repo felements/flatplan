@@ -1,20 +1,25 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flatplan/l10n/app_localizations.dart';
+import 'package:flatplan/l10n/l10n.dart';
 import 'package:flatplan/main.dart';
 import 'package:flatplan/src/app_fonts.dart';
 import 'package:flatplan/src/components/period_save_banner.dart';
+import 'package:flatplan/src/components/amount_field.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/period_reload.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
+import 'package:flatplan/src/providers/s3_connect_controller.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/routing/app_router.dart';
 import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
+import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/s3/s3_api.dart';
+import 'package:flatplan/src/sync/s3/s3_settings.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +30,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_vaults.dart';
+import 'sync/s3/fake_s3.dart';
 
 /// Every screen and the main dialogs, drawn in every shipped language with the
 /// app's real fonts at the window sizes the spec names (1280×720, the Linux
@@ -47,16 +53,10 @@ DateTime _day(int offset) {
 
 /// A period around today with every kind of category the screens draw
 /// differently: income, mandatory with planned payments (one overdue),
-/// a daily allowance with a big-purchase threshold, and one over its limit.
+/// a daily allowance with a big-purchase threshold, one without, and one over
+/// its limit.
 Period _period() {
   final start = _day(-10);
-  FactExpense fact(String id, double amount, int day, [String? text]) =>
-      FactExpense(
-        id: id,
-        amount: amount,
-        description: text,
-        timestamp: _day(day),
-      );
   return Period(
     id: 'p1',
     name: 'December 2026',
@@ -77,7 +77,7 @@ Period _period() {
             dueDate: DueDate.dayOfMonth(day: _day(3).day),
           ),
         ],
-        factExpenses: [fact('s1', 1200, -9, 'advance')],
+        factExpenses: [_fact('s1', 1200, -9, 'advance')],
       ),
       Category(
         id: 'rent',
@@ -99,7 +99,7 @@ Period _period() {
             isCompleted: true,
           ),
         ],
-        factExpenses: [fact('r1', 90, -2)],
+        factExpenses: [_fact('r1', 90, -2)],
       ),
       Category(
         id: 'groceries',
@@ -108,24 +108,80 @@ Period _period() {
         isDailyAllowance: true,
         bigPurchaseThreshold: 40,
         factExpenses: [
-          fact('g1', 62, -9, 'weekly shop #food'),
-          fact('g2', 8, -7, 'bread #food'),
-          fact('g3', 71, -5, 'weekly shop #food'),
-          fact('g4', 12, -2, 'fruit'),
+          _fact('g1', 62, -9, 'weekly shop #food'),
+          _fact('g2', 8, -7, 'bread #food'),
+          _fact('g3', 71, -5, 'weekly shop #food'),
+          _fact('g4', 12, -2, 'fruit'),
         ],
+      ),
+      Category(
+        id: 'fuel',
+        name: 'Fuel',
+        limit: 300,
+        isDailyAllowance: true,
+        factExpenses: [_fact('u1', 45, -4)],
       ),
       Category(
         id: 'fun',
         name: 'Restaurants',
         limit: 150,
         factExpenses: [
-          fact('f1', 120, -6, 'dinner #friends'),
-          fact('f2', 75, -1),
+          _fact('f1', 120, -6, 'dinner #friends'),
+          _fact('f2', 75, -1),
         ],
       ),
     ],
   );
 }
+
+/// The three periods before [_period], [index] 1 being the latest: without
+/// them no screen shows a forecast, a safe amount per shop, a typical
+/// purchase or a trend. Groceries run ahead of this period's limit and fuel
+/// stays under it, so both verdicts are drawn.
+Period _earlierPeriod(int index) {
+  final first = -10 - 30 * index;
+  return Period(
+    id: 'p1-$index',
+    name: '${['November', 'October', 'September'][index - 1]} 2026',
+    startDate: _day(first),
+    baseCurrency: 'EUR',
+    lastModified: _day(first),
+    categories: [
+      Category(
+        id: 'groceries',
+        name: 'Groceries',
+        limit: 900,
+        isDailyAllowance: true,
+        bigPurchaseThreshold: 40,
+        factExpenses: [
+          for (var week = 0; week < 4; week++) ...[
+            _fact('g$week', 150, first + 7 * week, 'weekly shop #food'),
+            _fact('b$week', 60, first + 7 * week + 3, 'bread #food'),
+            _fact('c$week', 14, first + 7 * week + 5, 'fruit #food'),
+          ],
+        ],
+      ),
+      Category(
+        id: 'fuel',
+        name: 'Fuel',
+        limit: 300,
+        isDailyAllowance: true,
+        factExpenses: [
+          for (var week = 0; week < 4; week++)
+            _fact('u$week', 45, first + 7 * week + 1),
+        ],
+      ),
+    ],
+  );
+}
+
+FactExpense _fact(String id, double amount, int day, [String? text]) =>
+    FactExpense(
+      id: id,
+      amount: amount,
+      description: text,
+      timestamp: _day(day),
+    );
 
 Vault _vault(String id, String name, VaultLocation location) => Vault(
   id: id,
@@ -180,7 +236,9 @@ final _Stop _saveFails = (
     await _settle(t);
     _sweepWorkspace.failWrites = true;
     await t.runAsync(() async {
-      final period = (await _sweepRepo.loadAllPeriods()).single;
+      final period = (await _sweepRepo.loadAllPeriods()).singleWhere(
+        (p) => p.id == 'p1',
+      );
       final edited = markEdited(period, period.copyWith(baseCurrency: 'CZK'));
       await _sweepRepo.savePeriod(edited).then((_) {}, onError: (_) {});
     });
@@ -198,6 +256,64 @@ final _Stop _folderEmptied = (
     reloadPeriods(_container(t).invalidate);
     await _settle(t);
     expect(find.text(l.dashboardUseEmptyFolder), findsOneWidget);
+  },
+);
+
+/// An S3 vault on a server that does not check conditions, so the vault
+/// list shows its notice.
+final _s3 = _vault(
+  's3',
+  'S3',
+  VaultLocation.remote(
+    kind: S3Settings.kind,
+    settings: const S3Settings(
+      endpoint: 'https://s3.eu-central-1.amazonaws.com',
+      region: 'eu-central-1',
+      bucket: 'family-budget',
+      folder: 'budget',
+      addressing: S3Addressing.virtualHost,
+      accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+      markerId: '0123456789abcdef0123456789abcdef',
+      markerEtag: 'e',
+    ).toSettings(),
+    secretNames: const [S3Settings.secretName],
+  ),
+);
+
+/// The S3 server the S3 form connects to: it ignores conditions and holds
+/// period files and another file, so every line of the connected form
+/// shows.
+FakeS3 _s3Server() => FakeS3()
+  ..conditions = ConditionSupport.ignored
+  ..put('budget/2026-08-august.yaml', 'a')
+  ..put('budget/2026-09-september.yaml', 'b')
+  ..put('budget/current_stats.md', 's');
+
+/// Fills the S3 form and connects it.
+final _Stop _connectS3 = (
+  'S3 form, connected',
+  (t, l, r) async {
+    for (final (key, text) in [
+      ('s3-endpoint', FakeS3.endpoint),
+      ('s3-region', FakeS3.region),
+      ('s3-bucket', 'family-budget'),
+      ('s3-access-key-id', 'AKIDFAKE'),
+      ('s3-secret', 'fake-secret'),
+    ]) {
+      await t.enterText(find.byKey(Key(key)), text);
+    }
+    await _settle(t);
+    final connect = find.text(l.remoteFormConnect);
+    await t.ensureVisible(connect);
+    await t.tap(connect);
+    await _settle(t);
+    expect(
+      find.text(l.s3ConditionsUnchecked),
+      findsOneWidget,
+      reason: 'the S3 form did not connect',
+    );
+    await t.ensureVisible(find.text(l.vaultFormCreateVault));
+    await _settle(t);
   },
 );
 
@@ -233,6 +349,23 @@ _Stop _open(
   },
 );
 
+/// Types text that is no number into every amount field on screen, so each
+/// shows its error.
+_Stop _refusedAmounts(String where) => (
+  where,
+  (t, l, r) async {
+    final fields = find.byType(AmountField);
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      await t.enterText(fields.at(i), '1.2.3');
+    }
+    await _settle(t);
+    final error = l.commonAmountInvalid(
+      example: AppFormats(l.localeName).amount().format(1234.5),
+    );
+    expect(find.text(error), findsWidgets, reason: '$where shows no error');
+  },
+);
+
 final _dialog = find.byType(Dialog);
 final _menu = find.byType(PopupMenuItem<String>);
 
@@ -260,6 +393,8 @@ final _stops = <_Stop>[
   _open('new period dialog', (l) => find.text(l.shellNextPeriod), _dialog),
   _close,
   _route('/period/p1/category/groceries'),
+  _refusedAmounts('quick add refused'),
+  _route('/period/p1/category/fuel'),
   _route('/period/p1/category/rent'),
   _open(
     'planned expense dialog',
@@ -278,6 +413,7 @@ final _stops = <_Stop>[
     (l) => find.byWidgetPredicate((w) => w is Checkbox && w.value == false),
     _dialog,
   ),
+  _refusedAmounts('planned payment refused'),
   _close,
   _route('/period/p1/category/salary'),
   _route('/period/p1/categories'),
@@ -286,6 +422,7 @@ final _stops = <_Stop>[
     (l) => find.text(l.categoryEditorAddCategory),
     _dialog,
   ),
+  _refusedAmounts('category dialog refused'),
   _close,
   _open(
     'delete category dialog',
@@ -318,6 +455,28 @@ final _stops = <_Stop>[
   _route('/settings/vaults'),
   _route('/settings/vaults/new'),
   _open('GitHub form', (l) => find.text('GitHub'), find.byType(TextField)),
+  _route('/settings/vaults'),
+  _route('/settings/vaults/new'),
+  _open('S3 form', (l) => find.text(l.vaultKindS3), find.byType(TextField)),
+  _open(
+    'S3 form help',
+    (l) => find.text(l.s3FormHelpTitle),
+    find.byType(ExpansionTile),
+  ),
+  _connectS3,
+  _route('/settings/vaults/s3/edit'),
+  _open(
+    'S3 edit form, replacing the key',
+    (l) => find.text(l.s3FormReplaceKey),
+    find.byType(TextField),
+  ),
+  _route('/settings/vaults'),
+  _route('/settings/vaults/new'),
+  _open(
+    'WebDAV / Nextcloud form',
+    (l) => find.text('WebDAV / Nextcloud'),
+    find.byType(TextField),
+  ),
   _saveFails,
   _folderEmptied,
 ];
@@ -381,6 +540,9 @@ Future<List<String>> _visit(
     folderMayVanish: true,
   );
   await tester.runAsync(() async {
+    for (var index = 3; index > 0; index--) {
+      await repo.savePeriod(_earlierPeriod(index));
+    }
     await repo.savePeriod(_period());
     // A sync client's copy of the period, which the dashboard announces and
     // Settings lists.
@@ -415,11 +577,23 @@ Future<List<String>> _visit(
           vaultsProvider.overrideWith(
             () => FakeVaults(
               VaultRegistry(
-                vaults: [_home, _work],
+                vaults: [_home, _work, _s3],
                 lastSelectedVaultId: 'home',
               ),
             ),
           ),
+          vaultSecretsProvider.overrideWith(
+            (ref) => MemoryVaultSecrets()
+              ..values[vaultSecretKey('s3', S3Settings.secretName)] = 'x',
+          ),
+          s3ApiFactoryProvider.overrideWith((ref) {
+            final server = _s3Server();
+            return ({required settings, required secret}) => S3Api(
+              client: server.client,
+              settings: settings,
+              secretAccessKey: secret,
+            );
+          }),
         ],
         child: const MyApp(),
       ),

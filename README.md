@@ -24,7 +24,7 @@ Flatplan is built on a few key principles:
 
 1.  **💻 You Own Your Data.** Your budget lives in plain files in a place you choose: a folder on your device, or your own private storage such as a Git repository, a WebDAV server, or an S3 bucket. FlatPlan runs no server of its own and never sees your data.
 2.  **✨ Total Transparency:** By using YAML, you can view (and even edit) your data in a plain text editor at any time.
-3.  **🔄 Sync Freedom.** Keep it local and sync with **Git**, **Syncthing** or **Dropbox** as you do today: FlatPlan notices files changed underneath it, never writes over a newer version (the other one is kept as a `.conflict-` file), and recognises and points out a sync client's copies. Or point FlatPlan straight at your private storage. GitLab vaults (gitlab.com or your own instance), Gitea / Forgejo vaults (a public server or your own, even with a self-signed certificate) and GitHub vaults (a folder of a repository on github.com) work now; WebDAV and others are on the roadmap.
+3.  **🔄 Sync Freedom.** Keep it local and sync with **Git**, **Syncthing** or **Dropbox** as you do today: FlatPlan notices files changed underneath it, never writes over a newer version (the other one is kept as a `.conflict-` file), and recognises and points out a sync client's copies. Or point FlatPlan straight at your private storage. GitLab vaults (gitlab.com or your own instance), Gitea / Forgejo vaults (a public server or your own, even with a self-signed certificate), GitHub vaults (a folder of a repository on github.com), S3 vaults (a folder of a bucket on AWS S3, Cloudflare R2, Backblaze B2 or your own S3-compatible server) and WebDAV vaults (a folder on Nextcloud or another WebDAV server) work now; others are on the roadmap.
 4.  **🔒 Private by Default:** The app requires no registration, does not connect to your bank accounts, and sends no "anonymous" telemetry.
 
 ## ✨ Key Features
@@ -68,13 +68,21 @@ Flatplan doesn't use a database. Your entire setup lives in a **vault**: a named
 
 ## 🚀 Getting Started
 
-> 💡 Full installation packages (`.deb`, `.msix`, `.dmg`) will be attached to the first public release.
-
-1.  **Download** the latest release from the [Releases](https://github.com/felements/flatplan/releases) page.
-2.  **Run** the application.
+1.  **Download** the latest release from the [Releases](https://github.com/felements/flatplan/releases) page: `.dmg` for macOS 12 or later, `.zip` or `.msix` for Windows, `.deb` or `.tar.gz` for Linux.
+2.  **Run** the application. On macOS, see [First start on macOS](#first-start-on-macos).
 3.  **Create your first period** — the app guides you through a cold-start wizard to add your budget categories.
 4.  **Record your planned expenses** and start tracking actuals against them!
 5.  At the end of the month, **roll over** to a new period with one click — your categories and plan carry over automatically.
+
+### First start on macOS
+
+The app is not notarized by Apple yet, so macOS blocks it until you allow it:
+
+1.  Open the `.dmg` and drag **flatplan** to **Applications**.
+2.  Open flatplan. macOS says it could not verify the app; close that message without moving the app to the Trash.
+3.  Go to **System Settings → Privacy & Security** (on macOS 12, **System Preferences → Security & Privacy**), find the message about flatplan and click **Open Anyway**.
+
+macOS may ask for this again after an update.
 
 ## 🤝 Contributing
 

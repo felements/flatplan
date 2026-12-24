@@ -54,6 +54,12 @@ abstract interface class VaultWorkspace {
   /// Names of regular files, sorted. Empty when nothing exists yet.
   Future<List<String>> listFiles();
 
+  /// Whether the folder behind the workspace is there. A sync engine reads
+  /// a file missing from its mirror as a deletion only while the mirror's
+  /// folder exists: a mirror deleted under a push must never empty the
+  /// remote.
+  Future<bool> folderExists();
+
   Future<bool> exists(String name);
 
   /// Throws when [name] does not exist.
@@ -195,6 +201,9 @@ class DirectoryWorkspace implements VaultWorkspace {
     names.sort();
     return names;
   }
+
+  @override
+  Future<bool> folderExists() => Directory(path).exists();
 
   @override
   Future<bool> exists(String name) {
@@ -444,6 +453,9 @@ class MemoryWorkspace implements VaultWorkspace {
 
   @override
   Future<List<String>> listFiles() async => files.keys.toList()..sort();
+
+  @override
+  Future<bool> folderExists() async => true;
 
   @override
   Future<bool> exists(String name) async {

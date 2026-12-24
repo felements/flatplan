@@ -44,6 +44,56 @@ String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
       l10n.connectRemoteRateLimited,
     ConnectRemoteFailed(:final problem) => syncProblemText(l10n, problem),
     ConnectUnexpected(:final detail) => l10n.connectUnexpected(detail: detail),
+    ConnectS3FieldMissing(:final field) => l10n.connectS3FieldMissing(
+      field: field.name,
+    ),
+    ConnectS3FieldInvalid(:final field) => l10n.connectS3FieldInvalid(
+      field: field.name,
+    ),
+    ConnectS3VirtualHostUnsuitable(:final reason) =>
+      l10n.connectS3VirtualHostUnsuitable(reason: reason.name),
+    ConnectS3KeyRejected(:final reason, :final accessKeyId) =>
+      l10n.connectS3KeyRejected(reason: reason.name, accessKeyId: accessKeyId),
+    ConnectS3TlsTryHttp(:final host, :final detail) => l10n.connectS3TlsTryHttp(
+      host: host,
+      detail: detail,
+    ),
+    ConnectS3KeyReadOnly(:final detail) =>
+      detail == null || detail.trim().isEmpty
+          ? l10n.connectS3KeyReadOnly
+          : l10n.connectS3KeyReadOnlyDetail(detail: inParentheses(detail)),
+    ConnectS3KeyCannotDelete(:final detail) =>
+      detail == null || detail.trim().isEmpty
+          ? l10n.connectS3KeyCannotDelete
+          : l10n.connectS3KeyCannotDeleteDetail(detail: inParentheses(detail)),
+    ConnectS3MarkerUnreadable(:final detail) => l10n.connectS3MarkerUnreadable(
+      detail: detail,
+    ),
+    ConnectS3OtherVault() => l10n.connectS3OtherVault,
+    ConnectS3WrongRegion(:final bucket, :final region) =>
+      region == null || region.isEmpty
+          ? l10n.connectS3WrongRegionUnnamed(bucket: bucket)
+          : l10n.connectS3WrongRegion(bucket: bucket, region: region),
+    ConnectWebDavFieldMissing(:final field) => switch (field) {
+      WebDavField.address => l10n.connectWebDavAddressMissing,
+      WebDavField.user => l10n.connectWebDavUserMissing,
+      WebDavField.password => l10n.connectWebDavPasswordMissing,
+    },
+    ConnectWebDavAddressInvalid() => l10n.connectWebDavAddressInvalid,
+    ConnectWebDavCredentialsRejected() => l10n.connectWebDavCredentialsRejected,
+    ConnectWebDavNotWebDav(:final address) => l10n.connectWebDavNotWebDav(
+      address: address,
+    ),
+    ConnectWebDavRedirects(:final location) => l10n.connectWebDavRedirects(
+      location: location,
+    ),
+    ConnectWebDavReadOnly() => l10n.connectWebDavReadOnly,
+    ConnectWebDavUnsafe(:final reason) => l10n.connectWebDavUnsafe(
+      reason: reason.name,
+    ),
+    ConnectWebDavParentMissing(:final parent) =>
+      l10n.connectWebDavParentMissing(parent: parent),
+    ConnectWebDavMarkerMissing() => l10n.connectWebDavMarkerMissing,
   };
 }
 

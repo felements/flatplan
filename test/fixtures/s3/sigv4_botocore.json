@@ -1,0 +1,88 @@
+[
+  {
+    "name": "get-object-path-style-unicode-key",
+    "region": "eu-central-1",
+    "method": "GET",
+    "url": "https://s3.eu-central-1.amazonaws.com/family-budget/%D0%BC%D0%BE%D0%B9%20%D0%B1%D1%8E%D0%B4%D0%B6%D0%B5%D1%82/2026-09-september.yaml",
+    "headers": {},
+    "body": "",
+    "canonical_request": "GET\n/family-budget/%D0%BC%D0%BE%D0%B9%20%D0%B1%D1%8E%D0%B4%D0%B6%D0%B5%D1%82/2026-09-september.yaml\n\nhost:s3.eu-central-1.amazonaws.com\nx-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nx-amz-date:20261224T100000Z\n\nhost;x-amz-content-sha256;x-amz-date\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "string_to_sign": "AWS4-HMAC-SHA256\n20261224T100000Z\n20261224/eu-central-1/s3/aws4_request\nf4b2852fae7984b52bdd9b3c44048988cc4b06b5193cad1577b2a0e5a72162b2",
+    "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261224/eu-central-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=7626677b90fdf6b37f664d36e7c90d0cfbaed86ebe09425f31a06720e7439f98",
+    "x_amz_date": "20261224T100000Z",
+    "x_amz_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "list-objects-v2-virtual-host-continuation",
+    "region": "eu-central-1",
+    "method": "GET",
+    "url": "https://family-budget.s3.eu-central-1.amazonaws.com/?continuation-token=1%2Fab%2B%3D&delimiter=%2F&list-type=2&prefix=budget%2F",
+    "headers": {},
+    "body": "",
+    "canonical_request": "GET\n/\ncontinuation-token=1%2Fab%2B%3D&delimiter=%2F&list-type=2&prefix=budget%2F\nhost:family-budget.s3.eu-central-1.amazonaws.com\nx-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nx-amz-date:20261224T100000Z\n\nhost;x-amz-content-sha256;x-amz-date\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "string_to_sign": "AWS4-HMAC-SHA256\n20261224T100000Z\n20261224/eu-central-1/s3/aws4_request\n1255a02a395a4ad6cbba0f6de7fc1f1b23c19c6a3eaae91018a8519eefa5daa9",
+    "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261224/eu-central-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=f2a8468f442be59fa774af5ac229d6ca8aa0bb3a5f8c04d40726079bf6e516a4",
+    "x_amz_date": "20261224T100000Z",
+    "x_amz_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "list-objects-v2-root-prefix-empty",
+    "region": "us-east-1",
+    "method": "GET",
+    "url": "https://localhost:9443/flatplan?delimiter=%2F&list-type=2&prefix=",
+    "headers": {},
+    "body": "",
+    "canonical_request": "GET\n/flatplan\ndelimiter=%2F&list-type=2&prefix=\nhost:localhost:9443\nx-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nx-amz-date:20261224T100000Z\n\nhost;x-amz-content-sha256;x-amz-date\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "string_to_sign": "AWS4-HMAC-SHA256\n20261224T100000Z\n20261224/us-east-1/s3/aws4_request\ndd902d4a5563c37a139a681c00de2b842b613f27b52fc1bd392b4f5f6bacd2da",
+    "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261224/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=151d4889df692369a0c6b1ef2708c98df5112ddae77b89e4f7c4df486018c503",
+    "x_amz_date": "20261224T100000Z",
+    "x_amz_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "put-object-if-match-custom-port",
+    "region": "garage",
+    "method": "PUT",
+    "url": "http://localhost:9444/flatplan/budget/2026-09-september.yaml",
+    "headers": {
+      "Content-Type": "application/yaml; charset=utf-8",
+      "If-Match": "\"6654c734ccab8f440ff0825eb443dc7f\""
+    },
+    "body": "id: p1\nnote: Café – 5 €\n",
+    "canonical_request": "PUT\n/flatplan/budget/2026-09-september.yaml\n\ncontent-type:application/yaml; charset=utf-8\nhost:localhost:9444\nif-match:\"6654c734ccab8f440ff0825eb443dc7f\"\nx-amz-content-sha256:a18d8d0efd1ec8431938f81deeae61659d49633515f577b4b8f8cb5d3d388837\nx-amz-date:20261224T100000Z\n\ncontent-type;host;if-match;x-amz-content-sha256;x-amz-date\na18d8d0efd1ec8431938f81deeae61659d49633515f577b4b8f8cb5d3d388837",
+    "string_to_sign": "AWS4-HMAC-SHA256\n20261224T100000Z\n20261224/garage/s3/aws4_request\n055d75f88518d2422a0db58b68607efc7cdfef242bed990c22fae72a50028258",
+    "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261224/garage/s3/aws4_request, SignedHeaders=content-type;host;if-match;x-amz-content-sha256;x-amz-date, Signature=1ed0e6200fed7328ded7c76c993062addaeb2b29910e7463b15c1425974fb74f",
+    "x_amz_date": "20261224T100000Z",
+    "x_amz_content_sha256": "a18d8d0efd1ec8431938f81deeae61659d49633515f577b4b8f8cb5d3d388837"
+  },
+  {
+    "name": "put-object-if-none-match",
+    "region": "auto",
+    "method": "PUT",
+    "url": "https://0123456789abcdef.r2.cloudflarestorage.com/budget/b.yaml",
+    "headers": {
+      "Content-Type": "application/yaml; charset=utf-8",
+      "If-None-Match": "*"
+    },
+    "body": "id: p2\n",
+    "canonical_request": "PUT\n/budget/b.yaml\n\ncontent-type:application/yaml; charset=utf-8\nhost:0123456789abcdef.r2.cloudflarestorage.com\nif-none-match:*\nx-amz-content-sha256:dedb391d34ddef24337c7dfe41906873f9f13bc5c1c63d2cf78bb0fe81eeaf40\nx-amz-date:20261224T100000Z\n\ncontent-type;host;if-none-match;x-amz-content-sha256;x-amz-date\ndedb391d34ddef24337c7dfe41906873f9f13bc5c1c63d2cf78bb0fe81eeaf40",
+    "string_to_sign": "AWS4-HMAC-SHA256\n20261224T100000Z\n20261224/auto/s3/aws4_request\n73dbef88a7d66184a5c595b4aea2ec538e83f4f1c6a4617c9ee191a11f5afc9e",
+    "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261224/auto/s3/aws4_request, SignedHeaders=content-type;host;if-none-match;x-amz-content-sha256;x-amz-date, Signature=d57e18fcd52941c271ab40db6960326765d791cc3f70ff88a1227e7f204d777a",
+    "x_amz_date": "20261224T100000Z",
+    "x_amz_content_sha256": "dedb391d34ddef24337c7dfe41906873f9f13bc5c1c63d2cf78bb0fe81eeaf40"
+  },
+  {
+    "name": "delete-object-if-match-virtual-host",
+    "region": "eu-central-1",
+    "method": "DELETE",
+    "url": "https://family-budget.s3.eu-central-1.amazonaws.com/budget/old.yaml",
+    "headers": {
+      "If-Match": "\"0000\""
+    },
+    "body": "",
+    "canonical_request": "DELETE\n/budget/old.yaml\n\nhost:family-budget.s3.eu-central-1.amazonaws.com\nif-match:\"0000\"\nx-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nx-amz-date:20261224T100000Z\n\nhost;if-match;x-amz-content-sha256;x-amz-date\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "string_to_sign": "AWS4-HMAC-SHA256\n20261224T100000Z\n20261224/eu-central-1/s3/aws4_request\n032df167937c220d9a97370432c29d5e73078a601ce1fc882b3a26a5f3e26498",
+    "authorization": "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261224/eu-central-1/s3/aws4_request, SignedHeaders=host;if-match;x-amz-content-sha256;x-amz-date, Signature=3e2edd1f69bdab460558f9c3aca92ecf739d1c773bd5991531201ea9715fd982",
+    "x_amz_date": "20261224T100000Z",
+    "x_amz_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -7,13 +7,13 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../l10n/l10n.dart';
+import '../components/amount_field.dart';
 import '../components/category_budget_scale.dart';
 import '../components/category_dialog.dart';
 import '../components/error_texts.dart';
 import '../components/planned_expense_dialog.dart';
 import '../components/planned_payment_dialog.dart';
 import '../components/tag_chip.dart';
-import '../logic/amount_input.dart';
 import '../logic/period_extensions.dart';
 import '../logic/period_stats.dart';
 import '../models/models.dart';
@@ -1098,20 +1098,19 @@ class CategoryDetailView extends HookConsumerWidget {
       ),
       padding: const EdgeInsets.all(16),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             flex: 1,
-            child: TextField(
+            child: AmountField(
               controller: amountController,
               focusNode: amountFocusNode,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
               decoration: InputDecoration(
                 labelText: l10n.categoryDetailAmountLabel,
               ),
               onSubmitted: (_) {
                 _submitExpense(
+                  context,
                   ref,
                   amountController,
                   commentController,
@@ -1124,36 +1123,46 @@ class CategoryDetailView extends HookConsumerWidget {
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            // A floating label is drawn on one line: where a language's
-            // label is wider than the field, the tooltip shows it whole.
-            child: Tooltip(
-              message: l10n.categoryDetailCommentLabel,
-              child: TextField(
-                controller: commentController,
-                decoration: InputDecoration(
-                  labelText: l10n.categoryDetailCommentLabel,
+            // The button is centred on the comment field, which never shows an
+            // error: a refused amount grows its own field only.
+            child: Row(
+              children: [
+                Expanded(
+                  // A floating label is drawn on one line: where a language's
+                  // label is wider than the field, the tooltip shows it whole.
+                  child: Tooltip(
+                    message: l10n.categoryDetailCommentLabel,
+                    child: TextField(
+                      controller: commentController,
+                      decoration: InputDecoration(
+                        labelText: l10n.categoryDetailCommentLabel,
+                      ),
+                      onSubmitted: (_) {
+                        _submitExpense(
+                          context,
+                          ref,
+                          amountController,
+                          commentController,
+                          scrollController: factScrollController,
+                        );
+                        amountFocusNode.requestFocus();
+                      },
+                    ),
+                  ),
                 ),
-                onSubmitted: (_) {
-                  _submitExpense(
+                const SizedBox(width: 12),
+                FloatingActionButton.small(
+                  onPressed: () => _submitExpense(
+                    context,
                     ref,
                     amountController,
                     commentController,
                     scrollController: factScrollController,
-                  );
-                  amountFocusNode.requestFocus();
-                },
-              ),
+                  ),
+                  child: const Icon(Icons.add_rounded),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 12),
-          FloatingActionButton.small(
-            onPressed: () => _submitExpense(
-              ref,
-              amountController,
-              commentController,
-              scrollController: factScrollController,
-            ),
-            child: const Icon(Icons.add_rounded),
           ),
         ],
       ),
@@ -1161,12 +1170,14 @@ class CategoryDetailView extends HookConsumerWidget {
   }
 
   void _submitExpense(
+    BuildContext context,
     WidgetRef ref,
     TextEditingController amountCtrl,
     TextEditingController commentCtrl, {
     ScrollController? scrollController,
   }) {
-    final amount = parseAmount(amountCtrl.text);
+    if (AmountField.refuses(context, amountCtrl)) return;
+    final amount = AmountField.amountIn(context, amountCtrl);
     if (amount == null || amount <= 0) return;
 
     final comment = commentCtrl.text.trim();

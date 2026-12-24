@@ -16,6 +16,10 @@ part of 'save_notice_provider.dart';
 /// Each repository is followed until its events end, at the close of its
 /// disposal: the save it makes on the way out (a vault switched within the
 /// debounce) may meet another version, and that is said too.
+///
+/// A failed save is said once until its period saves: when a vault is
+/// opened again, the closing repository and the live one, which adopts the
+/// edit, each report the same failure.
 
 @ProviderFor(saveNotice)
 final saveNoticeProvider = SaveNoticeProvider._();
@@ -28,6 +32,10 @@ final saveNoticeProvider = SaveNoticeProvider._();
 /// Each repository is followed until its events end, at the close of its
 /// disposal: the save it makes on the way out (a vault switched within the
 /// debounce) may meet another version, and that is said too.
+///
+/// A failed save is said once until its period saves: when a vault is
+/// opened again, the closing repository and the live one, which adopts the
+/// edit, each report the same failure.
 
 final class SaveNoticeProvider
     extends
@@ -47,6 +55,10 @@ final class SaveNoticeProvider
   /// Each repository is followed until its events end, at the close of its
   /// disposal: the save it makes on the way out (a vault switched within the
   /// debounce) may meet another version, and that is said too.
+  ///
+  /// A failed save is said once until its period saves: when a vault is
+  /// opened again, the closing repository and the live one, which adopts the
+  /// edit, each report the same failure.
   SaveNoticeProvider._()
     : super(
         from: null,
@@ -73,7 +85,7 @@ final class SaveNoticeProvider
   }
 }
 
-String _$saveNoticeHash() => r'a3f2ff5ef709375df8eb31d27482518e9f4e8aba';
+String _$saveNoticeHash() => r'202fcde41e18a85e77b937f14ed7e5ba12d3d727';
 
 /// Periods whose edits are not on disk yet, with why: the edits the
 /// repository holds after a failed save, or, while the vault cannot be
@@ -125,4 +137,4 @@ final class UnsavedEditsProvider
   }
 }
 
-String _$unsavedEditsHash() => r'a8ae700a2eaca5af63ee5443f1e18055899b81ae';
+String _$unsavedEditsHash() => r'8c6a2b220261d94cf53b116059359b0aa5d01651';
