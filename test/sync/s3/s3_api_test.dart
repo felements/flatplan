@@ -230,39 +230,75 @@ void main() {
     });
 
     // Each of these is a 200 answer that would otherwise read as an empty
-    // folder, and the engine would empty the mirror.
+    // folder, and the engine would empty the mirror. Each names its fault,
+    // and the server's own word where it has one, never an English phrase.
     const notThisListing = {
-      'a bucket listing (an unrouted virtual host)':
-          '<ListAllMyBucketsResult><Buckets><Bucket><Name>family-budget</Name></Bucket></Buckets></ListAllMyBucketsResult>',
-      'an XHTML portal page':
-          '<html xmlns="http://www.w3.org/1999/xhtml"><body>Sign in</body></html>',
-      'another bucket':
-          '<ListBucketResult><Name>other</Name><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated></ListBucketResult>',
-      'no Prefix':
-          '<ListBucketResult><Name>family-budget</Name><IsTruncated>false</IsTruncated></ListBucketResult>',
-      'another Prefix':
-          '<ListBucketResult><Prefix>budget2/</Prefix><IsTruncated>false</IsTruncated></ListBucketResult>',
-      'no IsTruncated':
-          '<ListBucketResult><Prefix>budget/</Prefix></ListBucketResult>',
-      'IsTruncated not a boolean':
-          '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>maybe</IsTruncated></ListBucketResult>',
-      'an entry without Size':
-          '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated>'
-          '<Contents><Key>budget/a.yaml</Key><ETag>"e"</ETag></Contents></ListBucketResult>',
-      'an entry with an empty ETag':
-          '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated>'
-          '<Contents><Key>budget/a.yaml</Key><ETag>""</ETag><Size>1</Size></Contents></ListBucketResult>',
-      'a subfolder without Prefix':
-          '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated>'
-          '<CommonPrefixes></CommonPrefixes></ListBucketResult>',
+      'a bucket listing (an unrouted virtual host)': (
+        '<ListAllMyBucketsResult><Buckets><Bucket><Name>family-budget</Name></Bucket></Buckets></ListAllMyBucketsResult>',
+        S3AnswerFault.notAListing,
+        'ListAllMyBucketsResult',
+      ),
+      'an XHTML portal page': (
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body>Sign in</body></html>',
+        S3AnswerFault.notAListing,
+        'html',
+      ),
+      'another bucket': (
+        '<ListBucketResult><Name>other</Name><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated></ListBucketResult>',
+        S3AnswerFault.otherBucket,
+        'other',
+      ),
+      'no Prefix': (
+        '<ListBucketResult><Name>family-budget</Name><IsTruncated>false</IsTruncated></ListBucketResult>',
+        S3AnswerFault.otherPrefix,
+        '',
+      ),
+      'another Prefix': (
+        '<ListBucketResult><Prefix>budget2/</Prefix><IsTruncated>false</IsTruncated></ListBucketResult>',
+        S3AnswerFault.otherPrefix,
+        'budget2/',
+      ),
+      'no IsTruncated': (
+        '<ListBucketResult><Prefix>budget/</Prefix></ListBucketResult>',
+        S3AnswerFault.noTruncationFlag,
+        null,
+      ),
+      'IsTruncated not a boolean': (
+        '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>maybe</IsTruncated></ListBucketResult>',
+        S3AnswerFault.noTruncationFlag,
+        null,
+      ),
+      'an entry without Size': (
+        '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated>'
+            '<Contents><Key>budget/a.yaml</Key><ETag>"e"</ETag></Contents></ListBucketResult>',
+        S3AnswerFault.entryIncomplete,
+        null,
+      ),
+      'an entry with an empty ETag': (
+        '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated>'
+            '<Contents><Key>budget/a.yaml</Key><ETag>""</ETag><Size>1</Size></Contents></ListBucketResult>',
+        S3AnswerFault.entryIncomplete,
+        null,
+      ),
+      'a subfolder without Prefix': (
+        '<ListBucketResult><Prefix>budget/</Prefix><IsTruncated>false</IsTruncated>'
+            '<CommonPrefixes></CommonPrefixes></ListBucketResult>',
+        S3AnswerFault.subfolderIncomplete,
+        null,
+      ),
     };
-    for (final MapEntry(key: name, value: body) in notThisListing.entries) {
+    for (final MapEntry(key: name, value: (body, fault, value))
+        in notThisListing.entries) {
       test('$name is an unexpected answer', () async {
         await expectLater(
           api(
             client: MockClient((_) async => http.Response(body, 200)),
           ).listFolder('budget/'),
-          throwsA(isA<RemoteUnexpectedAnswer>()),
+          throwsA(
+            isA<S3UnexpectedAnswer>()
+                .having((e) => e.fault, 'fault', fault)
+                .having((e) => e.value, 'value', value),
+          ),
         );
       });
     }
@@ -326,7 +362,11 @@ void main() {
             '<Contents><Key>other/a.yaml</Key><ETag>"e"</ETag><Size>1</Size></Contents>',
           ),
         ]).listFolder('budget/'),
-        throwsA(isA<RemoteUnexpectedAnswer>()),
+        throwsA(
+          isA<S3UnexpectedAnswer>()
+              .having((e) => e.fault, 'fault', S3AnswerFault.keyOutsideFolder)
+              .having((e) => e.value, 'value', 'other/a.yaml'),
+        ),
       );
     });
 
@@ -335,12 +375,28 @@ void main() {
         answering([
           page('<Contents><Key>budget/a.yaml</Key><Size>1</Size></Contents>'),
         ]).listFolder('budget/'),
-        throwsA(isA<RemoteUnexpectedAnswer>()),
+        throwsA(
+          isA<S3UnexpectedAnswer>().having(
+            (e) => e.fault,
+            'fault',
+            S3AnswerFault.entryIncomplete,
+          ),
+        ),
       );
     });
 
     test('a body that is not a listing is an unexpected answer', () async {
-      for (final body in ['<html>Login</html>', 'not xml', '']) {
+      await expectLater(
+        answering(['<html>Login</html>']).listFolder(''),
+        throwsA(
+          isA<S3UnexpectedAnswer>()
+              .having((e) => e.fault, 'fault', S3AnswerFault.notAListing)
+              .having((e) => e.value, 'value', 'html'),
+        ),
+      );
+      // Not XML at all: the parser's own message, as the git providers
+      // report it.
+      for (final body in ['not xml', '']) {
         await expectLater(
           answering([body]).listFolder(''),
           throwsA(
@@ -353,6 +409,48 @@ void main() {
           reason: body,
         );
       }
+    });
+
+    test('a listing answered NoSuchKey reached an object, not the bucket: '
+        'a failed request, never the store\'s own exception', () async {
+      await expectLater(
+        answering([
+          '<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message></Error>',
+        ]).listFolder('budget/'),
+        throwsA(isA<S3UnexpectedAnswer>()),
+      );
+      final notFound = api(
+        client: MockClient(
+          (_) async => http.Response(
+            '<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message></Error>',
+            404,
+          ),
+        ),
+      );
+      await expectLater(
+        notFound.listFolder('budget/'),
+        throwsA(
+          isA<RemoteRequestFailed>()
+              .having((e) => e.status, 'status', 404)
+              .having(
+                (e) => e.detail,
+                'detail',
+                'NoSuchKey: The specified key does not exist.',
+              ),
+        ),
+      );
+      await expectLater(
+        notFound.putObject('budget/a.yaml', 'a'),
+        throwsA(isA<RemoteRequestFailed>()),
+      );
+      await expectLater(
+        notFound.getObject('budget/a.yaml'),
+        throwsA(isA<S3NoSuchKey>()),
+      );
+      await expectLater(
+        notFound.deleteObject('budget/a.yaml'),
+        throwsA(isA<S3NoSuchKey>()),
+      );
     });
   });
 
@@ -795,11 +893,53 @@ void main() {
       expect(hanging.aborted, isTrue);
     });
 
-    test('an answer in time leaves the request alone', () async {
-      final quick = _HangingClient(answer: http.Response('', 200));
-      await api(client: quick).putObject('budget/a.yaml', 'x');
+    test('an answer in time is not aborted while it arrives', () async {
+      final quick = _HangingClient(
+        answer: http.Response('', 200, headers: {'etag': '"e1"'}),
+      );
+      final etag = await api(
+        client: quick,
+        timeout: const Duration(seconds: 5),
+      ).putObject('budget/a.yaml', 'x');
+      expect(etag, 'e1');
       expect(quick.sawAbortTrigger, isTrue);
-      expect(quick.aborted, isFalse);
+      expect(quick.triggerFiredBeforeAnswer, isFalse);
+    });
+
+    test('a 401 that names a wrong signature or a skewed clock says so, '
+        'not "unknown key"', () async {
+      S3Api answering401(String code) => api(
+        client: MockClient(
+          (_) async => http.Response(
+            '<Error><Code>$code</Code><Message>m</Message></Error>',
+            401,
+          ),
+        ),
+      );
+      await expectLater(
+        answering401('SignatureDoesNotMatch').listFolder(''),
+        throwsA(
+          isA<S3KeyRejected>().having(
+            (e) => e.reason,
+            'reason',
+            S3KeyRejection.signatureMismatch,
+          ),
+        ),
+      );
+      await expectLater(
+        answering401('RequestTimeTooSkewed').listFolder(''),
+        throwsA(isA<S3ClockSkewed>()),
+      );
+      await expectLater(
+        answering401('Unauthorized').listFolder(''),
+        throwsA(
+          isA<S3KeyRejected>().having(
+            (e) => e.reason,
+            'reason',
+            S3KeyRejection.unknownKey,
+          ),
+        ),
+      );
     });
 
     test('a timeout covers the whole exchange', () async {
@@ -897,6 +1037,10 @@ class _HangingClient extends http.BaseClient {
   bool sawAbortTrigger = false;
   bool aborted = false;
 
+  /// With [answer]: whether the abort trigger fired while the answer was
+  /// on its way, which would cut a request that was in time.
+  bool? triggerFiredBeforeAnswer;
+
   _HangingClient({this.answer});
 
   @override
@@ -905,6 +1049,10 @@ class _HangingClient extends http.BaseClient {
     sawAbortTrigger = trigger != null;
     final reply = answer;
     if (reply != null) {
+      var fired = false;
+      unawaited(trigger?.then((_) => fired = true));
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      triggerFiredBeforeAnswer = fired;
       return http.StreamedResponse(
         Stream.value(reply.bodyBytes),
         reply.statusCode,

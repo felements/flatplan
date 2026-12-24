@@ -224,6 +224,17 @@ void main() {
       await controller.connect(s3.secretAccessKey);
       expect(controller.region, 'auto');
     });
+
+    test('a prefilled region keeps the answer of the Connect that filled '
+        'it', () async {
+      fill(region: '');
+      controller.setEndpoint('https://abc.r2.cloudflarestorage.com');
+      await controller.connect(s3.secretAccessKey);
+      expect(controller.region, 'auto');
+      // The fake's bucket is in another region than R2's "auto": that
+      // answer is shown, not dropped as stale.
+      expect(controller.connectError, isA<ConnectS3WrongRegion>());
+    });
   });
 
   group('connect', () {
@@ -336,7 +347,8 @@ void main() {
     });
 
     test(
-      'a missing bucket and a wrong region read as the sync status reads them',
+      'a missing bucket reads as the sync status reads it; a wrong region '
+      'asks for the region the server named, which the form can still take',
       () async {
         s3.bucketExists = false;
         fill();
@@ -359,11 +371,14 @@ void main() {
         await controller.connect(s3.secretAccessKey);
         expect(
           controller.connectError,
-          isA<ConnectRemoteFailed>().having(
-            (c) => c.problem,
-            'problem',
-            isA<S3WrongRegion>().having((p) => p.region, 'region', 'eu-west-1'),
-          ),
+          isA<ConnectS3WrongRegion>()
+              .having((c) => c.region, 'region', 'eu-west-1')
+              .having((c) => c.bucket, 'bucket', s3.bucket),
+        );
+        expect(
+          error(),
+          'Bucket family-budget is in region eu-west-1. Enter that region, '
+          "and that region's endpoint if the provider has one per region.",
         );
       },
     );
@@ -452,6 +467,24 @@ void main() {
       },
     );
 
+    test('a second Connect while one runs (Enter in the secret field) '
+        'does nothing', () async {
+      fill();
+      final first = controller.connect(s3.secretAccessKey);
+      expect(controller.busy, isTrue);
+      final requests = s3.requests.length;
+      await controller.connect(s3.secretAccessKey);
+      await controller.verifyReplacementKey(s3.secretAccessKey);
+      expect(s3.requests.length, requests);
+      await first;
+      expect(controller.connected, isTrue);
+      // One probe: one object written with If-None-Match first.
+      expect(
+        s3.writes.where((r) => r.headers['if-none-match'] == '*'),
+        hasLength(2),
+      );
+    });
+
     test('an answer about fields changed meanwhile is dropped', () async {
       fill();
       final pending = controller.connect(s3.secretAccessKey);
@@ -467,7 +500,7 @@ void main() {
       await controller.connect(s3.secretAccessKey);
       expect(
         error(),
-        'This key can read the folder but not write to it (Access Denied.). Give it permission to write and delete '
+        'This key can read the folder but not write to it (Access Denied). Give it permission to write and delete '
         'objects in the folder, or use another key.',
       );
       expect(controller.connected, isFalse);
@@ -584,6 +617,58 @@ void main() {
           expect(settings.markerEtag, s3.etags['budget/.flatplan-vault']);
         },
       );
+
+      for (final support in [
+        ConditionSupport.ignored,
+        ConditionSupport.refused,
+      ]) {
+        test('Create on a server that ${support.name} conditions lists the '
+            'folder again and adopts the marker another device wrote since '
+            'Connect, never writing over it', () async {
+          s3.conditions = support;
+          const theirs = 'ffffffffffffffffffffffffffffffff';
+          fill();
+          await controller.connect(s3.secretAccessKey);
+          final theirEtag = s3.put('budget/.flatplan-vault', '$theirs\n');
+
+          final settings = await controller.prepareCreate();
+
+          expect(settings!.markerId, theirs);
+          expect(settings.markerEtag, theirEtag);
+          expect(s3.objects['budget/.flatplan-vault'], '$theirs\n');
+          expect(
+            s3.writes.where((r) => r.url.path.endsWith('.flatplan-vault')),
+            isEmpty,
+          );
+        });
+      }
+
+      test('Create on a server that refuses If-None-Match after all, though '
+          'the probe found it honoured, writes the marker plainly', () async {
+        fill();
+        await controller.connect(s3.secretAccessKey);
+        s3.override = (request) =>
+            request.method == 'PUT' &&
+                request.url.path.endsWith('.flatplan-vault') &&
+                request.headers.containsKey('if-none-match')
+            ? http.Response(
+                '<Error><Code>NotImplemented</Code><Message>m</Message></Error>',
+                501,
+              )
+            : null;
+
+        final settings = await controller.prepareCreate();
+
+        expect(controller.connectError, isNull);
+        expect(settings!.markerId, matches(RegExp(r'^[0-9a-f]{32}$')));
+        expect(s3.objects['budget/.flatplan-vault'], '${settings.markerId}\n');
+        expect(
+          s3.writes
+              .where((r) => r.url.path.endsWith('.flatplan-vault'))
+              .map((r) => r.headers.containsKey('if-none-match')),
+          [true, false],
+        );
+      });
 
       test('a failed Create returns nothing and says why', () async {
         fill();

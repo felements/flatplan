@@ -98,7 +98,7 @@
 
 **Files:** Create `lib/src/providers/s3_connect_controller.dart` (+ `.g.dart` by `dart run build_runner build`), `test/s3_connect_controller_test.dart`
 
-**Interfaces — Produces:** `s3ApiFactoryProvider` (`S3Api Function({required S3Settings settings, required String secret})`); `S3ConnectController(ref/factory)` with fields `endpoint, region, addressing, bucket, folder, accessKeyId` setters that drop the connection (and the pin/offer when the request host changes); `connect(secret)`, `trustCertificate()`, `dismissCertificate()`, `prepareCreate(secret) → S3Settings`, `verifyReplacementKey(stored, accessKeyId, secret) → S3Settings`, `fetchCurrentCertificate(stored, secret)`; state `busy`, `connected`, `connectError`, `pendingCertificate`, `folderCheck`, `otherFileCount`, `conditionsHonoured`, `canSave`.
+**Interfaces — Produces (as built):** `s3ApiFactoryProvider` (`S3ApiFactory`: `S3Api Function({required S3Settings settings, required String secret})`); `S3ConnectController({required S3ApiFactory apiFactory, S3Settings? existing})`, a `ChangeNotifier`, with fields `endpoint, region, addressing, bucket, folder, accessKeyId, certFingerprint` and setters `setEndpoint`, `setRegion`, `setAddressing`, `setBucket`, `setFolder`, `setAccessKeyId` that drop the connection (and the pin and offer when the request host changes); `bool prefillRegion()`; `Future<void> connect(String secret)` and `Future<void> verifyReplacementKey(String secret)` (both do nothing while `busy`; the replacement's key ID comes from `setAccessKeyId`); `Future<S3Settings?> prepareCreate()` (lists again, adopts or writes the marker; null with `connectError` set on failure); `S3Settings editedSettings()` (the edit form's Save: the stored settings with the new key ID, findings and pin); `Future<void> fetchCurrentCertificate(String storedSecret)`; `Future<void> trustCertificate()`; `void dismissCertificate()`; state `busy`, `connected`, `secret`, `connectError`, `pendingCertificate`, `folderCheck`, `otherFileCount`, `suggestedName`, `conditionsHonoured`, `canSave`, `keyReplaced`.
 
 - [x] Tests per spec section 8 controller list, probe tables against FakeS3 in honoured / ignored / refused modes, read-only and no-delete keys via `denied`, cleanup after a failure, marker make / adopt / race, replacement key seeing another vault
 - [x] Run, FAIL, implement, PASS; commit `feat(s3): connect, probe and create an S3 vault`
@@ -118,8 +118,14 @@
 
 - [x] `flock /tmp/flatplan-it.lock tool/integration/run.sh s3` green on both servers (45 tests, 2026-12-24); the store's listing takes a test-only `listPageSize` (`max-keys`) for the 120-over-50 test; commit `test(s3): run the S3 provider against Garage and SeaweedFS`
 
-### Task 10: Documentation and verification
+### Task 10: Documentation and verification (done)
 
 **Files:** `CHANGELOG.md`, `AGENTS.md`, `README.md`, `PRIVACY.md`, `doc/01_storage_models.md`, `doc/02_architecture.md`, `doc/05_implementation_plan.md`
 
-- [ ] Docs per spec section 10; `flutter analyze` clean; full `flutter test` green; `dart run tool/l10n/check.dart` no bugs; running app with its own `XDG_DATA_HOME` against Garage; commit `docs: describe the S3-compatible vault provider`
+- [x] Docs per spec section 10; `flutter analyze` clean; full `flutter test` green; `dart run tool/l10n/check.dart` no bugs; running app with its own `XDG_DATA_HOME` against Garage and SeaweedFS; commit `docs: describe the S3 vault provider`
+
+### Task 11: Branch review fixes (done)
+
+**Files:** every file the findings of the spec's Appendix C name.
+
+- [x] A Fable review of the whole branch; each finding fixed with a test that fails on the old code (Appendix C); analyze, full test, the l10n check and `run.sh s3` again; commit `fix(s3): settle the branch review`

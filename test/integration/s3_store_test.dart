@@ -238,13 +238,23 @@ void main() {
         test(
           'a missing bucket, an unknown key and a wrong secret are problems, never an empty folder',
           () async {
+            final bucket =
+                'no-such-bucket-${settings.markerId!.substring(0, 8)}';
             final missing = realStore(
-              settings.copyWith(
-                bucket: 'no-such-bucket-${settings.markerId!.substring(0, 8)}',
-              ),
+              settings.copyWith(bucket: bucket),
               secret,
             );
-            await expectLater(missing.listTree(), throwsA(isA<SyncProblem>()));
+            // Both servers answer 404 NoSuchBucket (the design's Appendix A).
+            await expectLater(
+              missing.listTree(),
+              throwsA(
+                isA<S3BucketMissing>().having(
+                  (e) => e.bucket,
+                  'bucket',
+                  bucket,
+                ),
+              ),
+            );
 
             final unknown = realStore(
               settings.copyWith(accessKeyId: 'GK0000000000000000000000ff'),

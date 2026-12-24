@@ -565,6 +565,59 @@ final class S3ObjectNotText extends SyncProblem
   };
 }
 
+/// What made an S3 answer unusable, beyond an answer that is not XML at
+/// all (that one is a [RemoteUnexpectedAnswer] carrying the parser's own
+/// message).
+enum S3AnswerFault {
+  /// The answer to a listing is another document; [S3UnexpectedAnswer.value]
+  /// is its root element's name (`ListAllMyBucketsResult`, `html`, …).
+  notAListing,
+
+  /// The listing names another bucket, given as the value.
+  otherBucket,
+
+  /// The listing is for another prefix, given as the value (empty when it
+  /// names none).
+  otherPrefix,
+
+  /// The listing does not say whether more pages follow.
+  noTruncationFlag,
+
+  /// A listed object has no key, ETag or size.
+  entryIncomplete,
+
+  /// A listed subfolder has no prefix.
+  subfolderIncomplete,
+
+  /// The listing holds a key outside the folder, given as the value.
+  keyOutsideFolder,
+
+  /// The connect probe's own object, a fresh random name, already existed:
+  /// the server answers every `If-None-Match` as if the object were there.
+  probeObjectExists,
+}
+
+/// The S3 server answered something FlatPlan cannot take for what it asked;
+/// reading it anyway could make a folder look empty. Like
+/// [RemoteUnexpectedAnswer] it is not [RemoteNeedsAttention]: a captive
+/// portal's page answers the same way and goes away on its own.
+final class S3UnexpectedAnswer extends SyncProblem {
+  final S3AnswerFault fault;
+
+  /// The server's own name, prefix or key the fault is about, where it has
+  /// one.
+  final String? value;
+
+  const S3UnexpectedAnswer({required this.fault, this.value});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_unexpected_answer',
+    'fault': fault.name,
+    if (value != null) 'value': value,
+  };
+}
+
 // --- Reading the stored form ------------------------------------------------
 
 SyncProblem? _fromMap(Map json) {
@@ -690,6 +743,11 @@ SyncProblem? _fromMap(Map json) {
       return S3ObjectNotText(
         bucket: _string(json, 'bucket'),
         key: _string(json, 'key'),
+      );
+    case 's3_unexpected_answer':
+      return S3UnexpectedAnswer(
+        fault: _enum(json, 'fault', S3AnswerFault.values),
+        value: _optString(json, 'value'),
       );
   }
   return null;

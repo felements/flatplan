@@ -236,19 +236,11 @@ lib/src/sync/s3/s3_api.dart:AccessDenied
 lib/src/sync/s3/s3_api.dart:invalid signature
 lib/src/sync/s3/s3_api.dart:no such key
 
-# What the S3 client found wrong in an answer that is not this folder's
-# listing: a detail that "Unexpected answer from the server: …" quotes, not a
-# sentence of its own, and the debug names of the two exceptions the store reads.
-lib/src/sync/s3/s3_api.dart:listing of bucket "$name"
-lib/src/sync/s3/s3_api.dart:listing for prefix "${echoed ?? '(none)'}"
-lib/src/sync/s3/s3_api.dart:listing without IsTruncated
-lib/src/sync/s3/s3_api.dart:listing entry without Key, ETag or Size
-lib/src/sync/s3/s3_api.dart:subfolder without Prefix
-lib/src/sync/s3/s3_api.dart:listing of "$prefix" holds "$key"
-lib/src/sync/s3/s3_api.dart:expected $rootName, got ${root.localName}
+# The debug names of the three exceptions the S3 store and probe read; they
+# never reach the user.
 lib/src/sync/s3/s3_api.dart:S3PreconditionFailed($key)
 lib/src/sync/s3/s3_api.dart:S3NoSuchKey($key)
-lib/src/sync/s3/s3_probe.dart:the write test object already exists
+lib/src/sync/s3/s3_api.dart:S3ConditionsNotImplemented($status)
 
 # A programming error: an S3 vault opened without its secret, which the resolver
 # catches as a missing secret before it gets here.

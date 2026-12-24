@@ -182,6 +182,16 @@ final class ConnectS3OtherVault extends ConnectProblem {
   const ConnectS3OtherVault();
 }
 
+/// The create form's bucket is in another region than the one typed;
+/// [region] is the one the server named, when it named one. Unlike the
+/// sync problem, the form can still take another region.
+final class ConnectS3WrongRegion extends ConnectProblem {
+  final String bucket;
+  final String? region;
+
+  const ConnectS3WrongRegion(this.bucket, [this.region]);
+}
+
 /// The line under GitHub's repository field: how to reach a public
 /// repository, or why the list of private ones is empty.
 ///

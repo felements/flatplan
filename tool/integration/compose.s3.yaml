@@ -6,8 +6,8 @@
 name: flatplan-it-s3
 
 services:
-  # HTTPS with the run's self-signed certificate, and the identities file
-  # s3.sh writes before starting it.
+  # HTTPS with a self-signed certificate of its own (tls-s3, not the git
+  # servers' tls), and the identities file s3.sh writes before starting it.
   seaweedfs:
     image: chrislusf/seaweedfs:4.59
     command:
@@ -20,7 +20,7 @@ services:
       - -s3.key.file=/certs/key.pem
     ports: ["127.0.0.1:9443:8333"]
     volumes:
-      - ../../.dart_tool/integration/tls:/certs:ro
+      - ../../.dart_tool/integration/tls-s3:/certs:ro
       - ../../.dart_tool/integration/seaweedfs-identities.json:/etc/s3.json:ro
 
   # Plain HTTP. The S3 API on 9444; the admin API on 9445, for its health

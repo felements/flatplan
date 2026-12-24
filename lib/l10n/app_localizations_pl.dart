@@ -1865,7 +1865,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String syncProblemS3FolderMarkerMissing({required String location}) {
-    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Create a new vault for the folder.';
+    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
   }
 
   @override
@@ -1887,6 +1887,33 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String syncProblemS3UnexpectedAnswer({
+    required String fault,
+    required String value,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(fault, {
+      'notAListing':
+          'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+      'otherBucket':
+          'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+      'otherPrefix':
+          'The server listed another folder ($value) than the one asked for.',
+      'noTruncationFlag':
+          'The server\'s listing does not say whether more of it follows.',
+      'entryIncomplete':
+          'The server\'s listing has a file without a name, version or size.',
+      'subfolderIncomplete':
+          'The server\'s listing has a subfolder without a name.',
+      'keyOutsideFolder':
+          'The server\'s listing holds $value, which is outside the folder.',
+      'probeObjectExists':
+          'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
+      'other': 'The server\'s answer cannot be read.',
+    });
+    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+  }
+
+  @override
   String connectS3FieldMissing({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
       'endpoint': 'Enter the endpoint first.',
@@ -1904,8 +1931,10 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(field, {
       'endpoint':
           'Enter the endpoint as https://host or https://host:port, with nothing after it.',
-      'region': 'A region has only letters, digits and dashes.',
-      'bucket': 'A bucket name has no slashes or spaces.',
+      'region':
+          'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+      'bucket':
+          'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
       'folder': 'A folder name cannot be . or .. anywhere in its path.',
       'accessKeyId': 'An access key ID has no spaces or slashes.',
       'other': 'Check this field.',
@@ -1919,7 +1948,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'ipOrLocalhost':
           'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
       'capitals':
-          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. Choose path style.',
+          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
       'other':
           'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
     });
@@ -1973,6 +2002,19 @@ class AppLocalizationsPl extends AppLocalizations {
       'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
 
   @override
+  String connectS3WrongRegion({
+    required String bucket,
+    required String region,
+  }) {
+    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+  }
+
+  @override
+  String connectS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+  }
+
+  @override
   String get vaultKindS3 => 'S3-compatible storage';
 
   @override
@@ -2024,7 +2066,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get s3FormHelpLifecycle =>
-      'Never let a lifecycle rule expire the folder\'s files: FlatPlan stops syncing a folder whose files are gone.';
+      'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
 
   @override
   String s3FormOtherFiles({required int count}) {

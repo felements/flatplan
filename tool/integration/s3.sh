@@ -1,19 +1,45 @@
 # shellcheck shell=bash
-# shellcheck disable=SC2034,SC2154 # step, target and fingerprint are run.sh's
+# shellcheck disable=SC2034,SC2154 # step and target are run.sh's
 # The S3 targets of run.sh: SeaweedFS over HTTPS and Garage over plain HTTP,
 # each with a bucket, a read-write key and a read-only key, in a compose
-# project of their own. Sourced by run.sh, whose $WORK, $TLS, $fingerprint,
-# $step, $target, put and get it uses. See README.md.
+# project of their own, with a certificate of their own: a git run's new
+# certificate never changes what kept S3 servers present, nor the reverse.
+# Sourced by run.sh, whose $WORK, $step, $target, put and get it uses. See
+# README.md.
 
 S3_COMPOSE_FILE="$ROOT/tool/integration/compose.s3.yaml"
 S3_PROJECT=flatplan-it-s3
 S3_SERVERS_JSON="$WORK/s3-servers.json"
 SEAWEEDFS_IDENTITIES="$WORK/seaweedfs-identities.json"
 S3_TARGETS="seaweedfs garage"
+S3_TLS="$WORK/tls-s3"
+s3_fingerprint=""
 S3_BUCKET=flatplan
 s3_started=false
 
 s3_compose() { docker compose -p "$S3_PROJECT" -f "$S3_COMPOSE_FILE" "$@"; }
+
+# SeaweedFS's certificate, for s3.flatplan.invalid only: the tests connect
+# to localhost, so a pinned certificate is again proven for a server reached
+# by an address it was not issued for.
+s3_make_certificate() {
+  step="generate the S3 certificate"
+  target=""
+  mkdir -p "$S3_TLS"
+  if ! openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
+    -subj "/CN=s3.flatplan.invalid" \
+    -addext "subjectAltName=DNS:s3.flatplan.invalid" \
+    -keyout "$S3_TLS/key.pem" -out "$S3_TLS/cert.pem" 2>"$WORK/openssl-s3.log"; then
+    cat "$WORK/openssl-s3.log" >&2
+    return 1
+  fi
+  # SeaweedFS need not run as the host user. The key protects nothing but
+  # this throwaway server.
+  chmod 644 "$S3_TLS/key.pem"
+  s3_fingerprint=$(openssl x509 -noout -fingerprint -sha256 -in "$S3_TLS/cert.pem")
+  s3_fingerprint=${s3_fingerprint#*=}
+  echo "Certificate for s3.flatplan.invalid, SHA-256 $s3_fingerprint"
+}
 
 is_s3_target() {
   case " $S3_TARGETS " in
@@ -189,7 +215,7 @@ s3_write_servers_json() {
   (
     umask 077
     {
-      printf '{\n  "fingerprint": "%s",\n  "servers": [' "$fingerprint"
+      printf '{\n  "fingerprint": "%s",\n  "servers": [' "$s3_fingerprint"
       for t in $targets; do
         printf '%s\n    {"target": "%s", "endpoint": "%s", "region": "%s", "bucket": "%s", ' \
           "$sep" "$t" "$(s3_endpoint_of "$t")" "$(s3_region_of "$t")" "$S3_BUCKET"

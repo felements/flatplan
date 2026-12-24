@@ -95,7 +95,7 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
           : l10n.syncProblemS3AccessDeniedDetail(
               operation: operation.name,
               location: _s3Location(bucket, key),
-              detail: detail,
+              detail: inParentheses(detail),
             ),
     S3BucketMissing(:final bucket) => l10n.syncProblemS3BucketMissing(
       bucket: bucket,
@@ -123,7 +123,18 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
       ),
     S3ObjectNotText(:final bucket, :final key) =>
       l10n.syncProblemS3ObjectNotText(location: _s3Location(bucket, key)),
+    S3UnexpectedAnswer(:final fault, :final value) =>
+      l10n.syncProblemS3UnexpectedAnswer(fault: fault.name, value: value ?? ''),
   };
+}
+
+/// A server's [detail] as a sentence quotes it in parentheses: without the
+/// full stop it may end in, which the sentence's own would double.
+String inParentheses(String detail) {
+  final trimmed = detail.trim();
+  return trimmed.endsWith('.') && !trimmed.endsWith('..')
+      ? trimmed.substring(0, trimmed.length - 1)
+      : trimmed;
 }
 
 /// `bucket/key`, or the bucket alone for its root.

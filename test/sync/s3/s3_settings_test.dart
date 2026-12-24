@@ -151,12 +151,33 @@ void main() {
     });
   });
 
-  test('a bucket name has no slash or whitespace', () {
-    expect(S3Settings.isValidBucket('family-budget'), isTrue);
-    expect(S3Settings.isValidBucket('my.bucket'), isTrue);
-    expect(S3Settings.isValidBucket(''), isFalse);
-    expect(S3Settings.isValidBucket('a/b'), isFalse);
-    expect(S3Settings.isValidBucket('a b'), isFalse);
+  test('a bucket name has only letters, digits, dots, dashes and '
+      'underscores, and cannot move the request elsewhere', () {
+    for (final bucket in [
+      'family-budget',
+      'my.bucket',
+      'Old_Bucket',
+      'a',
+      '...',
+    ]) {
+      expect(S3Settings.isValidBucket(bucket), isTrue, reason: bucket);
+    }
+    for (final bucket in [
+      '',
+      '.',
+      '..',
+      'a/b',
+      'a b',
+      'a#b',
+      'a?b',
+      'a@evil.example',
+      'a:443',
+      'a%2Fb',
+      'бюджет',
+      'a\nb',
+    ]) {
+      expect(S3Settings.isValidBucket(bucket), isFalse, reason: bucket);
+    }
   });
 
   group('addressing', () {
@@ -213,6 +234,10 @@ void main() {
         expect(problem('http://s3.lan', 'my.bucket'), isNull);
         expect(
           problem('https://s3.amazonaws.com', 'MyBucket'),
+          S3VirtualHostProblem.capitals,
+        );
+        expect(
+          problem('https://s3.amazonaws.com', 'my_bucket'),
           S3VirtualHostProblem.capitals,
         );
       },

@@ -442,15 +442,15 @@ main() {
   check_prerequisites
   if has_target github; then check_github_env; fi
   # github alone starts nothing: no certificate, servers or servers.json.
-  # SeaweedFS serves the same certificate as the git servers.
-  if [ -n "$docker_targets$s3_targets" ]; then make_certificate; fi
   if [ -n "$docker_targets" ]; then
+    make_certificate
     start_servers
     for t in $docker_targets; do wait_until_ready "$t"; done
     for t in $docker_targets; do provision "$t"; done
     write_servers_json
   fi
   if [ -n "$s3_targets" ]; then
+    s3_make_certificate
     s3_start_servers "$s3_targets"
     for t in $s3_targets; do s3_provision "$t"; done
     s3_write_servers_json "$s3_targets"

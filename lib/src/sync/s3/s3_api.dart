@@ -61,8 +61,10 @@ class S3PreconditionFailed implements Exception {
   String toString() => 'S3PreconditionFailed($key)';
 }
 
-/// The object does not exist (404 `NoSuchKey` to a request without a
-/// condition): deleted since it was listed.
+/// The object does not exist (404 `NoSuchKey` to a GET or DELETE of an
+/// object without a condition): deleted since it was listed. A listing or
+/// a PUT answered `NoSuchKey` is a [RemoteRequestFailed]: the request
+/// reached something else than the bucket.
 class S3NoSuchKey implements Exception {
   final String key;
 
@@ -79,6 +81,9 @@ class S3ConditionsNotImplemented implements Exception {
   final int status;
 
   const S3ConditionsNotImplemented(this.status);
+
+  @override
+  String toString() => 'S3ConditionsNotImplemented($status)';
 }
 
 /// A thin S3 client for one bucket: ListObjectsV2, GET, PUT and DELETE of
@@ -184,17 +189,20 @@ class S3Api {
 
     final name = _text(root, 'Name');
     if (name != null && name != settings.bucket) {
-      throw _unexpected('listing of bucket "$name"');
+      throw S3UnexpectedAnswer(fault: S3AnswerFault.otherBucket, value: name);
     }
     // An empty prefix may come back as no element at all; any other must
     // be echoed as sent.
     final echoed = _text(root, 'Prefix') ?? (prefix.isEmpty ? '' : null);
     if (echoed != prefix) {
-      throw _unexpected('listing for prefix "${echoed ?? '(none)'}"');
+      throw S3UnexpectedAnswer(
+        fault: S3AnswerFault.otherPrefix,
+        value: echoed ?? '',
+      );
     }
     final truncated = _text(root, 'IsTruncated')?.trim().toLowerCase();
     if (truncated != 'true' && truncated != 'false') {
-      throw _unexpected('listing without IsTruncated');
+      throw const S3UnexpectedAnswer(fault: S3AnswerFault.noTruncationFlag);
     }
 
     final objects = <S3Object>[];
@@ -207,7 +215,7 @@ class S3Api {
           unquoteEtag(etag).isEmpty ||
           size == null ||
           size < 0) {
-        throw _unexpected('listing entry without Key, ETag or Size');
+        throw const S3UnexpectedAnswer(fault: S3AnswerFault.entryIncomplete);
       }
       _checkUnder(prefix, key);
       objects.add(S3Object(key: key, etag: unquoteEtag(etag), size: size));
@@ -215,7 +223,11 @@ class S3Api {
     final prefixes = <String>[];
     for (final common in _children(root, 'CommonPrefixes')) {
       final value = _text(common, 'Prefix');
-      if (value == null) throw _unexpected('subfolder without Prefix');
+      if (value == null) {
+        throw const S3UnexpectedAnswer(
+          fault: S3AnswerFault.subfolderIncomplete,
+        );
+      }
       _checkUnder(prefix, value);
       prefixes.add(value);
     }
@@ -345,7 +357,9 @@ class S3Api {
     );
 
     // One deadline for the whole exchange. At the deadline the request is
-    // aborted, so a slow write cannot still land after a newer one.
+    // aborted on this side, so it stops holding the sync up. That cannot
+    // take back a body the server already read: a PUT can still commit
+    // after its timeout (the design's section 12).
     final deadline = Timer(timeout, () {
       if (!abort.isCompleted) abort.complete();
     });
@@ -408,7 +422,11 @@ class S3Api {
         throw S3ConditionsNotImplemented(status);
       }
     }
-    if (status == 404 && error.code == 'NoSuchKey') throw S3NoSuchKey(key);
+    if (status == 404 &&
+        error.code == 'NoSuchKey' &&
+        (operation == S3Operation.read || operation == S3Operation.delete)) {
+      throw S3NoSuchKey(key);
+    }
     if (status >= 300 && status < 400) {
       final region = response.headers['x-amz-bucket-region'] ?? error.region;
       if (region != null && region.isNotEmpty) {
@@ -425,15 +443,7 @@ class S3Api {
         error.region != null) {
       throw S3WrongRegion(bucket: settings.bucket, region: error.region);
     }
-    final s3Error = error.code != null;
-    if ((status == 401 && s3Error) ||
-        error.code == 'InvalidAccessKeyId' ||
-        error.garageUnknownKey) {
-      throw S3KeyRejected(
-        reason: S3KeyRejection.unknownKey,
-        accessKeyId: settings.accessKeyId,
-      );
-    }
+    // The specific codes first: a server may send any of them with 401.
     if (error.code == 'SignatureDoesNotMatch' || error.garageBadSignature) {
       throw S3KeyRejected(
         reason: S3KeyRejection.signatureMismatch,
@@ -442,6 +452,15 @@ class S3Api {
     }
     if (error.code == 'RequestTimeTooSkewed') {
       throw S3ClockSkewed(host: uri.host);
+    }
+    final s3Error = error.code != null;
+    if ((status == 401 && s3Error) ||
+        error.code == 'InvalidAccessKeyId' ||
+        error.garageUnknownKey) {
+      throw S3KeyRejected(
+        reason: S3KeyRejection.unknownKey,
+        accessKeyId: settings.accessKeyId,
+      );
     }
     if (status == 403) {
       throw S3AccessDenied(
@@ -480,7 +499,10 @@ class S3Api {
 
   void _checkUnder(String prefix, String key) {
     if (!key.startsWith(prefix)) {
-      throw _unexpected('listing of "$prefix" holds "$key"');
+      throw S3UnexpectedAnswer(
+        fault: S3AnswerFault.keyOutsideFolder,
+        value: key,
+      );
     }
   }
 
@@ -508,7 +530,10 @@ class S3Api {
       throw _unexpected(e.message);
     }
     if (root.localName != rootName) {
-      throw _unexpected('expected $rootName, got ${root.localName}');
+      throw S3UnexpectedAnswer(
+        fault: S3AnswerFault.notAListing,
+        value: root.localName,
+      );
     }
     return root;
   }

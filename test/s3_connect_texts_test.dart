@@ -21,17 +21,14 @@ void main() {
   });
 
   test('every invalid field says what it takes', () {
-    expect(
-      S3Field.values.map((f) => connectErrorEnglish(ConnectS3FieldInvalid(f))),
-      [
-        'Enter the endpoint as https://host or https://host:port, with nothing after it.',
-        'A region has only letters, digits and dashes.',
-        'A bucket name has no slashes or spaces.',
-        'A folder name cannot be . or .. anywhere in its path.',
-        'An access key ID has no spaces or slashes.',
-        'Check this field.',
-      ],
-    );
+    expect(S3Field.values.map((f) => connectErrorEnglish(ConnectS3FieldInvalid(f))), [
+      'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+      'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+      'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
+      'A folder name cannot be . or .. anywhere in its path.',
+      'An access key ID has no spaces or slashes.',
+      'Check this field.',
+    ]);
   });
 
   test('virtual-hosted style names why it cannot reach the bucket', () {
@@ -44,7 +41,7 @@ void main() {
             'localhost cannot have. Choose path style.',
         "With dots in the bucket name, virtual-hosted style does not match the server's https certificate. "
             'Choose path style.',
-        'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. '
+        'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. '
             'Choose path style.',
       ],
     );
@@ -84,7 +81,7 @@ void main() {
     );
     expect(
       connectErrorEnglish(const ConnectS3KeyReadOnly('Access Denied.')),
-      contains('(Access Denied.)'),
+      contains('(Access Denied)'),
     );
     expect(
       connectErrorEnglish(const ConnectS3KeyCannotDelete()),
@@ -93,7 +90,7 @@ void main() {
     );
     expect(
       connectErrorEnglish(const ConnectS3KeyCannotDelete('Access Denied.')),
-      contains('(Access Denied.)'),
+      contains('(Access Denied)'),
     );
     expect(
       connectErrorEnglish(const ConnectS3MarkerUnreadable('hello')),

@@ -2555,7 +2555,7 @@ abstract class AppLocalizations {
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
   ///
   /// In en, this message translates to:
-  /// **'The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Create a new vault for the folder.'**
+  /// **'The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.'**
   String syncProblemS3FolderMarkerMissing({required String location});
 
   /// Sync problem, shown like syncProblemS3FolderMarkerMissing, when the marker file is there but was made for another vault. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
@@ -2579,6 +2579,15 @@ abstract class AppLocalizations {
   /// **'{location} is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.'**
   String syncProblemS3ObjectNotText({required String location});
 
+  /// Sync problem, and an error under the S3 connect form: the S3 server answered something that is not the listing or the result FlatPlan asked for, so reading it could make the folder look empty. A listing is the server's list of the files in the folder. Shown after "Sync failed:" in the vault list.
+  ///
+  /// In en, this message translates to:
+  /// **'{fault, select, notAListing{The server answered with {value} instead of the folder\'s listing. Check the endpoint and addressing.} otherBucket{The server listed bucket {value} instead of this vault\'s. Check the endpoint and addressing.} otherPrefix{The server listed another folder ({value}) than the one asked for.} noTruncationFlag{The server\'s listing does not say whether more of it follows.} entryIncomplete{The server\'s listing has a file without a name, version or size.} subfolderIncomplete{The server\'s listing has a subfolder without a name.} keyOutsideFolder{The server\'s listing holds {value}, which is outside the folder.} probeObjectExists{The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.} other{The server\'s answer cannot be read.}} FlatPlan does not sync with an answer it cannot trust.'**
+  String syncProblemS3UnexpectedAnswer({
+    required String fault,
+    required String value,
+  });
+
   /// Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: "Endpoint", "Region", "Bucket", "Access key ID", "Secret access key". "Endpoint" is the address of the S3 server, "bucket" the S3 word for the storage container, an "access key ID" and a "secret access key" the two halves of an S3 key, as the storage services name them.
   ///
   /// In en, this message translates to:
@@ -2588,13 +2597,13 @@ abstract class AppLocalizations {
   /// Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in ". or .." are the folder names meaning "this folder" and "the parent folder": keep them.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits and dashes.} bucket{A bucket name has no slashes or spaces.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}'**
+  /// **'{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits, dots, dashes and underscores, like eu-west-3.} bucket{A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}'**
   String connectS3FieldInvalid({required String field});
 
   /// Error under the S3 connect form when the chosen addressing cannot reach this bucket. "Virtual-hosted style" and "path style" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.
   ///
   /// In en, this message translates to:
-  /// **'{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.}}'**
+  /// **'{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.}}'**
   String connectS3VirtualHostUnsuitable({required String reason});
 
   /// Error under the S3 connect form when the server refused the key the user typed.
@@ -2647,6 +2656,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.'**
   String get connectS3OtherVault;
+
+  /// Error under the S3 connect form when the bucket is in another region than the one typed in the Region field. The form can still change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} is in region {region}. Enter that region, and that region\'s endpoint if the provider has one per region.'**
+  String connectS3WrongRegion({required String bucket, required String region});
+
+  /// Error under the S3 connect form when the server redirects the bucket elsewhere without naming the region.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sends bucket {bucket} to another address. Check the endpoint and the region.'**
+  String connectS3WrongRegionUnnamed({required String bucket});
 
   /// The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written.
   ///
@@ -2741,7 +2762,7 @@ abstract class AppLocalizations {
   /// Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time.
   ///
   /// In en, this message translates to:
-  /// **'Never let a lifecycle rule expire the folder\'s files: FlatPlan stops syncing a folder whose files are gone.'**
+  /// **'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.'**
   String get s3FormHelpLifecycle;
 
   /// Line under the S3 form's folder check once connected: files in the folder that are not period files, which the vault will still copy to every device.

@@ -127,7 +127,18 @@ class S3RemoteStore implements RemoteStore {
   }
 
   @override
-  Future<Map<String, String>> writeBatch(List<RemoteChange> changes) async {
+  Future<Map<String, String>> writeBatch(List<RemoteChange> all) async {
+    // Only names a listing shows: a name [listTree] hides (a dot-file the
+    // mirror picked up, or `.flatplan-vault` itself) would be written,
+    // then read as deleted on the next pull, and on a server that ignores
+    // conditions it could replace the marker. Left out, it gets no
+    // version, so the engine keeps it dirty and the local file stays.
+    final changes = [
+      for (final change in all)
+        if (isS3SyncedName(change.name)) change,
+    ];
+    if (changes.isEmpty) return {};
+
     // A fresh, complete listing (and the marker check): the only check a
     // server that ignores conditions gets.
     final current = await listTree();

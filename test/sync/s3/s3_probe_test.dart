@@ -58,13 +58,19 @@ void main() {
         outcome.putIfMatch,
         outcome.deleteIfMatch,
       ], everyElement(S3Condition.honoured));
+      // Each If-Match is proven both ways: refused when wrong, let through
+      // with the ETag the listing shows, which is what the store sends.
       expect(trace(), [
         'PUT If-None-Match: *',
         'PUT If-None-Match: *',
         'PUT If-Match: $bogus',
+        'GET',
+        startsWith('PUT If-Match: "'),
         'DELETE If-Match: $bogus',
+        'GET',
         startsWith('DELETE If-Match: "'),
       ]);
+      expect(s3.requests[4].headers['if-match'], isNot(bogus));
       expect(s3.requests.last.headers['if-match'], isNot(bogus));
       expect(s3.objects.containsKey(probeKey), isFalse);
     },
@@ -229,11 +235,48 @@ void main() {
     expect(s3.objects, isEmpty);
   });
 
-  test('a put answer without an ETag still lets the probe delete', () async {
+  test('a put answer without an ETag: the listing\'s ETag proves each '
+      'condition, and the object goes', () async {
     s3.omitPutEtag = true;
     final outcome = await probe() as S3ProbePassed;
+    expect(outcome.putIfMatch, S3Condition.honoured);
     expect(outcome.deleteIfMatch, S3Condition.honoured);
+    expect(trace().last, startsWith('DELETE If-Match: "'));
+    expect(s3.objects.containsKey(probeKey), isFalse);
+  });
+
+  test('a server that answers 412 to every If-Match, the right ETag too: '
+      'neither If-Match is sent at sync, and the object goes', () async {
+    s3.override = (request) =>
+        request.headers.containsKey('if-match') &&
+            request.headers['if-match'] != '"${S3WriteProbe.bogusEtag}"'
+        ? http.Response('<Error><Code>PreconditionFailed</Code></Error>', 412)
+        : null;
+    final outcome = await probe() as S3ProbePassed;
+
+    expect(outcome.putIfNoneMatch, S3Condition.honoured);
+    expect(outcome.putIfMatch, S3Condition.refused);
+    expect(outcome.deleteIfMatch, S3Condition.refused);
     expect(trace().last, 'DELETE');
     expect(s3.objects.containsKey(probeKey), isFalse);
+  });
+
+  test('a fresh random name that "already exists" is a typed answer fault, '
+      'and nothing is left', () async {
+    s3.override = (request) => request.method == 'PUT'
+        ? http.Response('<Error><Code>PreconditionFailed</Code></Error>', 412)
+        : null;
+    await expectLater(
+      probe(),
+      throwsA(
+        isA<S3UnexpectedAnswer>().having(
+          (e) => e.fault,
+          'fault',
+          S3AnswerFault.probeObjectExists,
+        ),
+      ),
+    );
+    expect(s3.objects.containsKey(probeKey), isFalse);
+    expect(trace(), ['PUT If-None-Match: *']);
   });
 }

@@ -199,10 +199,15 @@ stop, and `run.sh` sources it. Both start in seconds. They are part of
 
 | target | image | endpoint | region |
 |---|---|---|---|
-| `seaweedfs` | `chrislusf/seaweedfs:4.59` | `https://localhost:9443`, the run's certificate | `us-east-1` |
+| `seaweedfs` | `chrislusf/seaweedfs:4.59` | `https://localhost:9443`, a certificate of its own | `us-east-1` |
 | `garage` | `dxflrs/garage:v2.6.0` | `http://localhost:9444` (admin API on 9445) | `garage` |
 
 MinIO is not among them: it stopped publishing free images in October 2025.
+
+SeaweedFS's certificate, for `s3.flatplan.invalid`, is made in
+`.dart_tool/integration/tls-s3/` on every S3 run, apart from the git
+servers' `tls/`: a git run replaces its own certificate each time, which
+would otherwise change what S3 servers kept with `--keep` present.
 
 The script makes one bucket, `flatplan`, on each, with a key that may read,
 list and write it and a key that may only read and list it. SeaweedFS reads

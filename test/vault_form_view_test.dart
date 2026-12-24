@@ -234,9 +234,16 @@ void main() {
 
     expect(find.text('S3-compatible storage'), findsOneWidget);
     expect(find.byIcon(Icons.all_inbox_rounded), findsOneWidget);
-    // Appended after GitHub, the kinds before it unchanged.
-    expect(vaultKinds.map((k) => k.kind).take(5), ['local', 'gitlab', 'gitea', 'github', 's3']);
-    expect(vaultKinds[4], same(s3VaultKind));
+    // After GitHub, the kinds before it unchanged; where the kinds other
+    // branches add go is theirs to say.
+    final kinds = vaultKinds.map((k) => k.kind).toList();
+    expect(kinds.take(4), ['local', 'gitlab', 'gitea', 'github']);
+    expect(kinds.indexOf('s3'), greaterThan(kinds.indexOf('github')));
+    expect(vaultKinds.singleWhere((k) => k.kind == 's3'), same(s3VaultKind));
+    expect(
+      tester.getTopLeft(find.text('S3-compatible storage')).dy,
+      greaterThan(tester.getTopLeft(find.text('GitHub')).dy),
+    );
   });
 
   testWidgets('choosing local folder from the chooser opens the local form', (

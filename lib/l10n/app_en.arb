@@ -3168,7 +3168,7 @@
     }
   },
 
-  "syncProblemS3FolderMarkerMissing": "The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Create a new vault for the folder.",
+  "syncProblemS3FolderMarkerMissing": "The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder's files, then create a new vault for the folder.",
   "@syncProblemS3FolderMarkerMissing": {
     "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. \".flatplan-vault\" is a file name and FlatPlan the app's name: keep both as written.",
     "placeholders": {
@@ -3221,6 +3221,22 @@
     }
   },
 
+  "syncProblemS3UnexpectedAnswer": "{fault, select, notAListing{The server answered with {value} instead of the folder's listing. Check the endpoint and addressing.} otherBucket{The server listed bucket {value} instead of this vault's. Check the endpoint and addressing.} otherPrefix{The server listed another folder ({value}) than the one asked for.} noTruncationFlag{The server's listing does not say whether more of it follows.} entryIncomplete{The server's listing has a file without a name, version or size.} subfolderIncomplete{The server's listing has a subfolder without a name.} keyOutsideFolder{The server's listing holds {value}, which is outside the folder.} probeObjectExists{The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.} other{The server's answer cannot be read.}} FlatPlan does not sync with an answer it cannot trust.",
+  "@syncProblemS3UnexpectedAnswer": {
+    "description": "Sync problem, and an error under the S3 connect form: the S3 server answered something that is not the listing or the result FlatPlan asked for, so reading it could make the folder look empty. A listing is the server's list of the files in the folder. Shown after \"Sync failed:\" in the vault list.",
+    "placeholders": {
+      "fault": {
+        "type": "String",
+        "description": "What is wrong with the answer; selects the sentence."
+      },
+      "value": {
+        "type": "String",
+        "description": "The server's own word the sentence quotes: a document name, a bucket, a folder or a file. Untranslated.",
+        "example": "ListAllMyBucketsResult"
+      }
+    }
+  },
+
   "connectS3FieldMissing": "{field, select, endpoint{Enter the endpoint first.} region{Enter the region first.} bucket{Enter the bucket name first.} accessKeyId{Enter the access key ID first.} secretAccessKey{Enter the secret access key first.} other{Fill in every field first.}}",
   "@connectS3FieldMissing": {
     "description": "Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: \"Endpoint\", \"Region\", \"Bucket\", \"Access key ID\", \"Secret access key\". \"Endpoint\" is the address of the S3 server, \"bucket\" the S3 word for the storage container, an \"access key ID\" and a \"secret access key\" the two halves of an S3 key, as the storage services name them.",
@@ -3233,7 +3249,7 @@
     }
   },
 
-  "connectS3FieldInvalid": "{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits and dashes.} bucket{A bucket name has no slashes or spaces.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}",
+  "connectS3FieldInvalid": "{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits, dots, dashes and underscores, like eu-west-3.} bucket{A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}",
   "@connectS3FieldInvalid": {
     "description": "Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in \". or ..\" are the folder names meaning \"this folder\" and \"the parent folder\": keep them.",
     "placeholders": {
@@ -3245,7 +3261,7 @@
     }
   },
 
-  "connectS3VirtualHostUnsuitable": "{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server's host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server's https certificate. Choose path style.}}",
+  "connectS3VirtualHostUnsuitable": "{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server's host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server's https certificate. Choose path style.}}",
   "@connectS3VirtualHostUnsuitable": {
     "description": "Error under the S3 connect form when the chosen addressing cannot reach this bucket. \"Virtual-hosted style\" and \"path style\" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.",
     "placeholders": {
@@ -3342,6 +3358,35 @@
     "description": "Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written."
   },
 
+  "connectS3WrongRegion": "Bucket {bucket} is in region {region}. Enter that region, and that region's endpoint if the provider has one per region.",
+  "@connectS3WrongRegion": {
+    "description": "Error under the S3 connect form when the bucket is in another region than the one typed in the Region field. The form can still change it.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket's name, as typed.",
+        "example": "family-budget"
+      },
+      "region": {
+        "type": "String",
+        "description": "The region the server named, untranslated.",
+        "example": "eu-west-3"
+      }
+    }
+  },
+
+  "connectS3WrongRegionUnnamed": "The server sends bucket {bucket} to another address. Check the endpoint and the region.",
+  "@connectS3WrongRegionUnnamed": {
+    "description": "Error under the S3 connect form when the server redirects the bucket elsewhere without naming the region.",
+    "placeholders": {
+      "bucket": {
+        "type": "String",
+        "description": "The bucket's name, as typed.",
+        "example": "family-budget"
+      }
+    }
+  },
+
   "vaultKindS3": "S3-compatible storage",
   "@vaultKindS3": {
     "description": "The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written."
@@ -3417,7 +3462,7 @@
     "description": "Help paragraph of the S3 form. Garage, SeaweedFS and MinIO are product names: keep them as written. \"Path style\" is one choice of the form's Addressing field: use the same words."
   },
 
-  "s3FormHelpLifecycle": "Never let a lifecycle rule expire the folder's files: FlatPlan stops syncing a folder whose files are gone.",
+  "s3FormHelpLifecycle": "Never let a lifecycle rule expire the folder's files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.",
   "@s3FormHelpLifecycle": {
     "description": "Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time."
   },

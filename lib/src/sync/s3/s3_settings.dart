@@ -43,7 +43,8 @@ enum S3VirtualHostProblem {
   /// certificate.
   dottedBucketOverHttps,
 
-  /// Host names have no case, so such a bucket cannot be named in one.
+  /// Host names have no case and no `_`, so a bucket with capital letters
+  /// or underscores cannot be named in one.
   capitals,
 }
 
@@ -221,10 +222,16 @@ class S3Settings {
       folder.isEmpty ||
       folder.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
 
-  /// Not empty, no `/` and no whitespace. Each server checks its own naming
-  /// rules beyond that.
+  /// Letters, digits, `.`, `-` and `_`, and not `.` or `..`. Within that,
+  /// each server checks its own naming rules (AWS: lowercase, 3 to 63
+  /// characters; capitals and `_` only in old us-east-1 buckets). Anything
+  /// else could change the request's address: a `.` or `..` path segment
+  /// is dropped, and `#`, `?`, `@` or `:` in a host name move the
+  /// authority away from the host the certificate is pinned for.
   static bool isValidBucket(String bucket) =>
-      bucket.isNotEmpty && !RegExp(r'[/\s]').hasMatch(bucket);
+      RegExp(r'^[A-Za-z0-9._-]+$').hasMatch(bucket) &&
+      bucket != '.' &&
+      bucket != '..';
 
   /// Letters, digits, `-`, `_` and `.`: the region is part of the signed
   /// credential scope, where a `/` or a space would break it.
@@ -255,7 +262,9 @@ class S3Settings {
     final host = uri?.host ?? '';
     final isIp = host.contains(':') || RegExp(r'^[0-9.]+$').hasMatch(host);
     if (isIp || host == 'localhost') return S3VirtualHostProblem.ipOrLocalhost;
-    if (bucket != bucket.toLowerCase()) return S3VirtualHostProblem.capitals;
+    if (bucket != bucket.toLowerCase() || bucket.contains('_')) {
+      return S3VirtualHostProblem.capitals;
+    }
     if (bucket.contains('.') && uri?.scheme == 'https') {
       return S3VirtualHostProblem.dottedBucketOverHttps;
     }

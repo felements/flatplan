@@ -39,6 +39,11 @@ final class S3ProbeCannotDelete extends S3ProbeOutcome {
 /// Settles, on one empty object of its own, whether a key may write and
 /// delete in a folder and how the server treats `If-None-Match` and
 /// `If-Match` (the design's section 6, steps P1 to P5).
+///
+/// A condition counts as honoured only when the server both refuses it
+/// with a wrong value and accepts it with the right one: a server that
+/// answers 412 to every `If-Match` would otherwise make every later update
+/// fail.
 class S3WriteProbe {
   /// An ETag no object has: 32 zeros, the shape of an MD5 ETag.
   static const bogusEtag = '00000000000000000000000000000000';
@@ -72,11 +77,8 @@ class S3WriteProbe {
       } on S3AccessDenied catch (e) {
         return S3ProbeReadOnly(e.detail);
       } on S3PreconditionFailed {
-        // A random name that already exists: not this folder's own object.
-        throw const RemoteUnexpectedAnswer(
-          provider: RemoteProvider.s3,
-          detail: 'the write test object already exists',
-        );
+        // A fresh random name that "already exists".
+        throw const S3UnexpectedAnswer(fault: S3AnswerFault.probeObjectExists);
       }
       written = true;
 
@@ -87,26 +89,47 @@ class S3WriteProbe {
         });
       }
 
-      // P3: does a wrong If-Match stop a write?
-      final putIfMatch = await _finding(() async {
+      // P3: does a wrong If-Match stop a write, and does the right one,
+      // the ETag a listing shows as the store sends it, let it through?
+      var putIfMatch = await _finding(() async {
         etag = await _api.putObject(key, '', ifMatch: bogusEtag) ?? etag;
       });
+      if (putIfMatch == S3Condition.honoured) {
+        final current = await _listedEtag() ?? etag;
+        putIfMatch = current == null
+            ? S3Condition.refused
+            : await _accepted(() async {
+                etag = await _api.putObject(key, '', ifMatch: current) ?? etag;
+              });
+      }
 
       // P4: does a wrong If-Match stop a delete?
-      final deleteIfMatch = await _finding(() async {
+      var deleteIfMatch = await _finding(() async {
         await _api.deleteObject(key, ifMatch: bogusEtag);
         gone = true;
       });
 
-      // P5: may the key delete?
+      // P5: may the key delete, and does the right If-Match let a delete
+      // through?
       if (!gone) {
         try {
-          await _deleteProbe(
-            deleteIfMatch == S3Condition.honoured ? etag : null,
-          );
-          gone = true;
+          if (deleteIfMatch == S3Condition.honoured) {
+            final current = await _listedEtag() ?? etag;
+            deleteIfMatch = current == null
+                ? S3Condition.refused
+                : await _accepted(() async {
+                    await _api.deleteObject(key, ifMatch: current);
+                    gone = true;
+                  });
+          }
+          if (!gone) {
+            await _api.deleteObject(key);
+            gone = true;
+          }
         } on S3AccessDenied catch (e) {
           return S3ProbeCannotDelete(e.detail);
+        } on S3NoSuchKey {
+          gone = true;
         }
       }
       return S3ProbePassed(
@@ -126,21 +149,33 @@ class S3WriteProbe {
     }
   }
 
-  Future<void> _deleteProbe(String? ifMatch) async {
+  /// The probe object's ETag as the folder's listing shows it, which is the
+  /// value the store sends in `If-Match`; null when the listing lacks it.
+  Future<String?> _listedEtag() async {
+    final listing = await _api.listFolder(_api.settings.prefix);
+    for (final object in listing.objects) {
+      if (object.key == key) return object.etag;
+    }
+    return null;
+  }
+
+  /// A condition with the right value: let through means honoured, a 412
+  /// or a refusal means the server cannot be sent it (refused). A missing
+  /// permission is not this step's question and is rethrown.
+  static Future<S3Condition> _accepted(Future<void> Function() request) async {
     try {
-      await _api.deleteObject(key, ifMatch: ifMatch);
+      await request();
+      return S3Condition.honoured;
     } on S3PreconditionFailed {
-      // The ETag the server gave does not match the one it checks: delete
-      // without the condition, which the probe's own object allows.
-      await _api.deleteObject(key);
-    } on S3NoSuchKey {
-      // Already gone.
+      return S3Condition.refused;
+    } on S3ConditionsNotImplemented {
+      return S3Condition.refused;
     }
   }
 
-  /// One condition's finding: a 412 means the server checked it, a success
-  /// that it ignored it, a refusal (501, 400, 405 or 403) that it refused
-  /// it.
+  /// One condition with a wrong value: a 412 means the server checked it, a
+  /// success that it ignored it, a refusal (501, 400, 405 or 403) that it
+  /// refused it.
   static Future<S3Condition> _finding(Future<void> Function() request) async {
     try {
       await request();

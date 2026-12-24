@@ -28,8 +28,9 @@ Four things keep a bucket from losing a budget:
   fresh listing. The connect probe measures, separately for each of the
   three conditions, whether the server honours it. Where one is not, the
   gap is stated (section 5) and the vault list says so.
-- A request that misses its deadline is aborted, so it cannot land later
-  over a newer write.
+- A request that misses its deadline is aborted on this side, so this
+  client sends no more of it. A PUT the server already received whole can
+  still be stored after the abort (section 12).
 
 S3 writes file by file, so a batch can stop halfway. The engine's existing
 recovery handles that without losing data. Section 5 states the one visible
@@ -118,7 +119,7 @@ These would make the work a failure even if it ran:
 | A condition the server ignores? | **Still sent.** It costs nothing, and a server that starts honouring it protects the vault at once. The vault list shows the notice of section 5 while any condition is not honoured. | My call. |
 | Order within a batch? | **Puts of files other than `.yaml` first, then `.yaml` puts, then every delete.** | My call. A rename is a put plus a delete (`PeriodRepository` re-saves a legacy `<id>.yaml` under its new name and deletes the old one). Stopping after the delete would leave the period nowhere; stopping after the put leaves a duplicate that the next push removes. `current_stats.md` goes first because a half-done batch that wrote a period file can leave a conflict copy (section 5), and one that wrote only `current_stats.md` leaves none. |
 | A put whose answer has no ETag? | **Return no version for that name.** The engine then leaves it dirty, and the next pull reads the listed version and adopts it by content. | My call. A HEAD or listing after the put could return a newer write by another device, and the baseline would then pair their version with our content: their edit would never be read. Every named server returns the ETag. |
-| Timeout? | **30 seconds for the whole exchange, after which the request is aborted** (`http.AbortableRequest`), not abandoned. | Review finding 4. An abandoned PUT can still be delivered after the user's next save was pushed, and on a server that ignores conditions it would then overwrite it. |
+| Timeout? | **30 seconds for the whole exchange, after which the request is aborted** (`http.AbortableRequest`), not abandoned. | Review finding 4. An abandoned PUT can still be delivered after the user's next save was pushed, and on a server that ignores conditions it would then overwrite it. Aborting closes the connection, so this client sends no more of the request; it does not reach into the server, which may already have stored a PUT it received whole. Section 12 states that gap. |
 | Which names are synced? | **Names directly under the prefix that pass the vault workspace's name rule (`assertSafeName`) and do not start with `.`.** Others are skipped. | Review finding 5. A key `budget/..` would address the bucket itself, a `\` or an empty name would stop the mirror write on every device. FlatPlan never writes a name starting with `.`, so skipping them (`.DS_Store`, the marker, probe objects) cannot drop a file this device synced: a skipped name never enters any baseline. |
 | Objects that cannot be period files? | **A listed object over 4 MiB, or one that is not UTF-8, stops sync with a problem naming it (`S3ObjectTooLarge`, `S3ObjectNotText`).** | Review finding 5. Skipping by size or content is not safe: a skipped name the baseline holds would be deleted from the mirror. Period files are a few kilobytes. |
 | Addressing? | **Both, chosen in the form: path style (`endpoint/bucket/key`) or virtual-hosted style (`bucket.endpoint/key`).** The form preselects virtual-hosted for `*.amazonaws.com` and path style for everything else. Virtual-hosted style is refused for an IP-literal or `localhost` endpoint, a bucket with dots over https, and a bucket with capitals. | Handoff; review finding 12. AWS prefers virtual-hosted; Garage, SeaweedFS and MinIO setups usually use path style; R2 and B2 take both. The refused cases cannot work as host names (a dotted bucket breaks the wildcard certificate). |
@@ -338,17 +339,22 @@ error body's `<Code>` and `<Message>`:
 
 | answer | becomes |
 |---|---|
-| 2xx with a body that is not the expected document | `RemoteUnexpectedAnswer(provider: s3)` |
+| 2xx with a body that is XML but not this folder's listing (another root element, another bucket or prefix, no `IsTruncated`, an entry without `Key`, `ETag` or `Size`, a subfolder without `Prefix`, a key outside the prefix) | `S3UnexpectedAnswer(fault, value)`: the fault by name, and the server's own word where there is one (the root element, the bucket, the prefix, the key) |
+| 2xx with a body that is not XML | `RemoteUnexpectedAnswer(provider: s3, detail)`, the XML parser's message as the detail, as for the git providers |
 | 3xx | `S3WrongRegion(bucket, region)` when `x-amz-bucket-region` or the body's `<Region>` names a region; else `RemoteRedirected(provider: s3, status, location)`. Never followed. |
 | 400 `AuthorizationHeaderMalformed` with a `<Region>` | `S3WrongRegion(bucket, region)` |
-| 401 or 403 `InvalidAccessKeyId`; 403 `AccessDenied` "No such key" (Garage v2.6.0, measured) | `S3KeyRejected(reason: unknownKey, accessKeyId)` |
-| 403 `SignatureDoesNotMatch`; 403 `AccessDenied` "Invalid signature" (Garage v2.6.0, measured) | `S3KeyRejected(reason: signatureMismatch, accessKeyId)` |
-| 403 `RequestTimeTooSkewed` | `S3ClockSkewed(host)` (SeaweedFS answers it for a clock 20 minutes off; Garage v2.6.0 accepted that, measured) |
+| `SignatureDoesNotMatch` at any status; 403 `AccessDenied` "Invalid signature" (Garage v2.6.0, measured) | `S3KeyRejected(reason: signatureMismatch, accessKeyId)` |
+| `RequestTimeTooSkewed` at any status | `S3ClockSkewed(host)` (SeaweedFS answers it for a clock 20 minutes off; Garage v2.6.0 accepted that, measured) |
+| 401 with any other S3 `<Code>`; `InvalidAccessKeyId`; 403 `AccessDenied` "No such key" (Garage v2.6.0, measured) | `S3KeyRejected(reason: unknownKey, accessKeyId)` |
 | 403 anything else (`AccessDenied`, `AllAccessDisabled`, a 403 without a body) | `S3AccessDenied(operation, bucket, key, detail)` where operation is list, read, write or delete by the request |
 | 404 `NoSuchBucket` | `S3BucketMissing(bucket)` |
 | 401 without an S3 `<Code>` (a proxy's login) | `RemoteRequestFailed(provider: s3, status, detail)` |
 | 429, 500, 502, 503 (`SlowDown` included), 504 | `RemoteUnreachable(reason: busy)`: S3 asks clients to retry 500 `InternalError` |
 | anything else | `RemoteRequestFailed(provider: s3, status, detail: "<Code>: <Message>")` |
+
+The rows are checked in this order. The two specific codes come before the
+catch-all 401 row, because a server may send either with 401, and "unknown
+key" would then send the user after the wrong field.
 
 A server that words its errors differently from AWS and Garage maps a
 refused key to `S3AccessDenied`. That text therefore says to check the key
@@ -357,10 +363,13 @@ as well as its permissions.
 The store reads three more answers for writes, on top of these: 412, 409,
 and 404 `NoSuchKey` under `If-Match` are `S3PreconditionFailed(key)`; 501
 under a condition is `S3ConditionsNotImplemented`. A 404 `NoSuchKey`
-without a condition is `S3NoSuchKey(key)`: a read makes it
-`SyncKeptChanging`, a delete takes it as done, and the marker read takes it
-as a missing marker. All three are internal exceptions the store turns into
-its own outcome (section 5).
+without a condition, on a read or a delete, is `S3NoSuchKey(key)`: a read
+makes it `SyncKeptChanging`, a delete takes it as done, and the marker read
+takes it as a missing marker. On a listing or a put it is not an object's
+answer but a broken request, so it is `RemoteRequestFailed`: the exception
+never leaves the API where no caller reads it. All three are internal
+exceptions the store and the connect controller turn into their own
+outcome (sections 5 and 6).
 
 For the integration test of a listing over several pages, `S3Api` takes a
 test-only `listPageSize`, sent as `max-keys`; the app never sets it, so the
@@ -384,6 +393,7 @@ at the same time.
 | `S3FolderChanged` | `s3_folder_changed` | `bucket`, `folder`, `change` (`markerMissing`, `markerReplaced`) | yes |
 | `S3ObjectTooLarge` | `s3_object_too_large` | `bucket`, `key`, `size` | yes |
 | `S3ObjectNotText` | `s3_object_not_text` | `bucket`, `key` | yes |
+| `S3UnexpectedAnswer` | `s3_unexpected_answer` | `fault` (`notAListing`, `otherBucket`, `otherPrefix`, `noTruncationFlag`, `entryIncomplete`, `subfolderIncomplete`, `keyOutsideFolder`, `probeObjectExists`), `value?` | no, as `RemoteUnexpectedAnswer`: a captive portal or a proxy can heal |
 
 `RemoteProvider` gains `s3`, appended, and its doc comment says "the
 service a remote vault lives on" instead of naming git hosts. Every
@@ -407,9 +417,19 @@ The texts, in short:
 - wrong region: the bucket is in region X; create a new vault with that
   region and its endpoint
 - folder changed: the folder's `.flatplan-vault` marker is gone (the folder
-  was emptied or replaced) or belongs to another vault, so FlatPlan will
-  not sync it; create a new vault for it
+  was emptied or replaced, a lifecycle rule expired its files, or the key
+  sees another bucket) or belongs to another vault, so FlatPlan will not
+  sync it; turn off a lifecycle rule that expires the folder's files and
+  create a new vault for it
 - too large / not text: name the object; move it out of the vault's folder
+- unexpected answer: one sentence per fault, quoting the server's word, and
+  that FlatPlan does not sync with an answer it cannot trust. Built in the
+  renderer, not in `S3Api`: the earlier draft put English fragments into
+  `RemoteUnexpectedAnswer.detail`, which no translation could reach.
+
+A server's `detail` quoted in parentheses loses a full stop it ends in
+(`inParentheses` in `sync_texts.dart`), so Garage's "Operation is not
+allowed for this key." no longer reads "key.).".
 
 New `ConnectProblem` subtypes in `connect_problem.dart`, appended, for what
 only the S3 form says:
@@ -417,11 +437,13 @@ only the S3 form says:
 - `ConnectS3FieldMissing(field)`: an empty endpoint, region, bucket,
   access key ID or secret access key, named by the field.
 - `ConnectS3FieldInvalid(field)`: an endpoint that is not `http(s)://host
-  [:port]`, a bucket with `/` or whitespace, a folder with a `.` or `..`
+  [:port]`, a region or a bucket with anything but letters, digits, `.`,
+  `-` and `_` (a bucket also not `.` or `..` alone: anything else could
+  move the request to another path or host), a folder with a `.` or `..`
   segment.
 - `ConnectS3VirtualHostUnsuitable(reason)`: virtual-hosted style with an
   IP or `localhost` endpoint, a bucket with dots over https, or a bucket
-  with capitals.
+  with capitals or `_`, which no host name holds.
 - `ConnectS3KeyRejected(reason)`: the connect form's wording of
   `S3KeyRejected` ("Check it and try again" instead of "Replace it in the
   vault settings").
@@ -435,6 +457,9 @@ only the S3 form says:
   that is not a marker FlatPlan wrote.
 - `ConnectS3OtherVault`: a replacement key sees a marker of another vault
   at the stored location.
+- `ConnectS3WrongRegion(bucket, region?)`: the create form's wording of
+  `S3WrongRegion` ("Enter that region" instead of "Create a new vault":
+  the form can still change it). The edit form keeps the sync wording.
 
 Every other failure during connect is `ConnectRemoteFailed(problem)` and
 reads as the sync status reads it. The texts go into `app_en.arb` only; the
@@ -470,6 +495,11 @@ is `SyncKeptChanging`, which the next sync clears.
 
 `writeBatch(changes)`:
 
+0. Drop every change whose name `listTree` would skip (the marker, a probe
+   object, `.DS_Store`, a name with `/`). The engine never asks for one,
+   since it only writes names the listing or the mirror gave it, but the
+   store is the last place that can stop a put over `.flatplan-vault`. A
+   batch with nothing left sends nothing and returns `{}`.
 1. `listTree()` for the current ETags (and the marker check).
 2. The git stores' five stale checks: a put with no expected version of a
    name that exists, a put whose expected version differs from the listed
@@ -586,7 +616,11 @@ The folder is on the first screen, not after Connect: a key limited to one
 folder (an IAM policy with an `s3:prefix` condition) may list only there, so
 the first request has to be the folder's listing.
 
-`connect(secret)`:
+`connect(secret)` does nothing while another check runs: Enter in the
+secret field starts one as Connect does, and two probes at once would each
+read the other's object. When the region is empty it is prefilled first,
+before the run starts: a prefilled region is a field change, and inside
+the run it would make the run drop its own answer as stale. Then:
 
 1. Each required field is checked (`ConnectS3FieldMissing`), then the
    endpoint, bucket and folder rules (`ConnectS3FieldInvalid`), then the
@@ -596,8 +630,9 @@ the first request has to be the folder's listing.
    and the list permission in one request. `CertificateRejected` sets
    `pendingCertificate`; "Trust" stores the fingerprint and reruns, as for
    the git providers. `S3KeyRejected` becomes `ConnectS3KeyRejected`; a TLS
-   failure with an assumed `https://` becomes `ConnectS3TlsTryHttp`; every
-   other failure becomes `ConnectRemoteFailed`. An object the store would
+   failure with an assumed `https://` becomes `ConnectS3TlsTryHttp`;
+   `S3WrongRegion` becomes `ConnectS3WrongRegion`; every other failure
+   becomes `ConnectRemoteFailed`. An object the store would
    refuse (too large) fails here with the store's problem.
 3. When the listing holds `.flatplan-vault`, it is read. Content that is
    not 32 hex digits is `ConnectS3MarkerUnreadable`; otherwise its id and
@@ -627,11 +662,11 @@ reads as `S3KeyRejected` is that problem; any other unexpected answer is
 
 | step | request | answer → finding |
 |---|---|---|
-| P1 | `PUT` with `If-None-Match: *` | 2xx: may write. 501, 400 or 405: `put_if_none_match = refused`, and P1 is sent again without the condition. 403 (`S3AccessDenied`) on the plain or conditional put: `ConnectS3KeyReadOnly(detail)`, nothing else is sent. |
+| P1 | `PUT` with `If-None-Match: *` | 2xx: may write. 501, 400 or 405: `put_if_none_match = refused`, and P1 is sent again without the condition. 403 (`S3AccessDenied`) on the plain or conditional put: `ConnectS3KeyReadOnly(detail)`, nothing else is sent. 412: `S3UnexpectedAnswer(probeObjectExists)`, since a name of 16 random hex digits cannot exist, so the server's 412 says nothing about a condition. |
 | P2 | the same `PUT` again, if not refused | 412: `put_if_none_match = honoured`; 2xx: `ignored`; 501, 400, 405 or 403: `refused`. |
-| P3 | `PUT` with `If-Match: "00000000000000000000000000000000"` | 412: `put_if_match = honoured`; 2xx: `ignored`; 501, 400, 405 or 403: `refused`. |
-| P4 | `DELETE` with the same `If-Match` | 412: `delete_if_match = honoured`; 2xx: `ignored`, and the object is gone (delete proven); 501, 400, 405 or 403: `refused`. |
-| P5 | if the object still exists: `DELETE` with `If-Match: "<its ETag>"` when `delete_if_match` is honoured and the ETag is known, else plain | 2xx: may delete. 403: `ConnectS3KeyCannotDelete(detail)`. |
+| P3 | `PUT` with `If-Match: "00000000000000000000000000000000"`; when that is 412, the `PUT` again with `If-Match: "<the ETag the listing shows>"` | Wrong ETag 412 and right ETag 2xx: `put_if_match = honoured`. Wrong ETag 2xx: `ignored`. 501, 400, 405 or 403 to either, or 412 to the right ETag, or no ETag listed: `refused`. A server that answers 412 to every `If-Match` would otherwise read as honouring it, and every sync update would then fail as a conflict. |
+| P4 | `DELETE` with the same wrong `If-Match` | 412: honoured so far, settled by P5; 2xx: `delete_if_match = ignored`, and the object is gone (delete proven); 501, 400, 405 or 403: `refused`. |
+| P5 | if the object still exists: when P4 was 412, `DELETE` with `If-Match: "<the listed ETag>"`; then, if the object is still there, a plain `DELETE` | Right ETag 2xx: `delete_if_match = honoured`; 412, 501, 400 or 405: `refused`. A plain delete's 2xx: may delete. 403: `ConnectS3KeyCannotDelete(detail)`. 404 `NoSuchKey`: gone. |
 
 A 403 in P2 to P4 is read as a refused condition rather than a missing
 permission. AWS documents bucket policies that allow or deny writes by the
@@ -644,21 +679,37 @@ DELETE is tried before the error shows. If that is refused too, the object
 stays. Its name starts with a dot, so no store or loader ever syncs it, and
 `ConnectS3KeyCannotDelete` says it was left.
 
-On Garage the probe finds every condition `ignored` (P4 deletes the
-object); on SeaweedFS every condition `honoured` (P5 deletes it). Both
-measured.
+The right ETag is read from a listing, not from the PUT's answer: the
+listing's ETag is what the store sends at sync, and a server whose PUT
+answer has none is still probed. On Garage the probe finds every condition
+`ignored` (P4 deletes the object); on SeaweedFS every condition `honoured`
+(P5 deletes it). Both measured.
 
 ### Create
 
 `prepareCreate()`, run by Create before anything is saved:
 
-1. With a marker from step 3 of connect: adopt its id and ETag.
+1. The folder is listed again, not taken from Connect, which may be
+   minutes old. With a marker there (read and checked as in step 3 of
+   connect): adopt its id and ETag. Another device may have created the
+   vault since Connect, and on a server that ignores `If-None-Match` a
+   marker written on the strength of the old listing would replace that
+   device's, which then stops syncing for good with "the marker was
+   replaced".
 2. Otherwise `PUT .flatplan-vault` holding a new random id (32 hex digits
    and a newline) with `If-None-Match: *` (unless refused). A 412 means
-   another device just made one: it is read and adopted. Then the folder is
-   listed once more and the marker's listed ETag is the one stored. The
-   listed ETag is the one every later listing compares with.
+   another device just made one: it is read and adopted. A 501 (the server
+   refuses the condition after all, though the probe found it honoured)
+   sends the PUT once more without it; the listing a moment before is the
+   check. Then the folder is listed once more and the marker's listed ETag
+   is the one stored. The listed ETag is the one every later listing
+   compares with.
 3. The settings get `marker_id`, `marker_etag` and the three findings.
+
+On a server that ignores conditions, two devices pressing Create within
+the same second can still both write a marker; the second one wins, and the
+first device's first sync stops with "the marker was replaced" before it
+deletes anything (section 12).
 
 ### Edit form
 
@@ -675,7 +726,8 @@ folder with the stored key so a changed certificate is offered again.
 
 `S3VaultForm` (`views/s3_vault_form.dart`), registered as `s3VaultKind`,
 label "S3-compatible storage" (translated), icon
-`Icons.inventory_2_rounded`, and a `notice` that shows the conditions line
+`Icons.all_inbox_rounded` (`inventory_2` is the app's icon for a vault in
+general, so it would not tell S3 apart), and a `notice` that shows the conditions line
 of section 5 while any condition is not `honoured`. It reuses `ErrorLine`,
 `FolderStatus` and `showTrustCertificateDialog` from
 `remote_vault_form_parts.dart`.
@@ -702,8 +754,9 @@ of section 5 while any condition is not `honoured`. It reuses `ErrorLine`,
     version until a lifecycle rule removes it.
   - Garage, SeaweedFS or MinIO: path style, and the region the server is
     set up with.
-  - Never give the folder a lifecycle rule that expires objects: FlatPlan
-    stops syncing a folder that lost its files.
+  - Never give the folder a lifecycle rule that expires objects: it deletes
+    budget files on every device, and FlatPlan notices only once the
+    marker file is gone (section 12).
 - **Name** and **Create vault**, shown once connected.
 
 Edit form: the name; the location read-only (the location line plus region
@@ -756,15 +809,20 @@ All with fakes or loopback, no network.
   repeated token, the page cap; each wrong listing shape (another root, a
   `ListAllMyBucketsResult`, an XHTML page, a wrong `Name`, a missing or
   different `Prefix`, `IsTruncated` missing or not a boolean, an entry
-  without `Key`, `ETag` or `Size`, a key outside the prefix); ETags quoted
-  either way and weak; UTF-8 content; every row of the response mapping; a
-  3xx is not followed; the timeout aborts the request (the abort trigger
-  fires and a `FakeS3` that answers after the deadline has no effect).
+  without `Key`, `ETag` or `Size`, a key outside the prefix), each with its
+  `S3AnswerFault` and value; ETags quoted either way and weak; UTF-8
+  content; every row of the response mapping, with a 401
+  `SignatureDoesNotMatch` and `RequestTimeTooSkewed` read before the
+  catch-all 401; `NoSuchKey` as `S3NoSuchKey` on a read and a delete only;
+  a 3xx is not followed; the timeout aborts the request (the abort trigger
+  fires, a `FakeS3` that answers after the deadline has no effect, and an
+  answer in time is not cut).
 - **`S3RemoteStore` over `FakeS3`** (honouring, ignoring or refusing each
   condition as told, with unique ETags per write or MD5 ETags as real
   servers give):
   - `listTree` skips subfolders, dot names, `..` and names with `\`, and
-    keeps the marker out of the result
+    keeps the marker out of the result; `writeBatch` sends nothing for
+    those names, the marker included
   - a missing marker, a replaced one, and one with a new ETag over the same
     content (accepted, read once)
   - a too-large object and a non-UTF-8 one throw their problems
@@ -784,7 +842,9 @@ All with fakes or loopback, no network.
     conflict copy of section 5
 - **Problems:** each new kind round-trips through `toJson` / `fromJson`,
   and a missing required field reads as `UnknownSyncProblem`; every new
-  problem has a text in `syncProblemText` / `connectProblemText`.
+  problem has a text in `syncProblemText` / `connectProblemText`, each
+  answer fault a sentence of its own, and a quoted detail no doubled full
+  stop.
 - **`S3ConnectController`:** each missing and invalid field; the
   virtual-hosted refusals; the region prefill; happy path to the folder
   check with the other-files count; certificate offer, trust and success;
@@ -792,17 +852,22 @@ All with fakes or loopback, no network.
   missing bucket; the folder outcomes; a changed connection field drops the
   connection, and a changed host drops the pin and the offer; the probe on
   an honouring, an ignoring and a refusing server, a read-only key, a key
-  without delete (probe left, said so), a 403 on a condition only, and the
-  cleanup after a failure; Create making, or adopting, the marker and
-  racing another device's; the replacement key flow, including a key that
-  sees another bucket.
+  without delete (probe left, said so), a 403 on a condition only, a
+  server that answers 412 to every `If-Match`, a probe object that
+  "already exists", and the cleanup after a failure; Create making, or
+  adopting, the marker and racing another device's on an honouring, an
+  ignoring and a refusing server, and a 501 at Create; a prefilled region
+  keeping its answer; a second Connect while one runs doing nothing; the
+  replacement key flow, including a key that sees another bucket.
 - **Widgets:** the kind chooser lists "S3-compatible storage"; Connect
   reveals the folder check, the conditions line, the name and Create;
   Create saves the secret before the vault with the marker and findings in
   its settings; the read-only key error keeps the form; the edit form's
-  read-only location, Replace key and Trust again; the location line; the
+  read-only location, Replace key (the new secret stored before the
+  settings) and Trust again saving the new pin; the location line; the
   notice.
-- **Registry:** `s3` is supported, and opening a vault makes no request.
+- **Registry:** `s3` is supported, and opening a vault opens no
+  connection (counted through `HttpOverrides`).
 - **Layout:** the S3 form, connected with every line showing, is a stop of
   `test/translated_layout_test.dart`.
 
@@ -814,8 +879,13 @@ Each starts in seconds. Ports are in the S3 range the handoff reserves:
 
 | target | image | port | transport |
 |---|---|---|---|
-| `seaweedfs` | `chrislusf/seaweedfs:4.59` | 127.0.0.1:9443 | HTTPS with the run's certificate |
-| `garage` | `dxflrs/garage:v2.6.0` | 127.0.0.1:9444 | plain HTTP |
+| `seaweedfs` | `chrislusf/seaweedfs:4.59` | 127.0.0.1:9443 | HTTPS with a certificate of its own for `s3.flatplan.invalid` (`.dart_tool/integration/tls-s3/`) |
+| `garage` | `dxflrs/garage:v2.6.0` | 127.0.0.1:9444 (S3) and 9445 (admin, for the health check) | plain HTTP |
+
+SeaweedFS does not share the git servers' certificate in `tls/`: a git run
+makes a new one each time, which would change what S3 servers kept with
+`--keep` present, and the reverse. `s3-servers.json` carries the S3
+certificate's own fingerprint.
 
 To keep the shared script's changes small and the other sessions' runs
 safe:
@@ -868,9 +938,10 @@ Tests in `test/integration/`, tagged `integration`, in S3-only files
   returned versions equal listed ETags; a stale put and a stale delete made
   before the batch's listing raise `RemoteConflict` and leave the other
   writer's content on both servers; a listing of 120 files over pages of 50
-  (`max-keys` set by a test-only page size) is complete; a missing bucket,
-  an unknown key and a wrong secret raise their problems (`S3KeyRejected`
-  on both servers, through Garage's messages there).
+  (`max-keys` set by a test-only page size) is complete; a missing bucket
+  raises `S3BucketMissing`, an unknown key and a wrong secret
+  `S3KeyRejected` with their reasons (on both servers, through Garage's
+  messages there).
 - **Conditions, measured:** each of the three conditions sent straight
   through `S3Api` with a stale value. The probe's verdict for each must
   match what the server did: honoured means 412 and the object unchanged,
@@ -977,6 +1048,26 @@ merges conflict textually; the resolution is to keep both blocks.
 - Untested against AWS S3, Cloudflare R2 and Backblaze B2 for want of
   accounts; B2 does not document conditional writes and R2 does not
   document a conditional DELETE, so the probe decides.
+- The marker tells an emptied folder apart only while the marker itself is
+  gone. A lifecycle rule (or anyone with write access) that deletes period
+  files and leaves the marker looks exactly like the user deleting them on
+  another device: the next sync deletes them from every mirror. The form's
+  help says never to set such a rule, and the marker-missing text names
+  lifecycle rules, because a rule by age expires the marker, the oldest
+  object, first.
+- Create over a folder that holds files but no marker adopts those files
+  as the vault's. The marker proves which vault the folder belongs to from
+  then on, not where its earlier files came from; the folder check shows
+  their count before Create.
+- On a server that ignores `If-None-Match`, two devices pressing Create
+  within the same moment can both write a marker. The later one wins, and
+  the other device's first sync stops with "the marker was replaced"
+  before it deletes anything (section 6).
+- A request is aborted on this side at its deadline. A PUT the server
+  received whole just before can still be stored after it; on a server
+  that ignores conditions it could then land over a newer write. The window
+  is the server's own processing time after the last byte, not the 30
+  seconds.
 
 ## Appendix A. Measured server behaviour (2026-12-24)
 
@@ -1031,3 +1122,25 @@ finding and what changed:
 | 18 | Listing request shape, `encoding-type` | `/<bucket>?…`; no `encoding-type`, with the measured reason |
 | 19 | Parallel merges | section 11; the `RemoteProvider` comment |
 | 20 | Doc behind the code | this revision, appendix A |
+
+## Appendix C. Branch review findings and how they were settled
+
+A Fable reviewer read the whole branch on 2026-12-24, before the PR. Each
+finding and what changed, all in the same PR:
+
+| # | finding | settled by |
+|---|---|---|
+| 1 | Create wrote the marker on the strength of Connect's old listing, so on a server ignoring conditions it could replace another device's | `prepareCreate` lists again first and adopts a marker it finds (section 6); tests on honouring, ignoring and refusing servers |
+| 2 | A region prefilled inside the run made the run drop its own answer | prefilled in `connect()` before the run; a test |
+| 3 | `S3NoSuchKey` could leave a listing, `S3ConditionsNotImplemented` a Create or the probe | `NoSuchKey` read only on a read or a delete (section 3); a 501 at Create or in P5 handled |
+| 4 | `writeBatch` would send a hidden name, the marker included | the filter of section 5, step 0 |
+| 5 | Bucket names that move the request (`#`, `?`, `@`, `:`, `.`, `..`) | the bucket rule of section 4; `_` refused in virtual-hosted style |
+| 6 | Lifecycle rules and a vault made over existing files not stated | section 12; the marker-missing and help texts |
+| 7 | The probe took a 412 to a wrong ETag as proof of honouring | P3 and P5 also send the right ETag (section 6); P1's impossible 412 is a typed fault |
+| 8 | "Aborted, so it cannot land later" overstated | the summary, the timeout row and section 12 |
+| 9 | 401 read as "unknown key" before the signature and clock codes | the order of section 3; a test |
+| 10 | SeaweedFS shared the git servers' certificate, which a git run replaces | its own `tls-s3` certificate and fingerprint (section 9) |
+| 11 | Tests that could not fail or proved too little | the abort test checks an answer in time is not cut; the factory test counts real connections; the missing-bucket integration test names `S3BucketMissing`; Trust again and secret-first update tested on the S3 form; S3's place among the kinds pinned relative to GitHub, not by index |
+| 12 | Enter in the secret field could start a second check | `connect` and `verifyReplacementKey` do nothing while busy |
+| 13 | Wording: the region rule, a wrong region during Connect, English fragments in a detail, "key.)." | the region text; `ConnectS3WrongRegion`; `S3UnexpectedAnswer` with one sentence per fault; `inParentheses` |
+| 14 | Docs behind the code | the icon, port 9445, `doc/05`, the plan's ticks and signatures |

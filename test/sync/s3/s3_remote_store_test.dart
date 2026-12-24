@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/s3/s3_api.dart';
@@ -60,12 +62,22 @@ void main() {
       await expectLater(s3StoreFactory(location(), const {}), throwsStateError);
     });
 
-    test('builds a store that makes no request until asked', () async {
-      final store = await s3StoreFactory(location(), {
-        S3Settings.secretName: 'x',
-      });
-      expect(store, isA<S3RemoteStore>());
-      expect(s3.requests, isEmpty);
+    test('builds a store that opens no connection until asked', () async {
+      // The factory builds its own client, so the fake sees nothing; every
+      // connection the real one opens is counted here instead.
+      final network = _CountingConnections();
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final store = await s3StoreFactory(location(), {
+          S3Settings.secretName: 'x',
+        });
+        expect(store, isA<S3RemoteStore>());
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(network.connections, 0);
+
+        // The count is live: the first request does connect.
+        await expectLater(store.listTree(), throwsA(anything));
+        expect(network.connections, greaterThan(0));
+      }, network);
     });
   });
 
@@ -91,6 +103,20 @@ void main() {
       expect(isS3SyncedName(name), isFalse, reason: name);
     }
   });
+}
+
+/// Counts the connections every [HttpClient] made in its zone tries to open,
+/// and refuses them.
+class _CountingConnections extends HttpOverrides {
+  int connections = 0;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)
+        ..connectionFactory = (uri, proxyHost, proxyPort) {
+          connections++;
+          return Future.error(const SocketException('no network in tests'));
+        };
 }
 
 void _storeTests(EtagMode mode) {
@@ -304,6 +330,35 @@ void _storeTests(EtagMode mode) {
         expect(puts[1].headers['if-match'], '"$old"');
       },
     );
+
+    test('a change to a name the vault never syncs is not sent, so a '
+        'buggy caller cannot write over the marker', () async {
+      final markerEtag = s3.etags[settings.markerKey];
+      final versions = await store.writeBatch([
+        const RemotePut(
+          name: '.flatplan-vault',
+          content: 'not the marker',
+          expectedVersion: null,
+        ),
+        const RemoteDelete(name: '.DS_Store', expectedVersion: 'e'),
+        const RemotePut(name: 'a.yaml', content: 'a', expectedVersion: null),
+      ]);
+
+      expect(versions.keys, ['a.yaml']);
+      expect(s3.writes.map((r) => r.url.path), [
+        '/family-budget/budget/a.yaml',
+      ]);
+      expect(s3.etags[settings.markerKey], markerEtag);
+
+      s3.requests.clear();
+      expect(
+        await store.writeBatch([
+          const RemoteDelete(name: '.flatplan-vault', expectedVersion: 'e'),
+        ]),
+        isEmpty,
+      );
+      expect(s3.requests, isEmpty);
+    });
 
     test('writes other files, then period files, then deletes', () async {
       final old = s3.put('budget/old.yaml', 'o');

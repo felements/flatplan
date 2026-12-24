@@ -48,7 +48,7 @@ The third remote provider: a folder in a repository on github.com, through the R
 A remote provider for a folder (key prefix) of a bucket on AWS S3, Cloudflare R2, Backblaze B2 or a self-hosted S3-compatible server, in pure Dart with its own Signature Version 4 signer and no SDK. The user types the bucket; a key limited to that bucket is enough, and FlatPlan never lists all buckets. ETags are the versions. A batch is not atomic, so the store re-lists before writing and sends conditional writes where the server honours them, which the connect form's write probe measures (and which catches a read-only key before anything is created); on a server that ignores conditions the vault list says that simultaneous edits on two devices are not caught. A `.flatplan-vault` marker with a random id makes a deleted or replaced folder an error, never an empty vault. Brought the opt-in `seaweedfs` and `garage` targets (`s3` for both) for `tool/integration/run.sh`. AWS, R2 and B2 are untested: they need real accounts. Designed and executed from `docs/superpowers/specs/2026-12-24-s3-vault-provider-design.md` and its plan.
 
 ### Candidates (not started)
-1. **WebDAV provider**: the first non-atomic store, exercising per-file writes and partial-failure recovery.
+1. **WebDAV provider**: a non-atomic store like S3 (7.4), with per-file writes and partial-failure recovery.
 2. **Android target and responsive shell**: the 220 px sidebar becomes a drawer or bottom navigation on narrow widths.
 3. **Per-file conflict chooser** ("keep mine / take theirs") on top of the newest-wins policy.
 4. **Android user-picked folders** through the Storage Access Framework.

@@ -1,14 +1,18 @@
+import 'dart:io' show HandshakeException;
+
 import 'package:flatplan/l10n/formats.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/s3_connect_controller.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
+import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/s3/s3_api.dart';
 import 'package:flatplan/src/sync/s3/s3_settings.dart';
 import 'package:flatplan/src/views/s3_vault_form.dart';
 import 'package:flatplan/src/views/vault_kinds.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers/localized_app.dart';
@@ -18,10 +22,11 @@ import 'sync/s3/fake_s3.dart';
 const markerId = '0123456789abcdef0123456789abcdef';
 
 /// Records whether the vault's secret was already stored when the vault
-/// was added.
+/// was added, and which secret was stored when it was updated.
 class _CheckingVaults extends FakeVaults {
   final MemoryVaultSecrets secrets;
   bool? secretFirst;
+  String? secretAtUpdate;
 
   _CheckingVaults(super.registry, this.secrets);
 
@@ -30,12 +35,23 @@ class _CheckingVaults extends FakeVaults {
     secretFirst = secrets.values.keys.any((k) => k.contains(vault.id));
     return super.add(vault);
   }
+
+  @override
+  Future<void> updateVault(Vault vault) {
+    secretAtUpdate =
+        secrets.values[vaultSecretKey(vault.id, S3Settings.secretName)];
+    return super.updateVault(vault);
+  }
 }
 
 void main() {
   late FakeS3 s3;
   late MemoryVaultSecrets secrets;
   late _CheckingVaults vaults;
+
+  /// The server's certificate: unpinned while null, else what a client
+  /// must pin to get through; any other pin is rejected with this offer.
+  CertificateRejected? serverCertificate;
   final created = DateTime.utc(2026, 1, 1);
   final home = Vault(
     id: 'home',
@@ -47,6 +63,7 @@ void main() {
   setUp(() {
     s3 = FakeS3();
     secrets = MemoryVaultSecrets();
+    serverCertificate = null;
   });
 
   Widget app(Widget child) {
@@ -58,14 +75,24 @@ void main() {
       overrides: [
         vaultsProvider.overrideWith(() => vaults),
         vaultSecretsProvider.overrideWith((ref) => secrets),
-        s3ApiFactoryProvider.overrideWith(
-          (ref) =>
-              ({required settings, required secret}) => S3Api(
-                client: s3.client,
-                settings: settings,
-                secretAccessKey: secret,
-              ),
-        ),
+        s3ApiFactoryProvider.overrideWith((ref) {
+          return ({required settings, required secret}) {
+            final certificate = serverCertificate;
+            final rejected =
+                certificate != null &&
+                settings.certFingerprint != certificate.fingerprint;
+            return S3Api(
+              client: rejected
+                  ? MockClient(
+                      (_) async => throw const HandshakeException('untrusted'),
+                    )
+                  : s3.client,
+              settings: settings,
+              secretAccessKey: secret,
+              takeRejectedCertificate: () => rejected ? certificate : null,
+            );
+          };
+        }),
       ],
       child: localizedApp(Scaffold(body: SingleChildScrollView(child: child))),
     );
@@ -381,6 +408,51 @@ void main() {
       );
       expect(settings.accessKeyId, s3.accessKeyId);
       expect(settings.markerId, markerId);
+      expect(
+        secrets.values[vaultSecretKey('v1', S3Settings.secretName)],
+        s3.secretAccessKey,
+      );
+      // The new secret is stored before the settings naming its key ID, so
+      // a crash between the two never pairs the new ID with the old secret.
+      expect(vaults.secretAtUpdate, s3.secretAccessKey);
+    });
+
+    testWidgets('Trust again offers a changed certificate and saves the new '
+        'pin, keeping the stored key', (tester) async {
+      final pinned = vault.copyWith(
+        location: (vault.location as RemoteVaultLocation).copyWith(
+          settings: {
+            ...(vault.location as RemoteVaultLocation).settings,
+            'cert_fingerprint': 'AA:BB',
+            'access_key_id': s3.accessKeyId,
+          },
+        ),
+      );
+      secrets.values[vaultSecretKey('v1', S3Settings.secretName)] =
+          s3.secretAccessKey;
+      serverCertificate = const CertificateRejected(
+        host: 's3.test',
+        subject: 'CN=s3.test',
+        fingerprint: 'CC:DD',
+      );
+      await tester.pumpWidget(app(S3VaultForm(existing: pinned)));
+      await tester.pumpAndSettle();
+      expect(find.text('AA:BB'), findsOneWidget);
+
+      await tester.tap(find.text('Trust again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trust this certificate?'), findsOneWidget);
+      await tester.tap(find.text('Trust'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('CC:DD'), findsOneWidget);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final saved = vaults.updated.single.location as RemoteVaultLocation;
+      expect(saved.settings['cert_fingerprint'], 'CC:DD');
+      expect(saved.settings['access_key_id'], s3.accessKeyId);
       expect(
         secrets.values[vaultSecretKey('v1', S3Settings.secretName)],
         s3.secretAccessKey,

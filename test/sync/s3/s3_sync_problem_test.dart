@@ -38,6 +38,11 @@ const _samples = <SyncProblem>[
     size: 12 * 1024 * 1024 + 1,
   ),
   S3ObjectNotText(bucket: 'b', key: 'budget/receipt.jpg'),
+  S3UnexpectedAnswer(
+    fault: S3AnswerFault.notAListing,
+    value: 'ListAllMyBucketsResult',
+  ),
+  S3UnexpectedAnswer(fault: S3AnswerFault.noTruncationFlag),
 ];
 
 void main() {
@@ -109,6 +114,8 @@ void main() {
           'size': '12',
         },
         {'kind': 's3_object_not_text', 'bucket': 'b'},
+        {'kind': 's3_unexpected_answer'},
+        {'kind': 's3_unexpected_answer', 'fault': 'noSuchFault'},
       ]) {
         final problem = SyncProblem.fromJson(damaged);
         expect(problem, isA<UnknownSyncProblem>(), reason: '$damaged');
@@ -116,9 +123,13 @@ void main() {
       }
     });
 
-    test('every one needs the user', () {
+    test('every one but an unreadable answer needs the user', () {
       for (final problem in _samples) {
-        expect(problem.needsAttention, isTrue, reason: '$problem');
+        expect(
+          problem.needsAttention,
+          problem is! S3UnexpectedAnswer,
+          reason: '$problem',
+        );
       }
     });
 
@@ -152,7 +163,7 @@ void main() {
       );
       expect(
         text(_samples[3]),
-        'The access key may not write b/budget/a.yaml (Forbidden: Operation is not allowed for this key.). '
+        'The access key may not write b/budget/a.yaml (Forbidden: Operation is not allowed for this key). '
         'Give it that permission, or check the key in the vault settings.',
       );
       expect(
@@ -205,8 +216,9 @@ void main() {
       expect(
         text(_samples[9]),
         'The marker file .flatplan-vault is gone from b/budget: the folder was emptied or replaced, '
-        'or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from '
-        'this device. Create a new vault for the folder.',
+        'a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not '
+        'sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires '
+        "the folder's files, then create a new vault for the folder.",
       );
       expect(
         text(_samples[10]),
@@ -223,6 +235,40 @@ void main() {
         'b/budget/receipt.jpg is not a text file, so it cannot be a budget file. '
         "Move it out of the vault's folder.",
       );
+      expect(
+        text(_samples[13]),
+        "The server answered with ListAllMyBucketsResult instead of the folder's listing. "
+        'Check the endpoint and addressing. FlatPlan does not sync with an answer it cannot trust.',
+      );
+      expect(
+        text(_samples[14]),
+        "The server's listing does not say whether more of it follows. "
+        'FlatPlan does not sync with an answer it cannot trust.',
+      );
+    });
+
+    test('every answer fault has a sentence of its own', () {
+      final texts = {
+        for (final fault in S3AnswerFault.values)
+          text(S3UnexpectedAnswer(fault: fault, value: 'v')),
+      };
+      expect(texts, hasLength(S3AnswerFault.values.length));
+      expect(texts, everyElement(isNot(contains("cannot be read."))));
+    });
+
+    test('an answer fault needs no attention beyond the next sync, like '
+        'any unexpected answer', () {
+      expect(
+        const S3UnexpectedAnswer(fault: S3AnswerFault.otherBucket),
+        isNot(isA<RemoteNeedsAttention>()),
+      );
+    });
+
+    test('a quoted detail loses its own full stop, not a dotted name', () {
+      expect(inParentheses('Access Denied.'), 'Access Denied');
+      expect(inParentheses(' Forbidden. '), 'Forbidden');
+      expect(inParentheses('see ..'), 'see ..');
+      expect(inParentheses('no stop'), 'no stop');
     });
 
     test('a shared problem from S3 reads as from any server', () {

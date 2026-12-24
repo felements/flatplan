@@ -73,7 +73,6 @@ class S3ConnectController extends ChangeNotifier {
   /// Set when a replacement key passed Verify on the edit form; cleared
   /// with the connection, never by "Trust again".
   bool _keyVerified = false;
-  ({String id, String etag})? _marker;
   S3Api? _api;
   _Action _lastAction = _Action.connect;
   String? _pendingSecret;
@@ -204,7 +203,6 @@ class S3ConnectController extends ChangeNotifier {
     _keyVerified = false;
     _api = null;
     _findings = null;
-    _marker = null;
     folderCheck = null;
     otherFileCount = 0;
     suggestedName = null;
@@ -256,14 +254,21 @@ class S3ConnectController extends ChangeNotifier {
   }
 
   /// Create form: lists the folder, reads its marker and probes the key.
-  Future<void> connect(String candidate) {
+  /// Does nothing while another check runs (Enter in the secret field
+  /// starts one too).
+  Future<void> connect(String candidate) async {
+    if (busy) return;
     _lastAction = _Action.connect;
+    // Before the run: a prefilled region is a field change, which would
+    // make the run drop its own result as stale.
+    prefillRegion();
     return _verify(candidate);
   }
 
   /// Edit form: proves [candidate], with [accessKeyId], reaches the stored
   /// folder (the same vault, by its marker) and may write and delete there.
-  Future<void> verifyReplacementKey(String candidate) {
+  Future<void> verifyReplacementKey(String candidate) async {
+    if (busy) return;
     _lastAction = _Action.replaceKey;
     return _verify(candidate);
   }
@@ -272,7 +277,6 @@ class S3ConnectController extends ChangeNotifier {
     _pendingSecret = candidate;
     pendingCertificate = null;
     _dropConnection();
-    if (stored == null) prefillRegion();
     final invalid = _fieldProblem(candidate);
     if (invalid != null) throw _Stop(invalid);
 
@@ -300,7 +304,6 @@ class S3ConnectController extends ChangeNotifier {
         _findings = outcome;
     }
 
-    _marker = marker;
     _api = api;
     secret = candidate;
     _keyVerified = _lastAction == _Action.replaceKey;
@@ -348,6 +351,12 @@ class S3ConnectController extends ChangeNotifier {
   /// the settings to save; null with [connectError] set when that failed.
   /// The stored ETag is the one the folder's listing shows, which is what
   /// every later listing compares with.
+  ///
+  /// The folder is listed again first, not taken from Connect, which may be
+  /// minutes old: another device may have created the vault since, and on
+  /// a server that ignores `If-None-Match` a marker written on the strength
+  /// of the old listing would replace that device's, stopping its sync for
+  /// good. A marker found is adopted, never written over.
   Future<S3Settings?> prepareCreate() async {
     S3Settings? prepared;
     await _run(() async {
@@ -360,18 +369,27 @@ class S3ConnectController extends ChangeNotifier {
         putIfNoneMatch: findings.putIfNoneMatch,
         deleteIfMatch: findings.deleteIfMatch,
       );
-      var marker = _marker;
+      var marker = await _readMarker(
+        api,
+        base,
+        await api.listFolder(base.prefix),
+      );
       if (marker == null) {
+        final content = markerContent(newMarkerId());
         try {
           await api.putObject(
             base.markerKey,
-            markerContent(newMarkerId()),
+            content,
             ifNoneMatch: findings.putIfNoneMatch == S3Condition.refused
                 ? null
                 : '*',
           );
         } on S3PreconditionFailed {
           // Another device made the marker a moment ago: adopt it below.
+        } on S3ConditionsNotImplemented {
+          // Refused after all, unlike in the probe: the listing a moment
+          // ago is the check.
+          await api.putObject(base.markerKey, content);
         }
         final listing = await api.listFolder(base.prefix);
         // Read after the listing: a marker written in between shows as a
@@ -386,7 +404,6 @@ class S3ConnectController extends ChangeNotifier {
         }
       }
       if (seq != _fieldsSeq) return;
-      _marker = marker;
       prepared = base.copyWith(markerId: marker.id, markerEtag: marker.etag);
     });
     return prepared;
@@ -463,6 +480,9 @@ class S3ConnectController extends ChangeNotifier {
     RemoteUnreachable(reason: UnreachableReason.tls, :final host, :final detail)
         when !_schemeTyped =>
       ConnectS3TlsTryHttp(host, detail ?? ''),
+    // The create form can still take another region; the edit form cannot.
+    S3WrongRegion(:final bucket, :final region) when stored == null =>
+      ConnectS3WrongRegion(bucket, region),
     _ => connectProblemOf(error, RemoteProvider.s3),
   };
 

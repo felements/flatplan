@@ -58,17 +58,22 @@ String connectProblemText(AppLocalizations l10n, ConnectProblem problem) {
       host: host,
       detail: detail,
     ),
-    ConnectS3KeyReadOnly(detail: null) => l10n.connectS3KeyReadOnly,
-    ConnectS3KeyReadOnly(:final detail?) => l10n.connectS3KeyReadOnlyDetail(
-      detail: detail,
-    ),
-    ConnectS3KeyCannotDelete(detail: null) => l10n.connectS3KeyCannotDelete,
-    ConnectS3KeyCannotDelete(:final detail?) =>
-      l10n.connectS3KeyCannotDeleteDetail(detail: detail),
+    ConnectS3KeyReadOnly(:final detail) =>
+      detail == null || detail.trim().isEmpty
+          ? l10n.connectS3KeyReadOnly
+          : l10n.connectS3KeyReadOnlyDetail(detail: inParentheses(detail)),
+    ConnectS3KeyCannotDelete(:final detail) =>
+      detail == null || detail.trim().isEmpty
+          ? l10n.connectS3KeyCannotDelete
+          : l10n.connectS3KeyCannotDeleteDetail(detail: inParentheses(detail)),
     ConnectS3MarkerUnreadable(:final detail) => l10n.connectS3MarkerUnreadable(
       detail: detail,
     ),
     ConnectS3OtherVault() => l10n.connectS3OtherVault,
+    ConnectS3WrongRegion(:final bucket, :final region) =>
+      region == null || region.isEmpty
+          ? l10n.connectS3WrongRegionUnnamed(bucket: bucket)
+          : l10n.connectS3WrongRegion(bucket: bucket, region: region),
   };
 }
 
