@@ -254,3 +254,8 @@ lib/src/sync/webdav/webdav_remote_store.dart:delete of $name without a version
 # whoever opens one there, never shown in the app.
 lib/src/sync/webdav/webdav_probe.dart:FlatPlan checks with this file that the server keeps files safe from 
 lib/src/sync/webdav/webdav_probe.dart:being overwritten. It is deleted right away.\n
+
+# The text of a WebDAV vault's marker file: written to the server for whoever
+# finds the file there, never shown in the app.
+lib/src/providers/webdav_connect_controller.dart:This folder is a FlatPlan vault. FlatPlan looks for this file before every sync,\n
+lib/src/providers/webdav_connect_controller.dart:so an empty or unmounted folder is never taken for an empty vault. Do not delete it.\n

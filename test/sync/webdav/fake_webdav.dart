@@ -85,6 +85,9 @@ class FakeWebDav {
 
   Uri get folderUri => Uri.parse(url);
 
+  /// The address of [name] in the vault folder.
+  String fileUrl(String name) => '$url${Uri.encodeComponent(name)}';
+
   http.Client get client => MockClient(_handle);
 
   Iterable<String> get names => _files.keys;
