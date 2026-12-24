@@ -1,3 +1,5 @@
+import 'dart:io' show FileSystemException;
+
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
@@ -40,13 +42,14 @@ void main() {
   Future<void> pumpShell(
     WidgetTester tester, {
     List<Period> periods = const [],
+    MemoryWorkspace? workspace,
   }) async {
     tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
 
-    final repo = PeriodRepository(workspace: MemoryWorkspace());
+    final repo = PeriodRepository(workspace: workspace ?? MemoryWorkspace());
     for (final p in periods) {
       await repo.savePeriod(p);
     }
@@ -163,6 +166,31 @@ void main() {
     expect(find.text('Create First Period'), findsOneWidget);
   });
 
+  testWidgets('a first period the vault refuses is not reported created', (
+    tester,
+  ) async {
+    final workspace = _RefusingWorkspace();
+    await pumpShell(tester, workspace: workspace);
+    workspace.failWrites = true;
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Next period'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'January');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Period "January" created!'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // The vault takes it on the next try.
+    workspace.failWrites = false;
+    await tester.pump(const Duration(seconds: 3));
+    expect(await workspace.listFiles(), hasLength(1));
+    // The failure's notice runs its course.
+    await tester.pump(const Duration(seconds: 11));
+  });
+
   testWidgets('Next period with a current period opens the generate dialog', (
     tester,
   ) async {
@@ -216,4 +244,18 @@ void main() {
       findsOneWidget,
     );
   });
+}
+
+/// Refuses writes while [failWrites] is set, as a read-only folder does.
+class _RefusingWorkspace extends MemoryWorkspace {
+  bool failWrites = false;
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) => failWrites
+      ? Future.error(const FileSystemException('Permission denied'))
+      : super.writeStringIf(name, content, expected: expected);
 }

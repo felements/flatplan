@@ -187,6 +187,32 @@ void main() {
     expect(announced.whereType<VaultNotResponding>(), hasLength(1));
   });
 
+  test(
+    'a long task whose every call answers is not "not responding"',
+    () async {
+      // Many files on a slow share: the load takes long, each read does not.
+      final share = _SlowEachWorkspace();
+      final writer = PeriodRepository(workspace: share);
+      for (var month = 1; month <= 6; month++) {
+        await writer.savePeriod(december(id: 'p$month', name: 'Month $month'));
+      }
+      share.delay = const Duration(milliseconds: 15);
+      final slow = PeriodRepository(
+        workspace: share,
+        policy: testPolicy,
+        slowTask: const Duration(milliseconds: 60),
+      );
+      final announced = <PeriodRepositoryEvent>[];
+      slow.events.listen(announced.add);
+
+      final watch = Stopwatch()..start();
+      await slow.loadAll();
+
+      expect(watch.elapsed, greaterThan(const Duration(milliseconds: 60)));
+      expect(announced.whereType<VaultNotResponding>(), isEmpty);
+    },
+  );
+
   test('a disposed repository saves what waits first', () async {
     unawaited(
       repo.saveLater(withExpense(loaded, 'a'), delay: const Duration(hours: 1)),
@@ -226,5 +252,28 @@ class _GatedWorkspace extends MemoryWorkspace {
     }
     writes++;
     return super.writeStringIf(name, content, expected: expected);
+  }
+}
+
+/// Answers every call after [delay].
+class _SlowEachWorkspace extends MemoryWorkspace {
+  Duration delay = Duration.zero;
+
+  @override
+  Future<List<String>> listFiles() async {
+    await Future<void>.delayed(delay);
+    return super.listFiles();
+  }
+
+  @override
+  Future<bool> exists(String name) async {
+    await Future<void>.delayed(delay);
+    return super.exists(name);
+  }
+
+  @override
+  Future<String> readString(String name) async {
+    await Future<void>.delayed(delay);
+    return super.readString(name);
   }
 }

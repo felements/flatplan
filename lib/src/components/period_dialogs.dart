@@ -41,7 +41,7 @@ Future<void> _showCreateFirstPeriodDialog(
     baseCurrency: result.currency,
   );
 
-  ref.read(currentPeriodProvider.notifier).setPeriod(newPeriod);
+  if (!await _saved(ref, newPeriod)) return;
 
   messenger.showSnackBar(
     SnackBar(content: Text(l10n.periodDialogCreated(name: result.name))),
@@ -67,11 +67,24 @@ Future<void> _showGenerateDialog(
     newName: result.name,
   );
 
-  ref.read(currentPeriodProvider.notifier).setPeriod(newPeriod);
+  if (!await _saved(ref, newPeriod)) return;
 
   messenger.showSnackBar(
     SnackBar(content: Text(l10n.periodDialogRolledOver(name: result.name))),
   );
+}
+
+/// Shows [period] as the current one and saves it; false when the vault
+/// did not take it. The repository then keeps it, saves it when it can and
+/// says so (the dashboard's unsaved banner and its own notice), so the
+/// caller only leaves out its own "created" message.
+Future<bool> _saved(WidgetRef ref, Period period) async {
+  try {
+    await ref.read(currentPeriodProvider.notifier).setPeriod(period);
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Opens the dialog renaming [period] and moving its start date.

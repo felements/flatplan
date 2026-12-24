@@ -301,7 +301,8 @@ class PeriodRepository {
   /// The wait before a failed save is tried again, by failures so far.
   final Duration Function(int failures) retryDelay;
 
-  /// How long a task may run before [VaultNotResponding] is raised.
+  /// How long one call to the vault may take before [VaultNotResponding]
+  /// is raised.
   final Duration slowTask;
 
   /// The pause between reads of a file that does not read as a period yet.
@@ -333,6 +334,19 @@ class PeriodRepository {
        retryDelay = retryDelay ?? defaultRetryDelay;
 
   String get _location => workspace.displayPath;
+
+  /// [workspace] with every call timed: one that takes longer than
+  /// [slowTask] (a hung network mount) raises [VaultNotResponding], once per
+  /// task, and keeps the waiting edits in [notes]. A task that is merely
+  /// long, many files on a slow share, raises nothing while each call
+  /// answers.
+  late final VaultWorkspace _io = _TimedWorkspace(workspace, slowTask, () {
+    if (_slowReported) return;
+    _slowReported = true;
+    _emit(const VaultNotResponding());
+    unawaited(keepWaitingEdits());
+  });
+  bool _slowReported = false;
 
   /// Period id → the file it is shown from and saved to.
   final Map<String, String> _idToFilename = {};
@@ -407,14 +421,10 @@ class PeriodRepository {
     final result = _tail.then((_) async {
       if (_disposed) throw StateError('PeriodRepository disposed');
       await _adoptOnce();
-      final watchdog = Timer(slowTask, () {
-        _emit(const VaultNotResponding());
-        unawaited(keepWaitingEdits());
-      });
       try {
         return await task();
       } finally {
-        watchdog.cancel();
+        _slowReported = false;
       }
     });
     _tail = result.then<void>((_) {}, onError: (Object _) {});
@@ -897,7 +907,7 @@ class PeriodRepository {
       if (!_isPeriodFile(fileName)) continue;
       final sources = Map<Map<String, dynamic>, YamlMap>.identity();
       try {
-        final content = await workspace.readString(fileName);
+        final content = await _io.readString(fileName);
         hashes[fileName] = contentHash(content);
         if (content.trim().isEmpty) continue;
 
@@ -1002,7 +1012,7 @@ class PeriodRepository {
   /// this repository has seen, throws [VaultFolderEmptied]: an empty mount
   /// point is not an empty vault.
   Future<List<String>> _listVault() async {
-    final names = await workspace.listFiles();
+    final names = await _io.listFiles();
     if (!folderMayVanish) return names;
     if (names.any(_isPeriodFile)) {
       _emptyAccepted = false;
@@ -1036,13 +1046,13 @@ class PeriodRepository {
   /// The temporary file is removed only after that. Anything that does not
   /// read as a period is left alone.
   Future<void> _keepInterruptedWrites() async {
-    final temps = await workspace.listInterruptedWrites();
+    final temps = await _io.listInterruptedWrites();
     if (temps.isEmpty) return;
     final held = <String>{};
     for (final name in await _listVault()) {
       if (!_isPeriodFile(name)) continue;
       try {
-        held.add(contentHash(await workspace.readString(name)));
+        held.add(contentHash(await _io.readString(name)));
       } catch (_) {
         // Unreadable: holds nothing to compare with.
       }
@@ -1051,27 +1061,27 @@ class PeriodRepository {
       final target = workspace.targetOfInterruptedWrite(temp);
       if (target == null || !_isPeriodFile(target)) continue;
       try {
-        final content = await workspace.readString(temp);
+        final content = await _io.readString(temp);
         final doc = loadYaml(content);
         if (doc is! YamlMap) continue;
         Period.fromJson(_cloneYamlNode(doc, {}) as Map<String, dynamic>);
         if (held.contains(contentHash(content))) {
-          await workspace.delete(temp);
+          await _io.delete(temp);
           continue;
         }
-        final String? current = await workspace.exists(target)
-            ? await workspace.readString(target)
+        final String? current = await _io.exists(target)
+            ? await _io.readString(target)
             : null;
         final finished =
             (current == null || current.trim().isEmpty) &&
-            await workspace.writeStringIf(target, content, expected: current);
+            await _io.writeStringIf(target, content, expected: current);
         if (finished) {
           _record[target] = contentHash(content);
         } else {
           await _writeSide(target, content);
         }
         held.add(contentHash(content));
-        await workspace.delete(temp);
+        await _io.delete(temp);
       } catch (e) {
         log('Left $temp alone: $e', name: 'flatplan.storage');
       }
@@ -1112,9 +1122,9 @@ class PeriodRepository {
     for (final name in await _listVault()) {
       if (!_isPeriodFile(name)) continue;
       try {
-        hashes[name] = contentHash(await workspace.readString(name));
+        hashes[name] = contentHash(await _io.readString(name));
       } catch (_) {
-        if (await workspace.exists(name)) hashes[name] = _unreadable;
+        if (await _io.exists(name)) hashes[name] = _unreadable;
       }
     }
     return hashes;
@@ -1172,7 +1182,7 @@ class PeriodRepository {
               continue;
             }
           }
-          if (await workspace.writeStringIf(target, content, expected: null)) {
+          if (await _io.writeStringIf(target, content, expected: null)) {
             _wrote(period, target, content);
             return null;
           }
@@ -1181,7 +1191,7 @@ class PeriodRepository {
             _wrote(period, target, content);
             return null;
           }
-          if (await workspace.writeStringIf(target, content, expected: text)) {
+          if (await _io.writeStringIf(target, content, expected: text)) {
             _wrote(period, target, content);
             return null;
           }
@@ -1194,7 +1204,7 @@ class PeriodRepository {
             return _conflict(period, target, side, ConflictKind.keptTheirs);
           }
           final side = await _sideHolding(target, text, sides);
-          if (await workspace.writeStringIf(target, content, expected: text)) {
+          if (await _io.writeStringIf(target, content, expected: text)) {
             _wrote(period, target, content);
             return _conflict(period, target, side, ConflictKind.keptMine);
           }
@@ -1238,9 +1248,9 @@ class PeriodRepository {
         target,
         policy.now(),
         (name) async =>
-            _failedFilenames.contains(name) || await workspace.exists(name),
+            _failedFilenames.contains(name) || await _io.exists(name),
       );
-      if (await workspace.writeStringIf(side, content, expected: null)) {
+      if (await _io.writeStringIf(side, content, expected: null)) {
         _record[side] = contentHash(content);
         return side;
       }
@@ -1259,8 +1269,8 @@ class PeriodRepository {
     final earlier = sides[hash];
     if (earlier != null) {
       try {
-        if (await workspace.exists(earlier) &&
-            await workspace.readString(earlier) == content) {
+        if (await _io.exists(earlier) &&
+            await _io.readString(earlier) == content) {
           return earlier;
         }
       } on Exception {
@@ -1282,10 +1292,10 @@ class PeriodRepository {
     for (var attempt = 0; ; attempt++) {
       if (attempt > 0) await Future<void>.delayed(rereadDelay);
       final last = attempt == 3;
-      if (!await workspace.exists(target)) return const _Missing();
+      if (!await _io.exists(target)) return const _Missing();
       final String text;
       try {
-        text = await workspace.readString(target);
+        text = await _io.readString(target);
       } catch (_) {
         if (last) return const _Unreadable();
         continue;
@@ -1375,7 +1385,7 @@ class PeriodRepository {
     for (var suffix = 1; ; suffix++) {
       final candidate = suffix == 1 ? '$base.yaml' : '$base-$suffix.yaml';
       if (claimed.contains(candidate)) continue;
-      if (!await workspace.exists(candidate)) return candidate;
+      if (!await _io.exists(candidate)) return candidate;
     }
   }
 
@@ -1383,7 +1393,7 @@ class PeriodRepository {
   /// not read as one.
   Future<String?> _periodIdIn(String fileName) async {
     try {
-      final doc = loadYaml(await workspace.readString(fileName));
+      final doc = loadYaml(await _io.readString(fileName));
       if (doc is YamlMap) {
         final id = doc['id'];
         if (id is String) return id;
@@ -1536,4 +1546,61 @@ final class _OtherPeriod extends _Found {
 
 final class _Unreadable extends _Found {
   const _Unreadable();
+}
+
+/// Forwards to a workspace, calling [onSlow] when a call is still running
+/// after [limit].
+class _TimedWorkspace implements VaultWorkspace {
+  _TimedWorkspace(this._inner, this.limit, this.onSlow);
+
+  final VaultWorkspace _inner;
+  final Duration limit;
+  final void Function() onSlow;
+
+  Future<T> _timed<T>(Future<T> Function() call) {
+    final timer = Timer(limit, onSlow);
+    return call().whenComplete(timer.cancel);
+  }
+
+  @override
+  String get displayPath => _inner.displayPath;
+
+  @override
+  bool get mayVanish => _inner.mayVanish;
+
+  @override
+  Future<List<String>> listFiles() => _timed(_inner.listFiles);
+
+  @override
+  Future<bool> exists(String name) => _timed(() => _inner.exists(name));
+
+  @override
+  Future<String> readString(String name) =>
+      _timed(() => _inner.readString(name));
+
+  @override
+  Future<void> writeString(String name, String content) =>
+      _timed(() => _inner.writeString(name, content));
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) => _timed(() => _inner.writeStringIf(name, content, expected: expected));
+
+  @override
+  Future<void> delete(String name) => _timed(() => _inner.delete(name));
+
+  @override
+  Stream<void> watch() => _inner.watch();
+
+  @override
+  Future<List<String>> listInterruptedWrites({
+    Duration age = const Duration(minutes: 1),
+  }) => _timed(() => _inner.listInterruptedWrites(age: age));
+
+  @override
+  String? targetOfInterruptedWrite(String name) =>
+      _inner.targetOfInterruptedWrite(name);
 }
