@@ -44,9 +44,11 @@ The second remote provider: a folder in a Gitea or Forgejo repository, on a publ
 ### 7.3 GitHub vault provider (completed)
 The third remote provider: a folder in a repository on github.com, through the REST API with a fine-grained personal access token that needs only Contents: Read and write. GitHub's contents API commits one file at a time, so a push builds a tree, a commit and moves the branch with `force: false`: still one commit per push, and a branch that moved in between ends in a retry, never a lost change. The connect form opens GitHub's token page with the name, expiry and permission filled in, and the vault list warns before the token expires (the notice, `tokenExpiryNotice` in `lib/src/views/vault_kinds.dart`, is now shared with GitLab; `lib/src/sync/git_host/token_expiry.dart` holds the helpers that parse and format the stored date). github.com has a public certificate, so there is no pin. Brought an opt-in `github` target for `tool/integration/run.sh` that runs the provider against real github.com with the developer's own tokens. Designed and executed from `docs/superpowers/specs/2026-12-11-github-vault-provider-design.md` and its plan.
 
+### 7.4 WebDAV vault provider (completed)
+The fourth remote provider and the first that writes file by file: a folder on Nextcloud or another WebDAV server, signed in with a user name and an app password over Basic authentication, in pure Dart over `http` (no platform channel). The ETag is a file's version; every write carries `If-Match` or `If-None-Match: *`, a batch whose listing is stale sends nothing, and a weak tag is listed again after a short wait. Every listing must hold the vault's hidden marker file, so an empty or unmounted folder is an error rather than an empty vault; the connect wizard probes the server's preconditions before it makes or adopts the marker, and offers to create a missing folder. Only visible `.yaml` and `.md` files are synced. Brought `restartSyncFromScratch` (`lib/src/sync/sync_reset.dart`, used when a vault takes a folder whose marker is gone), `SyncScheduler.whenIdle` (vault removal now waits for a running sync before it deletes the mirror), and opt-in `nextcloud` and `apache` targets (`webdav` for both) for `tool/integration/run.sh`. Synology DSM and other servers are untested. Designed and executed from `docs/superpowers/specs/2026-12-24-webdav-vault-provider-design.md` and its plan.
+
 ### Candidates (not started)
-1. **WebDAV provider**: the first non-atomic store, exercising per-file writes and partial-failure recovery.
-2. **Android target and responsive shell**: the 220 px sidebar becomes a drawer or bottom navigation on narrow widths.
-3. **Per-file conflict chooser** ("keep mine / take theirs") on top of the newest-wins policy.
-4. **Android user-picked folders** through the Storage Access Framework.
-5. **OAuth sign-in for gitlab.com**, where one registered application serves everyone.
+1. **Android target and responsive shell**: the 220 px sidebar becomes a drawer or bottom navigation on narrow widths.
+2. **Per-file conflict chooser** ("keep mine / take theirs") on top of the newest-wins policy.
+3. **Android user-picked folders** through the Storage Access Framework.
+4. **OAuth sign-in for gitlab.com**, where one registered application serves everyone.
