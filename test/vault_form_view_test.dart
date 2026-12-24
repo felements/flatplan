@@ -227,6 +227,14 @@ void main() {
     expect(find.byIcon(Icons.dns_rounded), findsOneWidget);
   });
 
+  testWidgets('the kind chooser lists S3-compatible storage', (tester) async {
+    await tester.pumpWidget(app(const VaultFormView()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('S3-compatible storage'), findsOneWidget);
+    expect(find.byIcon(Icons.inventory_2_rounded), findsOneWidget);
+  });
+
   testWidgets('choosing local folder from the chooser opens the local form', (
     tester,
   ) async {

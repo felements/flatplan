@@ -1934,6 +1934,103 @@ class AppLocalizationsDe extends AppLocalizations {
       'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
 
   @override
+  String get vaultKindS3 => 'S3-compatible storage';
+
+  @override
+  String get s3FormEndpoint => 'Endpoint';
+
+  @override
+  String get s3FormRegion => 'Region';
+
+  @override
+  String get s3FormAddressing => 'Addressing';
+
+  @override
+  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+
+  @override
+  String get s3FormAddressingVirtualHost =>
+      'Virtual-hosted style (bucket.endpoint)';
+
+  @override
+  String get s3FormBucket => 'Bucket';
+
+  @override
+  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+
+  @override
+  String get s3FormAccessKeyId => 'Access key ID';
+
+  @override
+  String get s3FormSecretAccessKey => 'Secret access key';
+
+  @override
+  String get s3FormHelpTitle => 'Where to find these';
+
+  @override
+  String get s3FormHelpAws =>
+      'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+
+  @override
+  String get s3FormHelpR2 =>
+      'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+
+  @override
+  String get s3FormHelpB2 =>
+      'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+
+  @override
+  String get s3FormHelpSelfHosted =>
+      'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+
+  @override
+  String get s3FormHelpLifecycle =>
+      'Never let a lifecycle rule expire the folder\'s files: FlatPlan stops syncing a folder whose files are gone.';
+
+  @override
+  String s3FormOtherFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The folder also holds $count other files, which will be synced too.',
+      one: 'The folder also holds $count other file, which will be synced too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get s3ConditionsUnchecked =>
+      'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+
+  @override
+  String get s3FormKeyStored => 'Key stored';
+
+  @override
+  String get s3FormReplaceKey => 'Replace key';
+
+  @override
+  String get s3FormChangeLocationHint =>
+      'To use a different bucket or folder, create a new vault.';
+
+  @override
+  String s3FormLocationDetail({
+    required String region,
+    required String addressing,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(addressing, {
+      'path': 'path style',
+      'other': 'virtual-hosted style',
+    });
+    return 'Region $region · $_temp0';
+  }
+
+  @override
+  String s3FormStoredKeyUnreadable({required String detail}) {
+    return 'Could not read the stored key: $detail';
+  }
+
+  @override
   String wizardStepOf({
     required int number,
     required int count,

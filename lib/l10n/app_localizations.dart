@@ -2648,6 +2648,147 @@ abstract class AppLocalizations {
   /// **'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.'**
   String get connectS3OtherVault;
 
+  /// The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'S3-compatible storage'**
+  String get vaultKindS3;
+
+  /// Label of the S3 form's field for the address of the storage service, such as https://s3.eu-central-1.amazonaws.com. "Endpoint" is the word the storage services use for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint'**
+  String get s3FormEndpoint;
+
+  /// Label of the S3 form's field for the storage region, such as eu-central-1, as the storage services call it.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get s3FormRegion;
+
+  /// Label of the S3 form's choice of how the bucket appears in each request's address: after the endpoint, or in front of its host name.
+  ///
+  /// In en, this message translates to:
+  /// **'Addressing'**
+  String get s3FormAddressing;
+
+  /// One choice of the S3 form's Addressing field: the bucket name follows the endpoint in the address. "endpoint/bucket" shows the shape: translate the two words, keep the slash.
+  ///
+  /// In en, this message translates to:
+  /// **'Path style (endpoint/bucket)'**
+  String get s3FormAddressingPath;
+
+  /// One choice of the S3 form's Addressing field: the bucket name comes in front of the endpoint's host name. "bucket.endpoint" shows the shape: translate the two words, keep the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual-hosted style (bucket.endpoint)'**
+  String get s3FormAddressingVirtualHost;
+
+  /// Label of the S3 form's field for the bucket name: the storage container a vault's folder is in, as the storage services call it.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get s3FormBucket;
+
+  /// Helper under the S3 form's Folder field: an empty folder keeps the vault's files at the top of the bucket.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means the whole bucket.'**
+  String get s3FormFolderHelper;
+
+  /// Label of the S3 form's field for the public half of an S3 key, as the storage services name it.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key ID'**
+  String get s3FormAccessKeyId;
+
+  /// Label of the S3 form's field for the secret half of an S3 key, as the storage services name it. The app keeps it in the system's keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret access key'**
+  String get s3FormSecretAccessKey;
+
+  /// Title of the S3 form's expandable help about the endpoint, the region and the key on each storage service.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to find these'**
+  String get s3FormHelpTitle;
+
+  /// Help paragraph of the S3 form. IAM, s3:ListBucket, s3:GetObject, s3:PutObject and s3:DeleteObject are names on Amazon's own pages: keep them as written. The address is an example: keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.'**
+  String get s3FormHelpAws;
+
+  /// Help paragraph of the S3 form. "auto" is what the user types: keep it. "Object Read & Write" is the label on Cloudflare's own page: keep it as written. Translate "account ID" inside the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.'**
+  String get s3FormHelpR2;
+
+  /// Help paragraph of the S3 form. Translate "region" inside the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.'**
+  String get s3FormHelpB2;
+
+  /// Help paragraph of the S3 form. Garage, SeaweedFS and MinIO are product names: keep them as written. "Path style" is one choice of the form's Addressing field: use the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.'**
+  String get s3FormHelpSelfHosted;
+
+  /// Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time.
+  ///
+  /// In en, this message translates to:
+  /// **'Never let a lifecycle rule expire the folder\'s files: FlatPlan stops syncing a folder whose files are gone.'**
+  String get s3FormHelpLifecycle;
+
+  /// Line under the S3 form's folder check once connected: files in the folder that are not period files, which the vault will still copy to every device.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The folder also holds {count} other file, which will be synced too.} other{The folder also holds {count} other files, which will be synced too.}}'**
+  String s3FormOtherFiles({required int count});
+
+  /// Notice under an S3 vault in the vault list, and line on the S3 form before Create, when the server does not support the checks that stop two devices from overwriting each other's changes made in the same second.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.'**
+  String get s3ConditionsUnchecked;
+
+  /// Line on an S3 vault's settings: its secret access key is in the system's keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Key stored'**
+  String get s3FormKeyStored;
+
+  /// Button on an S3 vault's settings that shows the fields for a new access key ID and secret access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace key'**
+  String get s3FormReplaceKey;
+
+  /// Hint under the read-only location of an S3 vault's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a different bucket or folder, create a new vault.'**
+  String get s3FormChangeLocationHint;
+
+  /// Second line of an S3 vault's read-only location in its settings. "path style" and "virtual-hosted style" are the choices of the form's Addressing field: use the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {region} · {addressing, select, path{path style} other{virtual-hosted style}}'**
+  String s3FormLocationDetail({
+    required String region,
+    required String addressing,
+  });
+
+  /// Error on an S3 vault's settings when the system keychain could not give back the secret access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the stored key: {detail}'**
+  String s3FormStoredKeyUnreadable({required String detail});
+
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///
   /// In en, this message translates to:

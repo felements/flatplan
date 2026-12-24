@@ -3342,6 +3342,147 @@
     "description": "Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written."
   },
 
+  "vaultKindS3": "S3-compatible storage",
+  "@vaultKindS3": {
+    "description": "The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written."
+  },
+
+  "s3FormEndpoint": "Endpoint",
+  "@s3FormEndpoint": {
+    "description": "Label of the S3 form's field for the address of the storage service, such as https://s3.eu-central-1.amazonaws.com. \"Endpoint\" is the word the storage services use for it."
+  },
+
+  "s3FormRegion": "Region",
+  "@s3FormRegion": {
+    "description": "Label of the S3 form's field for the storage region, such as eu-central-1, as the storage services call it."
+  },
+
+  "s3FormAddressing": "Addressing",
+  "@s3FormAddressing": {
+    "description": "Label of the S3 form's choice of how the bucket appears in each request's address: after the endpoint, or in front of its host name."
+  },
+
+  "s3FormAddressingPath": "Path style (endpoint/bucket)",
+  "@s3FormAddressingPath": {
+    "description": "One choice of the S3 form's Addressing field: the bucket name follows the endpoint in the address. \"endpoint/bucket\" shows the shape: translate the two words, keep the slash."
+  },
+
+  "s3FormAddressingVirtualHost": "Virtual-hosted style (bucket.endpoint)",
+  "@s3FormAddressingVirtualHost": {
+    "description": "One choice of the S3 form's Addressing field: the bucket name comes in front of the endpoint's host name. \"bucket.endpoint\" shows the shape: translate the two words, keep the dot."
+  },
+
+  "s3FormBucket": "Bucket",
+  "@s3FormBucket": {
+    "description": "Label of the S3 form's field for the bucket name: the storage container a vault's folder is in, as the storage services call it."
+  },
+
+  "s3FormFolderHelper": "Empty means the whole bucket.",
+  "@s3FormFolderHelper": {
+    "description": "Helper under the S3 form's Folder field: an empty folder keeps the vault's files at the top of the bucket."
+  },
+
+  "s3FormAccessKeyId": "Access key ID",
+  "@s3FormAccessKeyId": {
+    "description": "Label of the S3 form's field for the public half of an S3 key, as the storage services name it."
+  },
+
+  "s3FormSecretAccessKey": "Secret access key",
+  "@s3FormSecretAccessKey": {
+    "description": "Label of the S3 form's field for the secret half of an S3 key, as the storage services name it. The app keeps it in the system's keychain."
+  },
+
+  "s3FormHelpTitle": "Where to find these",
+  "@s3FormHelpTitle": {
+    "description": "Title of the S3 form's expandable help about the endpoint, the region and the key on each storage service."
+  },
+
+  "s3FormHelpAws": "Amazon S3: the endpoint of the bucket's region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user's access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder's objects. Nothing else is needed.",
+  "@s3FormHelpAws": {
+    "description": "Help paragraph of the S3 form. IAM, s3:ListBucket, s3:GetObject, s3:PutObject and s3:DeleteObject are names on Amazon's own pages: keep them as written. The address is an example: keep it."
+  },
+
+  "s3FormHelpR2": "Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.",
+  "@s3FormHelpR2": {
+    "description": "Help paragraph of the S3 form. \"auto\" is what the user types: keep it. \"Object Read & Write\" is the label on Cloudflare's own page: keep it as written. Translate \"account ID\" inside the address."
+  },
+
+  "s3FormHelpB2": "Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket's page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.",
+  "@s3FormHelpB2": {
+    "description": "Help paragraph of the S3 form. Translate \"region\" inside the address."
+  },
+
+  "s3FormHelpSelfHosted": "Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.",
+  "@s3FormHelpSelfHosted": {
+    "description": "Help paragraph of the S3 form. Garage, SeaweedFS and MinIO are product names: keep them as written. \"Path style\" is one choice of the form's Addressing field: use the same words."
+  },
+
+  "s3FormHelpLifecycle": "Never let a lifecycle rule expire the folder's files: FlatPlan stops syncing a folder whose files are gone.",
+  "@s3FormHelpLifecycle": {
+    "description": "Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time."
+  },
+
+  "s3FormOtherFiles": "{count, plural, one{The folder also holds {count} other file, which will be synced too.} other{The folder also holds {count} other files, which will be synced too.}}",
+  "@s3FormOtherFiles": {
+    "description": "Line under the S3 form's folder check once connected: files in the folder that are not period files, which the vault will still copy to every device.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many such files.",
+        "example": "2"
+      }
+    }
+  },
+
+  "s3ConditionsUnchecked": "This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.",
+  "@s3ConditionsUnchecked": {
+    "description": "Notice under an S3 vault in the vault list, and line on the S3 form before Create, when the server does not support the checks that stop two devices from overwriting each other's changes made in the same second."
+  },
+
+  "s3FormKeyStored": "Key stored",
+  "@s3FormKeyStored": {
+    "description": "Line on an S3 vault's settings: its secret access key is in the system's keychain."
+  },
+
+  "s3FormReplaceKey": "Replace key",
+  "@s3FormReplaceKey": {
+    "description": "Button on an S3 vault's settings that shows the fields for a new access key ID and secret access key."
+  },
+
+  "s3FormChangeLocationHint": "To use a different bucket or folder, create a new vault.",
+  "@s3FormChangeLocationHint": {
+    "description": "Hint under the read-only location of an S3 vault's settings."
+  },
+
+  "s3FormLocationDetail": "Region {region} · {addressing, select, path{path style} other{virtual-hosted style}}",
+  "@s3FormLocationDetail": {
+    "description": "Second line of an S3 vault's read-only location in its settings. \"path style\" and \"virtual-hosted style\" are the choices of the form's Addressing field: use the same words.",
+    "placeholders": {
+      "region": {
+        "type": "String",
+        "description": "The region, as typed.",
+        "example": "eu-central-1"
+      },
+      "addressing": {
+        "type": "String",
+        "description": "path, or other for virtual-hosted style. The cases are chosen by the app.",
+        "example": "path"
+      }
+    }
+  },
+
+  "s3FormStoredKeyUnreadable": "Could not read the stored key: {detail}",
+  "@s3FormStoredKeyUnreadable": {
+    "description": "Error on an S3 vault's settings when the system keychain could not give back the secret access key.",
+    "placeholders": {
+      "detail": {
+        "type": "String",
+        "description": "The keychain's own message; it is not translated.",
+        "example": "PlatformException(…)"
+      }
+    }
+  },
+
   "wizardStepOf": "Step {number} of {count}: {label}",
   "@wizardStepOf": {
     "description": "Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.",

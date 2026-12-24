@@ -69,6 +69,10 @@ class S3ConnectController extends ChangeNotifier {
   String? secret;
 
   S3ProbePassed? _findings;
+
+  /// Set when a replacement key passed Verify on the edit form; cleared
+  /// with the connection, never by "Trust again".
+  bool _keyVerified = false;
   ({String id, String etag})? _marker;
   S3Api? _api;
   _Action _lastAction = _Action.connect;
@@ -122,8 +126,7 @@ class S3ConnectController extends ChangeNotifier {
   bool get canSave => stored == null && connected && _findings != null;
 
   /// True on the edit form once a replacement key passed Verify.
-  bool get keyReplaced =>
-      stored != null && _lastAction == _Action.replaceKey && connected;
+  bool get keyReplaced => stored != null && _keyVerified && connected;
 
   void setEndpoint(String raw) {
     final host = _requestHost;
@@ -198,6 +201,7 @@ class S3ConnectController extends ChangeNotifier {
 
   void _dropConnection() {
     secret = null;
+    _keyVerified = false;
     _api = null;
     _findings = null;
     _marker = null;
@@ -299,6 +303,7 @@ class S3ConnectController extends ChangeNotifier {
     _marker = marker;
     _api = api;
     secret = candidate;
+    _keyVerified = _lastAction == _Action.replaceKey;
     final empty = listing.objects.isEmpty && listing.commonPrefixes.isEmpty;
     folderCheck = empty
         ? const FolderCheck.missing()

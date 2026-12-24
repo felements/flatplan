@@ -672,6 +672,18 @@ void main() {
     );
 
     test(
+      'Trust again after a verified replacement key keeps the new key',
+      () async {
+        controller.setAccessKeyId(s3.accessKeyId);
+        await controller.verifyReplacementKey(s3.secretAccessKey);
+        await controller.fetchCurrentCertificate('stored-secret');
+
+        expect(controller.keyReplaced, isTrue);
+        expect(controller.editedSettings().accessKeyId, s3.accessKeyId);
+      },
+    );
+
+    test(
       'Trust again offers the changed certificate and saves its pin',
       () async {
         server.selfSigned = true;

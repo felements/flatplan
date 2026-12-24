@@ -7,11 +7,15 @@ import 'package:flatplan/src/app_fonts.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
+import 'package:flatplan/src/providers/s3_connect_controller.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/routing/app_router.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
+import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
+import 'package:flatplan/src/sync/s3/s3_api.dart';
+import 'package:flatplan/src/sync/s3/s3_settings.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +26,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_vaults.dart';
+import 'sync/s3/fake_s3.dart';
 
 /// Every screen and the main dialogs, drawn in every shipped language with the
 /// app's real fonts at the window sizes the spec names (1280×720, the Linux
@@ -142,6 +147,64 @@ final _work = _vault(
   const VaultLocation.local(path: '/home/me/Work'),
 );
 
+/// An S3 vault on a server that does not check conditions, so the vault
+/// list shows its notice.
+final _s3 = _vault(
+  's3',
+  'S3',
+  VaultLocation.remote(
+    kind: S3Settings.kind,
+    settings: const S3Settings(
+      endpoint: 'https://s3.eu-central-1.amazonaws.com',
+      region: 'eu-central-1',
+      bucket: 'family-budget',
+      folder: 'budget',
+      addressing: S3Addressing.virtualHost,
+      accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+      markerId: '0123456789abcdef0123456789abcdef',
+      markerEtag: 'e',
+    ).toSettings(),
+    secretNames: const [S3Settings.secretName],
+  ),
+);
+
+/// The S3 server the S3 form connects to: it ignores conditions and holds
+/// period files and another file, so every line of the connected form
+/// shows.
+FakeS3 _s3Server() => FakeS3()
+  ..conditions = ConditionSupport.ignored
+  ..put('budget/2026-08-august.yaml', 'a')
+  ..put('budget/2026-09-september.yaml', 'b')
+  ..put('budget/current_stats.md', 's');
+
+/// Fills the S3 form and connects it.
+final _Stop _connectS3 = (
+  'S3 form, connected',
+  (t, l, r) async {
+    for (final (key, text) in [
+      ('s3-endpoint', FakeS3.endpoint),
+      ('s3-region', FakeS3.region),
+      ('s3-bucket', 'family-budget'),
+      ('s3-access-key-id', 'AKIDFAKE'),
+      ('s3-secret', 'fake-secret'),
+    ]) {
+      await t.enterText(find.byKey(Key(key)), text);
+    }
+    await _settle(t);
+    final connect = find.text(l.remoteFormConnect);
+    await t.ensureVisible(connect);
+    await t.tap(connect);
+    await _settle(t);
+    expect(
+      find.text(l.s3ConditionsUnchecked),
+      findsOneWidget,
+      reason: 'the S3 form did not connect',
+    );
+    await t.ensureVisible(find.text(l.vaultFormCreateVault));
+    await _settle(t);
+  },
+);
+
 /// One place the sweep visits: a screen, or a dialog or menu opened on it.
 typedef _Stop = (
   String where,
@@ -259,6 +322,21 @@ final _stops = <_Stop>[
   _route('/settings/vaults'),
   _route('/settings/vaults/new'),
   _open('GitHub form', (l) => find.text('GitHub'), find.byType(TextField)),
+  _route('/settings/vaults'),
+  _route('/settings/vaults/new'),
+  _open('S3 form', (l) => find.text(l.vaultKindS3), find.byType(TextField)),
+  _open(
+    'S3 form help',
+    (l) => find.text(l.s3FormHelpTitle),
+    find.byType(ExpansionTile),
+  ),
+  _connectS3,
+  _route('/settings/vaults/s3/edit'),
+  _open(
+    'S3 edit form, replacing the key',
+    (l) => find.text(l.s3FormReplaceKey),
+    find.byType(TextField),
+  ),
 ];
 
 void main() {
@@ -340,11 +418,23 @@ Future<List<String>> _visit(
           vaultsProvider.overrideWith(
             () => FakeVaults(
               VaultRegistry(
-                vaults: [_home, _work],
+                vaults: [_home, _work, _s3],
                 lastSelectedVaultId: 'home',
               ),
             ),
           ),
+          vaultSecretsProvider.overrideWith(
+            (ref) => MemoryVaultSecrets()
+              ..values[vaultSecretKey('s3', S3Settings.secretName)] = 'x',
+          ),
+          s3ApiFactoryProvider.overrideWith((ref) {
+            final server = _s3Server();
+            return ({required settings, required secret}) => S3Api(
+              client: server.client,
+              settings: settings,
+              secretAccessKey: secret,
+            );
+          }),
         ],
         child: const MyApp(),
       ),
