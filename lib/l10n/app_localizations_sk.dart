@@ -349,6 +349,11 @@ class AppLocalizationsSk extends AppLocalizations {
   String get commonAdd => 'Pridať';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Zadajte číslo, napr. $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Chyba: $detail';
   }

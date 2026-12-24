@@ -655,6 +655,18 @@
     "description": "Label of the button that confirms a dialog that creates an item, such as a category or a planned expense."
   },
 
+  "commonAmountInvalid": "Enter a number, e.g. {example}",
+  "@commonAmountInvalid": {
+    "description": "Error under an amount field (a category's limit or threshold, a planned or recorded payment) while its text is no number, such as \"abc\" or \"1.2.3\".",
+    "placeholders": {
+      "example": {
+        "type": "String",
+        "description": "A sample amount written the way the language groups digits and marks decimals, without a currency.",
+        "example": "1,234.50"
+      }
+    }
+  },
+
   "commonLoadError": "Error: {detail}",
   "@commonLoadError": {
     "description": "Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).",

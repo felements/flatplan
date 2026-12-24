@@ -354,6 +354,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonAdd => 'Додати';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Введіть число, наприклад $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Помилка: $detail';
   }

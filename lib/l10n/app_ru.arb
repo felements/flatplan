@@ -85,6 +85,7 @@
   "commonCancel": "Отмена",
   "commonSave": "Сохранить",
   "commonAdd": "Добавить",
+  "commonAmountInvalid": "Введите число, например {example}",
   "commonLoadError": "Ошибка: {detail}",
   "commonPeriodNotFound": "Период не найден.",
   "categoryDetailCategoryNotFound": "Категория не найдена.",

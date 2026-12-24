@@ -344,6 +344,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonAdd => 'Aggiungi';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'Inserisci un numero, ad es. $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'Errore: $detail';
   }

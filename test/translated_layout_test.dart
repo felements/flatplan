@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flatplan/l10n/app_localizations.dart';
+import 'package:flatplan/l10n/l10n.dart';
 import 'package:flatplan/main.dart';
 import 'package:flatplan/src/app_fonts.dart';
+import 'package:flatplan/src/components/amount_field.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
@@ -287,6 +288,23 @@ _Stop _open(
   },
 );
 
+/// Types text that is no number into every amount field on screen, so each
+/// shows its error.
+_Stop _refusedAmounts(String where) => (
+  where,
+  (t, l, r) async {
+    final fields = find.byType(AmountField);
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      await t.enterText(fields.at(i), '1.2.3');
+    }
+    await _settle(t);
+    final error = l.commonAmountInvalid(
+      example: AppFormats(l.localeName).amount().format(1234.5),
+    );
+    expect(find.text(error), findsWidgets, reason: '$where shows no error');
+  },
+);
+
 final _dialog = find.byType(Dialog);
 final _menu = find.byType(PopupMenuItem<String>);
 
@@ -314,6 +332,7 @@ final _stops = <_Stop>[
   _open('new period dialog', (l) => find.text(l.shellNextPeriod), _dialog),
   _close,
   _route('/period/p1/category/groceries'),
+  _refusedAmounts('quick add refused'),
   _route('/period/p1/category/fuel'),
   _route('/period/p1/category/rent'),
   _open(
@@ -333,6 +352,7 @@ final _stops = <_Stop>[
     (l) => find.byWidgetPredicate((w) => w is Checkbox && w.value == false),
     _dialog,
   ),
+  _refusedAmounts('planned payment refused'),
   _close,
   _route('/period/p1/category/salary'),
   _route('/period/p1/categories'),
@@ -341,6 +361,7 @@ final _stops = <_Stop>[
     (l) => find.text(l.categoryEditorAddCategory),
     _dialog,
   ),
+  _refusedAmounts('category dialog refused'),
   _close,
   _open(
     'delete category dialog',

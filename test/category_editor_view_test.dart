@@ -148,7 +148,7 @@ void main() {
       );
 
       expect(find.text('500 limit'), findsOneWidget);
-      expect(find.text('2500 expected'), findsOneWidget);
+      expect(find.text('2,500 expected'), findsOneWidget);
     });
 
     testWidgets('a daily allowance carries its tooltip', (tester) async {

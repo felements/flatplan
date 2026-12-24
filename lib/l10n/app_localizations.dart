@@ -622,6 +622,12 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get commonAdd;
 
+  /// Error under an amount field (a category's limit or threshold, a planned or recorded payment) while its text is no number, such as "abc" or "1.2.3".
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, e.g. {example}'**
+  String commonAmountInvalid({required String example});
+
   /// Shown in place of a page's content when what it shows could not be loaded: the dashboard and the Stats page (the periods), a category's own screen and the Manage Categories page (their period).
   ///
   /// In en, this message translates to:

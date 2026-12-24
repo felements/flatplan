@@ -184,6 +184,14 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: _gold, width: 1.5),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colorScheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colorScheme.error, width: 1.5),
+        ),
         labelStyle: TextStyle(color: _onSurfaceVariantDark),
         hintStyle: TextStyle(
           color: _onSurfaceVariantDark.withValues(alpha: 0.6),
@@ -248,14 +256,15 @@ abstract final class AppTheme {
 
   static ThemeData get lightTheme {
     final textTheme = _buildTextTheme(Brightness.light);
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: _gold,
+      brightness: Brightness.light,
+    );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _gold,
-        brightness: Brightness.light,
-      ),
+      colorScheme: colorScheme,
       textTheme: textTheme,
       // Reaches primaryTextTheme, which _buildTextTheme does not build.
       fontFamilyFallback: AppFonts.fallback,
@@ -281,6 +290,14 @@ abstract final class AppTheme {
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colorScheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: colorScheme.error, width: 1.5),
         ),
       ),
       dialogTheme: DialogThemeData(

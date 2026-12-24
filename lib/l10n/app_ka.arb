@@ -85,6 +85,7 @@
   "commonCancel": "გაუქმება",
   "commonSave": "შენახვა",
   "commonAdd": "დამატება",
+  "commonAmountInvalid": "შეიყვანეთ რიცხვი, მაგ.: {example}",
   "commonLoadError": "შეცდომა: {detail}",
   "commonPeriodNotFound": "პერიოდი ვერ მოიძებნა.",
   "categoryDetailCategoryNotFound": "კატეგორია ვერ მოიძებნა.",

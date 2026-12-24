@@ -344,6 +344,11 @@ class AppLocalizationsKa extends AppLocalizations {
   String get commonAdd => 'დამატება';
 
   @override
+  String commonAmountInvalid({required String example}) {
+    return 'შეიყვანეთ რიცხვი, მაგ.: $example';
+  }
+
+  @override
   String commonLoadError({required String detail}) {
     return 'შეცდომა: $detail';
   }
