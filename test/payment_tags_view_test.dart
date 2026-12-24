@@ -192,6 +192,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('every card in the summary row is as tall as the tallest', (
+      tester,
+    ) async {
+      final repo = await _repoWith([
+        _period('current', 5, [
+          _home([
+            for (var i = 1; i <= 3; i++) _fact('f$i', i * 1000.0, '#tag$i'),
+          ]),
+        ]),
+      ]);
+      await _pump(tester, repo, const DashboardView(periodId: 'current'));
+
+      final heights = {
+        for (final card in [
+          ...find.byType(SummaryCard).evaluate(),
+          ...find.byType(TopTagsCard).evaluate(),
+        ])
+          card.size!.height,
+      };
+      expect(heights, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('the Top tags card is hidden when nothing is tagged', (
       tester,
     ) async {

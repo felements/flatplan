@@ -315,12 +315,9 @@ class _NextPeriodButton extends StatelessWidget {
             children: [
               const Icon(Icons.add_rounded, size: 18),
               const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  context.l10n.shellNextPeriod,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
+              // Wraps rather than cutting the term short where a language's
+              // word for it is wider than the sidebar.
+              Flexible(child: Text(context.l10n.shellNextPeriod)),
             ],
           ),
         ),

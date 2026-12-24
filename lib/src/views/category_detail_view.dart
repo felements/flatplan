@@ -1124,20 +1124,25 @@ class CategoryDetailView extends HookConsumerWidget {
           const SizedBox(width: 12),
           Expanded(
             flex: 2,
-            child: TextField(
-              controller: commentController,
-              decoration: InputDecoration(
-                labelText: l10n.categoryDetailCommentLabel,
+            // A floating label is drawn on one line: where a language's
+            // label is wider than the field, the tooltip shows it whole.
+            child: Tooltip(
+              message: l10n.categoryDetailCommentLabel,
+              child: TextField(
+                controller: commentController,
+                decoration: InputDecoration(
+                  labelText: l10n.categoryDetailCommentLabel,
+                ),
+                onSubmitted: (_) {
+                  _submitExpense(
+                    ref,
+                    amountController,
+                    commentController,
+                    scrollController: factScrollController,
+                  );
+                  amountFocusNode.requestFocus();
+                },
               ),
-              onSubmitted: (_) {
-                _submitExpense(
-                  ref,
-                  amountController,
-                  commentController,
-                  scrollController: factScrollController,
-                );
-                amountFocusNode.requestFocus();
-              },
             ),
           ),
           const SizedBox(width: 12),

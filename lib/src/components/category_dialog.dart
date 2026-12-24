@@ -113,7 +113,12 @@ void showCategoryDialog(
                       ),
                     ),
                     const SizedBox(height: 8),
+                    // Full width, like the fields above: sized to its
+                    // entries, the menu measures them in the menu's smaller
+                    // text, and a long chosen type ("Необязательный расход")
+                    // then no longer fits the field.
                     DropdownMenu<CategoryType>(
+                      expandedInsets: EdgeInsets.zero,
                       initialSelection: type,
                       onSelected: (CategoryType? newValue) {
                         if (newValue != null) {

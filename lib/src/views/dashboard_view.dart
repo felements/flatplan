@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/l10n.dart';
 import '../app_theme.dart';
+import '../components/card_rows.dart';
 import '../components/category_tile.dart';
 import '../components/error_texts.dart';
 import '../components/period_dialogs.dart';
@@ -339,66 +340,51 @@ class DashboardView extends ConsumerWidget {
               ),
 
               // ─── Summary Cards ────────────────────────────────
-              Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                children: [
-                  SizedBox(
-                    width: 260,
-                    child: SummaryCard(
-                      title: l10n.dashboardBudgetTitle,
-                      amount: currencyFormatter.format(stats.totalBudget),
-                      subtitle: l10n.dashboardBudgetOf(
-                        amount: currencyFormatter.format(stats.totalIncome),
-                      ),
-                      tooltip: l10n.dashboardBudgetTooltip,
-                      icon: Icons.account_balance_wallet_rounded,
-                      color: budgetColor,
-                      backgroundColor: budgetBgColor,
+              CardRows(
+                cards: [
+                  SummaryCard(
+                    title: l10n.dashboardBudgetTitle,
+                    amount: currencyFormatter.format(stats.totalBudget),
+                    subtitle: l10n.dashboardBudgetOf(
+                      amount: currencyFormatter.format(stats.totalIncome),
                     ),
+                    tooltip: l10n.dashboardBudgetTooltip,
+                    icon: Icons.account_balance_wallet_rounded,
+                    color: budgetColor,
+                    backgroundColor: budgetBgColor,
                   ),
-                  SizedBox(
-                    width: 260,
-                    child: SummaryCard(
-                      title: l10n.dashboardSpentTitle,
-                      amount: currencyFormatter.format(stats.totalSpent),
-                      subtitle: l10n.dashboardSpentVsIncome(
-                        amount: currencyFormatter.format(stats.totalFactIncome),
-                      ),
-                      tooltip: l10n.dashboardSpentTooltip,
-                      icon: Icons.shopping_cart_rounded,
-                      color: spentColor,
-                      backgroundColor: spentBgColor,
+                  SummaryCard(
+                    title: l10n.dashboardSpentTitle,
+                    amount: currencyFormatter.format(stats.totalSpent),
+                    subtitle: l10n.dashboardSpentVsIncome(
+                      amount: currencyFormatter.format(stats.totalFactIncome),
                     ),
+                    tooltip: l10n.dashboardSpentTooltip,
+                    icon: Icons.shopping_cart_rounded,
+                    color: spentColor,
+                    backgroundColor: spentBgColor,
                   ),
-                  SizedBox(
-                    width: 260,
-                    child: SummaryCard(
-                      title: l10n.dashboardOverBudgetTitle,
-                      amount: currencyFormatter.format(stats.totalOverspent),
-                      subtitle: overspentSubtitle,
-                      tooltip: l10n.dashboardOverBudgetTooltip,
-                      icon: Icons.local_fire_department_rounded,
-                      color: overspentColor,
-                      backgroundColor: overspentBgColor,
+                  SummaryCard(
+                    title: l10n.dashboardOverBudgetTitle,
+                    amount: currencyFormatter.format(stats.totalOverspent),
+                    subtitle: overspentSubtitle,
+                    tooltip: l10n.dashboardOverBudgetTooltip,
+                    icon: Icons.local_fire_department_rounded,
+                    color: overspentColor,
+                    backgroundColor: overspentBgColor,
+                  ),
+                  SummaryCard(
+                    title: l10n.dashboardFreeMoneyTitle,
+                    amount: currencyFormatter.format(
+                      stats.remainingFreeBalance,
                     ),
+                    subtitle: l10n.dashboardFreeMoneySubtitle,
+                    tooltip: l10n.dashboardFreeMoneyTooltip,
+                    icon: Icons.savings_rounded,
+                    color: remainingColor,
+                    backgroundColor: remainingBgColor,
                   ),
-                  SizedBox(
-                    width: 260,
-                    child: SummaryCard(
-                      title: l10n.dashboardFreeMoneyTitle,
-                      amount: currencyFormatter.format(
-                        stats.remainingFreeBalance,
-                      ),
-                      subtitle: l10n.dashboardFreeMoneySubtitle,
-                      tooltip: l10n.dashboardFreeMoneyTooltip,
-                      icon: Icons.savings_rounded,
-                      color: remainingColor,
-                      backgroundColor: remainingBgColor,
-                    ),
-                  ),
-                  if (tagTotals.isNotEmpty)
-                    SizedBox(width: 260, child: TopTagsCard(tags: tagTotals)),
+                  if (tagTotals.isNotEmpty) TopTagsCard(tags: tagTotals),
                 ],
               ),
 

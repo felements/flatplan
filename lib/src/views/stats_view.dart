@@ -318,12 +318,7 @@ class _SubjectList extends StatelessWidget {
         title: Row(
           spacing: 4,
           children: [
-            Expanded(
-              child: Text(
-                _label(l10n, subject),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            Expanded(child: Text(_label(l10n, subject))),
             if (dots.isNotEmpty)
               Column(
                 mainAxisSize: MainAxisSize.min,
