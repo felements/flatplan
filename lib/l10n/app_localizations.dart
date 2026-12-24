@@ -2500,6 +2500,328 @@ abstract class AppLocalizations {
   /// **'Under \"Repository access\", choose \"Only select repositories\" and pick the repository for your budget. \"Contents: Read and write\" is already set. You may change the expiry, up to \"No expiration\". Press \"Generate token\" and paste the token here: GitHub shows it only once.'**
   String get githubFormTokenHelp;
 
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's server does not know its access key ID (deleted or mistyped). S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The S3 server does not know the access key {accessKeyId}. Replace it in the vault settings.'**
+  String syncProblemS3KeyUnknown({required String accessKeyId});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The S3 server did not accept the signature of the access key {accessKeyId}: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.'**
+  String syncProblemS3SignatureMismatch({required String accessKeyId});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. "list" is reading which files a folder holds; "other" is deleting a file.
+  ///
+  /// In en, this message translates to:
+  /// **'{operation, select, list{The access key may not list {location}. Give it that permission, or check the key in the vault settings.} read{The access key may not read {location}. Give it that permission, or check the key in the vault settings.} write{The access key may not write {location}. Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location}. Give it that permission, or check the key in the vault settings.}}'**
+  String syncProblemS3AccessDenied({
+    required String operation,
+    required String location,
+  });
+
+  /// Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.
+  ///
+  /// In en, this message translates to:
+  /// **'{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or check the key in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or check the key in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or check the key in the vault settings.}}'**
+  String syncProblemS3AccessDeniedDetail({
+    required String operation,
+    required String location,
+    required String detail,
+  });
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. A bucket is S3's name for a storage container.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} was not found. It may have been deleted, or the access key cannot see it.'**
+  String syncProblemS3BucketMissing({required String bucket});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} is in region {region}. Create a new vault with that region and its endpoint.'**
+  String syncProblemS3WrongRegion({
+    required String bucket,
+    required String region,
+  });
+
+  /// Sync problem, shown like syncProblemS3WrongRegion, when the server redirected without naming the region.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sends bucket {bucket} to another address. Check the endpoint and region, and create a new vault with the right ones.'**
+  String syncProblemS3WrongRegionUnnamed({required String bucket});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. S3 servers check the time inside every request.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.'**
+  String syncProblemS3ClockSkewed({required String host});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The server listed {location} only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.'**
+  String syncProblemS3PartialListing({required String location});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.'**
+  String syncProblemS3FolderMarkerMissing({required String location});
+
+  /// Sync problem, shown like syncProblemS3FolderMarkerMissing, when the marker file is there but was made for another vault. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.'**
+  String syncProblemS3FolderMarkerReplaced({required String location});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. A file someone else put into an S3 vault's folder is too large to be a budget file, so sync stops until it is moved. MB is megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} is {megabytes} MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.'**
+  String syncProblemS3ObjectTooLarge({
+    required String location,
+    required int megabytes,
+  });
+
+  /// Sync problem, shown like syncProblemS3ObjectTooLarge, for a file in the vault's folder that is not text (an image, an archive).
+  ///
+  /// In en, this message translates to:
+  /// **'{location} is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.'**
+  String syncProblemS3ObjectNotText({required String location});
+
+  /// Sync problem, and an error under the S3 connect form: the S3 server answered something that is not the listing or the result FlatPlan asked for, so reading it could make the folder look empty. A listing is the server's list of the files in the folder. Shown after "Sync failed:" in the vault list.
+  ///
+  /// In en, this message translates to:
+  /// **'{fault, select, notAListing{The server answered with {value} instead of the folder\'s listing. Check the endpoint and addressing.} otherBucket{The server listed bucket {value} instead of this vault\'s. Check the endpoint and addressing.} otherPrefix{The server listed another folder ({value}) than the one asked for.} noTruncationFlag{The server\'s listing does not say whether more of it follows.} entryIncomplete{The server\'s listing has a file without a name, version or size.} subfolderIncomplete{The server\'s listing has a subfolder without a name.} keyOutsideFolder{The server\'s listing holds {value}, which is outside the folder.} probeObjectExists{The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.} other{The server\'s answer cannot be read.}} FlatPlan does not sync with an answer it cannot trust.'**
+  String syncProblemS3UnexpectedAnswer({
+    required String fault,
+    required String value,
+  });
+
+  /// Error under the S3 connect form when Connect is pressed with a required field empty. The field names match the form's labels: "Endpoint", "Region", "Bucket", "Access key ID", "Secret access key". "Endpoint" is the address of the S3 server, "bucket" the S3 word for the storage container, an "access key ID" and a "secret access key" the two halves of an S3 key, as the storage services name them.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, endpoint{Enter the endpoint first.} region{Enter the region first.} bucket{Enter the bucket name first.} accessKeyId{Enter the access key ID first.} secretAccessKey{Enter the secret access key first.} other{Fill in every field first.}}'**
+  String connectS3FieldMissing({required String field});
+
+  /// Error under the S3 connect form when a field holds something no request can carry. https://host and https://host:port are examples of the format: keep them as written. The dots in ". or .." are the folder names meaning "this folder" and "the parent folder": keep them.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, endpoint{Enter the endpoint as https://host or https://host:port, with nothing after it.} region{A region has only letters, digits, dots, dashes and underscores, like eu-west-3.} bucket{A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.} folder{A folder name cannot be . or .. anywhere in its path.} accessKeyId{An access key ID has no spaces or slashes.} other{Check this field.}}'**
+  String connectS3FieldInvalid({required String field});
+
+  /// Error under the S3 connect form when the chosen addressing cannot reach this bucket. "Virtual-hosted style" and "path style" are the two choices of the form's Addressing field: use the same words as those labels. localhost is a host name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, ipOrLocalhost{Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.} capitals{Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.} other{With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.}}'**
+  String connectS3VirtualHostUnsuitable({required String reason});
+
+  /// Error under the S3 connect form when the server refused the key the user typed.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason, select, unknownKey{The server does not know the access key ID {accessKeyId}. Check it and try again.} other{The server did not accept the signature: the secret access key does not belong to {accessKeyId}, or a proxy changes the requests. Check it and try again.}}'**
+  String connectS3KeyRejected({
+    required String reason,
+    required String accessKeyId,
+  });
+
+  /// Error under the S3 connect form when the endpoint was typed without https:// or http://, the app tried https, and the secure connection failed. http:// is what the user types: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'A secure connection to {host} failed ({detail}). If the server does not use https, type the endpoint with http:// in front.'**
+  String connectS3TlsTryHttp({required String host, required String detail});
+
+  /// Error under the S3 connect form when a test showed that the key may list the folder but not write to it. "Object" is the S3 word for a stored file.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.'**
+  String get connectS3KeyReadOnly;
+
+  /// Same as connectS3KeyReadOnly, with the server's own message.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can read the folder but not write to it ({detail}). Give it permission to write and delete objects in the folder, or use another key.'**
+  String connectS3KeyReadOnlyDetail({required String detail});
+
+  /// Error under the S3 connect form when a test showed that the key may write objects but not delete them. .flatplan-probe is the start of a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.'**
+  String get connectS3KeyCannotDelete;
+
+  /// Same as connectS3KeyCannotDelete, with the server's own message.
+  ///
+  /// In en, this message translates to:
+  /// **'This key can write to the folder but not delete from it ({detail}), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.'**
+  String connectS3KeyCannotDeleteDetail({required String detail});
+
+  /// Error under the S3 connect form when the folder holds a file named .flatplan-vault whose content is not the identifier FlatPlan writes there. .flatplan-vault is a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “{detail}”). Use another folder.'**
+  String connectS3MarkerUnreadable({required String detail});
+
+  /// Error under the S3 vault's settings when a replacement key sees another vault's marker file, or none, at the vault's bucket and folder: the key points at another bucket. .flatplan-vault is a file name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.'**
+  String get connectS3OtherVault;
+
+  /// Error under the S3 connect form when the bucket is in another region than the one typed in the Region field. The form can still change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket {bucket} is in region {region}. Enter that region, and that region\'s endpoint if the provider has one per region.'**
+  String connectS3WrongRegion({required String bucket, required String region});
+
+  /// Error under the S3 connect form when the server redirects the bucket elsewhere without naming the region.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sends bucket {bucket} to another address. Check the endpoint and the region.'**
+  String connectS3WrongRegionUnnamed({required String bucket});
+
+  /// The kind of vault, in the kind chooser and the vault list: a folder in a bucket on Amazon S3 or another storage service that speaks the same protocol (Cloudflare R2, Backblaze B2, a server of one's own). S3 is a product name: keep it as written.
+  ///
+  /// In en, this message translates to:
+  /// **'S3-compatible storage'**
+  String get vaultKindS3;
+
+  /// Label of the S3 form's field for the address of the storage service, such as https://s3.eu-central-1.amazonaws.com. "Endpoint" is the word the storage services use for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint'**
+  String get s3FormEndpoint;
+
+  /// Label of the S3 form's field for the storage region, such as eu-central-1, as the storage services call it.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get s3FormRegion;
+
+  /// Label of the S3 form's choice of how the bucket appears in each request's address: after the endpoint, or in front of its host name.
+  ///
+  /// In en, this message translates to:
+  /// **'Addressing'**
+  String get s3FormAddressing;
+
+  /// One choice of the S3 form's Addressing field: the bucket name follows the endpoint in the address. "endpoint/bucket" shows the shape: translate the two words, keep the slash.
+  ///
+  /// In en, this message translates to:
+  /// **'Path style (endpoint/bucket)'**
+  String get s3FormAddressingPath;
+
+  /// One choice of the S3 form's Addressing field: the bucket name comes in front of the endpoint's host name. "bucket.endpoint" shows the shape: translate the two words, keep the dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual-hosted style (bucket.endpoint)'**
+  String get s3FormAddressingVirtualHost;
+
+  /// Label of the S3 form's field for the bucket name: the storage container a vault's folder is in, as the storage services call it.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket'**
+  String get s3FormBucket;
+
+  /// Helper under the S3 form's Folder field: an empty folder keeps the vault's files at the top of the bucket.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty means the whole bucket.'**
+  String get s3FormFolderHelper;
+
+  /// Label of the S3 form's field for the public half of an S3 key, as the storage services name it.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key ID'**
+  String get s3FormAccessKeyId;
+
+  /// Label of the S3 form's field for the secret half of an S3 key, as the storage services name it. The app keeps it in the system's keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret access key'**
+  String get s3FormSecretAccessKey;
+
+  /// Title of the S3 form's expandable help about the endpoint, the region and the key on each storage service.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to find these'**
+  String get s3FormHelpTitle;
+
+  /// Help paragraph of the S3 form. IAM, s3:ListBucket, s3:GetObject, s3:PutObject and s3:DeleteObject are names on Amazon's own pages: keep them as written. The address is an example: keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.'**
+  String get s3FormHelpAws;
+
+  /// Help paragraph of the S3 form. "auto" is what the user types: keep it. "Object Read & Write" is the label on Cloudflare's own page: keep it as written. Translate "account ID" inside the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.'**
+  String get s3FormHelpR2;
+
+  /// Help paragraph of the S3 form. Translate "region" inside the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.'**
+  String get s3FormHelpB2;
+
+  /// Help paragraph of the S3 form. Garage, SeaweedFS and MinIO are product names: keep them as written. "Path style" is one choice of the form's Addressing field: use the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.'**
+  String get s3FormHelpSelfHosted;
+
+  /// Help paragraph of the S3 form. A lifecycle rule is a storage service setting that deletes files after some time.
+  ///
+  /// In en, this message translates to:
+  /// **'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.'**
+  String get s3FormHelpLifecycle;
+
+  /// Line under the S3 form's folder check once connected: files in the folder that are not period files, which the vault will still copy to every device.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The folder also holds {count} other file, which will be synced too.} other{The folder also holds {count} other files, which will be synced too.}}'**
+  String s3FormOtherFiles({required int count});
+
+  /// Notice under an S3 vault in the vault list, and line on the S3 form before Create, when the server does not support the checks that stop two devices from overwriting each other's changes made in the same second.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.'**
+  String get s3ConditionsUnchecked;
+
+  /// Line on an S3 vault's settings: its secret access key is in the system's keychain.
+  ///
+  /// In en, this message translates to:
+  /// **'Key stored'**
+  String get s3FormKeyStored;
+
+  /// Button on an S3 vault's settings that shows the fields for a new access key ID and secret access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace key'**
+  String get s3FormReplaceKey;
+
+  /// Hint under the read-only location of an S3 vault's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a different bucket or folder, create a new vault.'**
+  String get s3FormChangeLocationHint;
+
+  /// Second line of an S3 vault's read-only location in its settings. "path style" and "virtual-hosted style" are the choices of the form's Addressing field: use the same words.
+  ///
+  /// In en, this message translates to:
+  /// **'Region {region} · {addressing, select, path{path style} other{virtual-hosted style}}'**
+  String s3FormLocationDetail({
+    required String region,
+    required String addressing,
+  });
+
+  /// Error on an S3 vault's settings when the system keychain could not give back the secret access key.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the stored key: {detail}'**
+  String s3FormStoredKeyUnreadable({required String detail});
+
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///
   /// In en, this message translates to:

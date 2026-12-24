@@ -179,6 +179,15 @@ const _cases = <_Case>[
     ['Connection refused'],
   ),
   _Case(
+    'unexpected answer: S3',
+    RemoteUnexpectedAnswer(
+      provider: RemoteProvider.s3,
+      detail: 'not a listing of this bucket',
+    ),
+    'Unexpected answer from the server: not a listing of this bucket',
+    ['not a listing of this bucket'],
+  ),
+  _Case(
     'blob id missing',
     RemoteBlobIdMissing(path: '2026-05.yaml'),
     'GitLab did not return a blob id for 2026-05.yaml',
@@ -226,6 +235,22 @@ const _cases = <_Case>[
     RemoteRedirected(provider: RemoteProvider.gitea, status: 503),
     'The server answered HTTP 503 without saying where to.',
     ['503'],
+  ),
+  _Case(
+    'redirect: S3, with a target',
+    RemoteRedirected(
+      provider: RemoteProvider.s3,
+      status: 307,
+      location: 'https://family-budget.s3.eu-west-3.amazonaws.com/',
+    ),
+    'The server redirects to https://family-budget.s3.eu-west-3.amazonaws.com/.',
+    ['https://family-budget.s3.eu-west-3.amazonaws.com/'],
+  ),
+  _Case(
+    'redirect: S3, without a target',
+    RemoteRedirected(provider: RemoteProvider.s3, status: 307),
+    'The server answered HTTP 307 without saying where to.',
+    ['307'],
   ),
   _Case(
     'redirect: GitLab, without a target',
@@ -535,16 +560,19 @@ void main() {
         RemoteRepositoryChanged,
         RemotePushRefused,
       });
-      // WebDAV has no repository and no push to refuse: it never throws
-      // these two.
-      const notThrownBy = {
-        RemoteRepositoryChanged: {RemoteProvider.webdav},
-        RemotePushRefused: {RemoteProvider.webdav},
+      // S3 names a refused key, a changed folder and a refused write with
+      // problems of its own (S3KeyRejected, S3FolderChanged,
+      // S3AccessDenied), so it never raises these three. WebDAV has no
+      // repository and no push to refuse: it never raises those two.
+      const notRaised = {
+        RemoteAuthRejected: {RemoteProvider.s3},
+        RemoteRepositoryChanged: {RemoteProvider.s3, RemoteProvider.webdav},
+        RemotePushRefused: {RemoteProvider.s3, RemoteProvider.webdav},
       };
       for (final MapEntry(key: type, value: providers) in providersOf.entries) {
         expect(
           providers,
-          RemoteProvider.values.toSet().difference(notThrownBy[type] ?? {}),
+          RemoteProvider.values.toSet().difference(notRaised[type] ?? {}),
           reason: '$type',
         );
       }

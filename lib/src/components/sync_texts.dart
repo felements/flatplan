@@ -94,7 +94,74 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
     WebDavStorageFull() => l10n.syncProblemWebDavStorageFull,
     UnknownSyncProblem(:final hasNoText, :final detail) =>
       hasNoText ? l10n.syncProblemUnknown : detail!,
+    S3KeyRejected(:final reason, :final accessKeyId) => switch (reason) {
+      S3KeyRejection.unknownKey => l10n.syncProblemS3KeyUnknown(
+        accessKeyId: accessKeyId,
+      ),
+      S3KeyRejection.signatureMismatch => l10n.syncProblemS3SignatureMismatch(
+        accessKeyId: accessKeyId,
+      ),
+    },
+    S3AccessDenied(
+      :final operation,
+      :final bucket,
+      :final key,
+      :final detail,
+    ) =>
+      detail == null || detail.isEmpty
+          ? l10n.syncProblemS3AccessDenied(
+              operation: operation.name,
+              location: _s3Location(bucket, key),
+            )
+          : l10n.syncProblemS3AccessDeniedDetail(
+              operation: operation.name,
+              location: _s3Location(bucket, key),
+              detail: inParentheses(detail),
+            ),
+    S3BucketMissing(:final bucket) => l10n.syncProblemS3BucketMissing(
+      bucket: bucket,
+    ),
+    S3WrongRegion(:final bucket, :final region) =>
+      region == null || region.isEmpty
+          ? l10n.syncProblemS3WrongRegionUnnamed(bucket: bucket)
+          : l10n.syncProblemS3WrongRegion(bucket: bucket, region: region),
+    S3ClockSkewed(:final host) => l10n.syncProblemS3ClockSkewed(host: host),
+    S3PartialListing(:final bucket, :final folder) =>
+      l10n.syncProblemS3PartialListing(location: _s3Location(bucket, folder)),
+    S3FolderChanged(:final bucket, :final folder, :final change) =>
+      switch (change) {
+        S3FolderChange.markerMissing => l10n.syncProblemS3FolderMarkerMissing(
+          location: _s3Location(bucket, folder),
+        ),
+        S3FolderChange.markerReplaced => l10n.syncProblemS3FolderMarkerReplaced(
+          location: _s3Location(bucket, folder),
+        ),
+      },
+    S3ObjectTooLarge(:final bucket, :final key, :final size) =>
+      l10n.syncProblemS3ObjectTooLarge(
+        location: _s3Location(bucket, key),
+        megabytes: (size / (1024 * 1024)).ceil(),
+      ),
+    S3ObjectNotText(:final bucket, :final key) =>
+      l10n.syncProblemS3ObjectNotText(location: _s3Location(bucket, key)),
+    S3UnexpectedAnswer(:final fault, :final value) =>
+      l10n.syncProblemS3UnexpectedAnswer(fault: fault.name, value: value ?? ''),
   };
+}
+
+/// A server's [detail] as a sentence quotes it in parentheses: without the
+/// full stop it may end in, which the sentence's own would double.
+String inParentheses(String detail) {
+  final trimmed = detail.trim();
+  return trimmed.endsWith('.') && !trimmed.endsWith('..')
+      ? trimmed.substring(0, trimmed.length - 1)
+      : trimmed;
+}
+
+/// `bucket/key`, or the bucket alone for its root.
+String _s3Location(String bucket, String key) {
+  final path = key.endsWith('/') ? key.substring(0, key.length - 1) : key;
+  return path.isEmpty ? bucket : '$bucket/$path';
 }
 
 String _unreachableText(AppLocalizations l10n, RemoteUnreachable problem) {

@@ -1747,6 +1747,329 @@ class AppLocalizationsKa extends AppLocalizations {
       '„Repository access“ განყოფილებაში აირჩიეთ „Only select repositories“ და მონიშნეთ თქვენი ბიუჯეტის რეპოზიტორი. „Contents: Read and write“ უკვე დაყენებულია. მოქმედების ვადა შეგიძლიათ შეცვალოთ, „No expiration“ ვარიანტის ჩათვლით. დააჭირეთ „Generate token“ ღილაკს და ჩასვით ტოკენი აქ: GitHub მას მხოლოდ ერთხელ აჩვენებს.';
 
   @override
+  String syncProblemS3KeyUnknown({required String accessKeyId}) {
+    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3SignatureMismatch({required String accessKeyId}) {
+    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
+  }
+
+  @override
+  String syncProblemS3AccessDenied({
+    required String operation,
+    required String location,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(operation, {
+      'list':
+          'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
+      'read':
+          'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
+      'write':
+          'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
+      'other':
+          'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3AccessDeniedDetail({
+    required String operation,
+    required String location,
+    required String detail,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(operation, {
+      'list':
+          'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
+      'read':
+          'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
+      'write':
+          'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
+      'other':
+          'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncProblemS3BucketMissing({required String bucket}) {
+    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+  }
+
+  @override
+  String syncProblemS3WrongRegion({
+    required String bucket,
+    required String region,
+  }) {
+    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
+  }
+
+  @override
+  String syncProblemS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+  }
+
+  @override
+  String syncProblemS3ClockSkewed({required String host}) {
+    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+  }
+
+  @override
+  String syncProblemS3PartialListing({required String location}) {
+    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerMissing({required String location}) {
+    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerReplaced({required String location}) {
+    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectTooLarge({
+    required String location,
+    required int megabytes,
+  }) {
+    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectNotText({required String location}) {
+    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3UnexpectedAnswer({
+    required String fault,
+    required String value,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(fault, {
+      'notAListing':
+          'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+      'otherBucket':
+          'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+      'otherPrefix':
+          'The server listed another folder ($value) than the one asked for.',
+      'noTruncationFlag':
+          'The server\'s listing does not say whether more of it follows.',
+      'entryIncomplete':
+          'The server\'s listing has a file without a name, version or size.',
+      'subfolderIncomplete':
+          'The server\'s listing has a subfolder without a name.',
+      'keyOutsideFolder':
+          'The server\'s listing holds $value, which is outside the folder.',
+      'probeObjectExists':
+          'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
+      'other': 'The server\'s answer cannot be read.',
+    });
+    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+  }
+
+  @override
+  String connectS3FieldMissing({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'endpoint': 'Enter the endpoint first.',
+      'region': 'Enter the region first.',
+      'bucket': 'Enter the bucket name first.',
+      'accessKeyId': 'Enter the access key ID first.',
+      'secretAccessKey': 'Enter the secret access key first.',
+      'other': 'Fill in every field first.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3FieldInvalid({required String field}) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'endpoint':
+          'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+      'region':
+          'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+      'bucket':
+          'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
+      'folder': 'A folder name cannot be . or .. anywhere in its path.',
+      'accessKeyId': 'An access key ID has no spaces or slashes.',
+      'other': 'Check this field.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3VirtualHostUnsuitable({required String reason}) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'ipOrLocalhost':
+          'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+      'capitals':
+          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
+      'other':
+          'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3KeyRejected({
+    required String reason,
+    required String accessKeyId,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'unknownKey':
+          'The server does not know the access key ID $accessKeyId. Check it and try again.',
+      'other':
+          'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String connectS3TlsTryHttp({required String host, required String detail}) {
+    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+  }
+
+  @override
+  String get connectS3KeyReadOnly =>
+      'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+
+  @override
+  String connectS3KeyReadOnlyDetail({required String detail}) {
+    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+  }
+
+  @override
+  String get connectS3KeyCannotDelete =>
+      'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+
+  @override
+  String connectS3KeyCannotDeleteDetail({required String detail}) {
+    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+  }
+
+  @override
+  String connectS3MarkerUnreadable({required String detail}) {
+    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+  }
+
+  @override
+  String get connectS3OtherVault =>
+      'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+
+  @override
+  String connectS3WrongRegion({
+    required String bucket,
+    required String region,
+  }) {
+    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+  }
+
+  @override
+  String connectS3WrongRegionUnnamed({required String bucket}) {
+    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+  }
+
+  @override
+  String get vaultKindS3 => 'S3-compatible storage';
+
+  @override
+  String get s3FormEndpoint => 'Endpoint';
+
+  @override
+  String get s3FormRegion => 'Region';
+
+  @override
+  String get s3FormAddressing => 'Addressing';
+
+  @override
+  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+
+  @override
+  String get s3FormAddressingVirtualHost =>
+      'Virtual-hosted style (bucket.endpoint)';
+
+  @override
+  String get s3FormBucket => 'Bucket';
+
+  @override
+  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+
+  @override
+  String get s3FormAccessKeyId => 'Access key ID';
+
+  @override
+  String get s3FormSecretAccessKey => 'Secret access key';
+
+  @override
+  String get s3FormHelpTitle => 'Where to find these';
+
+  @override
+  String get s3FormHelpAws =>
+      'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+
+  @override
+  String get s3FormHelpR2 =>
+      'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+
+  @override
+  String get s3FormHelpB2 =>
+      'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+
+  @override
+  String get s3FormHelpSelfHosted =>
+      'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+
+  @override
+  String get s3FormHelpLifecycle =>
+      'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
+
+  @override
+  String s3FormOtherFiles({required int count}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The folder also holds $count other files, which will be synced too.',
+      one: 'The folder also holds $count other file, which will be synced too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get s3ConditionsUnchecked =>
+      'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+
+  @override
+  String get s3FormKeyStored => 'Key stored';
+
+  @override
+  String get s3FormReplaceKey => 'Replace key';
+
+  @override
+  String get s3FormChangeLocationHint =>
+      'To use a different bucket or folder, create a new vault.';
+
+  @override
+  String s3FormLocationDetail({
+    required String region,
+    required String addressing,
+  }) {
+    String _temp0 = intl.Intl.selectLogic(addressing, {
+      'path': 'path style',
+      'other': 'virtual-hosted style',
+    });
+    return 'Region $region · $_temp0';
+  }
+
+  @override
+  String s3FormStoredKeyUnreadable({required String detail}) {
+    return 'Could not read the stored key: $detail';
+  }
+
+  @override
   String wizardStepOf({
     required int number,
     required int count,

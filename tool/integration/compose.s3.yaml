@@ -1,0 +1,35 @@
+# SeaweedFS and Garage for the S3 tests of test/integration/. Started by
+# run.sh through s3.sh, in a compose project of their own (flatplan-it-s3),
+# so a `down` of either project never removes the other's containers; see
+# README.md. Ports are published on 127.0.0.1 only, in the 9443-9449 range
+# the S3 work uses, and every image is an exact release tag.
+name: flatplan-it-s3
+
+services:
+  # HTTPS with a self-signed certificate of its own (tls-s3, not the git
+  # servers' tls), and the identities file s3.sh writes before starting it.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/s3.json
+      - -s3.cert.file=/certs/cert.pem
+      - -s3.key.file=/certs/key.pem
+    ports: ["127.0.0.1:9443:8333"]
+    volumes:
+      - ../../.dart_tool/integration/tls-s3:/certs:ro
+      - ../../.dart_tool/integration/seaweedfs-identities.json:/etc/s3.json:ro
+
+  # Plain HTTP. The S3 API on 9444; the admin API on 9445, for its health
+  # endpoint. The RPC secret is made by s3.sh for each run.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    ports: ["127.0.0.1:9444:3900", "127.0.0.1:9445:3903"]
+    environment:
+      # Optional here so that down, exec and logs work without it.
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro

@@ -160,13 +160,19 @@ class _VaultCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  kind.locationLine(vault, l10n),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontFamily: 'monospace',
+                // One line, cut short in a narrow window: an S3 endpoint
+                // with its bucket and folder is long, so the tooltip shows
+                // it whole.
+                Tooltip(
+                  message: kind.locationLine(vault, l10n),
+                  child: Text(
+                    kind.locationLine(vault, l10n),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontFamily: 'monospace',
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (statusLine != null) ...[
                   const SizedBox(height: 4),

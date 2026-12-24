@@ -8,6 +8,7 @@ import '../sync/github/github_provider.dart';
 import '../sync/gitlab/gitlab_provider.dart';
 import '../sync/remote_store.dart';
 import '../sync/retiring_schedulers.dart';
+import '../sync/s3/s3_provider.dart';
 import '../sync/sync_status.dart';
 import '../sync/webdav/webdav_provider.dart';
 import 'all_periods_provider.dart';
@@ -25,6 +26,7 @@ RemoteStoreRegistry remoteStoreRegistry(Ref ref) {
   registerGitLabProvider(registry);
   registerGiteaProvider(registry);
   registerGitHubProvider(registry);
+  registerS3Provider(registry);
   registerWebDavProvider(registry);
   return registry;
 }

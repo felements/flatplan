@@ -4,7 +4,8 @@
 # certificate, gives each a user and tokens or passwords, and runs
 # test/integration/ against them. The github target runs the GitHub tests
 # against real github.com instead, with the developer's own tokens, and
-# starts no container. See tool/integration/README.md.
+# starts no container. The S3 targets (seaweedfs, garage, or s3 for both)
+# start S3 servers through s3.sh. See tool/integration/README.md.
 #
 #   tool/integration/run.sh [target...|all] [--keep]
 set -euo pipefail
@@ -17,12 +18,13 @@ TLS="$WORK/tls"
 SERVERS_JSON="$WORK/servers.json"
 # GitLab is opt-in: it needs several minutes and about 4 GB of RAM to start.
 DEFAULT_TARGETS="gitea forgejo gitea-min forgejo-min"
-# The WebDAV servers are opt-in as well; webdav names both.
+# The S3 servers are opt-in too, and part of all; s3 names both.
+# The WebDAV servers are opt-in as well, and part of all; webdav names both.
 WEBDAV_TARGETS="nextcloud apache"
-ALL_TARGETS="$DEFAULT_TARGETS gitlab $WEBDAV_TARGETS"
+ALL_TARGETS="$DEFAULT_TARGETS gitlab seaweedfs garage $WEBDAV_TARGETS"
 # github is opt-in too, and never part of all: it needs the developer's
 # tokens and the network.
-KNOWN_TARGETS="$ALL_TARGETS github"
+KNOWN_TARGETS="$ALL_TARGETS github s3"
 # The repository and tokens of the github target. Only key names are ever
 # checked or printed, never a value.
 GITHUB_ENV_FILE=${FLATPLAN_GITHUB_ENV:-$HOME/.config/flatplan/integration-github.env}
@@ -32,8 +34,10 @@ USERNAME=flat
 EMAIL=flat@example.invalid
 
 targets=""
-# The chosen targets that run in Docker: all but github.
+# The chosen git servers that run in Docker: all but github and the S3
+# servers, which s3_targets holds.
 docker_targets=""
+s3_targets=""
 keep=false
 fingerprint=""
 started=false
@@ -49,6 +53,7 @@ Targets: $KNOWN_TARGETS
          webdav: $WEBDAV_TARGETS
          all: $ALL_TARGETS
          none given: $DEFAULT_TARGETS
+         s3: seaweedfs garage
          github runs against github.com with the tokens in
          $GITHUB_ENV_FILE
          (FLATPLAN_GITHUB_ENV names another file). It runs only when named:
@@ -148,6 +153,7 @@ on_exit() {
     fi
     echo "Stop them: docker compose -p $PROJECT down -v" >&2
   fi
+  s3_failure_hint
 }
 
 parse_args() {
@@ -167,6 +173,10 @@ parse_args() {
       all)
         # shellcheck disable=SC2086 # the targets are fixed words
         add_targets $ALL_TARGETS
+        ;;
+      s3)
+        # shellcheck disable=SC2086 # the targets are fixed words
+        add_targets $S3_TARGETS
         ;;
       webdav)
         # shellcheck disable=SC2086 # the targets are fixed words
@@ -188,7 +198,11 @@ parse_args() {
   if [ -z "$targets" ]; then targets=$DEFAULT_TARGETS; fi
   local t
   for t in $targets; do
-    if [ "$t" != github ]; then docker_targets="${docker_targets:+$docker_targets }$t"; fi
+    if is_s3_target "$t"; then
+      s3_targets="${s3_targets:+$s3_targets }$t"
+    elif [ "$t" != github ]; then
+      docker_targets="${docker_targets:+$docker_targets }$t"
+    fi
   done
 }
 
@@ -213,14 +227,14 @@ has_target() {
 check_prerequisites() {
   local tool tools=flutter
   step="check the prerequisites"
-  if [ -n "$docker_targets" ]; then tools="docker openssl curl flutter"; fi
+  if [ -n "$docker_targets$s3_targets" ]; then tools="docker openssl curl flutter"; fi
   for tool in $tools; do
     if ! command -v "$tool" >/dev/null; then
       echo "run.sh: $tool is not on the PATH." >&2
       return 1
     fi
   done
-  if [ -n "$docker_targets" ] && ! docker compose version >/dev/null 2>&1; then
+  if [ -n "$docker_targets$s3_targets" ] && ! docker compose version >/dev/null 2>&1; then
     echo "run.sh: 'docker compose' is not available." >&2
     return 1
   fi
@@ -493,13 +507,14 @@ write_servers_json() {
 # Each variable is set, empty when its targets were not chosen, so one left
 # in the developer's shell cannot add tests to the run.
 run_tests() {
-  local servers="" github_env=""
+  local servers="" github_env="" s3_servers=""
   step="run the integration tests"
   target=""
   if [ -n "$docker_targets" ]; then servers=$SERVERS_JSON; fi
   if has_target github; then github_env=$GITHUB_ENV_FILE; fi
+  if [ -n "$s3_targets" ]; then s3_servers=$S3_SERVERS_JSON; fi
   (cd "$ROOT" && FLATPLAN_INTEGRATION_SERVERS="$servers" FLATPLAN_GITHUB_ENV="$github_env" \
-    flutter test --tags integration test/integration)
+    FLATPLAN_INTEGRATION_S3="$s3_servers" flutter test --tags integration test/integration)
 }
 
 print_kept_servers() {
@@ -542,10 +557,22 @@ main() {
     for t in $docker_targets; do provision "$t"; done
     write_servers_json
   fi
+  if [ -n "$s3_targets" ]; then
+    s3_make_certificate
+    s3_start_servers "$s3_targets"
+    for t in $s3_targets; do s3_provision "$t"; done
+    s3_write_servers_json "$s3_targets"
+  fi
   run_tests
   if [ -n "$docker_targets" ]; then
     if $keep; then print_kept_servers; else stop_servers; fi
   fi
+  if [ -n "$s3_targets" ]; then
+    if $keep; then s3_print_kept_servers "$s3_targets"; else s3_stop_servers; fi
+  fi
 }
+
+# shellcheck source=tool/integration/s3.sh
+. "$ROOT/tool/integration/s3.sh"
 
 main "$@"

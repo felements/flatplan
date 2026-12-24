@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-/// The server a problem came from. The names equal the vault kind ids, and
-/// a view picks its wording by [name].
-enum RemoteProvider { gitlab, gitea, github, webdav }
+/// The service a remote vault lives on, which a problem came from. The
+/// names equal the vault kind ids, and a view picks its wording by [name].
+enum RemoteProvider { gitlab, gitea, github, s3, webdav }
 
 /// Why a server could not be reached.
 enum UnreachableReason {
@@ -492,6 +492,247 @@ final class UnknownSyncProblem extends SyncProblem {
   };
 }
 
+// --- S3 ---------------------------------------------------------------------
+
+/// Why an S3 server refused the vault's access key.
+enum S3KeyRejection {
+  /// The server knows no key of that ID (`InvalidAccessKeyId`).
+  unknownKey,
+
+  /// The secret does not belong to the ID (`SignatureDoesNotMatch`).
+  signatureMismatch,
+}
+
+/// What a request refused with [S3AccessDenied] was trying to do.
+enum S3Operation { list, read, write, delete }
+
+/// The S3 server does not accept the vault's access key or its secret.
+final class S3KeyRejected extends SyncProblem implements RemoteNeedsAttention {
+  final S3KeyRejection reason;
+  final String accessKeyId;
+
+  const S3KeyRejected({required this.reason, required this.accessKeyId});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_key_rejected',
+    'reason': reason.name,
+    'access_key_id': accessKeyId,
+  };
+}
+
+/// The key is valid but may not do [operation] on [key] (an object key, or
+/// the folder's prefix for a listing) in [bucket].
+final class S3AccessDenied extends SyncProblem implements RemoteNeedsAttention {
+  final S3Operation operation;
+  final String bucket;
+  final String key;
+
+  /// The server's own message, if any.
+  final String? detail;
+
+  const S3AccessDenied({
+    required this.operation,
+    required this.bucket,
+    required this.key,
+    this.detail,
+  });
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_access_denied',
+    'operation': operation.name,
+    'bucket': bucket,
+    'key': key,
+    if (detail != null) 'detail': detail,
+  };
+}
+
+/// The vault's bucket does not exist (any more) on the server.
+final class S3BucketMissing extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+
+  const S3BucketMissing({required this.bucket});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_bucket_missing',
+    'bucket': bucket,
+  };
+}
+
+/// The bucket is in another region than the vault signs for, or the server
+/// redirected to another endpoint. [region] is the one the server named.
+final class S3WrongRegion extends SyncProblem implements RemoteNeedsAttention {
+  final String bucket;
+  final String? region;
+
+  const S3WrongRegion({required this.bucket, this.region});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_wrong_region',
+    'bucket': bucket,
+    if (region != null) 'region': region,
+  };
+}
+
+/// The server refused a request because this device's clock is too far
+/// off (`RequestTimeTooSkewed`): every signature carries the time.
+final class S3ClockSkewed extends SyncProblem implements RemoteNeedsAttention {
+  final String host;
+
+  const S3ClockSkewed({required this.host});
+
+  @override
+  Map<String, Object?> toJson() => {'kind': 's3_clock_skewed', 'host': host};
+}
+
+/// The server listed the folder only in part (a truncated page without a
+/// continuation token, a token seen before, or more pages than any vault
+/// has), so syncing it could delete files that exist.
+final class S3PartialListing extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String folder;
+
+  const S3PartialListing({required this.bucket, required this.folder});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_partial_listing',
+    'bucket': bucket,
+    'folder': folder,
+  };
+}
+
+/// What happened to an S3 vault folder's `.flatplan-vault` marker.
+enum S3FolderChange {
+  /// The marker is gone: the folder was emptied, deleted or recreated, or
+  /// the key now sees another bucket.
+  markerMissing,
+
+  /// The marker holds another vault's id.
+  markerReplaced,
+}
+
+/// The vault's folder is no longer the one the vault was created on, so
+/// syncing it could empty the mirror.
+final class S3FolderChanged extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String folder;
+  final S3FolderChange change;
+
+  const S3FolderChanged({
+    required this.bucket,
+    required this.folder,
+    required this.change,
+  });
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_folder_changed',
+    'bucket': bucket,
+    'folder': folder,
+    'change': change.name,
+  };
+}
+
+/// An object in the vault folder is larger than any file FlatPlan writes.
+final class S3ObjectTooLarge extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String key;
+
+  /// In bytes.
+  final int size;
+
+  const S3ObjectTooLarge({
+    required this.bucket,
+    required this.key,
+    required this.size,
+  });
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_object_too_large',
+    'bucket': bucket,
+    'key': key,
+    'size': size,
+  };
+}
+
+/// An object in the vault folder is not UTF-8 text.
+final class S3ObjectNotText extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String key;
+
+  const S3ObjectNotText({required this.bucket, required this.key});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_object_not_text',
+    'bucket': bucket,
+    'key': key,
+  };
+}
+
+/// What made an S3 answer unusable, beyond an answer that is not XML at
+/// all (that one is a [RemoteUnexpectedAnswer] carrying the parser's own
+/// message).
+enum S3AnswerFault {
+  /// The answer to a listing is another document; [S3UnexpectedAnswer.value]
+  /// is its root element's name (`ListAllMyBucketsResult`, `html`, …).
+  notAListing,
+
+  /// The listing names another bucket, given as the value.
+  otherBucket,
+
+  /// The listing is for another prefix, given as the value (empty when it
+  /// names none).
+  otherPrefix,
+
+  /// The listing does not say whether more pages follow.
+  noTruncationFlag,
+
+  /// A listed object has no key, ETag or size.
+  entryIncomplete,
+
+  /// A listed subfolder has no prefix.
+  subfolderIncomplete,
+
+  /// The listing holds a key outside the folder, given as the value.
+  keyOutsideFolder,
+
+  /// The connect probe's own object, a fresh random name, already existed:
+  /// the server answers every `If-None-Match` as if the object were there.
+  probeObjectExists,
+}
+
+/// The S3 server answered something FlatPlan cannot take for what it asked;
+/// reading it anyway could make a folder look empty. Like
+/// [RemoteUnexpectedAnswer] it is not [RemoteNeedsAttention]: a captive
+/// portal's page answers the same way and goes away on its own.
+final class S3UnexpectedAnswer extends SyncProblem {
+  final S3AnswerFault fault;
+
+  /// The server's own name, prefix or key the fault is about, where it has
+  /// one.
+  final String? value;
+
+  const S3UnexpectedAnswer({required this.fault, this.value});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_unexpected_answer',
+    'fault': fault.name,
+    if (value != null) 'value': value,
+  };
+}
+
 // --- Reading the stored form ------------------------------------------------
 
 SyncProblem? _fromMap(Map json) {
@@ -592,6 +833,54 @@ SyncProblem? _fromMap(Map json) {
       return const WebDavStorageFull();
     case 'unknown':
       return UnknownSyncProblem(detail: _optString(json, 'detail'));
+    case 's3_key_rejected':
+      return S3KeyRejected(
+        reason: _enum(json, 'reason', S3KeyRejection.values),
+        accessKeyId: _string(json, 'access_key_id'),
+      );
+    case 's3_access_denied':
+      return S3AccessDenied(
+        operation: _enum(json, 'operation', S3Operation.values),
+        bucket: _string(json, 'bucket'),
+        key: _string(json, 'key'),
+        detail: _optString(json, 'detail'),
+      );
+    case 's3_bucket_missing':
+      return S3BucketMissing(bucket: _string(json, 'bucket'));
+    case 's3_wrong_region':
+      return S3WrongRegion(
+        bucket: _string(json, 'bucket'),
+        region: _optString(json, 'region'),
+      );
+    case 's3_clock_skewed':
+      return S3ClockSkewed(host: _string(json, 'host'));
+    case 's3_partial_listing':
+      return S3PartialListing(
+        bucket: _string(json, 'bucket'),
+        folder: _string(json, 'folder'),
+      );
+    case 's3_folder_changed':
+      return S3FolderChanged(
+        bucket: _string(json, 'bucket'),
+        folder: _string(json, 'folder'),
+        change: _enum(json, 'change', S3FolderChange.values),
+      );
+    case 's3_object_too_large':
+      return S3ObjectTooLarge(
+        bucket: _string(json, 'bucket'),
+        key: _string(json, 'key'),
+        size: _int(json, 'size'),
+      );
+    case 's3_object_not_text':
+      return S3ObjectNotText(
+        bucket: _string(json, 'bucket'),
+        key: _string(json, 'key'),
+      );
+    case 's3_unexpected_answer':
+      return S3UnexpectedAnswer(
+        fault: _enum(json, 'fault', S3AnswerFault.values),
+        value: _optString(json, 'value'),
+      );
   }
   return null;
 }

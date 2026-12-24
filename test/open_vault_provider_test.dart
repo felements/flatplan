@@ -20,6 +20,7 @@ import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/github/github_provider.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
+import 'package:flatplan/src/sync/s3/s3_provider.dart';
 import 'package:flatplan/src/sync/webdav/webdav_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -149,6 +150,14 @@ void main() {
 
     expect(registry.supports('github'), isTrue);
     expect(registry.factoryFor('github'), same(gitHubStoreFactory));
+  });
+
+  test('registry opens S3 vaults', () {
+    container = ProviderContainer();
+    final registry = container.read(remoteStoreRegistryProvider);
+
+    expect(registry.supports('s3'), isTrue);
+    expect(registry.factoryFor('s3'), same(s3StoreFactory));
   });
 
   test('registry opens WebDAV vaults', () {
