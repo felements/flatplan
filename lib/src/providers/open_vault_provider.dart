@@ -32,6 +32,15 @@ void attachRepository(OpenVault open, PeriodRepository repository) =>
 /// The repository [attachRepository] recorded for [open], if any.
 PeriodRepository? repositoryOf(OpenVault open) => _repositories[open];
 
+/// Closes [repository], the one working on [open], and completes when it no
+/// longer writes into the vault. For a remote vault that includes a call
+/// that outlasted the flush timeout: its mirror is on the app's own disk,
+/// and a late write there would mark a journal no engine reads any more. A
+/// folder the user picked has no journal, and a call into a share that went
+/// away may never return, so there it is the flush timeout.
+Future<void> closeRepository(OpenVault open, PeriodRepository repository) =>
+    open.isRemote ? repository.whenQuiet() : repository.dispose();
+
 /// Remote kinds this build can open.
 @Riverpod(keepAlive: true)
 RemoteStoreRegistry remoteStoreRegistry(Ref ref) {
@@ -88,16 +97,18 @@ Future<OpenVault> openVault(Ref ref) async {
     live = false;
     final vaultOpened = opened;
     if (vaultOpened == null) return;
-    // Here as well as in the repository's own onDispose, which Riverpod runs
-    // only when it refreshes the repository, after this provider's next
-    // build has started: the hold must be in place before that build asks
-    // [RetiringSchedulers.whenIdle], whatever the order of the refresh.
+    // The repository is closed here, before Riverpod gets to its own
+    // onDispose: the scheduler's farewell push waits for its last save, so
+    // an edit still waiting for its debounce goes out with it.
     final repository = repositoryOf(vaultOpened);
-    if (repository != null) {
-      retiring.hold(vaultOpened.vault.id, repository.dispose());
-    }
+    final closing = repository == null
+        ? null
+        : closeRepository(vaultOpened, repository);
+    if (closing != null) retiring.hold(vaultOpened.vault.id, closing);
     final scheduler = vaultOpened.scheduler;
-    if (scheduler != null) retiring.retire(vaultOpened.vault.id, scheduler);
+    if (scheduler != null) {
+      retiring.retire(vaultOpened.vault.id, scheduler, after: closing);
+    }
   });
 
   final registry = await ref.watch(vaultsProvider.future);

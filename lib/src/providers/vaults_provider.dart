@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'dart:io';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
@@ -8,6 +9,7 @@ import '../../l10n/delegates.dart';
 import '../models/models.dart';
 import '../storage/secure_vault_secrets.dart';
 import '../storage/vault_registry_service.dart';
+import '../storage/vault_resolver.dart';
 import '../storage/vault_secrets.dart';
 import 'app_paths_provider.dart';
 import 'locale_setting_provider.dart';
@@ -34,6 +36,10 @@ class LastVaultNotRemovable implements Exception {
   @override
   String toString() => '$runtimeType()';
 }
+
+/// How long removing the open vault waits for its waiting edits to be
+/// saved before the farewell push, as a switch waits for its flush.
+const _removalFlushLimit = Duration(seconds: 2);
 
 /// The vault registry: every known vault and which one is selected.
 @Riverpod(keepAlive: true)
@@ -116,14 +122,21 @@ class Vaults extends _$Vaults {
     // Through the container, not `ref`: openVaultProvider watches this
     // provider, and `ref.read` would report that as a circular dependency.
     // `exists` keeps removal from opening a vault that was never opened.
+    OpenVault? mine;
     if (ref.container.read(openVaultProvider.exists)) {
       final open = ref.container.read(openVaultProvider).value;
-      final mine = open?.vault.id == id ? open : null;
+      mine = open?.vault.id == id ? open : null;
       // Edits not on disk yet go into the folder first, so the farewell
-      // push carries them, and nothing writes into the private area once
-      // it is deleted below.
+      // push carries them. Saved, not closed: the vault stays open, and its
+      // screens keep reading it, until the registry no longer holds it.
       final repository = mine == null ? null : repositoryOf(mine);
-      if (repository != null) await repository.dispose();
+      if (repository != null) {
+        try {
+          await repository.flushPending().timeout(_removalFlushLimit);
+        } catch (e) {
+          log('Saving before removal failed: $e', name: 'flatplan.vaults');
+        }
+      }
       final scheduler = mine?.scheduler;
       if (scheduler != null) {
         await scheduler.flushBeforeSwitch();
@@ -146,6 +159,13 @@ class Vaults extends _$Vaults {
     await _save(
       registry.copyWith(vaults: remaining, lastSelectedVaultId: selectedId),
     );
+    // The vault is closed now: its repository's last save (an edit made
+    // during the push) lands before the private area it writes into goes.
+    final repository = mine == null ? null : repositoryOf(mine);
+    if (mine != null && repository != null) {
+      await closeRepository(mine, repository);
+    }
+    await ref.read(retiringSchedulersProvider).whenIdle(id);
 
     // Only a remote vault's private area may be deleted: it is a mirror of
     // the remote, which is the source of truth. A local vault created

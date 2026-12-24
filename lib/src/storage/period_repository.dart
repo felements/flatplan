@@ -472,6 +472,28 @@ class PeriodRepository {
 
   Future<void>? _disposal;
 
+  /// [dispose], then waits for the vault call still running at its end, one
+  /// that outlasted the flush timeout: once this completes, nothing of this
+  /// repository writes into the vault any more. Such a call may never
+  /// return, so this is only for a vault on the app's own disk (a remote
+  /// vault's mirror), never for a folder the user picked.
+  Future<void> whenQuiet() async {
+    await dispose();
+    await _tail;
+  }
+
+  /// Runs [task] on the repository's queue, after every save queued before
+  /// it and before any queued after, over the vault: for the files the
+  /// repository does not own, such as `current_stats.md`, so that their
+  /// writes never overlap a save and end with the repository. Throws once
+  /// the repository is closing.
+  Future<T> runQueued<T>(Future<T> Function(VaultWorkspace workspace) task) {
+    if (_closing) {
+      return Future.error(StateError('PeriodRepository closing'));
+    }
+    return _serial(() => task(_io));
+  }
+
   /// Set when [dispose] starts; [_disposed] once its last save is over.
   bool _closing = false;
 
@@ -765,7 +787,9 @@ class PeriodRepository {
     final failedIds = <String>{};
     final failedWith = <String, (Object, StackTrace)>{};
     var unsavedChanged = false;
-    while (true) {
+    // A drain that outlasted the close stops after the call it was in: what
+    // still waits was kept for the next repository of the vault.
+    while (!_disposed) {
       _Waiting? next;
       for (final list in _waiting.values) {
         for (final entry in list) {

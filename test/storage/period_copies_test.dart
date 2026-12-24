@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,31 +76,37 @@ void main() {
     },
   );
 
-  for (final (kind, marker) in [
-    ('S3', '.flatplan-vault'),
-    ('WebDAV', '.flatplan-vault-3f9a0c41d2b7e855'),
+  for (final (what, name) in [
+    ('an S3 vault marker', '.flatplan-vault'),
+    ('a WebDAV vault marker', '.flatplan-vault-3f9a0c41d2b7e855'),
+    ('a WebDAV write probe', '.flatplan-check-3f9a0c41d2b7e855-a'),
+    ('a WebDAV write probe', '.flatplan-check-3f9a0c41d2b7e855-b'),
+    ('an S3 write probe', '.flatplan-probe-0123456789abcdef'),
   ]) {
-    test(
-      'a $kind vault marker is neither a period, a copy nor a change',
-      () async {
-        // Remote vaults keep a marker in their folder; a local folder synced
-        // from one may carry it too.
-        final repo = repositoryOver(ws);
-        await repo.loadAll();
-        expect(await repo.changedFiles(), isEmpty);
-        ws.files[marker] = 'flatplan-vault 1';
+    test('$what ($name) is neither a period, a copy nor a change', () async {
+      // Remote vaults keep these in their folder; a local folder synced
+      // from one may carry them too.
+      final repo = repositoryOver(ws);
+      await repo.loadAll();
+      expect(await repo.changedFiles(), isEmpty);
+      ws.files[name] = 'flatplan-vault 1';
 
-        final result = await repo.loadAll();
+      final result = await repo.loadAll();
 
-        expect(result.periods.map((p) => p.id), ['p1']);
-        expect(result.copies, isEmpty);
-        expect(result.failures, isEmpty);
-        expect(await repo.changedFiles(), isEmpty);
-        expect(DirectoryWorkspace.isTemporaryName(marker), isFalse);
-        expect(DirectoryWorkspace.targetOfTemporary(marker), isNull);
-        expect(ws.targetOfInterruptedWrite(marker), isNull);
-      },
-    );
+      expect(result.periods.map((p) => p.id), ['p1']);
+      expect(result.copies, isEmpty);
+      expect(result.failures, isEmpty);
+      expect(await repo.changedFiles(), isEmpty);
+      expect(DirectoryWorkspace.isTemporaryName(name), isFalse);
+      expect(DirectoryWorkspace.targetOfTemporary(name), isNull);
+      // The rule a real folder applies to a write a crash cut short.
+      final folder = Directory.systemTemp.createTempSync('flatplan_marker_');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      expect(
+        DirectoryWorkspace(folder.path).targetOfInterruptedWrite(name),
+        isNull,
+      );
+    });
   }
 
   test('a copy is located with the separator of the vault path', () async {

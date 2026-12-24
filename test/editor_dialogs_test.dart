@@ -224,7 +224,7 @@ void main() {
     testWidgets('amounts left as shown keep a limit set elsewhere meanwhile', (
       tester,
     ) async {
-      // Stored with more decimals than the field shows (it shows eight):
+      // Stored with more decimals than the field shows (it shows six):
       // read back from the field they would come out rounded and count as
       // changed.
       final food = Category(

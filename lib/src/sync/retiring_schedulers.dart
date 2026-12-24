@@ -16,10 +16,12 @@ class RetiringSchedulers {
 
   /// [scheduler] has left the open vault [vaultId]: pushes what is pending
   /// (best effort, as before a switch), disposes it, and keeps it until it
-  /// is idle.
-  void retire(String vaultId, SyncScheduler scheduler) {
+  /// is idle. The push waits for [after] first: the period repository's last
+  /// save, so that an edit still waiting for its debounce goes out too.
+  void retire(String vaultId, SyncScheduler scheduler, {Future<void>? after}) {
     final done = () async {
       try {
+        if (after != null) await after.then<void>((_) {}, onError: (Object _) {});
         await scheduler.flushBeforeSwitch();
       } finally {
         scheduler.dispose();

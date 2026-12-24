@@ -29,7 +29,7 @@ authoritative. The differences:
 | — | `fix: show an edit not saved yet on every screen` | Found in the running app: a failed save re-reads the period providers; the sidebar keeps its list during a reload. |
 | 10 | `docs: describe the synced folder vault` | — |
 | — | `fix: keep edits in their vault and beside an unreadable period file`, `fix: watch a returned folder, let go of watches, and settle late edits`, `fix: keep vault writes tidy and let the workspace say what may vanish`, `fix: finish noting saved edits on flush, and say what a closing vault met`, `fix: time each vault call for "not responding", and await new periods`, `test: cover the monitor wiring, kept edits on screen and reload edits`, and the docs commit after them | The whole-branch review's sixteen findings (spec, "Branch review"). `VaultWorkspace` gained `mayVanish` and `targetOfInterruptedWrite`; `PeriodSaved` gained `adopted`; `saveNoticeProvider` is kept alive and follows every repository; `PeriodRepository.slowTask` times one call, not a task. |
-| — | merge of `main` at `1793eb5` | S3 and WebDAV vaults: the closing repository's last save is held in `RetiringSchedulers`, removal saves waiting edits before its last push, untouched amounts keep the stored value; see the spec's "Merged with main". |
+| — | merge of `main` at `1793eb5` | S3 and WebDAV vaults: the closing repository's last save is held in `RetiringSchedulers` and the farewell push waits for it, removal saves waiting edits before its last push, `current_stats.md` goes through the repository's queue, untouched amounts keep the stored value; see the spec's "Merged with main" and its merge review. |
 
 ## Global Constraints
 

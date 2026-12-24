@@ -57,6 +57,8 @@ Future<PeriodRepository> periodRepository(Ref ref) async {
   }
   final repo = PeriodRepository(workspace: workspace, notes: open.notes);
   attachRepository(open, repo);
-  ref.onDispose(() => retiring.hold(open.vault.id, repo.dispose()));
+  ref.onDispose(
+    () => retiring.hold(open.vault.id, closeRepository(open, repo)),
+  );
   return repo;
 }

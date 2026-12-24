@@ -30,12 +30,15 @@ Future<void> currentPeriodStatsSync(Ref ref) async {
   var superseded = false;
   ref.onDispose(() => superseded = true);
   final repo = await ref.watch(periodRepositoryProvider.future);
-  final writer = PeriodStatsWriter(workspace: repo.workspace);
+  // On the repository's queue: a stats write never overlaps a save and ends
+  // with the repository, before the vault is opened again.
+  Future<void> withWriter(Future<void> Function(PeriodStatsWriter) task) => repo
+      .runQueued((workspace) => task(PeriodStatsWriter(workspace: workspace)));
 
   final enabled = await ref.watch(aiStatsSettingsProvider.future);
   if (!enabled) {
     try {
-      await writer.deleteStatsFile();
+      await withWriter((writer) => writer.deleteStatsFile());
     } catch (_) {}
     return;
   }
@@ -62,6 +65,6 @@ Future<void> currentPeriodStatsSync(Ref ref) async {
   );
   if (superseded) return;
   try {
-    await writer.writeStatsFile(markdown);
+    await withWriter((writer) => writer.writeStatsFile(markdown));
   } catch (_) {}
 }

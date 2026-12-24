@@ -74,4 +74,4 @@ final class PeriodRepositoryProvider
   }
 }
 
-String _$periodRepositoryHash() => r'3efb8432f75ce00a2448ea8baeb4cab6d542b7f7';
+String _$periodRepositoryHash() => r'ddb88e60f9956360456529247c7ef3101e82f32a';

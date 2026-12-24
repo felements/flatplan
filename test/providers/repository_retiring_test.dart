@@ -83,12 +83,14 @@ class _CountingResolver extends VaultResolver {
 }
 
 void main() {
-  test("opening the vault again waits for the closing repository's last "
-      'save', () async {
+  /// Opens [vault], leaves an edit on the debounce with the vault's writes
+  /// held, opens the vault again, and releases the writes after [holdFor].
+  /// Returns how many openings had started when the writes were released.
+  Future<int> reopenWhileSaving(Vault vault, Duration holdFor) async {
     final workspace = _HeldWorkspace();
     final resolver = _CountingResolver(workspace);
     final vaults = FakeVaults(
-      VaultRegistry(vaults: [_vault], lastSelectedVaultId: _vault.id),
+      VaultRegistry(vaults: [vault], lastSelectedVaultId: vault.id),
     );
     final container = ProviderContainer(
       overrides: [
@@ -109,18 +111,10 @@ void main() {
     // A registry change opens the same vault again. The vault is read
     // first, as a view watching it does, before anything reads the
     // repository again.
-    await vaults.updateVault(_vault.copyWith(name: 'Home again'));
+    await vaults.updateVault(vault.copyWith(name: 'Home again'));
     final opening = container.read(openVaultProvider.future);
-    var reopenedDone = false;
-    unawaited(opening.then((_) => reopenedDone = true));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-
-    expect(
-      resolver.opens,
-      1,
-      reason: 'the vault opened again while its last save was still running',
-    );
-    expect(reopenedDone, isFalse);
+    await Future<void>.delayed(holdFor);
+    final opensBefore = resolver.opens;
 
     workspace.gate.complete();
     await opening;
@@ -132,5 +126,39 @@ void main() {
       'CZK',
       reason: 'the closing repository saved the waiting edit',
     );
+    return opensBefore;
+  }
+
+  test("opening the vault again waits for the closing repository's last "
+      'save', () async {
+    expect(
+      await reopenWhileSaving(_vault, const Duration(milliseconds: 100)),
+      1,
+      reason: 'the vault opened again while its last save was still running',
+    );
+  });
+
+  test("a remote vault opens again only once the closing repository's last "
+      'write has returned, past the flush timeout', () async {
+    final remote = Vault(
+      id: 'r',
+      name: 'Remote',
+      location: const VaultLocation.remote(kind: 'memory'),
+      createdAt: DateTime.utc(2026, 1, 1),
+    );
+    expect(
+      await reopenWhileSaving(remote, const Duration(milliseconds: 2600)),
+      1,
+      reason: 'a late write would mark a journal no engine reads any more',
+    );
+  });
+
+  test('a folder the user picked opens again after the flush timeout, even '
+      'with a write still hanging', () async {
+    final opening = reopenWhileSaving(
+      _vault,
+      const Duration(milliseconds: 2600),
+    );
+    expect(await opening, 2, reason: 'a share that went away blocked it');
   });
 }

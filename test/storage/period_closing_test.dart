@@ -203,6 +203,74 @@ void main() {
       share.hold = null;
     },
   );
+
+  test('a save that outlasted the close writes no further edit, and '
+      'whenQuiet waits for its call', () async {
+    await repositoryOver(
+      share,
+    ).savePeriod(december(id: 'p2', name: 'Spare', categories: [food()]));
+    final old = make();
+    final loaded = {for (final p in await old.loadAllPeriods()) p.id: p};
+    unawaited(old.saveLater(withExpense(loaded['p1']!, 'x')));
+    unawaited(old.saveLater(withExpense(loaded['p2']!, 'y')));
+    share.hold = Completer<void>();
+
+    await old.dispose(flushTimeout: const Duration(milliseconds: 20));
+    var quiet = false;
+    unawaited(old.whenQuiet().then((_) => quiet = true));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(quiet, isFalse, reason: 'a save of the old repository still runs');
+
+    share.hold!.complete();
+    share.hold = null;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(quiet, isTrue);
+    // The call in flight at the close lands; the other edit is not
+    // written by the old repository, but kept for the next one.
+    final onDisk = await periodsOnDisk(share);
+    final landed = {
+      if (expenseIds(
+        onDisk.values.firstWhere((p) => p.id == 'p1'),
+      ).contains('x'))
+        'p1',
+      if (expenseIds(
+        onDisk.values.firstWhere((p) => p.id == 'p2'),
+      ).contains('y'))
+        'p2',
+    };
+    expect(landed, hasLength(1));
+    final kept = (await notes.unsavedEdits()).values.map((e) => e.period.id);
+    expect(kept, contains(isNot(landed.single)));
+  });
+
+  test('a task queued on a closing repository is refused', () async {
+    final old = make();
+    await old.loadAllPeriods();
+    final closing = old.dispose();
+    await expectLater(
+      old.runQueued((workspace) => workspace.writeString('x.md', 'x')),
+      throwsStateError,
+    );
+    await closing;
+    expect(files.containsKey('x.md'), isFalse);
+  });
+
+  test('a queued task runs after the saves queued before it', () async {
+    final repo = make();
+    final loaded = (await repo.loadAllPeriods()).single;
+    share.hold = Completer<void>();
+    final saving = repo.savePeriod(withExpense(loaded, 'x'));
+    var ran = false;
+    final task = repo.runQueued((_) async => ran = true);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(ran, isFalse);
+    share.hold!.complete();
+    share.hold = null;
+    await saving;
+    await task;
+    expect(ran, isTrue);
+    await repo.dispose();
+  });
 }
 
 /// Deletes a moment late, as a slow disk does.
