@@ -14,6 +14,8 @@ The Application does not require an active internet connection to function. It d
 
 A GitLab vault sends your period files to the GitLab server you configured, a Gitea / Forgejo vault sends them to the Gitea or Forgejo server you configured, and a GitHub vault sends them only to the repository you picked on github.com, and nowhere else. The access token you enter is stored in your operating system's keychain or keystore, never in a plain file, and is sent only to that server. FlatPlan makes no request to any server until you create a remote vault.
 
+An S3 vault sends your period files only to the endpoint and bucket you configured. The secret access key is stored in your operating system's keychain or keystore and is sent to no one: it only signs the requests, which carry the access key ID. The access key ID, the endpoint, the bucket and the folder are kept in FlatPlan's own vault list on your device. To recognise its folder, FlatPlan keeps a small `.flatplan-vault` object in it holding a random id and nothing else. While you set up the vault it writes and deletes a test object (`.flatplan-probe-…`) there, to check that the key may write.
+
 ## 4. Third-Party Services
 The Application does not use any third-party services, trackers, or advertising frameworks that could collect user information.
 
