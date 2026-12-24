@@ -24,31 +24,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Runs third-party build code, so it gets no Store secrets.
+  build:
     runs-on: windows-latest
-    environment: ms-store
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     defaults:
       run:
         shell: bash
     steps:
-      - name: Check the Store secrets
-        if: inputs.action != 'package'
-        env:
-          TENANT_ID: ${{ secrets.TENANT_ID }}
-          CLIENT_ID: ${{ secrets.CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
-          SELLER_ID: ${{ secrets.SELLER_ID }}
-          APP_ID: ${{ secrets.APP_ID }}
-        run: |
-          missing=""
-          for name in TENANT_ID CLIENT_ID CLIENT_SECRET SELLER_ID APP_ID; do
-            [ -n "${!name}" ] || missing="$missing $name"
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Secrets not set:$missing. See docs/RELEASE_PIPELINE.md."
-            exit 1
-          fi
-
       - name: Find the release
         id: release
         env:
@@ -68,7 +52,7 @@ jobs:
           ref: refs/tags/${{ steps.release.outputs.tag }}
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: 'stable'
           cache: true
@@ -98,12 +82,44 @@ jobs:
           path: store/*.msix
           if-no-files-found: error
 
+  publish:
+    if: inputs.action != 'package' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: windows-latest
+    environment: ms-store
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the Store secrets
+        env:
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          APP_ID: ${{ secrets.APP_ID }}
+        run: |
+          missing=""
+          for name in TENANT_ID CLIENT_ID CLIENT_SECRET SELLER_ID APP_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets not set:$missing. See docs/RELEASE_PIPELINE.md."
+            exit 1
+          fi
+
+      - name: Download the Store MSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: flatplan-store-msix
+          path: store
+
       - name: Set up the Microsoft Store CLI
-        if: inputs.action != 'package'
-        uses: microsoft/microsoft-store-apppublisher@v1.4
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: 'v0.4.5'
 
       - name: Sign in to Partner Center
-        if: inputs.action != 'package'
         env:
           TENANT_ID: ${{ secrets.TENANT_ID }}
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
@@ -114,10 +130,9 @@ jobs:
             --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
 
       - name: Send the MSIX to the Store
-        if: inputs.action != 'package'
         env:
           APP_ID: ${{ secrets.APP_ID }}
           DRAFT: ${{ inputs.action == 'draft' && 'yes' || '' }}
         run: |
-          msstore publish "store/flatplan-store-${{ steps.release.outputs.version }}.msix" \
+          msstore publish "store/flatplan-store-${{ needs.build.outputs.version }}.msix" \
             --appId "$APP_ID" ${DRAFT:+--noCommit}

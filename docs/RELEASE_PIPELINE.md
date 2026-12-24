@@ -59,6 +59,9 @@ chosen release (the latest by default) for the Store and then does what
 - **`draft` and `submit` replace a pending draft.** The CLI deletes it and
   starts from the last published submission, so listing changes waiting in
   that draft are lost.
+- **The build never sees the Store secrets.** They are read only by the
+  `publish` job, which runs nothing but Microsoft's CLI. The actions of others
+  and the CLI are pinned; raise the versions by hand.
 - **It is a workflow of its own** because the Store takes one submission at a
   time and certifies it for hours or days, while every merge makes a release.
   An approval inside the Release run would also hold back the releases after
@@ -69,10 +72,11 @@ chosen release (the latest by default) for the Store and then does what
 
 ## One-time repository setup
 
-### 1. Repository secrets
+### 1. Secrets
 
 Settings → Secrets and variables → Actions → **Secrets** → "New repository
-secret":
+secret". The five Store secrets go into the `ms-store` environment instead
+(section 3):
 
 | Secret | Used by | Where to get it |
 | --- | --- | --- |
@@ -97,10 +101,16 @@ Same page → **Variables**:
 
 ### 3. `ms-store` environment
 
-Settings → Environments → `ms-store`. The Store workflow runs in it, so the
-five Store secrets can live here instead of in the repository secrets; then no
-other workflow can read them. **Required reviewers** are optional: they add an
-approval click to every run.
+Settings → Environments → `ms-store`. The `publish` job of the Store workflow
+runs in it.
+
+- **Deployment branches: `main` only** (Deployment branches and tags →
+  Selected branches and tags → add `main`). Without this, a workflow edited on
+  any branch could read the secrets.
+- **Keep the five Store secrets here**, not in the repository secrets: then no
+  other job or workflow can read them.
+- **Required reviewers** are optional: they add an approval click to every
+  `draft` and `submit`.
 
 ### 4. Branch protection (recommended)
 
@@ -124,7 +134,7 @@ workflow before merging.
 | Symptom | Cause / fix |
 | --- | --- |
 | Notes are a plain commit list | `ANTHROPIC_API_KEY` missing/invalid, API error, or `RELEASE_NOTES_ENABLED=false`. Never blocks the release. |
-| Publish to Microsoft Store: "Secrets not set" | The named secrets are missing from the repository and from the `ms-store` environment. |
+| Publish to Microsoft Store: "Secrets not set" | The named secrets are missing from the repository and from the `ms-store` environment. Set them and re-run the failed job; the package is already built. |
 | Publish to Microsoft Store: "This seems to be your first submission" | The app is not live in the Store yet. Publish it by hand first. |
 | Publish to Microsoft Store fails while another submission is in certification | Run it again after that submission clears. |
 | `build-macos` is cancelled with "The job was not acquired by Runner" and `release` is skipped | GitHub had no free macOS runner for about 15 minutes. Re-run the failed jobs (Actions → run → re-run failed jobs). |
