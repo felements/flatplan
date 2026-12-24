@@ -125,6 +125,19 @@ void main() {
     });
   });
 
+  test('the workspace says which folder may vanish', () async {
+    expect(DirectoryWorkspace(folder, createFolder: false).mayVanish, isTrue);
+    expect(DirectoryWorkspace(folder).mayVanish, isFalse);
+
+    final ws = MemoryWorkspace(mayVanish: true);
+    final repo = PeriodRepository(workspace: ws);
+    await repo.savePeriod(december());
+    await repo.loadAll();
+    ws.files.clear();
+
+    await expectLater(repo.loadAll(), throwsA(isA<VaultFolderEmptied>()));
+  });
+
   test('a missing user-picked folder is reported, never created', () async {
     final repo = picked();
     final loaded = (await repo.loadAllPeriods()).single;

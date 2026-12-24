@@ -288,7 +288,9 @@ class PeriodRepository {
 
   /// True for a folder the user picked, which can vanish or be unmounted.
   /// Then a listing with none of the period files this repository has seen
-  /// means the folder is unavailable, never that the vault is empty.
+  /// means the folder is unavailable, never that the vault is empty. The
+  /// workspace says so ([VaultWorkspace.mayVanish]) unless a test overrides
+  /// it.
   final bool folderMayVanish;
 
   /// What the app remembers about this vault between sessions: edits that
@@ -320,13 +322,14 @@ class PeriodRepository {
   PeriodRepository({
     required this.workspace,
     ConflictPolicy? policy,
-    this.folderMayVanish = false,
+    bool? folderMayVanish,
     this.notes,
     Duration Function(int failures)? retryDelay,
     this.slowTask = const Duration(seconds: 5),
     this.rereadDelay = const Duration(milliseconds: 200),
     this.maxDebounce = const Duration(seconds: 5),
   }) : policy = policy ?? periodConflictPolicy,
+       folderMayVanish = folderMayVanish ?? workspace.mayVanish,
        retryDelay = retryDelay ?? defaultRetryDelay;
 
   String get _location => workspace.displayPath;
@@ -1020,7 +1023,7 @@ class PeriodRepository {
       }
     }
     for (final temp in temps) {
-      final target = DirectoryWorkspace.targetOfTemporary(temp);
+      final target = workspace.targetOfInterruptedWrite(temp);
       if (target == null || !_isPeriodFile(target)) continue;
       try {
         final content = await workspace.readString(temp);

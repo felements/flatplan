@@ -51,11 +51,7 @@ Future<PeriodRepository> periodRepository(Ref ref) async {
   if (workspace == null) {
     throw VaultUnavailable(open.accessError ?? const VaultOpenFailed());
   }
-  final repo = PeriodRepository(
-    workspace: workspace,
-    folderMayVanish: workspace is DirectoryWorkspace && !workspace.createFolder,
-    notes: open.notes,
-  );
+  final repo = PeriodRepository(workspace: workspace, notes: open.notes);
   ref.onDispose(() => unawaited(repo.dispose()));
   return repo;
 }

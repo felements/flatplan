@@ -16,6 +16,15 @@ const _cap = Duration(milliseconds: 120);
 Future<void> _wait([Duration d = const Duration(milliseconds: 80)]) =>
     Future<void>.delayed(d);
 
+/// Waits until [done] holds, for at most a few seconds: on a busy machine a
+/// real folder's check can take longer than its timer.
+Future<void> _until(bool Function() done) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (!done() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
 void main() {
   group('over a memory vault', () {
     late MemoryWorkspace ws;
@@ -106,7 +115,7 @@ void main() {
       expect(watching.folderGone, isTrue);
 
       ws.files.addAll(saved);
-      await _wait(const Duration(milliseconds: 150));
+      await _until(() => !watching.folderGone && subscriptions == 2);
 
       expect(watching.folderGone, isFalse);
       expect(subscriptions, 2);
@@ -175,7 +184,7 @@ void main() {
       await File('$folder/2026-12-december.yaml').writeAsString(
         encodePeriodYaml(december().copyWith(baseCurrency: 'CZK').toJson()),
       );
-      await _wait(const Duration(milliseconds: 500));
+      await _until(() => changes.isNotEmpty);
 
       expect(changes.expand((c) => c), contains('2026-12-december.yaml'));
     });
@@ -183,13 +192,13 @@ void main() {
     test('says once that the folder is gone, and when it is back', () async {
       final moved = '${root.path}/elsewhere';
       await Directory(folder).rename(moved);
-      await _wait(const Duration(milliseconds: 400));
+      await _until(() => monitor.folderGone);
 
       expect(gone, 1);
       expect(monitor.folderGone, isTrue);
 
       await Directory(moved).rename(folder);
-      await _wait(const Duration(milliseconds: 400));
+      await _until(() => !monitor.folderGone && changes.isNotEmpty);
 
       expect(gone, 1);
       expect(monitor.folderGone, isFalse);
@@ -209,7 +218,7 @@ void main() {
       await Directory(folder).rename(moved);
       monitor.noteFolderGone();
       await Directory(moved).rename(folder);
-      await _wait(const Duration(milliseconds: 300));
+      await _until(() => !monitor.folderGone && changes.isNotEmpty);
 
       expect(gone, 0);
       expect(monitor.folderGone, isFalse);

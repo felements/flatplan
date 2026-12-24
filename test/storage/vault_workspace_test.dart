@@ -22,6 +22,18 @@ class _RecordingListener implements WorkspaceChangeListener {
   }
 }
 
+/// Fails every notification, as a sync journal that cannot be saved does;
+/// first runs [before], if set.
+class _FailingListener implements WorkspaceChangeListener {
+  void Function(String name)? before;
+
+  @override
+  Future<void> onChanged(String name) async {
+    before?.call(name);
+    throw const FileSystemException('Journal could not be saved');
+  }
+}
+
 void main() {
   runWorkspaceContract(
     'MemoryWorkspace',
@@ -141,6 +153,62 @@ void main() {
       File(p.join(tempDir.path, 'outside.yaml')).writeAsStringSync('x');
 
       await hint.future.timeout(const Duration(seconds: 5));
+    });
+
+    test('a write whose change mark fails leaves no temporary file', () async {
+      final ws = DirectoryWorkspace(
+        tempDir.path,
+        changeListener: _FailingListener(),
+      );
+      File(p.join(tempDir.path, 'a.yaml')).writeAsStringSync('one');
+
+      await expectLater(
+        ws.writeString('a.yaml', 'two'),
+        throwsA(isA<FileSystemException>()),
+      );
+      await expectLater(
+        ws.writeStringIf('a.yaml', 'two', expected: 'one'),
+        throwsA(isA<FileSystemException>()),
+      );
+      await expectLater(
+        ws.writeStringIf('b.yaml', 'new', expected: null),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(tempDir.listSync().map((e) => p.basename(e.path)), ['a.yaml']);
+      expect(File(p.join(tempDir.path, 'a.yaml')).readAsStringSync(), 'one');
+    });
+
+    test(
+      'a failed create leaves a file another program filled meanwhile',
+      () async {
+        final listener = _FailingListener();
+        final ws = DirectoryWorkspace(tempDir.path, changeListener: listener);
+        listener.before = (name) =>
+            File(p.join(tempDir.path, name)).writeAsStringSync('theirs');
+
+        await expectLater(
+          ws.writeStringIf('b.yaml', 'mine', expected: null),
+          throwsA(isA<FileSystemException>()),
+        );
+
+        expect(
+          File(p.join(tempDir.path, 'b.yaml')).readAsStringSync(),
+          'theirs',
+        );
+      },
+    );
+
+    test('a long name in a non-Latin script can be written', () async {
+      final ws = DirectoryWorkspace(tempDir.path);
+      // 240 bytes in UTF-8: a valid file name, too long to carry inside a
+      // temporary file's name.
+      final name = '${'я' * 120}.yaml';
+
+      await ws.writeString(name, 'x');
+
+      expect(await ws.readString(name), 'x');
+      expect(await ws.listFiles(), [name]);
     });
 
     test('a cancelled watch lets go of the folder at once', () async {

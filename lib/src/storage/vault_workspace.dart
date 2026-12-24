@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -85,6 +86,17 @@ abstract interface class VaultWorkspace {
   Future<List<String>> listInterruptedWrites({
     Duration age = const Duration(minutes: 1),
   });
+
+  /// The file an interrupted write from [listInterruptedWrites] was meant to
+  /// replace, or null when it does not say.
+  String? targetOfInterruptedWrite(String name);
+
+  /// Whether the files live in a place of the person's own that can go away
+  /// under the app: a folder they picked, on a disk that may be unplugged
+  /// or a share that may be unmounted. Missing, or emptied of every period
+  /// file at once, such a place is unavailable rather than empty, and
+  /// nothing is written into it. False for the app's own storage.
+  bool get mayVanish;
 }
 
 /// A workspace over a real folder. Used both for the user's own folder and
@@ -136,6 +148,9 @@ class DirectoryWorkspace implements VaultWorkspace {
   }
 
   static const _targetMark = '~';
+
+  /// In UTF-8 bytes: file systems limit a name to 255 bytes, and the rest
+  /// of a temporary name takes about 32.
   static const _maxTargetInName = 200;
 
   /// `.flatplan-<random>~<target>.tmp`: the target is kept in the name, so a
@@ -143,7 +158,7 @@ class DirectoryWorkspace implements VaultWorkspace {
   static String _temporaryName(String target) {
     final stamp = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
     final noise = _random.nextInt(1 << 32).toRadixString(36);
-    final carried = target.length <= _maxTargetInName
+    final carried = utf8.encode(target).length <= _maxTargetInName
         ? '$_targetMark$target'
         : '';
     return '$_tempPrefix$stamp$noise$carried$_tempSuffix';
@@ -154,6 +169,13 @@ class DirectoryWorkspace implements VaultWorkspace {
 
   @override
   String get displayPath => path;
+
+  /// A folder the person picked ([createFolder] false) may vanish.
+  @override
+  bool get mayVanish => !createFolder;
+
+  @override
+  String? targetOfInterruptedWrite(String name) => targetOfTemporary(name);
 
   File _file(String name) => File(p.join(path, name));
 
@@ -192,8 +214,7 @@ class DirectoryWorkspace implements VaultWorkspace {
     return _guarded(() async {
       await _ensureFolder();
       final temp = await _writeTemporary(name, content);
-      await changeListener?.onChanged(name);
-      await _replace(temp, _file(name));
+      await _commit(temp, _file(name));
     });
   }
 
@@ -217,11 +238,11 @@ class DirectoryWorkspace implements VaultWorkspace {
           rethrow;
         }
         try {
-          await changeListener?.onChanged(name);
-          await _replace(temp, target);
+          await _commit(temp, target);
         } catch (_) {
-          // The empty file is ours: nothing else could have written it yet.
-          await _discard(target);
+          // The empty file is ours, unless another program filled it
+          // meanwhile: then it is theirs and stays.
+          await _discardIfEmpty(target);
           rethrow;
         }
         return true;
@@ -236,10 +257,22 @@ class DirectoryWorkspace implements VaultWorkspace {
         await _discard(temp);
         return false;
       }
-      await changeListener?.onChanged(name);
-      await _replace(temp, target);
+      await _commit(temp, target);
       return true;
     });
+  }
+
+  /// Marks [target] changed and renames [temp] over it. When the mark
+  /// fails (a sync journal that cannot be saved), [temp] is removed: left
+  /// behind, it would later turn into a copy of the period.
+  Future<void> _commit(File temp, File target) async {
+    try {
+      await changeListener?.onChanged(p.basename(target.path));
+    } catch (_) {
+      await _discard(temp);
+      rethrow;
+    }
+    await _replace(temp, target);
   }
 
   Future<void> _ensureFolder() async {
@@ -277,6 +310,14 @@ class DirectoryWorkspace implements VaultWorkspace {
         }
         await Future<void>.delayed(Duration(milliseconds: 50 * (attempt + 1)));
       }
+    }
+  }
+
+  static Future<void> _discardIfEmpty(File file) async {
+    try {
+      if (await file.exists() && await file.length() == 0) await file.delete();
+    } on FileSystemException {
+      // Best effort: an empty file is skipped by every load.
     }
   }
 
@@ -374,8 +415,16 @@ class MemoryWorkspace implements VaultWorkspace {
   /// never land while the engine is comparing or resolving that file.
   final Lock? lock;
 
-  MemoryWorkspace({Map<String, String>? files, this.changeListener, this.lock})
-    : files = files ?? {};
+  /// Stands for a folder the person picked; see [VaultWorkspace.mayVanish].
+  @override
+  final bool mayVanish;
+
+  MemoryWorkspace({
+    Map<String, String>? files,
+    this.changeListener,
+    this.lock,
+    this.mayVanish = false,
+  }) : files = files ?? {};
 
   final _hints = StreamController<void>.broadcast();
 
@@ -388,6 +437,10 @@ class MemoryWorkspace implements VaultWorkspace {
 
   @override
   String get displayPath => 'in-memory';
+
+  /// A memory workspace leaves no interrupted writes.
+  @override
+  String? targetOfInterruptedWrite(String name) => null;
 
   @override
   Future<List<String>> listFiles() async => files.keys.toList()..sort();
