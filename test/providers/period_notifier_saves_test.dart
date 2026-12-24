@@ -235,6 +235,31 @@ void main() {
       expect((await onDisk()).categories.map((c) => c.id), ['rent', 'food']);
     });
 
+    test('made while a reload reads the disk stays on screen and is saved '
+        'without a conflict', () async {
+      final slow = _SlowWorkspace();
+      final slowRepo = PeriodRepository(workspace: slow);
+      await slowRepo.savePeriod(_period());
+      switchTo(slowRepo);
+      await container.read(periodProvider('p1').future);
+
+      // An outside change starts a reload; the share is slow to list.
+      slow.gate = Completer<void>();
+      container.invalidate(periodProvider('p1'));
+      await pumpEventQueue();
+      notifier().addCategory(const Category(id: 'food', name: 'Food'));
+      slow.gate!.complete();
+      slow.gate = null;
+      final reloaded = await container.read(periodProvider('p1').future);
+
+      expect(reloaded!.categories.map((c) => c.id), ['rent', 'food']);
+      await Future<void>.delayed(_afterDebounce);
+      final files = await slow.listFiles();
+      expect(files.where((f) => f.contains('.conflict-')), isEmpty);
+      final saved = await PeriodRepository(workspace: slow).loadAllPeriods();
+      expect(saved.single.categories.map((c) => c.id), ['rent', 'food']);
+    });
+
     test('lists and the current period follow the save', () async {
       container.listen(allPeriodsProvider, (_, _) {});
       container.listen(currentPeriodProvider, (_, _) {});

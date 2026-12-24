@@ -16,7 +16,9 @@ import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-final _december = Period(
+/// A fresh value per use: a period value remembers which file it was
+/// written to, and every in-memory workspace reads as the same place.
+Period _december() => Period(
   id: 'p1',
   name: 'December',
   startDate: DateTime(2026, 12, 1),
@@ -50,7 +52,7 @@ void main() {
     test('says what the last save of a closing repository met', () async {
       final ws = MemoryWorkspace();
       final closing = PeriodRepository(workspace: ws);
-      await closing.savePeriod(_december);
+      await closing.savePeriod(_december());
       var open = closing;
       final container = ProviderContainer(
         overrides: [
@@ -84,7 +86,7 @@ void main() {
       );
       final file = closing.filenameForPeriod('p1')!;
       ws.files[file] = encodePeriodYaml(
-        _december
+        _december()
             .copyWith(
               baseCurrency: 'USD',
               lastModified: DateTime(2026, 12, 24, 10),
@@ -112,7 +114,7 @@ void main() {
         workspace: ws,
         retryDelay: (_) => const Duration(milliseconds: 50),
       );
-      await repo.savePeriod(_december);
+      await repo.savePeriod(_december());
       final container = ProviderContainer(
         overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
       );
@@ -141,7 +143,7 @@ void main() {
       final notes = VaultNotes(MemoryWorkspace());
       await notes.keepEdit(
         VaultNotes.newKey(),
-        UnsavedEdit(period: _december.copyWith(name: 'Kept')),
+        UnsavedEdit(period: _december().copyWith(name: 'Kept')),
       );
       final container = ProviderContainer(
         overrides: [

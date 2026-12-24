@@ -195,9 +195,10 @@ void main() {
 
   test('a target that keeps changing gets the edit beside it', () async {
     var n = 0;
+    final theirs = <String>[];
     ws.beforeWrite = (name) async {
       if (name != _main) return;
-      await outsideWrite('b${n++}', DateTime(2026, 12, 24, 10));
+      theirs.add(await outsideWrite('b${n++}', DateTime(2026, 12, 24, 10)));
     };
 
     final conflict = await repo.savePeriod(withExpense(loaded, 'a'));
@@ -208,6 +209,12 @@ void main() {
       onDisk.values.where((p) => expenseIds(p).contains('a')),
       hasLength(1),
     );
+    // No version the other side wrote meanwhile is lost either: each is in
+    // the main file or kept beside it.
+    expect(theirs, isNotEmpty);
+    for (final version in theirs) {
+      expect(ws.files.values, contains(version));
+    }
   });
 
   test('a target now holding another period is left to it', () async {
