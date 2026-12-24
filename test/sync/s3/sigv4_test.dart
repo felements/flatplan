@@ -111,6 +111,94 @@ void main() {
     });
   });
 
+  // The worked examples of the S3 API Reference ("Signature Calculations
+  // for the Authorization Header: Transferring Payload in a Single Chunk"):
+  // bucket examplebucket, 2013-05-24, AWS's documentation key. The page
+  // could not be fetched as text on 2026-12-24; the four signatures are the
+  // published ones, which other S3 clients hold as test vectors as well.
+  group('the S3 API Reference examples', () {
+    final time = DateTime.utc(2013, 5, 24);
+    final signer = SigV4Signer(
+      accessKeyId: 'AKIAIOSFODNN7EXAMPLE',
+      secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+      region: 'us-east-1',
+      now: () => time,
+    );
+
+    String signatureOf(
+      String method,
+      String url,
+      Map<String, String> headers,
+      String body,
+    ) {
+      final uri = Uri.parse(url);
+      final hash = payloadHashOf(utf8.encode(body));
+      final canonical = signer.canonicalRequest(
+        method: method,
+        uri: uri,
+        headers: {
+          ...headers,
+          'host': canonicalHost(uri),
+          'x-amz-date': '20130524T000000Z',
+          'x-amz-content-sha256': hash,
+        },
+        payloadHash: hash,
+      );
+      return signer.signature(signer.stringToSign(canonical, time), time);
+    }
+
+    test('GET Object with a Range header', () {
+      expect(
+        signatureOf('GET', 'https://examplebucket.s3.amazonaws.com/test.txt', {
+          'Range': 'bytes=0-9',
+        }, ''),
+        'f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41',
+      );
+    });
+
+    test(r'PUT Object test$file.text', () {
+      expect(
+        signatureOf(
+          'PUT',
+          'https://examplebucket.s3.amazonaws.com/test%24file.text',
+          {
+            'Date': 'Fri, 24 May 2013 00:00:00 GMT',
+            'x-amz-storage-class': 'REDUCED_REDUNDANCY',
+          },
+          'Welcome to Amazon S3.',
+        ),
+        '98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd',
+      );
+    });
+
+    // These two go through sign(), the entry point the client uses.
+    test('GET Bucket lifecycle', () {
+      expect(
+        signer.sign(
+          method: 'GET',
+          uri: Uri.parse('https://examplebucket.s3.amazonaws.com/?lifecycle'),
+        )['authorization'],
+        'AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, '
+        'SignedHeaders=host;x-amz-content-sha256;x-amz-date, '
+        'Signature=fea454ca298b7da1c68078a5d1bdbfbbe0d65c699e0f91ac7a200a0136783543',
+      );
+    });
+
+    test('GET Bucket (list objects)', () {
+      expect(
+        signer.sign(
+          method: 'GET',
+          uri: Uri.parse(
+            'https://examplebucket.s3.amazonaws.com/?max-keys=2&prefix=J',
+          ),
+        )['authorization'],
+        endsWith(
+          'Signature=34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7',
+        ),
+      );
+    });
+  });
+
   // Computed once with botocore 1.45.8's S3SigV4Auth by
   // tool/s3/sigv4_vectors.py; every value is botocore's.
   group('S3 requests signed as botocore signs them', () {
