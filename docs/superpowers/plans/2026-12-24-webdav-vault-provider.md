@@ -57,8 +57,9 @@ integration targets.
 4. **A connect superseded by an address change** while a probe is running:
    the old answer must not become the connection, and the probe files must
    still be cleaned up. Pinned in Task 6.
-5. **A stray Finder file or photo in the folder:** hidden files never stop
-   sync; a visible binary file is named in the error. Pinned in Task 4.
+5. **A stray Finder file, photo or PDF in the folder:** only visible
+   `.yaml` and `.md` files are synced, so they never stop sync; a `.yaml`
+   that is not text is named in the error. Pinned in Task 4.
 
 ---
 
@@ -86,13 +87,15 @@ integration targets.
     `webdav_vault_marker_missing`, implements `RemoteNeedsAttention`
   - `WebDavVersionMissing({required String name})`: kind
     `webdav_version_missing`, attention
+  - `WebDavVersionsWeak({required String name})`: kind
+    `webdav_versions_weak`, no flag
   - `WebDavFileUnusable({required String name, required WebDavFileProblem reason})`:
-    kind `webdav_file_unusable`, no flag
+    kind `webdav_file_unusable`, attention
   - `WebDavWriteRefused({required int status})`: kind
     `webdav_write_refused`, attention
   - `WebDavStorageFull()`: kind `webdav_storage_full`, no flag
   - `enum WebDavField { address, user, password }`
-  - `enum WebDavUnsafeReason { ignoresIfNoneMatch, ignoresIfMatch, noVersions, weakVersions, tagsDiffer, refusesCurrentVersion }`
+  - `enum WebDavUnsafeReason { ignoresIfNoneMatch, ignoresIfMatch, hidesDotFiles, noVersions, weakVersions, tagsDiffer, refusesCurrentVersion }`
   - `ConnectWebDavFieldMissing(WebDavField field)`,
     `ConnectWebDavAddressInvalid()`,
     `ConnectWebDavCredentialsRejected()`,
@@ -322,7 +325,9 @@ Expected: PASS; check shows missing translations only, no bugs.
     appendix says.
 
 - [ ] **Step 1: Write the failing store tests:**
-  - `'lists files with their tags and skips hidden files and folders'`
+  - `'lists .yaml and .md files with their tags and ignores hidden files,
+    other kinds and folders'` (`.DS_Store`, `photo.jpg`, `notes.txt`, a
+    subfolder: no GET is ever sent for them)
   - `'a listing without the marker is WebDavVaultMarkerMissing'` (folder
     empty, as an unmounted disk answers)
   - `'a missing folder is WebDavFolderMissing'`; `'a file at the folder address is RemoteNotAFolder'`
@@ -347,8 +352,12 @@ Expected: PASS; check shows missing translations only, no bugs.
   - `'a GET with another body gives no version'` (`beforeAnswer` writes
     the file between PUT and GET); `'a failed GET gives no version and the
     batch still returns'`
-  - `'a GET still weak after one settle gives the W/ tag'`
-  - `'a hidden name is not sent and gets no version'`
+  - `'a GET still weak after one settle gives no version'`
+  - `'an update of a file still weak is WebDavVersionsWeak, nothing sent'`
+  - `'a create checks the marker afterwards'` (the marker deleted by
+    `beforeAnswer` during the PUT → `WebDavVaultMarkerMissing`; a batch
+    without a create sends no marker check)
+  - `'a name the store does not sync is not sent and gets no version'`
   - `'requests landed before a failure stay landed'` (second PUT 500 →
     `RemoteRequestFailed`, first file on the server)
 - [ ] **Step 2: Write the failing engine scenarios** (`SyncEngine` with a
@@ -360,7 +369,8 @@ Expected: PASS; check shows missing translations only, no bugs.
   (after a first sync, clear `files` including the marker, edit one file
   locally, push → failure `WebDavVaultMarkerMissing`, mirror unchanged, the
   name still dirty), `'a missing folder keeps the mirror'`, and
-  `'Apache weak tags settle within one push'`.
+  `'Apache weak tags settle within one push'`, and `'a partial push, then
+  an edit of a landed file, keeps a conflict copy'`.
 - [ ] **Step 3: Write the failing provider tests** (as
   `gitea_provider_test.dart`): registers under `webdav`; builds a store
   without a request; missing password is a `StateError`; pins unless a
@@ -382,7 +392,9 @@ Expected: PASS; check shows missing translations only, no bugs.
 - Produces:
   - `sealed class WebDavProbeResult` with `WebDavProbePassed`,
     `WebDavProbeReadOnly`, `WebDavProbeUnsafe(WebDavUnsafeReason reason)`;
-    each carries `List<String> leftovers` (names it could not delete)
+    each carries `List<String> leftovers` (names it could not delete).
+    Step order is spec §4 "Probe": the wrong-tag refusals come after the
+    settled listing.
   - `Future<WebDavProbeResult> probeWebDavWrites(WebDavApi api, Uri folder, {required String id, Duration settleDelay = const Duration(milliseconds: 1200)})`
     where `id` is the 8 hex digits. Throws only what the API throws for
     reasons other than a probe outcome (unreachable, auth, certificate).
@@ -393,7 +405,9 @@ Expected: PASS; check shows missing translations only, no bugs.
   `answerOverride`, for example 201 for the second create →
   `ignoresIfNoneMatch`; GET returning another tag → `tagsDiffer`;
   `weakListings: 99` → `weakVersions`; 412 on the right `If-Match` →
-  `refusesCurrentVersion`), `'cleans up on every outcome'` (after each test
+  `refusesCurrentVersion`; dot-files not listed → `hidesDotFiles`; a PUT
+  answer tag unlike the listed one → `tagsDiffer`; `'the wrong-tag checks
+  run after the tags are strong'` with Apache's weak second), `'cleans up on every outcome'` (after each test
   above, no `.flatplan-check-` file left), `'reports a leftover it could
   not delete'` (DELETE 500), `'cleans up when the API throws midway'`.
 - [ ] **Step 2: Run them to see them fail**
@@ -430,6 +444,8 @@ Expected: PASS; check shows missing translations only, no bugs.
     `void back()`,
     `Future<void> verifyReplacementCredentials(String user, String password)`,
     `Future<void> fetchCurrentCertificate(String storedPassword)`,
+    `Future<void> checkFolder(String password)`, `Future<void> useFolder()`,
+    `bool? markerFound`, `String? newMarker`,
     `bool get canSave`, `WebDavSettings toSettings()`;
     `static ConnectProblem webDavConnectProblemOf(Object error)`.
 
@@ -437,9 +453,11 @@ Expected: PASS; check shows missing translations only, no bugs.
   - `'connects, probes and makes a marker'`: step `target`, `marker` is
     `.flatplan-vault-` + 16 hex from `randomHex`, the marker on the server,
     no `.flatplan-check-` file, `canSave`, `suggestedName` from the folder
-  - `'adopts an existing marker'`; `'adopts the marker a racing device made'`
-    (`beforeAnswer` creates one before the marker PUT → 412 → listing
-    again → adopted)
+  - `'adopts an existing marker'`; `'two devices connecting at once keep
+    one marker'` (`beforeAnswer` adds another marker that sorts first →
+    it is adopted and the one just made is deleted); `'a marker the
+    listing does not show is hidesDotFiles'`
+  - `'an unusable file is shown and blocks saving'` (a 5 MiB `.yaml`)
   - `'counts period files and other files'`
   - each empty field → `ConnectWebDavFieldMissing(field)`; `'an address
     with %ff is invalid'`
@@ -459,9 +477,11 @@ Expected: PASS; check shows missing translations only, no bugs.
   - `'an answer for a previous address is dropped'`: `setUrl` while
     `connect` waits on the stat (the fake's `beforeAnswer` changes the
     address) → no step change, no error, probe files cleaned
-  - edit mode: `'another user without the marker is MarkerMissing'`,
-    `'the same user with a new password verifies'`, `'trust again keeps the
-    location'`
+  - edit mode: `'another user without the marker is MarkerMissing and
+    writes nothing'` (no PUT sent), `'the same user with a new password
+    verifies'`, `'trust again keeps the location'`, `'check folder finds the
+    marker'`, `'use this folder makes a new marker'` (`newMarker` set,
+    `canSave`)
 - [ ] **Step 2: Run them to see them fail**
 - [ ] **Step 3: Implement** spec §4 "Controller", reusing the Gitea
   controller's `_run` / sequence pattern (copied, not shared). `toSettings`
@@ -492,6 +512,25 @@ Expected: PASS; check shows missing translations only, no bugs.
   `'WebDAV / Nextcloud'`, icon `Icons.cloud_sync_rounded`, location line
   from `WebDavSettings.locationLine`).
 
+- [ ] **Step 0: The journal reset and the removal fix** (own test cycle)
+  - Create `lib/src/providers/sync_reset.dart`:
+    `Future<void> restartSyncFromScratch(Ref ref, String vaultId)`. Open
+    vault: under `engine.lock`, clear `journal.baseline`, add every
+    `engine.mirror.listFiles()` name to `journal.dirty`, `save()`. Closed
+    vault: the same on `SyncJournal.load(paths.journalFor(id))` and the
+    names in `paths.mirrorFor(id)`.
+  - `SyncScheduler.whenIdle()`: completes when no run is in flight.
+    `Vaults.remove` awaits it after `dispose()`, before deleting the private
+    area.
+  - Tests: `test/sync_reset_test.dart` (`'an open vault's journal is reset
+    under its lock'`, `'a closed vault's sync.json is reset'`, `'after a
+    reset an empty folder deletes nothing and gets every file'` with
+    `FakeWebDav`); `test/sync/sync_scheduler_test.dart` `'whenIdle waits for
+    the running sync'`; `test/vaults_provider_test.dart` `'removing a vault
+    waits for its sync before deleting the mirror'`.
+  - Commit `fix: let a vault's sync finish before its mirror is deleted`
+    and `feat: restart a vault's sync from scratch`.
+
 - [ ] **Step 1: Write the failing widget tests** (with
   `webDavApiFactoryProvider` overridden over `FakeWebDav`, and
   `MemoryVaultSecrets`): `'the kind is listed with its label and icon'`,
@@ -501,7 +540,8 @@ Expected: PASS; check shows missing translations only, no bugs.
   the settings without it'` (`vaults.json` settings hold no password; the
   secret is `password`), `'trust dialog'`, `'edit: the location is read
   only, Replace password verifies, Save keeps the marker'`, `'an unreadable
-  stored password is named'`.
+  stored password is named'`, `'check folder, use this folder, save resets
+  the journal before the marker'`.
 - [ ] **Step 2: Run them to see them fail**
 - [ ] **Step 3: Implement** per spec §4 "Form", following
   `GiteaVaultForm`'s structure and save order. The folder line is the
@@ -525,7 +565,7 @@ Expected: PASS.
   `test/integration/webdav_connect_test.dart`,
   `test/integration/webdav_engine_test.dart`
 - Modify: `test/integration/support/servers.dart` (optional `token`,
-  `readOnlyUsername`, `readOnlyPassword`, `otherUser`, `otherPassword`)
+  `readOnlyUsername`, `readOnlyPassword`, `otherUsername`, `otherPassword`)
 
 **Interfaces:**
 - Produces: targets `nextcloud` (9543) and `apache` (9544), kind `webdav`,
