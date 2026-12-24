@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io' show FileSystemException;
 
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/all_periods_provider.dart';
 import 'package:flatplan/src/providers/current_period_provider.dart';
 import 'package:flatplan/src/providers/period_notifier_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
+import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/period_yaml.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
@@ -38,14 +40,37 @@ Period _period({double limit = 500, String description = 'Flat'}) => Period(
 /// Long enough for the 500 ms debounce and the disk round-trip.
 const _afterDebounce = Duration(milliseconds: 800);
 
+/// A vault that refuses writes while [failWrites] is set, as a read-only
+/// folder does.
+class _RefusingWorkspace extends MemoryWorkspace {
+  bool failWrites = false;
+
+  @override
+  Future<void> writeString(String name, String content) => failWrites
+      ? Future.error(const FileSystemException('Permission denied'))
+      : super.writeString(name, content);
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) => failWrites
+      ? Future.error(const FileSystemException('Permission denied'))
+      : super.writeStringIf(name, content, expected: expected);
+}
+
 void main() {
-  late MemoryWorkspace workspace;
+  late _RefusingWorkspace workspace;
   late PeriodRepository repo;
   late ProviderContainer container;
 
   setUp(() async {
-    workspace = MemoryWorkspace();
-    repo = PeriodRepository(workspace: workspace);
+    workspace = _RefusingWorkspace();
+    repo = PeriodRepository(
+      workspace: workspace,
+      retryDelay: (_) => const Duration(milliseconds: 100),
+    );
     await repo.savePeriod(_period());
     container = ProviderContainer(
       overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
@@ -198,6 +223,42 @@ void main() {
       expect(all.single.categories, hasLength(2));
       final current = await container.read(currentPeriodProvider.future);
       expect(current!.categories, hasLength(2));
+    });
+
+    test('not saved yet shows on every screen, and the next edit made on '
+        'another screen keeps it', () async {
+      container.listen(allPeriodsProvider, (_, _) {});
+      container.listen(currentPeriodProvider, (_, _) {});
+      await container.read(currentPeriodProvider.future);
+      workspace.failWrites = true;
+
+      notifier().addCategory(const Category(id: 'food', name: 'Food'));
+      await Future<void>.delayed(_afterDebounce);
+
+      // The dashboard and the list show the edit, not the file's version.
+      final current = await container.read(currentPeriodProvider.future);
+      expect(current!.categories.map((c) => c.id), ['rent', 'food']);
+      final all = await container.read(allPeriodsProvider.future);
+      expect(all.single.categories.map((c) => c.id), ['rent', 'food']);
+
+      // An edit made from the dashboard's period builds on the waiting one.
+      final next = current.copyWith(
+        categories: [
+          ...current.categories,
+          const Category(id: 'fun', name: 'Fun'),
+        ],
+      );
+      markEdited(current, next);
+      unawaited(repo.saveLater(next));
+      workspace.failWrites = false;
+      await Future<void>.delayed(_afterDebounce);
+
+      expect(await workspace.listFiles(), [repo.filenameForPeriod('p1')]);
+      expect((await onDisk()).categories.map((c) => c.id), [
+        'rent',
+        'food',
+        'fun',
+      ]);
     });
 
     test('goes to the repository the period was loaded from', () async {

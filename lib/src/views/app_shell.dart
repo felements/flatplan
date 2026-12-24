@@ -165,6 +165,9 @@ class AppShell extends ConsumerWidget {
 
                 // ─── Period links ───────────────────────────────────
                 periodsAsync.when(
+                  // Outside changes and saves read the periods again: keep
+                  // the list on screen meanwhile rather than a spinner.
+                  skipLoadingOnReload: true,
                   loading: () => const Padding(
                     padding: EdgeInsets.all(16),
                     child: SizedBox(

@@ -9,13 +9,16 @@ part 'all_periods_provider.g.dart';
 /// Reads every period file once, keeping the periods that loaded, the files
 /// that could not be read and the copies of a period.
 ///
-/// Reads again after every save and every save conflict, so the list follows
-/// edits made on any screen, even one closed since.
+/// Reads again after every save, every save conflict and every save that
+/// failed, so the list follows edits made on any screen, even one closed
+/// since; an edit not saved yet stays in it in place of its file's version.
 @Riverpod(retry: retryUnlessVaultUnavailable)
 Future<PeriodLoadResult> periodLoadResult(Ref ref) async {
   final repo = await ref.watch(periodRepositoryProvider.future);
   final events = repo.events.listen((event) {
-    if (event is PeriodSaved || event is PeriodSaveConflict) {
+    if (event is PeriodSaved ||
+        event is PeriodSaveConflict ||
+        event is PeriodSaveFailed) {
       ref.invalidateSelf();
     }
   });

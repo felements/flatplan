@@ -14,7 +14,8 @@ part 'current_period_provider.g.dart';
 /// else the latest.
 ///
 /// Edits go through `periodProvider(id)`; this provider reads again after a
-/// debounced save and after a save conflict, so it shows them.
+/// debounced save, a save conflict and a save that failed, so it shows them
+/// (an edit not saved yet in place of its file's version).
 @Riverpod(retry: retryUnlessVaultUnavailable)
 class CurrentPeriod extends _$CurrentPeriod {
   @override
@@ -22,7 +23,8 @@ class CurrentPeriod extends _$CurrentPeriod {
     final repo = await ref.watch(periodRepositoryProvider.future);
     final events = repo.events.listen((event) {
       if ((event is PeriodSaved && event.debounced) ||
-          event is PeriodSaveConflict) {
+          event is PeriodSaveConflict ||
+          event is PeriodSaveFailed) {
         ref.invalidateSelf();
       }
     });

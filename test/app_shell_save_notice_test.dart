@@ -1,4 +1,5 @@
 import 'package:flatplan/src/models/models.dart';
+import 'package:flatplan/src/providers/all_periods_provider.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
@@ -33,22 +34,15 @@ void main() {
     lastModified: DateTime(2026, 12, 24, 9),
   );
 
-  testWidgets('a save that met another version says where each one is', (
-    tester,
+  Future<void> pumpShell(
+    WidgetTester tester,
+    MemoryWorkspace workspace,
+    PeriodRepository repo,
   ) async {
     tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
-    final workspace = MemoryWorkspace();
-    final repo = PeriodRepository(
-      workspace: workspace,
-      policy: ConflictPolicy(
-        timestampOf: periodLastModified,
-        now: () => DateTime(2026, 12, 24, 14, 32),
-      ),
-    );
-    await repo.savePeriod(period);
     final router = GoRouter(
       routes: [
         StatefulShellRoute.indexedStack(
@@ -87,6 +81,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('a save that met another version says where each one is', (
+    tester,
+  ) async {
+    final workspace = MemoryWorkspace();
+    final repo = PeriodRepository(
+      workspace: workspace,
+      policy: ConflictPolicy(
+        timestampOf: periodLastModified,
+        now: () => DateTime(2026, 12, 24, 14, 32),
+      ),
+    );
+    await repo.savePeriod(period);
+    await pumpShell(tester, workspace, repo);
 
     // The file changes on another device; then this one saves an edit made
     // from the version it had read.
@@ -123,4 +132,38 @@ void main() {
       findsOne,
     );
   });
+
+  testWidgets('the period list stays while the periods are read again', (
+    tester,
+  ) async {
+    final workspace = _SlowListWorkspace();
+    final repo = PeriodRepository(workspace: workspace);
+    await repo.savePeriod(period);
+    await pumpShell(tester, workspace, repo);
+    expect(find.text('Dec 26'), findsOne);
+
+    // A change made outside the app: the periods are read again, slowly.
+    workspace.slow = true;
+    ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    ).invalidate(periodLoadResultProvider);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Dec 26'), findsOne);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    workspace.slow = false;
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+}
+
+/// Lists its files only after a moment while [slow] is set.
+class _SlowListWorkspace extends MemoryWorkspace {
+  bool slow = false;
+
+  @override
+  Future<List<String>> listFiles() async {
+    if (slow) await Future<void>.delayed(const Duration(milliseconds: 200));
+    return super.listFiles();
+  }
 }
