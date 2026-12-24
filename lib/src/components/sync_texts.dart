@@ -107,6 +107,22 @@ String syncProblemText(AppLocalizations l10n, SyncProblem problem) {
     S3ClockSkewed(:final host) => l10n.syncProblemS3ClockSkewed(host: host),
     S3PartialListing(:final bucket, :final folder) =>
       l10n.syncProblemS3PartialListing(location: _s3Location(bucket, folder)),
+    S3FolderChanged(:final bucket, :final folder, :final change) =>
+      switch (change) {
+        S3FolderChange.markerMissing => l10n.syncProblemS3FolderMarkerMissing(
+          location: _s3Location(bucket, folder),
+        ),
+        S3FolderChange.markerReplaced => l10n.syncProblemS3FolderMarkerReplaced(
+          location: _s3Location(bucket, folder),
+        ),
+      },
+    S3ObjectTooLarge(:final bucket, :final key, :final size) =>
+      l10n.syncProblemS3ObjectTooLarge(
+        location: _s3Location(bucket, key),
+        megabytes: (size / (1024 * 1024)).ceil(),
+      ),
+    S3ObjectNotText(:final bucket, :final key) =>
+      l10n.syncProblemS3ObjectNotText(location: _s3Location(bucket, key)),
   };
 }
 

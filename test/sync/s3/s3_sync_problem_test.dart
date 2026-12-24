@@ -22,6 +22,22 @@ const _samples = <SyncProblem>[
   S3WrongRegion(bucket: 'b'),
   S3ClockSkewed(host: 's3.test'),
   S3PartialListing(bucket: 'b', folder: 'budget'),
+  S3FolderChanged(
+    bucket: 'b',
+    folder: 'budget',
+    change: S3FolderChange.markerMissing,
+  ),
+  S3FolderChanged(
+    bucket: 'b',
+    folder: '',
+    change: S3FolderChange.markerReplaced,
+  ),
+  S3ObjectTooLarge(
+    bucket: 'b',
+    key: 'budget/photos.zip',
+    size: 12 * 1024 * 1024 + 1,
+  ),
+  S3ObjectNotText(bucket: 'b', key: 'budget/receipt.jpg'),
 ];
 
 void main() {
@@ -80,6 +96,19 @@ void main() {
         {'kind': 's3_bucket_missing'},
         {'kind': 's3_clock_skewed'},
         {'kind': 's3_partial_listing', 'bucket': 'b'},
+        {
+          'kind': 's3_folder_changed',
+          'bucket': 'b',
+          'folder': 'f',
+          'change': 'gone',
+        },
+        {
+          'kind': 's3_object_too_large',
+          'bucket': 'b',
+          'key': 'k',
+          'size': '12',
+        },
+        {'kind': 's3_object_not_text', 'bucket': 'b'},
       ]) {
         final problem = SyncProblem.fromJson(damaged);
         expect(problem, isA<UnknownSyncProblem>(), reason: '$damaged');
@@ -87,13 +116,9 @@ void main() {
       }
     });
 
-    test('every one but a partial listing needs the user', () {
+    test('every one needs the user', () {
       for (final problem in _samples) {
-        expect(
-          problem.needsAttention,
-          problem is! S3PartialListing,
-          reason: '$problem',
-        );
+        expect(problem.needsAttention, isTrue, reason: '$problem');
       }
     });
 
@@ -118,16 +143,17 @@ void main() {
       );
       expect(
         text(_samples[1]),
-        'The S3 server rejected the secret key of AKIDX. Replace the key in the vault settings.',
+        'The S3 server did not accept the signature of the access key AKIDX: the secret key is wrong, '
+        'or a proxy changes the requests. Check the key in the vault settings.',
       );
       expect(
         text(_samples[2]),
-        'The access key may not list b/budget. Give it that permission, or replace it in the vault settings.',
+        'The access key may not list b/budget. Give it that permission, or check the key in the vault settings.',
       );
       expect(
         text(_samples[3]),
         'The access key may not write b/budget/a.yaml (Forbidden: Operation is not allowed for this key.). '
-        'Give it that permission, or replace it in the vault settings.',
+        'Give it that permission, or check the key in the vault settings.',
       );
       expect(
         text(
@@ -155,7 +181,7 @@ void main() {
       );
       expect(
         text(_samples[5]),
-        'Bucket b is in region eu-central-1. Create a new vault with that region.',
+        'Bucket b is in region eu-central-1. Create a new vault with that region and its endpoint.',
       );
       expect(
         text(_samples[6]),
@@ -169,11 +195,33 @@ void main() {
       );
       expect(
         text(_samples[8]),
-        'The server listed b/budget only in part, so FlatPlan will not sync it.',
+        'The server listed b/budget only in part, so FlatPlan will not sync it. '
+        'Check the server, or use a folder with fewer files.',
       );
       expect(
         text(const S3PartialListing(bucket: 'b', folder: '')),
-        'The server listed b only in part, so FlatPlan will not sync it.',
+        startsWith('The server listed b only in part,'),
+      );
+      expect(
+        text(_samples[9]),
+        'The marker file .flatplan-vault is gone from b/budget: the folder was emptied or replaced, '
+        'or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from '
+        'this device. Create a new vault for the folder.',
+      );
+      expect(
+        text(_samples[10]),
+        'b now belongs to another vault: its marker file .flatplan-vault changed. '
+        'FlatPlan will not sync it. Create a new vault for the folder.',
+      );
+      expect(
+        text(_samples[11]),
+        'b/budget/photos.zip is 13 MB, larger than any file FlatPlan writes. '
+        "Move it out of the vault's folder.",
+      );
+      expect(
+        text(_samples[12]),
+        'b/budget/receipt.jpg is not a text file, so it cannot be a budget file. '
+        "Move it out of the vault's folder.",
       );
     });
 

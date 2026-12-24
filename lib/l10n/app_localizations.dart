@@ -2497,13 +2497,13 @@ abstract class AppLocalizations {
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.
   ///
   /// In en, this message translates to:
-  /// **'The S3 server rejected the secret key of {accessKeyId}. Replace the key in the vault settings.'**
+  /// **'The S3 server did not accept the signature of the access key {accessKeyId}: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.'**
   String syncProblemS3SignatureMismatch({required String accessKeyId});
 
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. "list" is reading which files a folder holds; "other" is deleting a file.
   ///
   /// In en, this message translates to:
-  /// **'{operation, select, list{The access key may not list {location}. Give it that permission, or replace it in the vault settings.} read{The access key may not read {location}. Give it that permission, or replace it in the vault settings.} write{The access key may not write {location}. Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location}. Give it that permission, or replace it in the vault settings.}}'**
+  /// **'{operation, select, list{The access key may not list {location}. Give it that permission, or check the key in the vault settings.} read{The access key may not read {location}. Give it that permission, or check the key in the vault settings.} write{The access key may not write {location}. Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location}. Give it that permission, or check the key in the vault settings.}}'**
   String syncProblemS3AccessDenied({
     required String operation,
     required String location,
@@ -2512,7 +2512,7 @@ abstract class AppLocalizations {
   /// Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.
   ///
   /// In en, this message translates to:
-  /// **'{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or replace it in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or replace it in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or replace it in the vault settings.}}'**
+  /// **'{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or check the key in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or check the key in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or check the key in the vault settings.}}'**
   String syncProblemS3AccessDeniedDetail({
     required String operation,
     required String location,
@@ -2528,7 +2528,7 @@ abstract class AppLocalizations {
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.
   ///
   /// In en, this message translates to:
-  /// **'Bucket {bucket} is in region {region}. Create a new vault with that region.'**
+  /// **'Bucket {bucket} is in region {region}. Create a new vault with that region and its endpoint.'**
   String syncProblemS3WrongRegion({
     required String bucket,
     required String region,
@@ -2549,8 +2549,35 @@ abstract class AppLocalizations {
   /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.
   ///
   /// In en, this message translates to:
-  /// **'The server listed {location} only in part, so FlatPlan will not sync it.'**
+  /// **'The server listed {location} only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.'**
   String syncProblemS3PartialListing({required String location});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
+  ///
+  /// In en, this message translates to:
+  /// **'The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Create a new vault for the folder.'**
+  String syncProblemS3FolderMarkerMissing({required String location});
+
+  /// Sync problem, shown like syncProblemS3FolderMarkerMissing, when the marker file is there but was made for another vault. ".flatplan-vault" is a file name and FlatPlan the app's name: keep both as written.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.'**
+  String syncProblemS3FolderMarkerReplaced({required String location});
+
+  /// Sync problem, shown in full under the dashboard banner and after "Sync failed:" in the vault switcher and the vault list. A file someone else put into an S3 vault's folder is too large to be a budget file, so sync stops until it is moved. MB is megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{location} is {megabytes} MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.'**
+  String syncProblemS3ObjectTooLarge({
+    required String location,
+    required int megabytes,
+  });
+
+  /// Sync problem, shown like syncProblemS3ObjectTooLarge, for a file in the vault's folder that is not text (an image, an archive).
+  ///
+  /// In en, this message translates to:
+  /// **'{location} is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.'**
+  String syncProblemS3ObjectNotText({required String location});
 
   /// Spoken description of a step in the row of numbered steps above a wizard, which screen readers read aloud. It is not shown on screen.
   ///

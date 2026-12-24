@@ -3052,7 +3052,7 @@
     }
   },
 
-  "syncProblemS3SignatureMismatch": "The S3 server rejected the secret key of {accessKeyId}. Replace the key in the vault settings.",
+  "syncProblemS3SignatureMismatch": "The S3 server did not accept the signature of the access key {accessKeyId}: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.",
   "@syncProblemS3SignatureMismatch": {
     "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. An S3 vault's secret key does not belong to its access key ID. S3 is a product name: keep it as written.",
     "placeholders": {
@@ -3064,7 +3064,7 @@
     }
   },
 
-  "syncProblemS3AccessDenied": "{operation, select, list{The access key may not list {location}. Give it that permission, or replace it in the vault settings.} read{The access key may not read {location}. Give it that permission, or replace it in the vault settings.} write{The access key may not write {location}. Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location}. Give it that permission, or replace it in the vault settings.}}",
+  "syncProblemS3AccessDenied": "{operation, select, list{The access key may not list {location}. Give it that permission, or check the key in the vault settings.} read{The access key may not read {location}. Give it that permission, or check the key in the vault settings.} write{The access key may not write {location}. Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location}. Give it that permission, or check the key in the vault settings.}}",
   "@syncProblemS3AccessDenied": {
     "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The S3 server accepted the vault's access key but refused it one kind of request on its bucket. \"list\" is reading which files a folder holds; \"other\" is deleting a file.",
     "placeholders": {
@@ -3081,7 +3081,7 @@
     }
   },
 
-  "syncProblemS3AccessDeniedDetail": "{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or replace it in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or replace it in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or replace it in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or replace it in the vault settings.}}",
+  "syncProblemS3AccessDeniedDetail": "{operation, select, list{The access key may not list {location} ({detail}). Give it that permission, or check the key in the vault settings.} read{The access key may not read {location} ({detail}). Give it that permission, or check the key in the vault settings.} write{The access key may not write {location} ({detail}). Give it that permission, or check the key in the vault settings.} other{The access key may not delete {location} ({detail}). Give it that permission, or check the key in the vault settings.}}",
   "@syncProblemS3AccessDeniedDetail": {
     "description": "Sync problem, shown like syncProblemS3AccessDenied, when the server also said why, in its own words.",
     "placeholders": {
@@ -3115,7 +3115,7 @@
     }
   },
 
-  "syncProblemS3WrongRegion": "Bucket {bucket} is in region {region}. Create a new vault with that region.",
+  "syncProblemS3WrongRegion": "Bucket {bucket} is in region {region}. Create a new vault with that region and its endpoint.",
   "@syncProblemS3WrongRegion": {
     "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list, and in the S3 connect form. The bucket lives in another region than the one the vault was set up with; the region is part of the vault's location, which cannot be changed, hence a new vault.",
     "placeholders": {
@@ -3156,7 +3156,7 @@
     }
   },
 
-  "syncProblemS3PartialListing": "The server listed {location} only in part, so FlatPlan will not sync it.",
+  "syncProblemS3PartialListing": "The server listed {location} only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.",
   "@syncProblemS3PartialListing": {
     "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. The S3 server's list of the vault's files was incomplete; syncing it could delete files that exist. FlatPlan is the app's name: keep it as written.",
     "placeholders": {
@@ -3164,6 +3164,59 @@
         "type": "String",
         "description": "The bucket and the folder, as bucket/folder.",
         "example": "family-budget/budget"
+      }
+    }
+  },
+
+  "syncProblemS3FolderMarkerMissing": "The marker file .flatplan-vault is gone from {location}: the folder was emptied or replaced, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Create a new vault for the folder.",
+  "@syncProblemS3FolderMarkerMissing": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. Every S3 vault folder holds a small marker file FlatPlan made; it is missing now, so syncing could have deleted the budget on this device. \".flatplan-vault\" is a file name and FlatPlan the app's name: keep both as written.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the folder, as bucket/folder.",
+        "example": "family-budget/budget"
+      }
+    }
+  },
+
+  "syncProblemS3FolderMarkerReplaced": "{location} now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.",
+  "@syncProblemS3FolderMarkerReplaced": {
+    "description": "Sync problem, shown like syncProblemS3FolderMarkerMissing, when the marker file is there but was made for another vault. \".flatplan-vault\" is a file name and FlatPlan the app's name: keep both as written.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the folder, as bucket/folder.",
+        "example": "family-budget/budget"
+      }
+    }
+  },
+
+  "syncProblemS3ObjectTooLarge": "{location} is {megabytes} MB, larger than any file FlatPlan writes. Move it out of the vault's folder.",
+  "@syncProblemS3ObjectTooLarge": {
+    "description": "Sync problem, shown in full under the dashboard banner and after \"Sync failed:\" in the vault switcher and the vault list. A file someone else put into an S3 vault's folder is too large to be a budget file, so sync stops until it is moved. MB is megabytes.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file, as bucket/path.",
+        "example": "family-budget/budget/photos.zip"
+      },
+      "megabytes": {
+        "type": "int",
+        "description": "The file's size in megabytes, rounded up.",
+        "example": "12"
+      }
+    }
+  },
+
+  "syncProblemS3ObjectNotText": "{location} is not a text file, so it cannot be a budget file. Move it out of the vault's folder.",
+  "@syncProblemS3ObjectNotText": {
+    "description": "Sync problem, shown like syncProblemS3ObjectTooLarge, for a file in the vault's folder that is not text (an image, an archive).",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "description": "The bucket and the file, as bucket/path.",
+        "example": "family-budget/budget/receipt.jpg"
       }
     }
   },

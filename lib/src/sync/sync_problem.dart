@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-/// The git host a problem came from. The names equal the vault kind ids, and
-/// a view picks its wording by [name].
+/// The service a remote vault lives on, which a problem came from. The
+/// names equal the vault kind ids, and a view picks its wording by [name].
 enum RemoteProvider { gitlab, gitea, github, s3 }
 
 /// Why a server could not be reached.
@@ -477,7 +477,8 @@ final class S3ClockSkewed extends SyncProblem implements RemoteNeedsAttention {
 /// The server listed the folder only in part (a truncated page without a
 /// continuation token, a token seen before, or more pages than any vault
 /// has), so syncing it could delete files that exist.
-final class S3PartialListing extends SyncProblem {
+final class S3PartialListing extends SyncProblem
+    implements RemoteNeedsAttention {
   final String bucket;
   final String folder;
 
@@ -488,6 +489,79 @@ final class S3PartialListing extends SyncProblem {
     'kind': 's3_partial_listing',
     'bucket': bucket,
     'folder': folder,
+  };
+}
+
+/// What happened to an S3 vault folder's `.flatplan-vault` marker.
+enum S3FolderChange {
+  /// The marker is gone: the folder was emptied, deleted or recreated, or
+  /// the key now sees another bucket.
+  markerMissing,
+
+  /// The marker holds another vault's id.
+  markerReplaced,
+}
+
+/// The vault's folder is no longer the one the vault was created on, so
+/// syncing it could empty the mirror.
+final class S3FolderChanged extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String folder;
+  final S3FolderChange change;
+
+  const S3FolderChanged({
+    required this.bucket,
+    required this.folder,
+    required this.change,
+  });
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_folder_changed',
+    'bucket': bucket,
+    'folder': folder,
+    'change': change.name,
+  };
+}
+
+/// An object in the vault folder is larger than any file FlatPlan writes.
+final class S3ObjectTooLarge extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String key;
+
+  /// In bytes.
+  final int size;
+
+  const S3ObjectTooLarge({
+    required this.bucket,
+    required this.key,
+    required this.size,
+  });
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_object_too_large',
+    'bucket': bucket,
+    'key': key,
+    'size': size,
+  };
+}
+
+/// An object in the vault folder is not UTF-8 text.
+final class S3ObjectNotText extends SyncProblem
+    implements RemoteNeedsAttention {
+  final String bucket;
+  final String key;
+
+  const S3ObjectNotText({required this.bucket, required this.key});
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 's3_object_not_text',
+    'bucket': bucket,
+    'key': key,
   };
 }
 
@@ -599,6 +673,23 @@ SyncProblem? _fromMap(Map json) {
       return S3PartialListing(
         bucket: _string(json, 'bucket'),
         folder: _string(json, 'folder'),
+      );
+    case 's3_folder_changed':
+      return S3FolderChanged(
+        bucket: _string(json, 'bucket'),
+        folder: _string(json, 'folder'),
+        change: _enum(json, 'change', S3FolderChange.values),
+      );
+    case 's3_object_too_large':
+      return S3ObjectTooLarge(
+        bucket: _string(json, 'bucket'),
+        key: _string(json, 'key'),
+        size: _int(json, 'size'),
+      );
+    case 's3_object_not_text':
+      return S3ObjectNotText(
+        bucket: _string(json, 'bucket'),
+        key: _string(json, 'key'),
       );
   }
   return null;

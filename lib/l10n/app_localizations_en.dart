@@ -1736,7 +1736,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String syncProblemS3SignatureMismatch({required String accessKeyId}) {
-    return 'The S3 server rejected the secret key of $accessKeyId. Replace the key in the vault settings.';
+    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
   }
 
   @override
@@ -1746,13 +1746,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location. Give it that permission, or replace it in the vault settings.',
+          'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
       'read':
-          'The access key may not read $location. Give it that permission, or replace it in the vault settings.',
+          'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
       'write':
-          'The access key may not write $location. Give it that permission, or replace it in the vault settings.',
+          'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
       'other':
-          'The access key may not delete $location. Give it that permission, or replace it in the vault settings.',
+          'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
     });
     return '$_temp0';
   }
@@ -1765,13 +1765,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location ($detail). Give it that permission, or replace it in the vault settings.',
+          'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
       'read':
-          'The access key may not read $location ($detail). Give it that permission, or replace it in the vault settings.',
+          'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
       'write':
-          'The access key may not write $location ($detail). Give it that permission, or replace it in the vault settings.',
+          'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
       'other':
-          'The access key may not delete $location ($detail). Give it that permission, or replace it in the vault settings.',
+          'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
     });
     return '$_temp0';
   }
@@ -1786,7 +1786,7 @@ class AppLocalizationsEn extends AppLocalizations {
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Create a new vault with that region.';
+    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
   }
 
   @override
@@ -1801,7 +1801,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String syncProblemS3PartialListing({required String location}) {
-    return 'The server listed $location only in part, so FlatPlan will not sync it.';
+    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerMissing({required String location}) {
+    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3FolderMarkerReplaced({required String location}) {
+    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectTooLarge({
+    required String location,
+    required int megabytes,
+  }) {
+    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+  }
+
+  @override
+  String syncProblemS3ObjectNotText({required String location}) {
+    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
   }
 
   @override
