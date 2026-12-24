@@ -17,25 +17,36 @@ part 'vault_change_monitor_provider.g.dart';
 ///
 /// `SyncLifecycleBridge` keeps it alive and calls [VaultChangeMonitor.checkNow]
 /// when the window regains focus.
-@riverpod
+@Riverpod(retry: retryUnlessVaultUnavailable)
 Future<VaultChangeMonitor> vaultChangeMonitor(Ref ref) async {
+  // Registered before the first await, so a build replaced while it waits
+  // still stops the monitor it goes on to make.
+  VaultChangeMonitor? monitor;
+  var disposed = false;
+  ref.onDispose(() {
+    disposed = true;
+    monitor?.dispose();
+  });
   final open = await ref.watch(openVaultProvider.future);
   final repo = await ref.watch(periodRepositoryProvider.future);
   final workspace = open.workspace;
-  final monitor = VaultChangeMonitor(
+  final made = monitor = VaultChangeMonitor(
     repository: repo,
     hints: open.scheduler == null && workspace != null ? workspace.watch : null,
     onChanged: (_) => reloadPeriods(ref.invalidate),
     onFolderGone: () => reloadPeriods(ref.invalidate),
   );
-  ref.onDispose(monitor.dispose);
+  if (disposed) {
+    made.dispose();
+    return made;
+  }
 
   // A load that found the folder missing or emptied (at startup, say) shows
   // the vault as unavailable; the monitor then checks until it is back.
   ref.listen(periodLoadResultProvider, (_, next) {
     if (next.error case WorkspaceFolderMissing() || VaultFolderEmptied()) {
-      monitor.noteFolderGone();
+      made.noteFolderGone();
     }
   }, fireImmediately: true);
-  return monitor;
+  return made;
 }

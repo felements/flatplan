@@ -11,8 +11,9 @@ part of 'all_periods_provider.dart';
 /// Reads every period file once, keeping the periods that loaded, the files
 /// that could not be read and the copies of a period.
 ///
-/// Reads again after every save and every save conflict, so the list follows
-/// edits made on any screen, even one closed since.
+/// Reads again after every save, every save conflict and every save that
+/// failed, so the list follows edits made on any screen, even one closed
+/// since; an edit not saved yet stays in it in place of its file's version.
 
 @ProviderFor(periodLoadResult)
 final periodLoadResultProvider = PeriodLoadResultProvider._();
@@ -20,8 +21,9 @@ final periodLoadResultProvider = PeriodLoadResultProvider._();
 /// Reads every period file once, keeping the periods that loaded, the files
 /// that could not be read and the copies of a period.
 ///
-/// Reads again after every save and every save conflict, so the list follows
-/// edits made on any screen, even one closed since.
+/// Reads again after every save, every save conflict and every save that
+/// failed, so the list follows edits made on any screen, even one closed
+/// since; an edit not saved yet stays in it in place of its file's version.
 
 final class PeriodLoadResultProvider
     extends
@@ -34,8 +36,9 @@ final class PeriodLoadResultProvider
   /// Reads every period file once, keeping the periods that loaded, the files
   /// that could not be read and the copies of a period.
   ///
-  /// Reads again after every save and every save conflict, so the list follows
-  /// edits made on any screen, even one closed since.
+  /// Reads again after every save, every save conflict and every save that
+  /// failed, so the list follows edits made on any screen, even one closed
+  /// since; an edit not saved yet stays in it in place of its file's version.
   PeriodLoadResultProvider._()
     : super(
         from: null,
@@ -62,7 +65,7 @@ final class PeriodLoadResultProvider
   }
 }
 
-String _$periodLoadResultHash() => r'bce91f5f31e14f8756ad0c74801d9ddf4fd4b1a7';
+String _$periodLoadResultHash() => r'b6ca8825f82b9b91abcaeb968cdd3f62b14eb18f';
 
 /// Provides all stored periods sorted descending by start date.
 

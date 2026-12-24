@@ -48,7 +48,7 @@ final class VaultChangeMonitorProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'vaultChangeMonitorProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -71,4 +71,4 @@ final class VaultChangeMonitorProvider
 }
 
 String _$vaultChangeMonitorHash() =>
-    r'34bea89ce8bb1cfced92e700726763d3128a9593';
+    r'02674ac3e8eef553e0b28c197f205e52848d4989';

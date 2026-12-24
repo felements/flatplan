@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/models.dart';
@@ -14,15 +16,19 @@ part 'all_periods_provider.g.dart';
 /// since; an edit not saved yet stays in it in place of its file's version.
 @Riverpod(retry: retryUnlessVaultUnavailable)
 Future<PeriodLoadResult> periodLoadResult(Ref ref) async {
+  // Registered before the first await: a build replaced while it waits
+  // must not leave its subscription behind.
+  StreamSubscription<PeriodRepositoryEvent>? events;
+  ref.onDispose(() => events?.cancel());
   final repo = await ref.watch(periodRepositoryProvider.future);
-  final events = repo.events.listen((event) {
+  if (!ref.mounted) return const PeriodLoadResult(periods: [], failures: []);
+  events = repo.events.listen((event) {
     if (event is PeriodSaved ||
         event is PeriodSaveConflict ||
         event is PeriodSaveFailed) {
       ref.invalidateSelf();
     }
   });
-  ref.onDispose(events.cancel);
   return repo.loadAll();
 }
 

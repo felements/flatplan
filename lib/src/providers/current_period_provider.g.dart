@@ -12,7 +12,9 @@ part of 'current_period_provider.dart';
 /// else the latest.
 ///
 /// Edits go through `periodProvider(id)`; this provider reads again after a
-/// debounced save and after a save conflict, so it shows them.
+/// debounced save, the save of an edit taken over from an earlier
+/// repository, a save conflict and a save that failed, so it shows them (an
+/// edit not saved yet in place of its file's version).
 
 @ProviderFor(CurrentPeriod)
 final currentPeriodProvider = CurrentPeriodProvider._();
@@ -21,14 +23,18 @@ final currentPeriodProvider = CurrentPeriodProvider._();
 /// else the latest.
 ///
 /// Edits go through `periodProvider(id)`; this provider reads again after a
-/// debounced save and after a save conflict, so it shows them.
+/// debounced save, the save of an edit taken over from an earlier
+/// repository, a save conflict and a save that failed, so it shows them (an
+/// edit not saved yet in place of its file's version).
 final class CurrentPeriodProvider
     extends $AsyncNotifierProvider<CurrentPeriod, Period?> {
   /// The period the dashboard opens on: the one whose dates contain today,
   /// else the latest.
   ///
   /// Edits go through `periodProvider(id)`; this provider reads again after a
-  /// debounced save and after a save conflict, so it shows them.
+  /// debounced save, the save of an edit taken over from an earlier
+  /// repository, a save conflict and a save that failed, so it shows them (an
+  /// edit not saved yet in place of its file's version).
   CurrentPeriodProvider._()
     : super(
         from: null,
@@ -48,13 +54,15 @@ final class CurrentPeriodProvider
   CurrentPeriod create() => CurrentPeriod();
 }
 
-String _$currentPeriodHash() => r'ee370631469e2bd1b96e16202d28007cd04a3832';
+String _$currentPeriodHash() => r'c6b1424234890a6c1f542401fcfafac152335fe2';
 
 /// The period the dashboard opens on: the one whose dates contain today,
 /// else the latest.
 ///
 /// Edits go through `periodProvider(id)`; this provider reads again after a
-/// debounced save and after a save conflict, so it shows them.
+/// debounced save, the save of an edit taken over from an earlier
+/// repository, a save conflict and a save that failed, so it shows them (an
+/// edit not saved yet in place of its file's version).
 
 abstract class _$CurrentPeriod extends $AsyncNotifier<Period?> {
   FutureOr<Period?> build();

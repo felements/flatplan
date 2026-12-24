@@ -455,6 +455,7 @@ class PeriodRepository {
     _maxDebounceTimer?.cancel();
     _retryTimer?.cancel();
     await keepWaitingEdits();
+    await _notesSettled();
     notes?.detach(this);
     await _events.close();
   }
@@ -487,11 +488,28 @@ class PeriodRepository {
     final notes = this.notes;
     if (notes == null || !entry.kept) return;
     entry.kept = false;
-    unawaited(
-      notes.forgetEdit(entry.key).catchError((Object e) {
-        log('Forgetting a kept edit failed: $e', name: 'flatplan.storage');
-      }),
-    );
+    _track(notes.forgetEdit(entry.key), 'Forgetting a kept edit');
+  }
+
+  /// Writes and deletes of kept edits not finished yet. A flush waits for
+  /// them: the app may quit right after it, and a kept edit left on file
+  /// would be taken over again at the next start.
+  final Set<Future<void>> _notesWork = {};
+
+  void _track(Future<void> work, String what) {
+    late final Future<void> tracked;
+    tracked = work
+        .catchError((Object e) {
+          log('$what failed: $e', name: 'flatplan.storage');
+        })
+        .whenComplete(() => _notesWork.remove(tracked));
+    _notesWork.add(tracked);
+  }
+
+  Future<void> _notesSettled() async {
+    while (_notesWork.isNotEmpty) {
+      await Future.wait([..._notesWork]);
+    }
   }
 
   // ---------------------------------------------------------------------
@@ -571,8 +589,15 @@ class PeriodRepository {
     await notes.keepEdit(VaultNotes.newKey(), edit, by: this);
   }
 
-  /// Saves every waiting edit now.
-  Future<void> flushPending() => _serial(_drain);
+  /// Saves every waiting edit now, and finishes writing down which edits
+  /// are still not on disk.
+  Future<void> flushPending() async {
+    try {
+      await _serial(_drain);
+    } finally {
+      await _notesSettled();
+    }
+  }
 
   /// Refuses a period read from or written to another vault only: saved
   /// here, or kept for this vault, it would be written into the wrong one.
@@ -594,7 +619,7 @@ class PeriodRepository {
       final last = list.last;
       last.period = period;
       last.debounced = last.debounced && debounced;
-      if (last.kept) unawaited(_keep(last).catchError((Object _) {}));
+      if (last.kept) _track(_keep(last), 'Keeping a waiting edit');
       return last;
     }
     final entry = _Waiting(period, debounced: debounced);

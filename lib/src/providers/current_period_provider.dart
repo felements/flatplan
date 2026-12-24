@@ -21,15 +21,23 @@ part 'current_period_provider.g.dart';
 class CurrentPeriod extends _$CurrentPeriod {
   @override
   FutureOr<Period?> build() async {
+    // Registered before the first await: a build replaced while it waits
+    // must not leave its subscription behind.
+    var superseded = false;
+    StreamSubscription<PeriodRepositoryEvent>? events;
+    ref.onDispose(() {
+      superseded = true;
+      events?.cancel();
+    });
     final repo = await ref.watch(periodRepositoryProvider.future);
-    final events = repo.events.listen((event) {
+    if (superseded) return null;
+    events = repo.events.listen((event) {
       if ((event is PeriodSaved && (event.debounced || event.adopted)) ||
           event is PeriodSaveConflict ||
           event is PeriodSaveFailed) {
         ref.invalidateSelf();
       }
     });
-    ref.onDispose(events.cancel);
     final periods = await repo.loadAllPeriods();
 
     if (periods.isEmpty) {

@@ -172,6 +172,30 @@ void main() {
       expect(await notes.unsavedEdits(), isEmpty);
     });
 
+    test('a flush finishes forgetting the kept edits it saved', () async {
+      // The app may quit right after the flush: a kept edit still on file
+      // would be taken over again at the next start.
+      final area = _SlowDeleteWorkspace();
+      notes = VaultNotes(area);
+      final repo = picked();
+      final loaded = (await repo.loadAllPeriods()).single;
+      unawaited(
+        repo.saveLater(
+          withExpense(loaded, 'a'),
+          delay: const Duration(hours: 1),
+        ),
+      );
+      await repo.keepWaitingEdits();
+      expect(
+        area.files.keys.where((k) => k.startsWith('unsaved-')),
+        hasLength(1),
+      );
+
+      await repo.flushPending();
+
+      expect(area.files.keys.where((k) => k.startsWith('unsaved-')), isEmpty);
+    });
+
     test('a new repository saves a kept edit cleanly', () async {
       final repo = picked();
       final loaded = (await repo.loadAllPeriods()).single;
@@ -343,4 +367,13 @@ void main() {
       expect(cut.existsSync(), isTrue);
     });
   });
+}
+
+/// Deletes a moment late, as a slow disk does.
+class _SlowDeleteWorkspace extends MemoryWorkspace {
+  @override
+  Future<void> delete(String name) async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await super.delete(name);
+  }
 }

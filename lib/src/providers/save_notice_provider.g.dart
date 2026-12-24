@@ -8,18 +8,26 @@ part of 'save_notice_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// What the open vault's repository reports as it saves: `AppShell` says a
+/// What the vault's repositories report as they save: `AppShell` says a
 /// conflict, a failed save and a vault that does not answer there and then,
 /// since an edit the person just made may leave the screen or not reach the
 /// disk.
+///
+/// Each repository is followed until its events end, at the close of its
+/// disposal: the save it makes on the way out (a vault switched within the
+/// debounce) may meet another version, and that is said too.
 
 @ProviderFor(saveNotice)
 final saveNoticeProvider = SaveNoticeProvider._();
 
-/// What the open vault's repository reports as it saves: `AppShell` says a
+/// What the vault's repositories report as they save: `AppShell` says a
 /// conflict, a failed save and a vault that does not answer there and then,
 /// since an edit the person just made may leave the screen or not reach the
 /// disk.
+///
+/// Each repository is followed until its events end, at the close of its
+/// disposal: the save it makes on the way out (a vault switched within the
+/// debounce) may meet another version, and that is said too.
 
 final class SaveNoticeProvider
     extends
@@ -31,17 +39,21 @@ final class SaveNoticeProvider
     with
         $FutureModifier<PeriodRepositoryEvent>,
         $StreamProvider<PeriodRepositoryEvent> {
-  /// What the open vault's repository reports as it saves: `AppShell` says a
+  /// What the vault's repositories report as they save: `AppShell` says a
   /// conflict, a failed save and a vault that does not answer there and then,
   /// since an edit the person just made may leave the screen or not reach the
   /// disk.
+  ///
+  /// Each repository is followed until its events end, at the close of its
+  /// disposal: the save it makes on the way out (a vault switched within the
+  /// debounce) may meet another version, and that is said too.
   SaveNoticeProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'saveNoticeProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -61,7 +73,7 @@ final class SaveNoticeProvider
   }
 }
 
-String _$saveNoticeHash() => r'082b65cc9592b4a5471cf5f62b35f837071eeff2';
+String _$saveNoticeHash() => r'a3f2ff5ef709375df8eb31d27482518e9f4e8aba';
 
 /// Periods whose edits are not on disk yet, with why: the edits the
 /// repository holds after a failed save, or, while the vault cannot be
@@ -113,4 +125,4 @@ final class UnsavedEditsProvider
   }
 }
 
-String _$unsavedEditsHash() => r'5c240ff9d247dd1acb13dedbdbdd2bf222eaa4cf';
+String _$unsavedEditsHash() => r'a8ae700a2eaca5af63ee5443f1e18055899b81ae';

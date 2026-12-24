@@ -77,7 +77,7 @@ final class PeriodNotifierProvider
   }
 }
 
-String _$periodNotifierHash() => r'c4e1a10da004a1db614c7f149001d7a112155d08';
+String _$periodNotifierHash() => r'dbbeda3a113d0729da95f7a1a3297425c7760ec9';
 
 /// A family provider that loads and mutates any period by its [periodId].
 ///
