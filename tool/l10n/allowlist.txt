@@ -249,3 +249,8 @@ lib/src/sync/webdav/webdav_api.dart:Accept-Encoding
 # delete without a version.
 lib/src/sync/webdav/webdav_provider.dart:The WebDAV vault has no password in secure storage.
 lib/src/sync/webdav/webdav_remote_store.dart:delete of $name without a version
+
+# The text of the WebDAV probe's test files: written to the server, read by
+# whoever opens one there, never shown in the app.
+lib/src/sync/webdav/webdav_probe.dart:FlatPlan checks with this file that the server keeps files safe from 
+lib/src/sync/webdav/webdav_probe.dart:being overwritten. It is deleted right away.\n

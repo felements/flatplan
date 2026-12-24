@@ -97,6 +97,9 @@ class FakeWebDav {
   /// The current tag of [name], strong form.
   String? etagOf(String name) => _files[name]?.etag;
 
+  /// Whether answers still report [name]'s tag as weak.
+  bool isWeak(String name) => (_files[name]?.weakLeft ?? 0) > 0;
+
   /// Stands for another device or a person writing [name].
   void write(String name, String content) => writeBytes(name, utf8.encode(content));
 

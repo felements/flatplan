@@ -1,4 +1,7 @@
 import '../sync/sync_problem.dart';
+import '../sync/webdav/webdav_probe.dart';
+
+export '../sync/webdav/webdav_probe.dart' show WebDavUnsafeReason;
 
 /// Why a connect wizard cannot go on, as a typed value. The three wizard
 /// controllers set these as their `connectError` and `FolderCheck.error`; the
@@ -145,30 +148,6 @@ final class ConnectWebDavRedirects extends ConnectProblem {
 /// The account may read the WebDAV folder but not write files into it.
 final class ConnectWebDavReadOnly extends ConnectProblem {
   const ConnectWebDavReadOnly();
-}
-
-/// What the connect probe found that would put data at risk.
-enum WebDavUnsafeReason {
-  /// A create with `If-None-Match: *` overwrote an existing file.
-  ignoresIfNoneMatch,
-
-  /// A write with a wrong `If-Match` went through.
-  ignoresIfMatch,
-
-  /// A file whose name starts with `.` was stored but not listed.
-  hidesDotFiles,
-
-  /// A listing gave a file no ETag.
-  noVersions,
-
-  /// Tags stayed weak after the settle wait.
-  weakVersions,
-
-  /// GET and PROPFIND gave the same file different tags.
-  tagsDiffer,
-
-  /// A write with the file's current tag was refused.
-  refusesCurrentVersion,
 }
 
 /// The WebDAV server failed the connect probe.
