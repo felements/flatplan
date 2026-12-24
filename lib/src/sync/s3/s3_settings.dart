@@ -15,13 +15,48 @@ enum S3Addressing {
   );
 }
 
+/// What the connect probe found a server does with one conditional header.
+enum S3Condition {
+  /// A failed condition is answered 412 and nothing is written.
+  honoured,
+
+  /// The write goes through whatever the condition says.
+  ignored,
+
+  /// A request carrying the condition is refused (501, 400 or 405), so it
+  /// is never sent.
+  refused;
+
+  /// [name] read back; anything else (absent, a value from a newer build)
+  /// is [ignored]: the notice shows and the condition is still sent.
+  static S3Condition read(Object? value) =>
+      values.firstWhere((c) => c.name == value, orElse: () => ignored);
+}
+
+/// Why virtual-hosted style cannot work for an endpoint and bucket.
+enum S3VirtualHostProblem {
+  /// The endpoint is an IP address or `localhost`: no host name to put the
+  /// bucket in front of.
+  ipOrLocalhost,
+
+  /// `my.bucket.s3.example.com` is not covered by the server's wildcard
+  /// certificate.
+  dottedBucketOverHttps,
+
+  /// Host names have no case, so such a bucket cannot be named in one.
+  capitals,
+}
+
 /// Typed view over an S3 vault's non-secret settings map. The store, the
 /// form and the location line go through this and never read raw keys.
 class S3Settings {
   static const kind = 's3';
   static const secretName = 'secret_access_key';
 
-  /// Scheme, host, optional port and path prefix, without a trailing slash.
+  /// The marker object's name inside the vault folder.
+  static const markerName = '.flatplan-vault';
+
+  /// Scheme, host and optional port, without a path or trailing slash.
   final String endpoint;
   final String region;
   final String bucket;
@@ -32,10 +67,14 @@ class S3Settings {
   final String accessKeyId;
   final String? certFingerprint;
 
-  /// False when the connect probe found that the server does not honour
-  /// `If-Match` and `If-None-Match`: writes are then checked only against
-  /// the listing taken just before them.
-  final bool conditionalWrites;
+  /// The content of the folder's `.flatplan-vault` marker, and its ETag
+  /// when last seen. Null only while a vault is being connected.
+  final String? markerId;
+  final String? markerEtag;
+
+  final S3Condition putIfMatch;
+  final S3Condition putIfNoneMatch;
+  final S3Condition deleteIfMatch;
 
   const S3Settings({
     required this.endpoint,
@@ -45,7 +84,11 @@ class S3Settings {
     required this.accessKeyId,
     this.folder = '',
     this.certFingerprint,
-    this.conditionalWrites = true,
+    this.markerId,
+    this.markerEtag,
+    this.putIfMatch = S3Condition.ignored,
+    this.putIfNoneMatch = S3Condition.ignored,
+    this.deleteIfMatch = S3Condition.ignored,
   });
 
   factory S3Settings.fromSettings(Map<String, dynamic> settings) => S3Settings(
@@ -56,7 +99,11 @@ class S3Settings {
     addressing: S3Addressing.fromId(settings['addressing'] as String),
     accessKeyId: settings['access_key_id'] as String,
     certFingerprint: settings['cert_fingerprint'] as String?,
-    conditionalWrites: settings['conditional_writes'] as bool? ?? true,
+    markerId: settings['marker_id'] as String?,
+    markerEtag: settings['marker_etag'] as String?,
+    putIfMatch: S3Condition.read(settings['put_if_match']),
+    putIfNoneMatch: S3Condition.read(settings['put_if_none_match']),
+    deleteIfMatch: S3Condition.read(settings['delete_if_match']),
   );
 
   Map<String, dynamic> toSettings() => {
@@ -66,8 +113,12 @@ class S3Settings {
     'folder': folder,
     'addressing': addressing.id,
     'access_key_id': accessKeyId,
-    if (certFingerprint != null) 'cert_fingerprint': certFingerprint,
-    'conditional_writes': conditionalWrites,
+    'cert_fingerprint': ?certFingerprint,
+    'marker_id': ?markerId,
+    'marker_etag': ?markerEtag,
+    'put_if_match': putIfMatch.name,
+    'put_if_none_match': putIfNoneMatch.name,
+    'delete_if_match': deleteIfMatch.name,
   };
 
   S3Settings copyWith({
@@ -78,7 +129,12 @@ class S3Settings {
     S3Addressing? addressing,
     String? accessKeyId,
     String? certFingerprint,
-    bool? conditionalWrites,
+    bool clearCertFingerprint = false,
+    String? markerId,
+    String? markerEtag,
+    S3Condition? putIfMatch,
+    S3Condition? putIfNoneMatch,
+    S3Condition? deleteIfMatch,
   }) => S3Settings(
     endpoint: endpoint ?? this.endpoint,
     region: region ?? this.region,
@@ -86,8 +142,14 @@ class S3Settings {
     folder: folder ?? this.folder,
     addressing: addressing ?? this.addressing,
     accessKeyId: accessKeyId ?? this.accessKeyId,
-    certFingerprint: certFingerprint ?? this.certFingerprint,
-    conditionalWrites: conditionalWrites ?? this.conditionalWrites,
+    certFingerprint: clearCertFingerprint
+        ? null
+        : certFingerprint ?? this.certFingerprint,
+    markerId: markerId ?? this.markerId,
+    markerEtag: markerEtag ?? this.markerEtag,
+    putIfMatch: putIfMatch ?? this.putIfMatch,
+    putIfNoneMatch: putIfNoneMatch ?? this.putIfNoneMatch,
+    deleteIfMatch: deleteIfMatch ?? this.deleteIfMatch,
   );
 
   Uri get endpointUri => Uri.parse(endpoint);
@@ -102,6 +164,13 @@ class S3Settings {
 
   String keyOf(String name) => '$prefix$name';
 
+  String get markerKey => keyOf(markerName);
+
+  bool get allConditionsHonoured =>
+      putIfMatch == S3Condition.honoured &&
+      putIfNoneMatch == S3Condition.honoured &&
+      deleteIfMatch == S3Condition.honoured;
+
   String get locationLine =>
       '${endpointUri.host} · ${folder.isEmpty ? bucket : '$bucket/$folder'}';
 
@@ -112,16 +181,32 @@ class S3Settings {
     return value;
   }
 
-  /// An `http` or `https` address with a host and nothing after its path.
+  /// `http` or `https`, a host and an optional port; no user, path, query
+  /// or fragment.
   static bool isValidEndpoint(String endpoint) {
     final uri = Uri.tryParse(endpoint);
     return uri != null &&
         (uri.scheme == 'https' || uri.scheme == 'http') &&
         uri.host.isNotEmpty &&
-        !uri.hasQuery &&
-        !uri.hasFragment &&
+        uri.userInfo.isEmpty &&
+        (uri.path.isEmpty || uri.path == '/') &&
         !endpoint.contains('?') &&
         !endpoint.contains('#');
+  }
+
+  /// The region an AWS, Backblaze B2 or Cloudflare R2 endpoint names, or
+  /// null.
+  static String? regionFor(String endpoint) {
+    final host = (Uri.tryParse(endpoint)?.host ?? '').toLowerCase();
+    if (host == 's3.amazonaws.com') return 'us-east-1';
+    final aws = RegExp(
+      r'^s3[.-](?:dualstack\.)?([a-z0-9-]+)\.amazonaws\.com$',
+    ).firstMatch(host);
+    if (aws != null) return aws.group(1);
+    final b2 = RegExp(r'^s3\.([a-z0-9-]+)\.backblazeb2\.com$').firstMatch(host);
+    if (b2 != null) return b2.group(1);
+    if (host.endsWith('.r2.cloudflarestorage.com')) return 'auto';
+    return null;
   }
 
   /// Trims, drops leading and trailing slashes and collapses repeated ones.
@@ -148,5 +233,21 @@ class S3Settings {
     return host == 'amazonaws.com' || host.endsWith('.amazonaws.com')
         ? S3Addressing.virtualHost
         : S3Addressing.path;
+  }
+
+  /// Why virtual-hosted style cannot address [bucket] at [endpoint], or
+  /// null when it can.
+  static S3VirtualHostProblem? virtualHostProblem(
+    String endpoint,
+    String bucket,
+  ) {
+    final uri = Uri.tryParse(endpoint);
+    final host = uri?.host ?? '';
+    final isIp = host.contains(':') || RegExp(r'^[0-9.]+$').hasMatch(host);
+    if (isIp || host == 'localhost') return S3VirtualHostProblem.ipOrLocalhost;
+    if (bucket != bucket.toLowerCase()) return S3VirtualHostProblem.capitals;
+    if (bucket.contains('.') && uri?.scheme == 'https')
+      return S3VirtualHostProblem.dottedBucketOverHttps;
+    return null;
   }
 }

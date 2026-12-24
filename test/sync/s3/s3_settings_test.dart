@@ -12,11 +12,15 @@ void main() {
   );
 
   test('round-trips through the settings map', () {
-    final pinned = aws.copyWith(
+    final full = aws.copyWith(
       certFingerprint: 'AB:CD',
-      conditionalWrites: false,
+      markerId: '0123456789abcdef0123456789abcdef',
+      markerEtag: 'e1',
+      putIfMatch: S3Condition.honoured,
+      putIfNoneMatch: S3Condition.ignored,
+      deleteIfMatch: S3Condition.refused,
     );
-    final map = pinned.toSettings();
+    final map = full.toSettings();
     expect(map, {
       'endpoint': 'https://s3.eu-central-1.amazonaws.com',
       'region': 'eu-central-1',
@@ -25,28 +29,57 @@ void main() {
       'addressing': 'virtual_host',
       'access_key_id': 'AKIDEXAMPLE',
       'cert_fingerprint': 'AB:CD',
-      'conditional_writes': false,
+      'marker_id': '0123456789abcdef0123456789abcdef',
+      'marker_etag': 'e1',
+      'put_if_match': 'honoured',
+      'put_if_none_match': 'ignored',
+      'delete_if_match': 'refused',
     });
     final back = S3Settings.fromSettings(map);
     expect(back.toSettings(), map);
-    expect(back.conditionalWrites, isFalse);
-    expect(back.certFingerprint, 'AB:CD');
+    expect(back.deleteIfMatch, S3Condition.refused);
+    expect(back.allConditionsHonoured, isFalse);
   });
 
-  test('a settings map without conditional_writes reads it as true', () {
-    final map = aws.toSettings()..remove('conditional_writes');
-    expect(S3Settings.fromSettings(map).conditionalWrites, isTrue);
+  test('a finding that is absent or unknown reads as ignored', () {
+    final map = aws.toSettings()
+      ..remove('put_if_match')
+      ..['delete_if_match'] = 'from-the-future';
+    final read = S3Settings.fromSettings(map);
+    expect(read.putIfMatch, S3Condition.ignored);
+    expect(read.deleteIfMatch, S3Condition.ignored);
   });
 
-  test('copyWith replaces the key and keeps the location', () {
-    final other = aws.copyWith(accessKeyId: 'AKIDOTHER');
-    expect(other.accessKeyId, 'AKIDOTHER');
-    expect(other.bucket, aws.bucket);
-    expect(other.folder, aws.folder);
-    expect(other.endpoint, aws.endpoint);
+  test('every condition honoured', () {
+    expect(aws.allConditionsHonoured, isFalse);
+    expect(
+      aws
+          .copyWith(
+            putIfMatch: S3Condition.honoured,
+            putIfNoneMatch: S3Condition.honoured,
+            deleteIfMatch: S3Condition.honoured,
+          )
+          .allConditionsHonoured,
+      isTrue,
+    );
   });
 
-  group('normalizeEndpoint', () {
+  test(
+    'copyWith replaces the key, keeps the location and can drop the pin',
+    () {
+      final pinned = aws.copyWith(certFingerprint: 'AB');
+      final other = pinned.copyWith(accessKeyId: 'AKIDOTHER');
+      expect(other.accessKeyId, 'AKIDOTHER');
+      expect(other.bucket, aws.bucket);
+      expect(other.certFingerprint, 'AB');
+      expect(
+        other.copyWith(clearCertFingerprint: true).certFingerprint,
+        isNull,
+      );
+    },
+  );
+
+  group('endpoint', () {
     test('trims, drops trailing slashes and defaults to https', () {
       expect(
         S3Settings.normalizeEndpoint('  s3.example.com/ '),
@@ -56,30 +89,52 @@ void main() {
         S3Settings.normalizeEndpoint('http://10.0.0.5:3900//'),
         'http://10.0.0.5:3900',
       );
+      expect(S3Settings.normalizeEndpoint(''), '');
+    });
+
+    test('is http or https with a host and nothing else', () {
+      expect(S3Settings.isValidEndpoint('https://s3.example.com'), isTrue);
+      expect(S3Settings.isValidEndpoint('http://localhost:9444'), isTrue);
+      expect(S3Settings.isValidEndpoint('https://[::1]:9000'), isTrue);
+      expect(S3Settings.isValidEndpoint('https://example.com/s3'), isFalse);
+      expect(S3Settings.isValidEndpoint('ftp://s3.example.com'), isFalse);
+      expect(S3Settings.isValidEndpoint('https://'), isFalse);
+      expect(S3Settings.isValidEndpoint('https://s3.example.com?x=1'), isFalse);
+      expect(S3Settings.isValidEndpoint('https://s3.example.com#x'), isFalse);
       expect(
-        S3Settings.normalizeEndpoint('https://example.com/s3/'),
-        'https://example.com/s3',
+        S3Settings.isValidEndpoint('https://user@s3.example.com'),
+        isFalse,
       );
     });
 
-    test(
-      'an endpoint must be http or https with a host and nothing after the path',
-      () {
-        expect(S3Settings.isValidEndpoint('https://s3.example.com'), isTrue);
-        expect(S3Settings.isValidEndpoint('http://localhost:9444'), isTrue);
-        expect(S3Settings.isValidEndpoint('https://example.com/s3'), isTrue);
-        expect(S3Settings.isValidEndpoint('ftp://s3.example.com'), isFalse);
-        expect(S3Settings.isValidEndpoint('https://'), isFalse);
-        expect(
-          S3Settings.isValidEndpoint('https://s3.example.com?x=1'),
-          isFalse,
-        );
-        expect(S3Settings.isValidEndpoint('https://s3.example.com#x'), isFalse);
-      },
-    );
+    test('names the region where the host does', () {
+      expect(
+        S3Settings.regionFor('https://s3.eu-west-3.amazonaws.com'),
+        'eu-west-3',
+      );
+      expect(
+        S3Settings.regionFor('https://s3.dualstack.eu-west-3.amazonaws.com'),
+        'eu-west-3',
+      );
+      expect(
+        S3Settings.regionFor('https://s3.us-west-004.backblazeb2.com'),
+        'us-west-004',
+      );
+      expect(
+        S3Settings.regionFor('https://0123abc.r2.cloudflarestorage.com'),
+        'auto',
+      );
+      expect(
+        S3Settings.regionFor('https://0123abc.eu.r2.cloudflarestorage.com'),
+        'auto',
+      );
+      expect(S3Settings.regionFor('https://s3.amazonaws.com'), 'us-east-1');
+      expect(S3Settings.regionFor('http://localhost:9444'), isNull);
+      expect(S3Settings.regionFor('not a url'), isNull);
+    });
   });
 
-  group('normalizeFolder', () {
+  group('folder', () {
     test('trims slashes and collapses repeated ones', () {
       expect(S3Settings.normalizeFolder(' /budget/ '), 'budget');
       expect(S3Settings.normalizeFolder('family//budget'), 'family/budget');
@@ -104,26 +159,63 @@ void main() {
     expect(S3Settings.isValidBucket('a b'), isFalse);
   });
 
-  test('virtual-hosted style is the default only for AWS endpoints', () {
-    expect(
-      S3Settings.defaultAddressingFor('https://s3.eu-central-1.amazonaws.com'),
-      S3Addressing.virtualHost,
-    );
-    expect(
-      S3Settings.defaultAddressingFor('https://s3.amazonaws.com'),
-      S3Addressing.virtualHost,
-    );
-    expect(
-      S3Settings.defaultAddressingFor('https://0123.r2.cloudflarestorage.com'),
-      S3Addressing.path,
-    );
-    expect(
-      S3Settings.defaultAddressingFor('http://localhost:9444'),
-      S3Addressing.path,
-    );
-    expect(
-      S3Settings.defaultAddressingFor('https://notamazonaws.com'),
-      S3Addressing.path,
+  group('addressing', () {
+    test('virtual-hosted style is the default only for AWS endpoints', () {
+      expect(
+        S3Settings.defaultAddressingFor(
+          'https://s3.eu-central-1.amazonaws.com',
+        ),
+        S3Addressing.virtualHost,
+      );
+      expect(
+        S3Settings.defaultAddressingFor('https://s3.amazonaws.com'),
+        S3Addressing.virtualHost,
+      );
+      expect(
+        S3Settings.defaultAddressingFor(
+          'https://0123.r2.cloudflarestorage.com',
+        ),
+        S3Addressing.path,
+      );
+      expect(
+        S3Settings.defaultAddressingFor('http://localhost:9444'),
+        S3Addressing.path,
+      );
+      expect(
+        S3Settings.defaultAddressingFor('https://notamazonaws.com'),
+        S3Addressing.path,
+      );
+    });
+
+    test(
+      'virtual-hosted style needs a host name the bucket can go in front of',
+      () {
+        S3VirtualHostProblem? problem(String endpoint, String bucket) =>
+            S3Settings.virtualHostProblem(endpoint, bucket);
+        expect(problem('https://s3.amazonaws.com', 'family-budget'), isNull);
+        expect(problem('http://s3.garage.localhost:9444', 'flatplan'), isNull);
+        expect(
+          problem('http://localhost:9444', 'flatplan'),
+          S3VirtualHostProblem.ipOrLocalhost,
+        );
+        expect(
+          problem('http://10.0.0.5:3900', 'flatplan'),
+          S3VirtualHostProblem.ipOrLocalhost,
+        );
+        expect(
+          problem('http://[::1]:3900', 'flatplan'),
+          S3VirtualHostProblem.ipOrLocalhost,
+        );
+        expect(
+          problem('https://s3.amazonaws.com', 'my.bucket'),
+          S3VirtualHostProblem.dottedBucketOverHttps,
+        );
+        expect(problem('http://s3.lan', 'my.bucket'), isNull);
+        expect(
+          problem('https://s3.amazonaws.com', 'MyBucket'),
+          S3VirtualHostProblem.capitals,
+        );
+      },
     );
   });
 
@@ -135,6 +227,7 @@ void main() {
         'budget/2026-09-september.yaml',
       );
       expect(aws.prefix, 'budget/');
+      expect(aws.markerKey, 'budget/.flatplan-vault');
     });
 
     test('path style keeps the endpoint host', () {
@@ -149,6 +242,7 @@ void main() {
       final root = aws.copyWith(folder: '');
       expect(root.prefix, '');
       expect(root.keyOf('a.yaml'), 'a.yaml');
+      expect(root.markerKey, '.flatplan-vault');
     });
   });
 
