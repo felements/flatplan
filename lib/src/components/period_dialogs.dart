@@ -7,6 +7,8 @@ import '../logic/period_logic.dart';
 import '../models/models.dart';
 import '../providers/current_period_provider.dart';
 import '../providers/period_notifier_provider.dart';
+import '../providers/repository_provider.dart';
+import 'error_texts.dart';
 
 /// Opens the period-creation flow for the open vault.
 ///
@@ -41,11 +43,17 @@ Future<void> _showCreateFirstPeriodDialog(
     baseCurrency: result.currency,
   );
 
-  if (!await _saved(ref, newPeriod)) return;
-
-  messenger.showSnackBar(
-    SnackBar(content: Text(l10n.periodDialogCreated(name: result.name))),
-  );
+  final text = switch (await _save(ref, newPeriod)) {
+    _Saved() => l10n.periodDialogCreated(name: result.name),
+    // The repository holds it and says so itself (its notice, the
+    // dashboard's unsaved banner).
+    _Kept() => null,
+    _NotCreated(:final reason) => l10n.periodDialogNotCreated(
+      name: result.name,
+      reason: errorText(l10n, reason),
+    ),
+  };
+  if (text != null) messenger.showSnackBar(SnackBar(content: Text(text)));
 }
 
 Future<void> _showGenerateDialog(
@@ -67,23 +75,49 @@ Future<void> _showGenerateDialog(
     newName: result.name,
   );
 
-  if (!await _saved(ref, newPeriod)) return;
-
-  messenger.showSnackBar(
-    SnackBar(content: Text(l10n.periodDialogRolledOver(name: result.name))),
-  );
+  final text = switch (await _save(ref, newPeriod)) {
+    _Saved() => l10n.periodDialogRolledOver(name: result.name),
+    // The repository holds it and says so itself (its notice, the
+    // dashboard's unsaved banner).
+    _Kept() => null,
+    _NotCreated(:final reason) => l10n.periodDialogNotCreated(
+      name: result.name,
+      reason: errorText(l10n, reason),
+    ),
+  };
+  if (text != null) messenger.showSnackBar(SnackBar(content: Text(text)));
 }
 
-/// Shows [period] as the current one and saves it; false when the vault
-/// did not take it. The repository then keeps it, saves it when it can and
-/// says so (the dashboard's unsaved banner and its own notice), so the
-/// caller only leaves out its own "created" message.
-Future<bool> _saved(WidgetRef ref, Period period) async {
+/// What became of a new period handed to the vault.
+sealed class _SaveOutcome {
+  const _SaveOutcome();
+}
+
+/// On disk.
+final class _Saved extends _SaveOutcome {
+  const _Saved();
+}
+
+/// Not on disk yet: the repository keeps it and saves it when it can.
+final class _Kept extends _SaveOutcome {
+  const _Kept();
+}
+
+/// Not created at all: the vault cannot be opened, so nothing holds it.
+final class _NotCreated extends _SaveOutcome {
+  final Object reason;
+  const _NotCreated(this.reason);
+}
+
+/// Shows [period] as the current one and saves it.
+Future<_SaveOutcome> _save(WidgetRef ref, Period period) async {
   try {
     await ref.read(currentPeriodProvider.notifier).setPeriod(period);
-    return true;
+    return const _Saved();
+  } on VaultUnavailable catch (e) {
+    return _NotCreated(e);
   } catch (_) {
-    return false;
+    return const _Kept();
   }
 }
 
@@ -116,9 +150,15 @@ Future<void> showEditPeriodDialog(
       return;
     }
 
-    await ref
-        .read(periodProvider(period.id).notifier)
-        .updateDetails(name: result.name, startDate: result.startDate);
+    try {
+      await ref
+          .read(periodProvider(period.id).notifier)
+          .updateDetails(name: result.name, startDate: result.startDate);
+    } catch (_) {
+      // The vault did not take it: the repository keeps the edit, saves it
+      // when it can and says so itself.
+      return;
+    }
     if (!context.mounted) return;
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.periodDialogUpdated(name: result.name))),

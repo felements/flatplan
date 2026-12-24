@@ -51,7 +51,7 @@ class AppShell extends ConsumerWidget {
     // the moment it happens: an edit the person just made may leave the
     // screen or not reach the disk.
     ref.listen(saveNoticeProvider, (_, next) {
-      // Only a new event: a vault switch reloads with the old one kept.
+      // Each event once: the stream outlives vault switches.
       if (next case AsyncData(value: final event)) {
         _showSaveNotice(context, event);
       }

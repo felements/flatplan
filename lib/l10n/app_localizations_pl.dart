@@ -943,6 +943,14 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String periodDialogNotCreated({
+    required String name,
+    required String reason,
+  }) {
+    return 'Period \"$name\" was not created: $reason';
+  }
+
+  @override
   String periodDialogRolledOver({required String name}) {
     return 'Przejście do okresu $name zakończone pomyślnie.';
   }

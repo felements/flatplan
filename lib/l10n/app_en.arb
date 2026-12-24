@@ -1675,6 +1675,23 @@
     }
   },
 
+  "periodDialogNotCreated": "Period \"{name}\" was not created: {reason}",
+  "@periodDialogNotCreated": {
+    "description": "Snackbar shown when a new period (the first one, or a rollover) could not be created because the vault cannot be opened; nothing was saved or kept.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The new period's name, as the user typed it; it is quoted in the message.",
+        "example": "March 2026"
+      },
+      "reason": {
+        "type": "String",
+        "description": "Why the vault cannot be opened, a full sentence from the vault access messages.",
+        "example": "The folder \"/media/budget\" could not be found. Choose it again in the vault settings."
+      }
+    }
+  },
+
   "periodDialogRolledOver": "Successfully rolled over to {name}!",
   "@periodDialogRolledOver": {
     "description": "Snackbar shown after the next period was generated from the current one.",

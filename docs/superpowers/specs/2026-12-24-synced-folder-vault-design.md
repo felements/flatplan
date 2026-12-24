@@ -849,3 +849,20 @@ test that fails without it:
 S3 vaults (merged on `main` meanwhile) keep a `.flatplan-vault` marker in
 their folder; a test pins that it is neither a period, a copy, a change nor a
 temporary file.
+
+A Fable recheck of these fixes found one more way to lose an edit, one major
+and seven minor problems, and five tests that passed with their fix
+reverted. All are fixed, and each new test was checked to fail without its
+fix:
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | A vault opened again while its old repository closed: an edit reaching the old one was merged into a kept edit the live one had adopted, saved and forgotten, and was lost. | From the first moment of `dispose` the repository is closing: such an edit is kept under its own key, made from the edit still waiting, and what waits is kept before the vault is tried, so adoption runs in order. |
+| 2 | "Next period" in a vault that cannot be opened showed an endless spinner and kept nothing. | `setPeriod` fetches the repository first; the dialog says the period was not created and why (`periodDialogNotCreated`). |
+| 3 | Two providers and the stats sync checked `ref.mounted`, which stays true from an invalidation until the rebuild. | A flag set in `onDispose`, as elsewhere. |
+| 4 | A late edit made from one still waiting left a side file. | Covered by 1. |
+| 5 | A vault call throwing before returning a future left its watchdog running. | `Future.sync`. |
+| 6 | A call still hanging after the close kept an edit again. | Nothing is kept after the close. |
+| 7 | Edits behind a failing one were not kept. | They are. |
+| 8 | The edit-period dialog let a refused save go unhandled. | Caught; no "updated". |
+| 9 | A re-opened vault could say one failure twice. | `saveNoticeProvider` says a failure once until its period saves. |

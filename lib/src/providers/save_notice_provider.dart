@@ -17,15 +17,32 @@ part 'save_notice_provider.g.dart';
 /// Each repository is followed until its events end, at the close of its
 /// disposal: the save it makes on the way out (a vault switched within the
 /// debounce) may meet another version, and that is said too.
+///
+/// A failed save is said once until its period saves: when a vault is
+/// opened again, the closing repository and the live one, which adopts the
+/// edit, each report the same failure.
 @Riverpod(keepAlive: true)
 Stream<PeriodRepositoryEvent> saveNotice(Ref ref) {
   final notices = StreamController<PeriodRepositoryEvent>();
   final followed = <PeriodRepository, StreamSubscription<void>>{};
+  final failing = <String, PeriodSaveProblem>{};
+  void forward(PeriodRepositoryEvent event) {
+    switch (event) {
+      case PeriodSaveFailed(:final periodId, :final problem):
+        if (failing[periodId] == problem) return;
+        failing[periodId] = problem;
+      case PeriodSaved(:final periodId):
+        failing.remove(periodId);
+      default:
+    }
+    notices.add(event);
+  }
+
   ref.listen(periodRepositoryProvider, (_, next) {
     final repo = next.value;
     if (repo == null || followed.containsKey(repo)) return;
     followed[repo] = repo.events.listen(
-      notices.add,
+      forward,
       onDone: () => followed.remove(repo),
     );
   }, fireImmediately: true);
@@ -44,9 +61,14 @@ Stream<PeriodRepositoryEvent> saveNotice(Ref ref) {
 @riverpod
 Future<List<PeriodSaveFailed>> unsavedEdits(Ref ref) async {
   // Registered before the first await: a build replaced while it waits
-  // must not leave its subscription behind.
+  // must not leave its subscription behind. A flag, not `ref.mounted`,
+  // which stays true from the invalidation until the rebuild runs.
+  var superseded = false;
   StreamSubscription<PeriodRepositoryEvent>? events;
-  ref.onDispose(() => events?.cancel());
+  ref.onDispose(() {
+    superseded = true;
+    events?.cancel();
+  });
   final PeriodRepository repo;
   try {
     repo = await ref.watch(periodRepositoryProvider.future);
@@ -62,7 +84,7 @@ Future<List<PeriodSaveFailed>> unsavedEdits(Ref ref) async {
         ),
     ]);
   }
-  if (!ref.mounted) return const [];
+  if (superseded) return const [];
   events = repo.events.listen((event) {
     if (event is PeriodUnsavedChanged) ref.invalidateSelf();
   });

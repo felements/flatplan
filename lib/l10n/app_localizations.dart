@@ -1353,6 +1353,12 @@ abstract class AppLocalizations {
   /// **'Period \"{name}\" created!'**
   String periodDialogCreated({required String name});
 
+  /// Snackbar shown when a new period (the first one, or a rollover) could not be created because the vault cannot be opened; nothing was saved or kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Period \"{name}\" was not created: {reason}'**
+  String periodDialogNotCreated({required String name, required String reason});
+
   /// Snackbar shown after the next period was generated from the current one.
   ///
   /// In en, this message translates to:

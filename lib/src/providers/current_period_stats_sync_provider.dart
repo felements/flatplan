@@ -24,6 +24,11 @@ part 'current_period_stats_sync_provider.g.dart';
 /// interrupt normal period editing.
 @Riverpod(retry: retryUnlessVaultUnavailable)
 Future<void> currentPeriodStatsSync(Ref ref) async {
+  // A rebuild replaced this one (newer figures): it writes nothing. A flag,
+  // not `ref.mounted`, which stays true from the invalidation until the
+  // rebuild runs.
+  var superseded = false;
+  ref.onDispose(() => superseded = true);
   final repo = await ref.watch(periodRepositoryProvider.future);
   final writer = PeriodStatsWriter(workspace: repo.workspace);
 
@@ -55,7 +60,7 @@ Future<void> currentPeriodStatsSync(Ref ref) async {
       now: now,
     ),
   );
-  if (!ref.mounted) return;
+  if (superseded) return;
   try {
     await writer.writeStatsFile(markdown);
   } catch (_) {}

@@ -17,11 +17,16 @@ part 'all_periods_provider.g.dart';
 @Riverpod(retry: retryUnlessVaultUnavailable)
 Future<PeriodLoadResult> periodLoadResult(Ref ref) async {
   // Registered before the first await: a build replaced while it waits
-  // must not leave its subscription behind.
+  // must not leave its subscription behind. A flag, not `ref.mounted`,
+  // which stays true from the invalidation until the rebuild runs.
+  var superseded = false;
   StreamSubscription<PeriodRepositoryEvent>? events;
-  ref.onDispose(() => events?.cancel());
+  ref.onDispose(() {
+    superseded = true;
+    events?.cancel();
+  });
   final repo = await ref.watch(periodRepositoryProvider.future);
-  if (!ref.mounted) return const PeriodLoadResult(periods: [], failures: []);
+  if (superseded) return const PeriodLoadResult(periods: [], failures: []);
   events = repo.events.listen((event) {
     if (event is PeriodSaved ||
         event is PeriodSaveConflict ||

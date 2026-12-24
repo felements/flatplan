@@ -69,9 +69,15 @@ class CurrentPeriod extends _$CurrentPeriod {
 
   /// Sets a brand-new period (e.g. first period on cold start) and
   /// persists it immediately without debouncing.
+  ///
+  /// Throws [VaultUnavailable], showing nothing, when the vault cannot be
+  /// opened; throws the save's error when the vault does not take it, and
+  /// the repository then keeps the period and saves it when it can.
   Future<void> setPeriod(Period newPeriod) async {
-    state = AsyncData(newPeriod);
+    // The repository first: with none, nothing would hold the period, and
+    // showing it would hide why.
     final repo = await ref.read(periodRepositoryProvider.future);
+    state = AsyncData(newPeriod);
     await repo.savePeriod(newPeriod);
     // Invalidate the underlying disk read, not the derived allPeriodsProvider:
     // the dashboard's load warning banner holds periodLoadResultProvider

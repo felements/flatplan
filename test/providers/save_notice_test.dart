@@ -107,6 +107,60 @@ void main() {
     });
   });
 
+  test('a failure two repositories report for one edit is said once, '
+      'until the period saves', () async {
+    final ws = _RefusingWorkspace();
+    final first = PeriodRepository(
+      workspace: ws,
+      retryDelay: (_) => const Duration(hours: 1),
+    );
+    await first.savePeriod(_december());
+    var open = first;
+    final container = ProviderContainer(
+      overrides: [periodRepositoryProvider.overrideWith((ref) => open)],
+    );
+    addTearDown(container.dispose);
+    final notices = <PeriodRepositoryEvent>[];
+    container.listen(saveNoticeProvider, (_, next) {
+      if (next case AsyncData(:final value)) notices.add(value);
+    });
+    await container.read(periodRepositoryProvider.future);
+
+    ws.failWrites = true;
+    final loaded = (await first.loadAllPeriods()).single;
+    final edit = markEdited(loaded, loaded.copyWith(name: 'Renamed'));
+    await first.saveLater(edit, delay: Duration.zero);
+    await pumpEventQueue();
+
+    // The vault is opened again; the new repository fails the same way.
+    final second = PeriodRepository(
+      workspace: ws,
+      retryDelay: (_) => const Duration(milliseconds: 50),
+    );
+    open = second;
+    container.invalidate(periodRepositoryProvider);
+    await container.read(periodRepositoryProvider.future);
+    await second.saveLater(
+      markEdited(loaded, loaded.copyWith(name: 'Renamed')),
+      delay: Duration.zero,
+    );
+    await pumpEventQueue();
+    expect(notices.whereType<PeriodSaveFailed>(), hasLength(1));
+
+    // Once saved, a new failure is said again.
+    ws.failWrites = false;
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    ws.failWrites = true;
+    final saved = (await second.loadAllPeriods()).single;
+    await second.saveLater(
+      markEdited(saved, saved.copyWith(name: 'Later')),
+      delay: Duration.zero,
+    );
+    await pumpEventQueue();
+    expect(notices.whereType<PeriodSaveFailed>(), hasLength(2));
+    ws.failWrites = false;
+  });
+
   group('unsavedEditsProvider', () {
     test('lists an edit whose save failed until it is saved', () async {
       final ws = _RefusingWorkspace();
