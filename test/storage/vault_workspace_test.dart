@@ -79,7 +79,9 @@ void main() {
       final ws = DirectoryWorkspace(tempDir.path);
       final old = File(p.join(tempDir.path, '.flatplan-old.tmp'))
         ..writeAsStringSync('id: p1');
-      old.setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 5)));
+      old.setLastModifiedSync(
+        DateTime.now().subtract(const Duration(minutes: 5)),
+      );
       File(p.join(tempDir.path, '.flatplan-fresh.tmp')).writeAsStringSync('x');
 
       expect(await ws.listInterruptedWrites(), ['.flatplan-old.tmp']);

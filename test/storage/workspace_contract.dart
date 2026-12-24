@@ -100,11 +100,13 @@ void runWorkspaceContract(
       expect(await ws.listFiles(), ['a.yaml']);
     });
 
-    test('writeStringIf of a missing file with expected content is refused',
-        () async {
-      expect(await ws.writeStringIf('a.yaml', 'x', expected: 'one'), isFalse);
-      expect(await ws.exists('a.yaml'), isFalse);
-    });
+    test(
+      'writeStringIf of a missing file with expected content is refused',
+      () async {
+        expect(await ws.writeStringIf('a.yaml', 'x', expected: 'one'), isFalse);
+        expect(await ws.exists('a.yaml'), isFalse);
+      },
+    );
 
     test('writeStringIf tells the listener only when it writes', () async {
       final listener = RecordingChangeListener();

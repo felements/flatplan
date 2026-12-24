@@ -247,12 +247,13 @@ class SyncEngine {
     }
     if (policy.derivedFiles.contains(name)) return; // local wins, stays dirty
 
-    final localTs = policy.timestampOf(name, local);
-    final remoteTs = policy.timestampOf(name, remoteContent);
-    final remoteWins =
-        localTs != null && remoteTs != null && remoteTs.isAfter(localTs);
+    final remoteWins = policy.theirsWin(name, local, remoteContent);
 
-    final sideName = conflictFileName(name, policy.now());
+    final sideName = await freeConflictFileName(
+      name,
+      policy.now(),
+      mirror.exists,
+    );
     if (remoteWins) {
       await mirror.writeString(sideName, local);
       await mirror.writeString(name, remoteContent);
