@@ -325,7 +325,6 @@ void main() {
       expect(byName['plain.yaml']!.isWeak, isFalse);
       expect(byName['weak.yaml']!.etag, 'W/"7-66"');
       expect(byName['weak.yaml']!.isWeak, isTrue);
-      expect(byName['weak.yaml']!.strongTag, '"7-66"');
       expect(byName['none.yaml']!.etag, isNull);
     });
 

@@ -37,9 +37,6 @@ class DavEntry {
   String get name => segments.isEmpty ? '' : segments.last;
 
   bool get isWeak => etag?.startsWith('W/') ?? false;
-
-  /// The tag without `W/`, as `If-Match` sends it.
-  String? get strongTag => isWeak ? etag!.substring(2) : etag;
 }
 
 /// A folder's PROPFIND `Depth: 1` answer.

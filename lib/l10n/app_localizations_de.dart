@@ -1912,8 +1912,8 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other FlatPlan files, which will be synced too',
-      one: '$count other FlatPlan file, which will be synced too',
+      other: '$count other .yaml or .md files, which will be synced too',
+      one: '$count other .yaml or .md file, which will be synced too',
     );
     return '$_temp0';
   }
@@ -1928,8 +1928,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get webDavFormCreateFolder => 'Create folder';
 
   @override
-  String webDavFormProbeLeftover({required String name}) {
-    return 'FlatPlan could not remove its test file $name. You can delete it.';
+  String webDavFormProbeLeftover({required int count, required String names}) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'FlatPlan could not remove its test files $names. You can delete them.',
+      one: 'FlatPlan could not remove its test file $names. You can delete it.',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -208,6 +208,8 @@ lib/src/sync/webdav/webdav_settings.dart:unsupported scheme
 lib/src/sync/webdav/webdav_settings.dart:not a server address
 lib/src/sync/webdav/webdav_settings.dart:no server
 lib/src/sync/webdav/webdav_settings.dart:dot segment
+lib/src/sync/webdav/webdav_settings.dart:not a host name
+lib/src/sync/webdav/webdav_settings.dart:not a port
 lib/src/sync/webdav/webdav_settings.dart:not UTF-8
 
 # The WebDAV client's protocol words (methods, headers, the PROPFIND body, the

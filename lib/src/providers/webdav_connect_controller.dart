@@ -147,7 +147,7 @@ class WebDavConnectController extends ChangeNotifier {
   String? suggestedName;
 
   /// The probe files FlatPlan could not delete, for a warning.
-  String? probeLeftover;
+  List<String> probeLeftovers = const [];
 
   final bool _editing;
   String? _pendingUser;
@@ -217,7 +217,7 @@ class WebDavConnectController extends ChangeNotifier {
     password = null;
     marker = null;
     folder = null;
-    probeLeftover = null;
+    probeLeftovers = const [];
     suggestedName = null;
     step = ConnectStep.token;
   }
@@ -377,7 +377,7 @@ class WebDavConnectController extends ChangeNotifier {
       this.password = null;
       markerFound = null;
       newMarker = null;
-      probeLeftover = null;
+      probeLeftovers = const [];
       final name = user.trim();
       if (name.isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.user));
       if (password.isEmpty) throw const _Stop(ConnectWebDavFieldMissing(WebDavField.password));
@@ -465,7 +465,7 @@ class WebDavConnectController extends ChangeNotifier {
     bool stale() => attempt != _attempt;
     return _run(() async {
       _retry = useFolder;
-      probeLeftover = null;
+      probeLeftovers = const [];
       final at = _settingsFor(user);
       final api = apiFactory(settings: at, password: password);
       if (!await _probe(api, at, stale)) return;
@@ -543,7 +543,7 @@ class WebDavConnectController extends ChangeNotifier {
   Future<bool> _probe(WebDavApi api, WebDavSettings at, bool Function() stale) async {
     final result = await probeWebDavWrites(api, at.folderUri, id: randomHex(8), settleDelay: settleDelay);
     if (stale()) return false;
-    probeLeftover = result.leftovers.isEmpty ? null : result.leftovers.join(', ');
+    probeLeftovers = List.unmodifiable(result.leftovers);
     return switch (result) {
       WebDavProbePassed() => true,
       WebDavProbeReadOnly() => throw const _Stop(ConnectWebDavReadOnly()),
@@ -582,7 +582,8 @@ class WebDavConnectController extends ChangeNotifier {
   }
 
   /// What the folder holds, by the store's own rules, so the wizard cannot
-  /// save a vault that fails its first sync.
+  /// save a vault whose first listing fails. A file that is not UTF-8 is
+  /// found only when it is read, at the first sync.
   Future<WebDavFolderState> _folderState(WebDavApi api, WebDavSettings at) async {
     final store = WebDavRemoteStore(api: api, settings: at, settleDelay: settleDelay);
     return WebDavFolderState.fromNames((await store.listTree()).keys);

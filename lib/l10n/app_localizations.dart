@@ -2681,10 +2681,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, one{{count} period file found} other{{count} period files found}}'**
   String webDavFolderPeriodFiles({required int count});
 
-  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file or kept copies from a conflict. FlatPlan copies them to the app too. The number decides the plural.
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder also holds files of the kinds FlatPlan syncs (.yaml and .md) that are not period files, such as the AI stats file, kept copies from a conflict, or notes of the user's own. FlatPlan copies them to the app too. Keep '.yaml' and '.md' as they are. The number decides the plural.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{count} other FlatPlan file, which will be synced too} other{{count} other FlatPlan files, which will be synced too}}'**
+  /// **'{count, plural, one{{count} other .yaml or .md file, which will be synced too} other{{count} other .yaml or .md files, which will be synced too}}'**
   String webDavFolderOtherFiles({required int count});
 
   /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line under the sign-in summary when the folder holds no files yet.
@@ -2705,11 +2705,11 @@ abstract class AppLocalizations {
   /// **'Create folder'**
   String get webDavFormCreateFolder;
 
-  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Warning after connecting: FlatPlan writes hidden test files to check the server, and one could not be removed. It harms nothing.
+  /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Warning after connecting: FlatPlan writes two hidden test files to check the server, and one or both could not be removed. They harm nothing. The number decides the plural.
   ///
   /// In en, this message translates to:
-  /// **'FlatPlan could not remove its test file {name}. You can delete it.'**
-  String webDavFormProbeLeftover({required String name});
+  /// **'{count, plural, one{FlatPlan could not remove its test file {names}. You can delete it.} other{FlatPlan could not remove its test files {names}. You can delete them.}}'**
+  String webDavFormProbeLeftover({required int count, required String names});
 
   /// WebDAV vault form (a vault in a folder on Nextcloud, ownCloud, a NAS or another WebDAV server). Line in the vault's settings: the password is kept in the system's secure storage.
   ///

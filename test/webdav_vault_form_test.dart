@@ -274,7 +274,30 @@ void main() {
     await signIn(tester);
 
     expect(find.textContaining('FlatPlan could not remove its test file .flatplan-check-'), findsOneWidget);
+    expect(find.textContaining('You can delete it.'), findsOneWidget);
     expect(submitButton(tester, 'Create vault').onPressed, isNotNull);
+  });
+
+  testWidgets('a failed probe names both test files it left', (tester) async {
+    // The server refuses a delete with the current tag, so the probe fails,
+    // and its clean-up fails too.
+    server.answerOverride = (request) {
+      if (request.method != 'DELETE' || !request.url.pathSegments.last.startsWith('.flatplan-check-')) {
+        return null;
+      }
+      final ifMatch = request.headers['If-Match'];
+      if (ifMatch == null) return http.Response('', 500);
+      return ifMatch == '"flatplan-never"' ? null : http.Response('', 412);
+    };
+    await tester.pumpWidget(app(const WebDavVaultForm()));
+    await tester.pumpAndSettle();
+
+    await signIn(tester);
+
+    final line = find.textContaining('FlatPlan could not remove its test files .flatplan-check-');
+    expect(line, findsOneWidget);
+    final text = tester.widget<Text>(line).data!;
+    expect(RegExp(r'\.flatplan-check-[0-9a-f]+-a, \.flatplan-check-[0-9a-f]+-b\. You can delete them\.$').hasMatch(text), isTrue, reason: text);
   });
 
   testWidgets('Back returns to sign-in', (tester) async {

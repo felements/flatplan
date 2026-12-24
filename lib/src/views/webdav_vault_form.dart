@@ -192,12 +192,18 @@ class WebDavVaultForm extends HookConsumerWidget {
             ),
           )
         : null;
-    final leftover = controller.probeLeftover;
-    final leftoverLine = leftover == null
+    final leftovers = controller.probeLeftovers;
+    final leftoverLine = leftovers.isEmpty
         ? null
         : Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(l10n.webDavFormProbeLeftover(name: leftover), style: hint),
+            child: Text(
+              l10n.webDavFormProbeLeftover(
+                count: leftovers.length,
+                names: leftovers.join(', '),
+              ),
+              style: hint,
+            ),
           );
     final storedOrVerified = controller.password ?? storedPassword.value;
 
@@ -242,6 +248,9 @@ class WebDavVaultForm extends HookConsumerWidget {
       _Help(title: l10n.webDavFormPasswordHelpTitle, text: l10n.webDavFormPasswordHelp),
       ?errorLine,
       ?redirect,
+      // A probe that fails keeps a new vault at sign-in, and may leave both
+      // of its test files.
+      if (!isEdit && leftoverLine != null) leftoverLine,
       const SizedBox(height: 20),
     ];
 

@@ -3,9 +3,10 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 > **As built:** where the code differs from this plan (names, a file's
-> place, the same-second tag rule found by the integration run), the
-> design's section 12, "Changes made while building", records it; the
-> items below are corrected to match.
+> place, the same-second tag rule found by the integration run, and the
+> fixes from the review of the whole branch), the design's section 12,
+> "Changes made while building", records it; the items below are
+> corrected to match.
 
 **Goal:** A `webdav` vault kind: a folder on Nextcloud, ownCloud, a NAS or any
 standard WebDAV server, synced file by file through the existing engine.

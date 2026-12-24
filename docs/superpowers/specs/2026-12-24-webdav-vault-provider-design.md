@@ -128,15 +128,19 @@ Each takes the option that cannot lose data. The mechanisms are in sections
 `FormatException`:
 
 1. Trim. `dav://` becomes `http://`, `davs://` becomes `https://`; no scheme
-   means `https://`. Any other scheme is refused.
+   means `https://`. Any other scheme is refused, and so is a scheme without
+   `//` (`mailto:alice@nas`); `nas.local:8443` is a host and a port.
 2. The user info (`alice:secret@`) is dropped, so a password pasted into the
-   address never reaches `vaults.json`.
+   address never reaches `vaults.json`. A `?` or `#` before the path is
+   refused first. The host must be ASCII (an international name is typed in
+   its `xn--` form; a space, a tab or `ü` would be percent-encoded into a
+   name no lookup finds), and the port 1 to 65535.
 3. In the path, `?` and `#` are literal characters (`Budget #1` is a folder
    name; a folder address has no query), and a `%` not followed by two hex
    digits is a literal `%`.
 4. The path is rebuilt from its decoded segments, without empty ones, plus a
-   trailing `/`. An escape that does not decode to UTF-8 (`%ff`) is refused.
-   No host is refused.
+   trailing `/`. An escape that does not decode to UTF-8 (`%ff`) is refused,
+   and so is a `.` or `..` segment. No reachable host is refused.
 
 So `My Budget`, `My%20Budget` and `My%20Budget/` give the same URL. A file
 URL is the folder URL plus the name as one encoded segment
@@ -169,8 +173,8 @@ written, and the next pull settles that by content.
 | `delete(file, {ifMatch})` | `DELETE` | — |
 | `mkcol(folder)` | `MKCOL` | — |
 
-The PROPFIND body asks for `resourcetype`, `getetag` and
-`getcontentlength`.
+The PROPFIND body asks for `resourcetype`, `getetag`, `getcontentlength`
+and `getlastmodified`.
 
 ### Reading a multistatus
 
@@ -281,8 +285,11 @@ engine's baseline uses the listing's version. 404 →
    itself (the server kept it, so other devices would never see the change),
    or a failed GET. A failed GET never fails the batch.
 
-With no version back, the engine keeps the name dirty and settles it by
-content at its next pull (pull step 3).
+With no version back, the engine keeps the name dirty and forgets its
+baseline, so the next pull reads the file and settles it by content (pull
+step 3). Keeping the old baseline would not do: when the server kept the
+replaced tag, the pull would match it, skip the read, and the next push
+would overwrite, unseen, a write another client made under that tag.
 
 Requests that landed before a later one failed stay landed; the next pull
 adopts them by content. Two side effects follow when the user changes such a
@@ -638,7 +645,7 @@ Also changed, as a fix of an older bug that this provider makes likelier:
 `lib/src/sync/sync_scheduler.dart` (`whenIdle`) and
 `lib/src/providers/vaults_provider.dart` (section 10).
 
-New for the journal reset: `lib/src/providers/sync_reset.dart`.
+New for the journal reset: `lib/src/sync/sync_reset.dart`.
 
 ## 10. Remaining gaps
 
@@ -680,7 +687,9 @@ New for the journal reset: `lib/src/providers/sync_reset.dart`.
   push still running could read the missing files as deletions and delete
   them on the server. WebDAV pushes wait longer than git pushes (settling),
   which made it likelier. `Vaults.remove` now waits for the running sync to
-  end (`SyncScheduler.whenIdle`) before it deletes the mirror.
+  end (`SyncScheduler.whenIdle`) before it deletes the mirror, also for a
+  vault that is no longer the open one (`RetiringSchedulers`, see section
+  12), and the engine pushes nothing from a mirror whose folder is gone.
 - **Untested servers.** Synology, ownCloud, rclone, SFTPGo, servers behind a
   public CA or a proxy.
 
@@ -720,6 +729,32 @@ New for the journal reset: `lib/src/providers/sync_reset.dart`.
 - The connect controller works on a snapshot of the settings for each
   action and drops the answer of an action the form has moved past, so a
   slow answer for an old address never lands on a new one.
+
+Changed after the review of the whole branch:
+
+- **Schedulers outlive the open vault.** A vault switch or any registry
+  change disposes `openVaultProvider`, whose scheduler then went on with
+  its farewell push where nothing could reach it: removing that vault, or
+  resetting its journal from the edit form, did not wait for it, so the
+  push could read a deleted mirror as deletions, or save its old journal
+  over the reset. `RetiringSchedulers` (`sync/retiring_schedulers.dart`,
+  `retiringSchedulersProvider`) now keeps each outgoing scheduler by vault
+  id until its last run is over; removing a vault, resetting its journal
+  and opening it again wait for it. `VaultWorkspace.folderExists` lets the
+  engine push nothing from a mirror whose folder is gone.
+- **An update with no version forgets its baseline** (section 3, writing),
+  in the shared engine. Creates already had none.
+- **The edit form keeps the vault's address.** A redirect is only named
+  there; `connect` and `useRedirectedAddress` do nothing while editing, so
+  they can no longer drop the marker. "Trust again" signs in with a
+  verified replacement password when there is one.
+- **Hrefs keep only their path** (section 2), as this design said; the
+  first build refused an href on another origin, which a proxy that ends
+  TLS writes.
+- **Addresses no server can have are refused** (section 1): a host that is
+  not ASCII, a port out of range, a scheme without `//`.
+- A probe that fails keeps the form at sign-in; the files it could not
+  remove are now named there too, both of them when both were left.
 
 ## Appendix: verified against live servers
 

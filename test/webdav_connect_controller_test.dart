@@ -422,7 +422,7 @@ void main() {
       await c.connect(server.url, 'alice', 'secret');
 
       expect(c.connectError, isNull);
-      expect(c.probeLeftover, '.flatplan-check-1a2b3c4d-a');
+      expect(c.probeLeftovers, ['.flatplan-check-1a2b3c4d-a']);
       expect(c.canSave, isTrue);
     });
 

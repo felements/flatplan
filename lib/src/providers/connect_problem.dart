@@ -3,9 +3,9 @@ import '../sync/webdav/webdav_probe.dart';
 
 export '../sync/webdav/webdav_probe.dart' show WebDavUnsafeReason;
 
-/// Why a connect wizard cannot go on, as a typed value. The three wizard
-/// controllers set these as their `connectError` and `FolderCheck.error`; the
-/// forms name them in the language of the app (`connectProblemText`), so a
+/// Why a connect wizard cannot go on, as a typed value. The four wizard
+/// controllers set these as their `connectError`, and the git-hosting ones
+/// also as `FolderCheck.error`; the forms name them in the language of the app (`connectProblemText`), so a
 /// controller never builds a sentence.
 ///
 /// What a server or the system said (an address, a version, a server's own

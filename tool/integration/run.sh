@@ -422,15 +422,25 @@ provision_nextcloud() {
   echo "$target: user $USERNAME with an app password, and the user other"
 }
 
+# Adds Apache user $1 with password $2, given to htpasswd on stdin. Its
+# "Adding password" note is shown only when it fails.
+add_dav_user() {
+  local out
+  if ! out=$(printf '%s' "$2" | compose exec -T "$target" htpasswd -i /var/lib/dav/users "$1" 2>&1); then
+    echo "$out" >&2
+    return 1
+  fi
+}
+
 # Apache: the users flat (read and write) and reader (read only, by
-# webdav/httpd.conf), their passwords given to htpasswd on stdin.
+# webdav/httpd.conf).
 provision_apache() {
   local password reader
   step="create the users"
   password=$(openssl rand -hex 16)
-  printf '%s' "$password" | compose exec -T "$target" htpasswd -i /var/lib/dav/users "$USERNAME" 2>/dev/null
+  add_dav_user "$USERNAME" "$password"
   reader=$(openssl rand -hex 16)
-  printf '%s' "$reader" | compose exec -T "$target" htpasswd -i /var/lib/dav/users reader 2>/dev/null
+  add_dav_user reader "$reader"
   put password "$target" "$password"
   put token "$target" ""
   put read_only_password "$target" "$reader"
