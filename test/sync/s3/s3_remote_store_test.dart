@@ -7,6 +7,8 @@ import 'package:flatplan/src/sync/s3/s3_provider.dart';
 import 'package:flatplan/src/sync/s3/s3_remote_store.dart';
 import 'package:flatplan/src/sync/s3/s3_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import 'fake_s3.dart';
 
@@ -232,6 +234,45 @@ void _storeTests(EtagMode mode) {
           S3Settings.fromSettings(settings.toSettings()..remove('marker_id')),
         );
         await expectLater(bare.listTree(), throwsA(isA<S3FolderChanged>()));
+      });
+
+      test('far too long to be a marker: another vault\'s, and not read to its end', () async {
+        s3.put(settings.markerKey, 'other content first');
+        const chunk = 16 * 1024;
+        var read = 0;
+        Stream<List<int>> endless() async* {
+          for (; read < 100; read++) {
+            yield List.filled(chunk, 0x78);
+          }
+        }
+
+        final client = MockClient.streaming((request, _) async {
+          if (request.method == 'GET' &&
+              request.url.path.endsWith('.flatplan-vault')) {
+            return http.StreamedResponse(endless(), 200);
+          }
+          return s3.client.send(
+            http.Request(request.method, request.url)
+              ..headers.addAll(request.headers),
+          );
+        });
+        await expectLater(
+          S3RemoteStore(
+            api: S3Api(
+              client: client,
+              settings: settings,
+              secretAccessKey: s3.secretAccessKey,
+            ),
+          ).listTree(),
+          throwsA(
+            isA<S3FolderChanged>().having(
+              (e) => e.change,
+              'change',
+              S3FolderChange.markerReplaced,
+            ),
+          ),
+        );
+        expect(read, inInclusiveRange(1, s3MaxMarkerBytes ~/ chunk + 2));
       });
 
       test('deleted between the listing and its read: gone', () async {

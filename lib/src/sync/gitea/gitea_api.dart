@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../git_host/git_host_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 
 class RepoSummary {
@@ -114,6 +115,8 @@ class GiteaApi {
   final String token;
   final Duration timeout;
 
+  final GitAnswerLimits limits;
+
   /// Set by the pinned client: returns and clears the certificate it just
   /// rejected, so a handshake failure can be reported as an offer to trust.
   final CertificateRejected? Function()? takeRejectedCertificate;
@@ -123,6 +126,7 @@ class GiteaApi {
     required this.baseUrl,
     required this.token,
     this.timeout = const Duration(seconds: 30),
+    this.limits = const GitAnswerLimits(),
     this.takeRejectedCertificate,
   });
 
@@ -166,13 +170,19 @@ class GiteaApi {
   /// page, so a short page is not the last one.
   Future<List<String>> branches(String owner, String repo) async {
     final names = <String>{};
+    final size = ListingSize(RemoteProvider.gitea, limits.listing);
     for (var page = 1; page <= _maxBranchPages; page++) {
-      final batch = await _getJson(
+      final response = await _send(
+        'GET',
         '${_repoPath(owner, repo)}/branches',
+        query: {'page': '$page', 'limit': '$_pageSize'},
+      );
+      size.add(response);
+      final batch = _parseJson(
+        response,
         (json) => [
           for (final b in (json as List?) ?? const []) (b as Map<String, dynamic>)['name'] as String,
         ],
-        {'page': '$page', 'limit': '$_pageSize'},
       );
       if (batch.isEmpty) break;
       names.addAll(batch);
@@ -192,21 +202,31 @@ class GiteaApi {
 
   /// The entries of the folder at [path]; an empty [path] is the root.
   Future<List<ContentEntry>> list(String owner, String repo, String ref, String path) async {
-    final response = await _send('GET', _contentsPath(owner, repo, path), query: {'ref': ref});
+    final response = await _send(
+      'GET',
+      _contentsPath(owner, repo, path),
+      query: {'ref': ref},
+      maxBytes: limits.file,
+    );
     return _parseJson(response, (json) {
       if (json is Map) throw RemoteNotAFolder(path: path);
       return [for (final e in json as List) ContentEntry.fromJson(e as Map<String, dynamic>)];
     });
   }
 
-  Future<RepoFile> readFile(String owner, String repo, String ref, String path) async => _getJson(
-    _contentsPath(owner, repo, path),
+  Future<RepoFile> readFile(String owner, String repo, String ref, String path) async => _parseJson(
+    await _send(
+      'GET',
+      _contentsPath(owner, repo, path),
+      query: {'ref': ref},
+      maxBytes: limits.file,
+      file: path,
+    ),
     (json) {
       final body = json as Map<String, dynamic>;
       final encoded = (body['content'] as String).replaceAll(RegExp(r'\s'), '');
       return RepoFile(content: utf8.decode(base64.decode(encoded)), sha: body['sha'] as String);
     },
-    {'ref': ref},
   );
 
   /// One atomic commit of [files] on [branch]. An empty [files] is refused
@@ -221,11 +241,17 @@ class GiteaApi {
     if (files.isEmpty) {
       throw ArgumentError.value(files, 'files', 'must not be empty: the server would make an empty commit');
     }
-    await _send('POST', '${_repoPath(owner, repo)}/contents', jsonBody: {
-      'branch': branch,
-      'message': message,
-      'files': [for (final f in files) f.toJson()],
-    });
+    await _send(
+      'POST',
+      '${_repoPath(owner, repo)}/contents',
+      jsonBody: {
+        'branch': branch,
+        'message': message,
+        'files': [for (final f in files) f.toJson()],
+      },
+      // The answer repeats the files.
+      maxBytes: limits.file,
+    );
   }
 
   /// Sends a commit request with no `files` key, which never makes a
@@ -285,38 +311,22 @@ class GiteaApi {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? jsonBody,
+    int? maxBytes,
+    String? file,
   }) async {
     final uri = _uri(path, query);
-    final request = http.Request(method, uri)
-      ..followRedirects = false
-      ..headers['Authorization'] = 'token $token'
-      ..headers['Accept'] = 'application/json';
-    if (jsonBody != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(jsonBody);
-    }
-
-    final http.Response response;
-    try {
-      // One deadline for the whole exchange: two consecutive timeouts
-      // would let a slow server take twice as long as `timeout` says.
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
-    } on HandshakeException catch (e) {
-      final rejected = takeRejectedCertificate?.call();
-      if (rejected != null) throw rejected;
-      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
-    } on TimeoutException {
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on http.ClientException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    }
+    final response = await gitHostExchange(
+      client,
+      method,
+      uri,
+      provider: RemoteProvider.gitea,
+      headers: {'Authorization': 'token $token', 'Accept': 'application/json'},
+      jsonBody: jsonBody,
+      timeout: timeout,
+      maxBytes: maxBytes ?? limits.answer,
+      file: file,
+      takeRejectedCertificate: takeRejectedCertificate,
+    );
 
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;
@@ -324,7 +334,7 @@ class GiteaApi {
       throw RemoteRedirected(
         provider: RemoteProvider.gitea,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 401) {
@@ -334,14 +344,6 @@ class GiteaApi {
       throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
     throw RemoteRequestFailed(provider: RemoteProvider.gitea, status: status, detail: _messageOf(response));
-  }
-
-  /// [location] made absolute against [request]. A value that does not
-  /// parse as a URI is kept as sent rather than thrown.
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
   }
 
   /// `message`, then `: <errors[0]>` when `errors` adds something: Forgejo

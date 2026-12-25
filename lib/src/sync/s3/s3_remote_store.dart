@@ -5,9 +5,6 @@ import '../remote_store.dart';
 import 's3_api.dart';
 import 's3_settings.dart';
 
-/// The largest object the store syncs. Period files are a few kilobytes.
-const s3MaxObjectBytes = 4 * 1024 * 1024;
-
 /// Whether [name], a key's part after the vault prefix, is a file the store
 /// syncs: a plain file name the vault workspace accepts, not starting with
 /// `.`. FlatPlan never writes such a name, so skipping it can never drop a
@@ -90,9 +87,14 @@ class S3RemoteStore implements RemoteStore {
     // makes its own ETags) is the same vault; read it to know.
     final S3File file;
     try {
-      file = await api.getObject(settings.markerKey);
+      file = await api.getObject(
+        settings.markerKey,
+        maxBytes: s3MaxMarkerBytes,
+      );
     } on S3NoSuchKey {
       throw _folderChanged(S3FolderChange.markerMissing);
+    } on S3ObjectTooLarge {
+      throw _folderChanged(S3FolderChange.markerReplaced);
     }
     final content = utf8.decode(file.bytes, allowMalformed: true).trim();
     if (content != id) throw _folderChanged(S3FolderChange.markerReplaced);
@@ -143,20 +145,7 @@ class S3RemoteStore implements RemoteStore {
     // server that ignores conditions gets.
     final current = await listTree();
 
-    final stale = <String>[];
-    for (final change in changes) {
-      final live = current[change.name];
-      switch (change) {
-        case RemotePut(:final expectedVersion):
-          if (expectedVersion == null
-              ? live != null
-              : live != expectedVersion) {
-            stale.add(change.name);
-          }
-        case RemoteDelete(:final expectedVersion):
-          if (live != expectedVersion) stale.add(change.name);
-      }
-    }
+    final stale = staleNames(changes, current);
     if (stale.isNotEmpty) throw RemoteConflict(stale);
 
     // Puts before deletes, so a batch that stops halfway leaves a duplicate

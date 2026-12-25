@@ -1,7 +1,7 @@
 import 'package:http/http.dart' as http;
 
 import '../../models/models.dart';
-import '../git_host/pinned_client.dart';
+import '../http/pinned_client.dart';
 import '../remote_store.dart';
 import 's3_api.dart';
 import 's3_remote_store.dart';

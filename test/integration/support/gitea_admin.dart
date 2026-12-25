@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flatplan/src/sync/git_host/pinned_client.dart';
+import 'package:flatplan/src/sync/http/pinned_client.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
 import 'package:flatplan/src/sync/gitea/gitea_remote_store.dart';
 import 'package:flatplan/src/sync/gitea/gitea_settings.dart';

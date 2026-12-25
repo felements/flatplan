@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flatplan/src/sync/http/bounded_exchange.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/webdav/webdav_api.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -469,6 +470,22 @@ void main() {
       final api = streaming(declared: 1000);
 
       expect((await api.get(_file, maxBytes: 1000)).bytes, hasLength(1000));
+    });
+
+    test('the limit of a GET does not cut the error that answers it', () async {
+      final api = streaming(status: 500);
+
+      await expectLater(
+        api.get(_file, maxBytes: 250),
+        throwsA(isA<RemoteRequestFailed>().having((e) => e.status, 'status', 500)),
+      );
+    });
+
+    test('an error answer over its own limit says nothing about the file', () async {
+      final api = streaming(status: 500, declared: maxErrorAnswerBytes + 1);
+
+      await expectLater(api.get(_file, maxBytes: 250), throwsUnexpectedAnswer(RemoteProvider.webdav));
+      expect(pulled, 0);
     });
 
     test('any other answer past the limit is an unexpected answer', () async {

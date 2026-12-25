@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../git_host/git_host_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 import 'github_settings.dart';
 
@@ -141,6 +142,8 @@ class GitHubApi {
   final String baseUrl;
   final Duration timeout;
 
+  final GitAnswerLimits limits;
+
   DateTime? _tokenExpiresAt;
   List<String>? _oauthScopes;
 
@@ -149,6 +152,7 @@ class GitHubApi {
     required this.token,
     this.baseUrl = apiRoot,
     this.timeout = const Duration(seconds: 30),
+    this.limits = const GitAnswerLimits(),
   });
 
   /// When the token expires, from the `GitHub-Authentication-Token-Expiration`
@@ -210,7 +214,7 @@ class GitHubApi {
   Future<FolderTree> folderTree(String owner, String repo, String commit, String folder) async {
     final spec = folder.isEmpty ? _encodePath(commit) : '${_encodePath(commit)}:${_encodePath(folder)}';
     try {
-      return await _getJson(
+      return await _getLargeJson(
         '${_repoPath(owner, repo)}/git/trees/$spec',
         (json) => FolderTree.fromJson(json as Map<String, dynamic>),
       );
@@ -222,27 +226,28 @@ class GitHubApi {
 
   /// Every entry of the tree of [commit], folders included, each named by its
   /// path from the root. A commit whose tree is empty is 404.
-  Future<FolderTree> fullTree(String owner, String repo, String commit) async => _getJson(
+  Future<FolderTree> fullTree(String owner, String repo, String commit) async => _getLargeJson(
     '${_repoPath(owner, repo)}/git/trees/${_encodePath(commit)}',
     (json) => FolderTree.fromJson(json as Map<String, dynamic>),
-    {'recursive': '1'},
+    query: {'recursive': '1'},
   );
 
   /// The file at [path] on [ref] (a branch or a commit).
   Future<RepoFile> readFile(String owner, String repo, String ref, String path) async {
-    final found = await _getJson<({String sha, String? content})>(_contentsPath(owner, repo, path), (json) {
+    final found = await _getLargeJson<({String sha, String? content})>(_contentsPath(owner, repo, path), (json) {
       final body = json as Map<String, dynamic>;
       final sha = body['sha'] as String;
       // Over 1 MB the contents API sends no content.
       if (body['encoding'] == 'none') return (sha: sha, content: null);
       return (sha: sha, content: _decodeContent(body));
-    }, {'ref': ref});
+    }, query: {'ref': ref}, file: path);
     final content = found.content;
     if (content != null) return RepoFile(content: content, sha: found.sha);
 
-    final blob = await _getJson(
+    final blob = await _getLargeJson(
       '${_repoPath(owner, repo)}/git/blobs/${Uri.encodeComponent(found.sha)}',
       (json) => _decodeContent(json as Map<String, dynamic>),
+      file: path,
     );
     return RepoFile(content: blob, sha: found.sha);
   }
@@ -254,10 +259,17 @@ class GitHubApi {
     if (changes.isEmpty) {
       throw ArgumentError.value(changes, 'changes', 'must not be empty: a push with nothing to change sends nothing');
     }
-    return _sendJson('POST', '${_repoPath(owner, repo)}/git/trees', {
-      'base_tree': baseCommit,
-      'tree': [for (final c in changes) c.toJson()],
-    }, (json) => (json as Map<String, dynamic>)['sha'] as String);
+    final response = await _send(
+      'POST',
+      '${_repoPath(owner, repo)}/git/trees',
+      jsonBody: {
+        'base_tree': baseCommit,
+        'tree': [for (final c in changes) c.toJson()],
+      },
+      // The answer lists the whole tree.
+      maxBytes: limits.file,
+    );
+    return _parseJson(response, (json) => (json as Map<String, dynamic>)['sha'] as String);
   }
 
   /// A commit of [tree] on top of [parent]. No branch points at it yet.
@@ -327,6 +339,15 @@ class GitHubApi {
   Future<T> _getJson<T>(String path, T Function(Object? json) parse, [Map<String, String>? query]) async =>
       _parseJson(await _send('GET', path, query: query), parse);
 
+  /// [_getJson] for a file or a tree, which may hold more than any other
+  /// answer.
+  Future<T> _getLargeJson<T>(
+    String path,
+    T Function(Object? json) parse, {
+    Map<String, String>? query,
+    String? file,
+  }) async => _parseJson(await _send('GET', path, query: query, maxBytes: limits.file, file: file), parse);
+
   Future<T> _sendJson<T>(String method, String path, Map<String, dynamic> body, T Function(Object? json) parse) async =>
       _parseJson(await _send(method, path, jsonBody: body), parse);
 
@@ -336,9 +357,11 @@ class GitHubApi {
   /// another host never receives the token.
   Future<List<T>> _getPages<T>(String path, Map<String, String> query, List<T> Function(Object? json) parse) async {
     final items = <T>[];
+    final size = ListingSize(RemoteProvider.github, limits.listing);
     var current = query;
     for (var page = 1; page <= _maxPages; page++) {
       final response = await _send('GET', path, query: current);
+      size.add(response);
       final (:pageItems, :next) = _parseJson(response, (json) => (pageItems: parse(json), next: _nextQuery(response)));
       items.addAll(pageItems);
       if (next == null) break;
@@ -383,39 +406,27 @@ class GitHubApi {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? jsonBody,
+    int? maxBytes,
+    String? file,
   }) async {
     final uri = _uri(path, query);
-    final request = http.Request(method, uri)
-      ..followRedirects = false
-      ..headers['Authorization'] = 'Bearer $token'
-      ..headers['Accept'] = 'application/vnd.github+json'
-      ..headers['X-GitHub-Api-Version'] = '2022-11-28'
-      // GitHub refuses requests without a User-Agent.
-      ..headers['User-Agent'] = 'FlatPlan';
-    if (jsonBody != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(jsonBody);
-    }
-
-    final http.Response response;
-    try {
-      // One deadline for the whole exchange: two consecutive timeouts
-      // would let a slow server take twice as long as `timeout` says.
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
-    } on HandshakeException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
-    } on TimeoutException {
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on http.ClientException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    }
+    final response = await gitHostExchange(
+      client,
+      method,
+      uri,
+      provider: RemoteProvider.github,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        // GitHub refuses requests without a User-Agent.
+        'User-Agent': 'FlatPlan',
+      },
+      jsonBody: jsonBody,
+      timeout: timeout,
+      maxBytes: maxBytes ?? limits.answer,
+      file: file,
+    );
 
     final status = response.statusCode;
     _oauthScopes = _parseScopes(response.headers['x-oauth-scopes']);
@@ -427,7 +438,7 @@ class GitHubApi {
       throw RemoteRedirected(
         provider: RemoteProvider.github,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 401) {
@@ -453,14 +464,6 @@ class GitHubApi {
           for (final scope in header.split(','))
             if (scope.trim().isNotEmpty) scope.trim(),
         ];
-
-  /// [location] made absolute against [request]. A value that does not
-  /// parse as a URI is kept as sent rather than thrown.
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
-  }
 
   /// The `message` of an error body, or null.
   static String? _messageOf(http.Response response) {

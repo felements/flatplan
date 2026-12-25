@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import '../http/bounded_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 
 const _dav = 'DAV:';
@@ -70,11 +71,6 @@ class DavAnswerTooLarge implements Exception {
   const DavAnswerTooLarge(this.limit);
 }
 
-/// Thrown inside [WebDavApi]'s send when an answer passes its limit.
-class _AnswerTooLarge implements Exception {
-  const _AnswerTooLarge();
-}
-
 /// A thin WebDAV client: PROPFIND, GET, PUT, DELETE and MKCOL with Basic
 /// authentication. Never follows a redirect. A failure throws
 /// [RemoteUnreachable], [CertificateRejected], [RemoteRedirected] (any 3xx),
@@ -98,8 +94,8 @@ class WebDavApi {
   /// rejected, so a handshake failure can be reported as an offer to trust.
   final CertificateRejected? Function()? takeRejectedCertificate;
 
-  /// The most bytes any answer but a GET may hold: a listing of tens of
-  /// thousands of files fits. A server, or anyone in the middle of an
+  /// The most bytes a good answer to anything but a GET may hold: a listing
+  /// of tens of thousands of files fits. A server, or anyone in the middle of an
   /// `http://` connection, can never make the app hold more in memory.
   final int maxAnswerBytes;
 
@@ -345,7 +341,6 @@ class WebDavApi {
     List<int>? body,
     int? maxBytes,
   }) async {
-    final limit = maxBytes ?? maxAnswerBytes;
     final abort = Completer<void>();
     final request = http.AbortableRequest(method, uri, abortTrigger: abort.future)
       ..followRedirects = false
@@ -357,29 +352,17 @@ class WebDavApi {
 
     final http.Response response;
     try {
-      // One deadline for the whole exchange. At the deadline the request is
-      // aborted too, so it stops using the connection; a PUT the server had
-      // already read may still be written, which the next pull settles.
-      response = await Future(() => _receive(request, limit)).timeout(timeout);
-    } on _AnswerTooLarge {
-      if (!abort.isCompleted) abort.complete();
-      if (method == 'GET') throw DavAnswerTooLarge(limit);
-      throw _unexpected('an answer of more than $limit bytes');
-    } on TimeoutException {
-      if (!abort.isCompleted) abort.complete();
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on HandshakeException catch (e) {
-      final rejected = takeRejectedCertificate?.call();
-      if (rejected != null) throw rejected;
-      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
-    } on http.RequestAbortedException {
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on http.ClientException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
+      response = await boundedExchange(
+        client,
+        request,
+        timeout: timeout,
+        maxBytes: maxBytes ?? maxAnswerBytes,
+        abort: abort,
+        takeRejectedCertificate: takeRejectedCertificate,
+      );
+    } on AnswerTooLarge catch (e) {
+      if (method == 'GET' && e.isSuccess) throw DavAnswerTooLarge(e.limit);
+      throw unexpectedlyLarge(RemoteProvider.webdav, e.limit);
     }
 
     final status = response.statusCode;
@@ -388,7 +371,7 @@ class WebDavApi {
       throw RemoteRedirected(
         provider: RemoteProvider.webdav,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 401) throw const RemoteAuthRejected(provider: RemoteProvider.webdav);
@@ -397,35 +380,6 @@ class WebDavApi {
     }
     if (status == 507) throw const WebDavStorageFull();
     throw RemoteRequestFailed(provider: RemoteProvider.webdav, status: status, detail: _messageOf(response));
-  }
-
-  /// Sends [request] and reads its answer, at most [limit] bytes of it: an
-  /// answer that declares more is refused before its body is read, and one
-  /// that sends more is cut off as soon as it passes the limit.
-  Future<http.Response> _receive(http.BaseRequest request, int limit) async {
-    final streamed = await client.send(request);
-    final declared = streamed.contentLength;
-    if (declared != null && declared > limit) throw const _AnswerTooLarge();
-    final bytes = BytesBuilder(copy: false);
-    await for (final chunk in streamed.stream) {
-      bytes.add(chunk);
-      if (bytes.length > limit) throw const _AnswerTooLarge();
-    }
-    return http.Response.bytes(
-      bytes.takeBytes(),
-      streamed.statusCode,
-      request: streamed.request,
-      headers: streamed.headers,
-      isRedirect: streamed.isRedirect,
-      persistentConnection: streamed.persistentConnection,
-      reasonPhrase: streamed.reasonPhrase,
-    );
-  }
-
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
   }
 
   /// Sabre's `<s:message>` (Nextcloud, ownCloud), when the body has one.
