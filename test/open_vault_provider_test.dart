@@ -79,7 +79,11 @@ void main() {
 
   /// Like [makeContainer] but with the real [Vaults] notifier over a seeded
   /// `vaults.json`, so `remove` runs its real cleanup.
-  ProviderContainer makeContainerWithRealVaults(VaultRegistry registry) {
+  ProviderContainer makeContainerWithRealVaults(
+    VaultRegistry registry, {
+    Duration idleDelay = const Duration(milliseconds: 20),
+    Duration switchTimeout = const Duration(milliseconds: 200),
+  }) {
     File(paths.registryFile).parent.createSync(recursive: true);
     File(paths.registryFile).writeAsStringSync(jsonEncode(registry.toJson()));
     return ProviderContainer(
@@ -100,8 +104,8 @@ void main() {
             remoteStores: stores,
             secrets: secrets,
             useBookmarks: false,
-            idleDelay: const Duration(milliseconds: 20),
-            switchTimeout: const Duration(milliseconds: 200),
+            idleDelay: idleDelay,
+            switchTimeout: switchTimeout,
           ),
         ),
       ],
@@ -480,12 +484,17 @@ void main() {
   /// Opens the remote vault `r` (beside a local `a`) with the real
   /// [Vaults] notifier, saves one period, and returns the repository and
   /// that period as read back.
-  Future<(PeriodRepository, Period)> openRemoteWithPeriod() async {
+  Future<(PeriodRepository, Period)> openRemoteWithPeriod({
+    Duration idleDelay = const Duration(milliseconds: 20),
+    Duration switchTimeout = const Duration(milliseconds: 200),
+  }) async {
     container = makeContainerWithRealVaults(
       VaultRegistry(
         lastSelectedVaultId: 'r',
         vaults: [remoteVault(), localVault('a')],
       ),
+      idleDelay: idleDelay,
+      switchTimeout: switchTimeout,
     );
     container.listen(periodRepositoryProvider, (_, _) {});
     final repo = await container.read(periodRepositoryProvider.future);
@@ -520,7 +529,14 @@ void main() {
 
   test('during the farewell push of a removal the vault still reads, and an '
       'edit made then goes out too', () async {
-    final (repo, saved) = await openRemoteWithPeriod();
+    // The period is left for the farewell push: an idle push that got to it
+    // first would leave the removal nothing to send, and it would be over
+    // before the edit. The timeout must not end that push either.
+    final (repo, saved) = await openRemoteWithPeriod(
+      idleDelay: const Duration(minutes: 1),
+      switchTimeout: const Duration(seconds: 20),
+    );
+    await pullLanded();
     // The sidebar's list, read again on every save.
     final listed = <AsyncValue<List<Period>>>[];
     container.listen(allPeriodsProvider, (_, next) => listed.add(next));
@@ -528,10 +544,14 @@ void main() {
 
     // The farewell push is slow; the periods are read again meanwhile (a
     // pull, a check on focus), and the person edits on.
+    final pushStarted = Completer<void>();
     final pushing = Completer<void>();
-    remote.onListTree = () => pushing.future;
+    remote.onListTree = () {
+      if (!pushStarted.isCompleted) pushStarted.complete();
+      return pushing.future;
+    };
     final removing = container.read(vaultsProvider.notifier).remove('r');
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await pushStarted.future;
     reloadPeriods(container.invalidate);
     await container.read(allPeriodsProvider.future);
     repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
