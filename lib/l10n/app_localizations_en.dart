@@ -344,7 +344,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get periodCopyListHintRemote =>
-      'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.';
+      'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault\'s folder on the server: FlatPlan removes it from this device at the next sync.';
 
   @override
   String periodCopyOf({
@@ -362,7 +362,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String periodSaveUnsaved({required String period, required String reason}) {
-    return 'Changes to \"$period\" are not saved yet: $reason. FlatPlan keeps them and saves them when it can.';
+    return 'Changes to \"$period\" are not saved yet: $reason. FlatPlan keeps these changes and saves them when it can.';
   }
 
   @override
@@ -399,7 +399,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String periodSaveFailed({required String period, required String reason}) {
-    return 'Changes to \"$period\" could not be saved yet: $reason. FlatPlan keeps them and tries again.';
+    return 'Changes to \"$period\" could not be saved yet: $reason. FlatPlan keeps these changes and tries again.';
   }
 
   @override

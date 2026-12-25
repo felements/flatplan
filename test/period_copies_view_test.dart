@@ -102,7 +102,9 @@ void main() {
       );
 
       expect(
-        find.textContaining('delete the copy from the repository'),
+        find.textContaining(
+          "delete the copy from the vault's folder on the server",
+        ),
         findsOne,
       );
     });
@@ -135,7 +137,7 @@ void main() {
     expect(
       find.text(
         'Changes to "December 2026" are not saved yet: the vault folder '
-        '"/media/usb/budget" cannot be found. FlatPlan keeps them and saves '
+        '"/media/usb/budget" cannot be found. FlatPlan keeps these changes and saves '
         'them when it can.',
       ),
       findsOne,
@@ -143,7 +145,7 @@ void main() {
     expect(
       find.text(
         'Changes to "January 2027" are not saved yet: No space left on '
-        'device. FlatPlan keeps them and saves them when it can.',
+        'device. FlatPlan keeps these changes and saves them when it can.',
       ),
       findsOne,
     );

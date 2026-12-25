@@ -560,7 +560,7 @@ not yet on disk, so the reload needs no flush of its own.
   same data, "Holds the same data as the period: you can delete it."
 - **Unsaved edits, dashboard, in every state:** `PeriodSaveFailureBanner` in
   the error colours, one line per period: "Changes to “December 2026” are not
-  saved yet: the vault folder is missing. FlatPlan keeps them and saves them
+  saved yet: the vault folder is missing. FlatPlan keeps these changes and saves them
   when it can."
 - **Unavailable during a session:** the dashboard's existing unavailable view
   names the problem (folder missing, folder emptied: "The vault folder … has
