@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../git_host/answer_limit.dart';
+import '../http/bounded_exchange.dart';
 import '../remote_store.dart';
 
 class RepoSummary {
@@ -114,6 +115,9 @@ class GiteaApi {
   final String token;
   final Duration timeout;
 
+  /// The most an answer may hold, and the pages of one listing together.
+  final int maxAnswerBytes;
+
   /// Set by the pinned client: returns and clears the certificate it just
   /// rejected, so a handshake failure can be reported as an offer to trust.
   final CertificateRejected? Function()? takeRejectedCertificate;
@@ -123,6 +127,7 @@ class GiteaApi {
     required this.baseUrl,
     required this.token,
     this.timeout = const Duration(seconds: 30),
+    this.maxAnswerBytes = gitHostMaxAnswerBytes,
     this.takeRejectedCertificate,
   });
 
@@ -166,13 +171,19 @@ class GiteaApi {
   /// page, so a short page is not the last one.
   Future<List<String>> branches(String owner, String repo) async {
     final names = <String>{};
+    final size = ListingSize(RemoteProvider.gitea, maxAnswerBytes);
     for (var page = 1; page <= _maxBranchPages; page++) {
-      final batch = await _getJson(
+      final response = await _send(
+        'GET',
         '${_repoPath(owner, repo)}/branches',
+        query: {'page': '$page', 'limit': '$_pageSize'},
+      );
+      size.add(response);
+      final batch = _parseJson(
+        response,
         (json) => [
           for (final b in (json as List?) ?? const []) (b as Map<String, dynamic>)['name'] as String,
         ],
-        {'page': '$page', 'limit': '$_pageSize'},
       );
       if (batch.isEmpty) break;
       names.addAll(batch);
@@ -298,24 +309,17 @@ class GiteaApi {
 
     final http.Response response;
     try {
-      // One deadline for the whole exchange: two consecutive timeouts
-      // would let a slow server take twice as long as `timeout` says.
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
-    } on HandshakeException catch (e) {
-      final rejected = takeRejectedCertificate?.call();
-      if (rejected != null) throw rejected;
-      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
-    } on TimeoutException {
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on http.ClientException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
+      // No abort at the deadline: a commit that takes longer to send may
+      // still land, and the next pull adopts it.
+      response = await boundedExchange(
+        client,
+        request,
+        timeout: timeout,
+        maxBytes: maxAnswerBytes,
+        takeRejectedCertificate: takeRejectedCertificate,
+      );
+    } on AnswerTooLarge catch (e) {
+      throw unexpectedlyLarge(RemoteProvider.gitea, e.limit);
     }
 
     final status = response.statusCode;

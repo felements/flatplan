@@ -275,6 +275,10 @@ lib/src/sync/webdav/webdav_settings.dart:not a host name
 lib/src/sync/webdav/webdav_settings.dart:not a port
 lib/src/sync/webdav/webdav_settings.dart:not UTF-8
 
+# The detail of an answer cut off at its limit: a `detail` of
+# RemoteUnexpectedAnswer, technical words the translated sentence quotes.
+lib/src/sync/http/bounded_exchange.dart:an answer of more than $limit bytes
+
 # The WebDAV client's protocol words (methods, headers, the PROPFIND body, the
 # DAV: namespace) and its parser details: a detail is what "Unexpected answer
 # from the server: …" quotes, not a sentence of its own.

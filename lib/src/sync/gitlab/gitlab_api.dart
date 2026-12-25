@@ -1,10 +1,10 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../git_host/answer_limit.dart';
+import '../http/bounded_exchange.dart';
 import '../remote_store.dart';
 
 class ProjectSummary {
@@ -101,10 +101,17 @@ class TokenInfo {
 /// later" statuses), [RemoteUnexpectedAnswer] (a body that cannot be read) or
 /// [RemoteBlobIdMissing]; nothing else escapes.
 class GitLabApi {
+  /// The most an avatar may hold: 1 MiB, where GitLab takes 200 KiB. The
+  /// project picker loads one for every project it lists, all at once.
+  static const maxAvatarBytes = 1024 * 1024;
+
   final http.Client client;
   final String baseUrl;
   final String token;
   final Duration timeout;
+
+  /// The most an answer may hold, and the pages of one listing together.
+  final int maxAnswerBytes;
 
   /// Set by the pinned client: returns and clears the certificate it just
   /// rejected, so a handshake failure can be reported as an offer to trust.
@@ -115,6 +122,7 @@ class GitLabApi {
     required this.baseUrl,
     required this.token,
     this.timeout = const Duration(seconds: 30),
+    this.maxAnswerBytes = gitHostMaxAnswerBytes,
     this.takeRejectedCertificate,
   });
 
@@ -143,7 +151,12 @@ class GitLabApi {
   /// The project's avatar image, or null when it has none.
   Future<Uint8List?> projectAvatar(int id) async {
     try {
-      final response = await _send('GET', '/projects/$id/avatar', accept: 'image/*');
+      final response = await _send(
+        'GET',
+        '/projects/$id/avatar',
+        accept: 'image/*',
+        maxBytes: maxAvatarBytes,
+      );
       return response.bodyBytes;
     } on RemoteRequestFailed catch (e) {
       if (e.status == 404) return null;
@@ -169,6 +182,7 @@ class GitLabApi {
 
   Future<List<TreeEntry>> tree(int id, String ref, String path) async {
     final entries = <TreeEntry>[];
+    final size = ListingSize(RemoteProvider.gitlab, maxAnswerBytes);
     var page = 1;
     while (true) {
       final response = await _send('GET', '/projects/$id/repository/tree', query: {
@@ -177,6 +191,7 @@ class GitLabApi {
         'per_page': '100',
         'page': '$page',
       });
+      size.add(response);
       entries.addAll(
         _parseJson(
           response,
@@ -253,6 +268,7 @@ class GitLabApi {
     Map<String, String>? query,
     Map<String, dynamic>? jsonBody,
     String accept = 'application/json',
+    int? maxBytes,
   }) async {
     final uri = _uri(path, query);
     final request = http.Request(method, uri)
@@ -265,24 +281,17 @@ class GitLabApi {
 
     final http.Response response;
     try {
-      // One deadline for the whole exchange: two consecutive timeouts
-      // would let a slow server take twice as long as `timeout` says.
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
-    } on HandshakeException catch (e) {
-      final rejected = takeRejectedCertificate?.call();
-      if (rejected != null) throw rejected;
-      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
-    } on TimeoutException {
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on http.ClientException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
+      // No abort at the deadline: a commit that takes longer to send may
+      // still land, and the next pull adopts it.
+      response = await boundedExchange(
+        client,
+        request,
+        timeout: timeout,
+        maxBytes: maxBytes ?? maxAnswerBytes,
+        takeRejectedCertificate: takeRejectedCertificate,
+      );
+    } on AnswerTooLarge catch (e) {
+      throw unexpectedlyLarge(RemoteProvider.gitlab, e.limit);
     }
 
     final status = response.statusCode;

@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../git_host/answer_limit.dart';
+import '../http/bounded_exchange.dart';
 import '../remote_store.dart';
 import 'github_settings.dart';
 
@@ -141,6 +142,9 @@ class GitHubApi {
   final String baseUrl;
   final Duration timeout;
 
+  /// The most an answer may hold, and the pages of one listing together.
+  final int maxAnswerBytes;
+
   DateTime? _tokenExpiresAt;
   List<String>? _oauthScopes;
 
@@ -149,6 +153,7 @@ class GitHubApi {
     required this.token,
     this.baseUrl = apiRoot,
     this.timeout = const Duration(seconds: 30),
+    this.maxAnswerBytes = gitHostMaxAnswerBytes,
   });
 
   /// When the token expires, from the `GitHub-Authentication-Token-Expiration`
@@ -336,9 +341,11 @@ class GitHubApi {
   /// another host never receives the token.
   Future<List<T>> _getPages<T>(String path, Map<String, String> query, List<T> Function(Object? json) parse) async {
     final items = <T>[];
+    final size = ListingSize(RemoteProvider.github, maxAnswerBytes);
     var current = query;
     for (var page = 1; page <= _maxPages; page++) {
       final response = await _send('GET', path, query: current);
+      size.add(response);
       final (:pageItems, :next) = _parseJson(response, (json) => (pageItems: parse(json), next: _nextQuery(response)));
       items.addAll(pageItems);
       if (next == null) break;
@@ -399,22 +406,16 @@ class GitHubApi {
 
     final http.Response response;
     try {
-      // One deadline for the whole exchange: two consecutive timeouts
-      // would let a slow server take twice as long as `timeout` says.
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
-    } on HandshakeException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.tls, host: uri.host, detail: e.message);
-    } on TimeoutException {
-      throw RemoteUnreachable(reason: UnreachableReason.timeout, host: uri.host, seconds: timeout.inSeconds);
-    } on http.ClientException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(reason: UnreachableReason.network, host: uri.host, detail: e.message);
+      // No abort at the deadline: a commit that takes longer to send may
+      // still land, and the next pull adopts it.
+      response = await boundedExchange(
+        client,
+        request,
+        timeout: timeout,
+        maxBytes: maxAnswerBytes,
+      );
+    } on AnswerTooLarge catch (e) {
+      throw unexpectedlyLarge(RemoteProvider.github, e.limit);
     }
 
     final status = response.statusCode;

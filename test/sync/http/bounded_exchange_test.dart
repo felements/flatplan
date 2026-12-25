@@ -156,10 +156,7 @@ void main() {
     });
 
     test('an oversized answer reads as an unexpected one', () {
-      final problem = unexpectedlyLarge(
-        RemoteProvider.gitea,
-        const AnswerTooLarge(limit: 1000, size: 5000, statusCode: 200),
-      );
+      final problem = unexpectedlyLarge(RemoteProvider.gitea, 1000);
 
       expect(problem.provider, RemoteProvider.gitea);
       expect(problem.detail, 'an answer of more than 1000 bytes');

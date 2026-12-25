@@ -29,20 +29,15 @@ class AnswerTooLarge implements Exception {
   });
 
   bool get isSuccess => _isSuccess(statusCode);
-
-  @override
-  String toString() =>
-      'AnswerTooLarge($size bytes to a limit of $limit, HTTP $statusCode)';
 }
 
-/// What an oversized answer is where [provider] has no better name for it.
-RemoteUnexpectedAnswer unexpectedlyLarge(
-  RemoteProvider provider,
-  AnswerTooLarge answer,
-) => RemoteUnexpectedAnswer(
-  provider: provider,
-  detail: 'an answer of more than ${answer.limit} bytes',
-);
+/// What an answer over [limit] bytes is where [provider] has no better name
+/// for it.
+RemoteUnexpectedAnswer unexpectedlyLarge(RemoteProvider provider, int limit) =>
+    RemoteUnexpectedAnswer(
+      provider: provider,
+      detail: 'an answer of more than $limit bytes',
+    );
 
 /// Sends [request] and reads its answer, all within [timeout].
 ///
@@ -128,7 +123,7 @@ class _AnswerReader {
     if (_stopped) {
       _drop(answer);
       // Nobody waits for this any more.
-      throw TimeoutException('the answer came after the deadline');
+      throw TimeoutException(null);
     }
     final status = answer.statusCode;
     final limit = _isSuccess(status) ? maxBytes : maxErrorAnswerBytes;
