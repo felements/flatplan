@@ -1,3 +1,5 @@
+import 'dart:io' show FileSystemException;
+
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
@@ -20,6 +22,20 @@ class _SlowWorkspace extends MemoryWorkspace {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     return super.readString(name);
   }
+}
+
+/// Refuses writes while [failWrites] is set, as a read-only folder does.
+class _RefusingWorkspace extends MemoryWorkspace {
+  bool failWrites = false;
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) => failWrites
+      ? Future.error(const FileSystemException('Permission denied'))
+      : super.writeStringIf(name, content, expected: expected);
 }
 
 Period _period(String id, String name, DateTime start) => Period(
@@ -46,12 +62,17 @@ void main() {
     WidgetTester tester, {
     String? periodId,
     bool slowReads = false,
+    bool refusing = false,
   }) async {
     tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    workspace = slowReads ? _SlowWorkspace() : MemoryWorkspace();
+    workspace = slowReads
+        ? _SlowWorkspace()
+        : refusing
+        ? _RefusingWorkspace()
+        : MemoryWorkspace();
     final repo = PeriodRepository(workspace: workspace);
     // Seeded at full speed over the same files: a save reads the vault, and
     // a slow read's timer would never fire on the widget test's fake clock.
@@ -198,6 +219,30 @@ void main() {
     final saved = await readBack('b');
     expect(saved.name, 'Payday to payday');
     expect(saved.startDate, DateTime(2026, 9, 15));
+  });
+
+  testWidgets('Save in a vault that refuses it says nothing of an update', (
+    tester,
+  ) async {
+    await pumpDashboard(tester, periodId: 'b', refusing: true);
+    await openEditDialog(tester);
+    (workspace as _RefusingWorkspace).failWrites = true;
+
+    await tester.enterText(find.byType(TextField), 'Payday to payday');
+    await tester.tap(saveButton());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Period "Payday to payday" updated.'), findsNothing);
+    // The repository keeps it and saves it on its next try.
+    (workspace as _RefusingWorkspace).failWrites = false;
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Period "Payday to payday" updated.'), findsNothing);
+    }
+    final saved = await tester.runAsync(() => readBack('b'));
+    expect(saved!.name, 'Payday to payday');
   });
 
   testWidgets('Save reaches a vault that is slow to read', (tester) async {

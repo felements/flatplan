@@ -4,17 +4,37 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../components/period_dialogs.dart';
+import '../components/period_texts.dart';
 import '../components/vault_switcher.dart';
 import '../logic/period_extensions.dart';
 import '../models/models.dart';
 import '../providers/all_periods_provider.dart';
 import '../providers/current_period_stats_sync_provider.dart';
+import '../providers/save_notice_provider.dart';
+import '../storage/period_repository.dart';
 
 /// The root shell widget providing a rich dark sidebar navigation.
 class AppShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   const AppShell({super.key, required this.navigationShell});
+
+  static void _showSaveNotice(
+    BuildContext context,
+    PeriodRepositoryEvent event,
+  ) {
+    final text = periodSaveNoticeText(context.l10n, event);
+    if (text == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 10),
+          showCloseIcon: true,
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,6 +46,16 @@ class AppShell extends ConsumerWidget {
     // Keep the stats-file sync alive for the app's lifetime; the value is
     // irrelevant, only the subscription matters.
     ref.watch(currentPeriodStatsSyncProvider);
+
+    // A save conflict, a failed save or a vault that does not answer is said
+    // the moment it happens: an edit the person just made may leave the
+    // screen or not reach the disk.
+    ref.listen(saveNoticeProvider, (_, next) {
+      // Each event once: the stream outlives vault switches.
+      if (next case AsyncData(value: final event)) {
+        _showSaveNotice(context, event);
+      }
+    });
 
     // Determine which period ID is currently being viewed via the URL.
     final uri = GoRouterState.of(context).uri.toString();
@@ -135,6 +165,9 @@ class AppShell extends ConsumerWidget {
 
                 // ─── Period links ───────────────────────────────────
                 periodsAsync.when(
+                  // Outside changes and saves read the periods again: keep
+                  // the list on screen meanwhile rather than a spinner.
+                  skipLoadingOnReload: true,
                   loading: () => const Padding(
                     padding: EdgeInsets.all(16),
                     child: SizedBox(

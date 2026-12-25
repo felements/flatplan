@@ -19,6 +19,15 @@ class ConflictPolicy {
     this.derivedFiles = const {},
     this.now = DateTime.now,
   });
+
+  /// Whether [theirs], the other side's version of [name], replaces [mine].
+  /// Only a strictly newer timestamp on their side does; a missing timestamp
+  /// on either side keeps mine. The loser is kept in a side file either way.
+  bool theirsWin(String name, String mine, String theirs) {
+    final mineAt = timestampOf(name, mine);
+    final theirsAt = timestampOf(name, theirs);
+    return mineAt != null && theirsAt != null && theirsAt.isAfter(mineAt);
+  }
 }
 
 /// Reads `last_modified` from a period YAML file. Null for anything else,
@@ -49,4 +58,22 @@ String conflictFileName(String name, DateTime at) {
   final stem = p.basenameWithoutExtension(name);
   final stamp = DateFormat('yyyy-MM-dd-HHmm').format(at);
   return '$stem.conflict-$stamp$ext';
+}
+
+/// [conflictFileName], or the same name with `-2`, `-3`, … before the
+/// extension when [taken] says a name is in use, so that a side file never
+/// replaces an earlier one made in the same minute.
+Future<String> freeConflictFileName(
+  String name,
+  DateTime at,
+  Future<bool> Function(String name) taken,
+) async {
+  final first = conflictFileName(name, at);
+  if (!await taken(first)) return first;
+  final ext = p.extension(first);
+  final stem = p.basenameWithoutExtension(first);
+  for (var n = 2; ; n++) {
+    final candidate = '$stem-$n$ext';
+    if (!await taken(candidate)) return candidate;
+  }
 }

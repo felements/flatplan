@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../l10n/l10n.dart';
 import '../components/error_texts.dart';
 import '../components/language_picker.dart';
+import '../components/period_copies.dart';
 import '../components/period_load_warning.dart';
 import '../components/styled_message.dart';
 import '../components/vault_banners.dart';
@@ -35,6 +36,12 @@ class SettingsView extends HookConsumerWidget {
     final loadFailures =
         ref.watch(periodLoadFailuresProvider).value ??
         const <PeriodLoadFailure>[];
+    // None while the vault cannot be read: the last good load's copies may
+    // be gone with the folder.
+    final copiesAsync = ref.watch(periodCopiesProvider);
+    final copies = copiesAsync.hasError
+        ? const <PeriodCopy>[]
+        : copiesAsync.value ?? const <PeriodCopy>[];
 
     // The vault card must stay reachable even when period loading fails, so
     // the page is never gated on currentPeriodProvider. Period-dependent
@@ -132,6 +139,15 @@ class SettingsView extends HookConsumerWidget {
                 if (loadFailures.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   PeriodLoadFailureList(failures: loadFailures),
+                ],
+                if (copies.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  PeriodCopyList(
+                    copies: copies,
+                    remote:
+                        openVaultAsync.value?.vault.location
+                            is RemoteVaultLocation,
+                  ),
                 ],
                 const SizedBox(height: 10),
                 Text(

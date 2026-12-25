@@ -8,14 +8,22 @@ part of 'all_periods_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Reads every period file once, keeping both the periods that loaded and
-/// the files that could not be read.
+/// Reads every period file once, keeping the periods that loaded, the files
+/// that could not be read and the copies of a period.
+///
+/// Reads again after every save, every save conflict and every save that
+/// failed, so the list follows edits made on any screen, even one closed
+/// since; an edit not saved yet stays in it in place of its file's version.
 
 @ProviderFor(periodLoadResult)
 final periodLoadResultProvider = PeriodLoadResultProvider._();
 
-/// Reads every period file once, keeping both the periods that loaded and
-/// the files that could not be read.
+/// Reads every period file once, keeping the periods that loaded, the files
+/// that could not be read and the copies of a period.
+///
+/// Reads again after every save, every save conflict and every save that
+/// failed, so the list follows edits made on any screen, even one closed
+/// since; an edit not saved yet stays in it in place of its file's version.
 
 final class PeriodLoadResultProvider
     extends
@@ -25,13 +33,17 @@ final class PeriodLoadResultProvider
           FutureOr<PeriodLoadResult>
         >
     with $FutureModifier<PeriodLoadResult>, $FutureProvider<PeriodLoadResult> {
-  /// Reads every period file once, keeping both the periods that loaded and
-  /// the files that could not be read.
+  /// Reads every period file once, keeping the periods that loaded, the files
+  /// that could not be read and the copies of a period.
+  ///
+  /// Reads again after every save, every save conflict and every save that
+  /// failed, so the list follows edits made on any screen, even one closed
+  /// since; an edit not saved yet stays in it in place of its file's version.
   PeriodLoadResultProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'periodLoadResultProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -53,7 +65,7 @@ final class PeriodLoadResultProvider
   }
 }
 
-String _$periodLoadResultHash() => r'af0e1dd74e29b8ee28950e1274fd7317c609c434';
+String _$periodLoadResultHash() => r'1dfaf1edd8be74cf31a1ce0fe372b29d64351c0f';
 
 /// Provides all stored periods sorted descending by start date.
 
@@ -75,7 +87,7 @@ final class AllPeriodsProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'allPeriodsProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -97,7 +109,7 @@ final class AllPeriodsProvider
   }
 }
 
-String _$allPeriodsHash() => r'3c6b8a84ff1beba269d257ff3e91c7cef8a4eaf9';
+String _$allPeriodsHash() => r'24fe04957693db5940c36c016deb226ad2adc6c0';
 
 /// Period files that could not be read, for surfacing in the UI.
 
@@ -121,7 +133,7 @@ final class PeriodLoadFailuresProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'periodLoadFailuresProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -144,4 +156,48 @@ final class PeriodLoadFailuresProvider
 }
 
 String _$periodLoadFailuresHash() =>
-    r'8e42e2262e7ec01cbea7d5a42f322dc069bdcd65';
+    r'60e846285e2083e1ec4aea6596a0a54f04479332';
+
+/// Second files of a period in the vault, for surfacing in the UI.
+
+@ProviderFor(periodCopies)
+final periodCopiesProvider = PeriodCopiesProvider._();
+
+/// Second files of a period in the vault, for surfacing in the UI.
+
+final class PeriodCopiesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<PeriodCopy>>,
+          List<PeriodCopy>,
+          FutureOr<List<PeriodCopy>>
+        >
+    with $FutureModifier<List<PeriodCopy>>, $FutureProvider<List<PeriodCopy>> {
+  /// Second files of a period in the vault, for surfacing in the UI.
+  PeriodCopiesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: retryUnlessVaultUnavailable,
+        name: r'periodCopiesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$periodCopiesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<PeriodCopy>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<PeriodCopy>> create(Ref ref) {
+    return periodCopies(ref);
+  }
+}
+
+String _$periodCopiesHash() => r'c3e805423f4a49fd298a1b3147c5505881f9b229';

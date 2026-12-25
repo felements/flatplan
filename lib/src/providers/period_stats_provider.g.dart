@@ -24,7 +24,7 @@ final class PeriodStatsProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'periodStatsProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -46,4 +46,4 @@ final class PeriodStatsProvider
   }
 }
 
-String _$periodStatsHash() => r'fc3cc9448faab32121ae1aed0cfb5f5aa41f91a5';
+String _$periodStatsHash() => r'a8a2b1bd4f8e1075cbdd071dbf03ab6d03b1ea2f';

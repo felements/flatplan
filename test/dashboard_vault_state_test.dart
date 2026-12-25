@@ -4,6 +4,7 @@ import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_access_problem.dart';
+import 'package:flatplan/src/storage/vault_notes.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/sync_problem.dart';
@@ -61,6 +62,58 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Open vault settings'), findsOneWidget);
+  });
+
+  testWidgets('an unavailable vault names the edits it still keeps', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final notes = VaultNotes(MemoryWorkspace());
+    await notes.keepEdit(
+      VaultNotes.newKey(),
+      UnsavedEdit(
+        period: Period(
+          id: 'p1',
+          name: 'December',
+          startDate: DateTime(2026, 12, 1),
+          baseCurrency: 'EUR',
+          lastModified: DateTime(2026, 12, 24),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          vaultsProvider.overrideWith(
+            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'v', vaults: [vault])),
+          ),
+          openVaultProvider.overrideWith(
+            (ref) async => OpenVault(
+              vault: vault,
+              accessError: const VaultFolderMissing('/gone'),
+              notes: notes,
+            ),
+          ),
+          periodRepositoryProvider.overrideWith(
+            (ref) => throw const VaultUnavailable(VaultFolderMissing('/gone')),
+          ),
+        ],
+        child: localizedApp(const DashboardView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vault unavailable'), findsOneWidget);
+    expect(
+      find.text(
+        'Changes to "December" are not saved yet: the vault cannot be '
+        'opened. FlatPlan keeps them and saves them when it can.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a broken registry shows a dismissible banner', (tester) async {

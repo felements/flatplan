@@ -8,6 +8,7 @@ import '../../l10n/delegates.dart';
 import '../models/models.dart';
 import '../storage/secure_vault_secrets.dart';
 import '../storage/vault_registry_service.dart';
+import '../storage/vault_resolver.dart';
 import '../storage/vault_secrets.dart';
 import 'app_paths_provider.dart';
 import 'locale_setting_provider.dart';
@@ -111,22 +112,17 @@ class Vaults extends _$Vaults {
     // Order matters. The private area holds the mirror a remote vault syncs
     // from, so it must outlive the vault's last push: deleting it first would
     // make the farewell flush see an empty tree and delete the user's remote
-    // files. Push here and dispose, which also makes the flush that
-    // openVaultProvider runs when the selection changes a no-op.
+    // files. Push here, while the vault is still open: its screens keep
+    // reading its repository, and its scheduler keeps going should saving
+    // the registry fail.
     // Through the container, not `ref`: openVaultProvider watches this
     // provider, and `ref.read` would report that as a circular dependency.
     // `exists` keeps removal from opening a vault that was never opened.
+    OpenVault? mine;
     if (ref.container.read(openVaultProvider.exists)) {
       final open = ref.container.read(openVaultProvider).value;
-      final scheduler = open?.vault.id == id ? open?.scheduler : null;
-      if (scheduler != null) {
-        await scheduler.flushBeforeSwitch();
-        scheduler.dispose();
-        // The flush gives up after a few seconds, but a push it started
-        // goes on reading the mirror: deleting the mirror under it would
-        // read as deleted files and push those deletions.
-        await scheduler.whenIdle();
-      }
+      mine = open?.vault.id == id ? open : null;
+      await mine?.scheduler?.flushBeforeSwitch();
     }
     // A scheduler this vault left behind when it stopped being the open
     // one (a switch, a registry change) may still be pushing from the
@@ -140,6 +136,24 @@ class Vaults extends _$Vaults {
     await _save(
       registry.copyWith(vaults: remaining, lastSelectedVaultId: selectedId),
     );
+
+    // The vault is closed now. Its repository's last save (an edit still
+    // waiting, or one made during the push above) lands in the mirror, and
+    // one more push takes it out, before the private area goes.
+    if (mine != null) {
+      final repository = repositoryOf(mine);
+      if (repository != null) await closeRepository(mine, repository);
+      final scheduler = mine.scheduler;
+      if (scheduler != null) {
+        await scheduler.flushBeforeSwitch();
+        scheduler.dispose();
+        // The flush gives up after a few seconds, but a push it started
+        // goes on reading the mirror: deleting the mirror under it would
+        // read as deleted files and push those deletions.
+        await scheduler.whenIdle();
+      }
+    }
+    await ref.read(retiringSchedulersProvider).whenIdle(id);
 
     // Only a remote vault's private area may be deleted: it is a mirror of
     // the remote, which is the source of truth. A local vault created

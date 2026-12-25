@@ -81,6 +81,16 @@ void main() {
   Future<void> settleSaves(WidgetTester tester) =>
       tester.pump(const Duration(milliseconds: 600));
 
+  /// Lets a save the dialog awaits finish: the repository's queue was
+  /// started on the real clock, in [pumpOpener].
+  Future<void> awaitSave(WidgetTester tester) async {
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+  }
+
   Period period(
     String id,
     String name,
@@ -185,6 +195,68 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Category "Salary" updated'), findsOneWidget);
+      await settleSaves(tester);
+    });
+
+    testWidgets('editing a category removed elsewhere says so', (tester) async {
+      const removed = Category(id: 'gone', name: 'Gone');
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, removed, periodId: 'p1'),
+        periods: [p1],
+      );
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'This category was removed elsewhere, so the change was not applied',
+        ),
+        findsOneWidget,
+      );
+      final onScreen = capturedRef.read(periodProvider('p1')).value!;
+      expect(onScreen.categories.map((c) => c.id), ['rent', 'pay', 'food']);
+      await settleSaves(tester);
+    });
+
+    testWidgets('amounts left as shown keep a limit set elsewhere meanwhile', (
+      tester,
+    ) async {
+      // Stored with more decimals than the field shows (it shows six):
+      // read back from the field they would come out rounded and count as
+      // changed.
+      final food = Category(
+        id: 'food',
+        name: 'Food',
+        limit: 0.1 + 0.2,
+        isDailyAllowance: true,
+        bigPurchaseThreshold: 12.345678901,
+      );
+      final odd = period('p3', 'P3', DateTime(2026, 3, 1), categories: [food]);
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, food, periodId: 'p3'),
+        periods: [odd],
+      );
+
+      // Another device changes the limit while the dialog is open.
+      final notifier = capturedRef.read(periodProvider('p3').notifier);
+      notifier.updateCategory(food, food.copyWith(limit: 500));
+      await tester.enterText(fieldLabelled('Category Name'), 'Groceries');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = capturedRef
+          .read(periodProvider('p3'))
+          .value!
+          .categories
+          .single;
+      expect(saved.name, 'Groceries');
+      expect(saved.limit, 500);
+      expect(saved.bigPurchaseThreshold, 12.345678901);
       await settleSaves(tester);
     });
 
@@ -505,6 +577,55 @@ void main() {
       await settleSaves(tester);
     });
 
+    testWidgets('an amount left as shown keeps one set elsewhere meanwhile', (
+      tester,
+    ) async {
+      final odd = PlannedExpense(
+        id: 'flat',
+        description: 'Flat',
+        amount: 600.0000000049,
+        dueDate: const DueDate.dayOfMonth(day: 5),
+      );
+      final withOdd = period(
+        'p4',
+        'P4',
+        DateTime(2026, 4, 1),
+        categories: [
+          Category(
+            id: 'rent',
+            name: 'Rent',
+            type: CategoryType.mandatoryExpense,
+            plannedExpenses: [odd],
+          ),
+        ],
+      );
+      await pumpOpener(
+        tester,
+        (context, ref) =>
+            showPlannedExpenseDialog(context, ref, 'rent', odd, periodId: 'p4'),
+        periods: [withOdd],
+      );
+
+      // Another device changes the amount while the dialog is open.
+      capturedRef
+          .read(periodProvider('p4').notifier)
+          .updatePlannedExpense('rent', odd, odd.copyWith(amount: 700));
+      await tester.enterText(fieldLabelled('Description'), 'Flat rent');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      final saved = capturedRef
+          .read(periodProvider('p4'))
+          .value!
+          .categories
+          .single
+          .plannedExpenses
+          .single;
+      expect(saved.description, 'Flat rent');
+      expect(saved.amount, 700);
+      await settleSaves(tester);
+    });
+
     testWidgets('an edited amount starts as the language writes it', (
       tester,
     ) async {
@@ -530,14 +651,23 @@ void main() {
       expect(find.text('1600,00'), findsOneWidget);
     });
 
+    final flat = PlannedExpense(
+      id: 'flat',
+      description: 'Flat',
+      amount: 600,
+      dueDate: DueDate.exact(date: DateTime(2026, 5, 26)),
+    );
+
     testWidgets('editing says "updated" and shows the chosen date', (
       tester,
     ) async {
-      final existing = PlannedExpense(
-        id: 'flat',
-        description: 'Flat',
-        amount: 600,
-        dueDate: DueDate.exact(date: DateTime(2026, 5, 26)),
+      final withFlat = period(
+        'p1',
+        'P1',
+        DateTime(2026, 1, 1),
+        categories: [
+          Category(id: 'rent', name: 'Rent', plannedExpenses: [flat]),
+        ],
       );
       await pumpOpener(
         tester,
@@ -545,10 +675,10 @@ void main() {
           context,
           ref,
           'rent',
-          existing,
+          flat,
           periodId: 'p1',
         ),
-        periods: [p1],
+        periods: [withFlat],
       );
 
       expect(find.text('Edit Planned Expense'), findsOneWidget);
@@ -558,6 +688,36 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Planned expense "Flat" updated'), findsOneWidget);
+      await settleSaves(tester);
+    });
+
+    testWidgets('editing a payment removed elsewhere says so', (tester) async {
+      // p1's Rent holds no payment: another device removed it while the
+      // dialog was open.
+      await pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          flat,
+          periodId: 'p1',
+        ),
+        periods: [p1],
+      );
+
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'This planned expense was removed elsewhere, so the change was '
+          'not applied',
+        ),
+        findsOneWidget,
+      );
+      final onScreen = capturedRef.read(periodProvider('p1')).value!;
+      expect(onScreen.categories.single.plannedExpenses, isEmpty);
       await settleSaves(tester);
     });
   });
@@ -608,7 +768,7 @@ void main() {
           '',
         );
         await tester.tap(find.widgetWithText(ElevatedButton, 'Create'));
-        await tester.pumpAndSettle();
+        await awaitSave(tester);
 
         expect(find.text('Period "Spring" created!'), findsOneWidget);
         expect(
@@ -655,7 +815,7 @@ void main() {
         'Next Month',
       );
       await tester.tap(find.widgetWithText(ElevatedButton, 'Generate'));
-      await tester.pumpAndSettle();
+      await awaitSave(tester);
 
       expect(
         find.text('Successfully rolled over to Next Month!'),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flatplan/src/models/models.dart';
@@ -19,6 +20,23 @@ class _CountingListener implements WorkspaceChangeListener {
 
   @override
   Future<void> onChanged(String name) async => changed.add(name);
+}
+
+/// Holds every period save while [gate] is set, as a slow disk does.
+class _HeldSaves extends DirectoryWorkspace {
+  _HeldSaves(super.path);
+
+  Completer<void>? gate;
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) async {
+    await gate?.future;
+    return super.writeStringIf(name, content, expected: expected);
+  }
 }
 
 void main() {
@@ -95,6 +113,35 @@ void main() {
     if (tempDir.existsSync()) {
       tempDir.deleteSync(recursive: true);
     }
+  });
+
+  test('the stats file is written after the saves queued before it, on the '
+      "repository's queue", () async {
+    final workspace = _HeldSaves(tempDir.path);
+    final repo = PeriodRepository(workspace: workspace);
+    await repo.savePeriod(activePeriod());
+    container = ProviderContainer(
+      overrides: [periodRepositoryProvider.overrideWith((ref) => repo)],
+    );
+    container.listen(currentPeriodStatsSyncProvider, (_, _) {});
+    await container.read(currentPeriodStatsSyncProvider.future);
+    statsFile().deleteSync();
+
+    // A save waits on the disk; the stats are made again meanwhile.
+    workspace.gate = Completer<void>();
+    final loaded = (await repo.loadAllPeriods()).single;
+    final saving = repo.savePeriod(loaded.copyWith(name: 'Renamed'));
+    container.invalidate(currentPeriodStatsSyncProvider);
+    final syncing = container.read(currentPeriodStatsSyncProvider.future);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(statsFile().existsSync(), isFalse);
+
+    workspace.gate!.complete();
+    workspace.gate = null;
+    await saving;
+    await syncing;
+    expect(statsFile().existsSync(), isTrue);
+    await repo.dispose();
   });
 
   test('writes current_stats.md when enabled and a current period exists',

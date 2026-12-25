@@ -22,15 +22,23 @@ part 'current_period_stats_sync_provider.g.dart';
 ///
 /// Write/delete failures are swallowed: a stats-file problem must never
 /// interrupt normal period editing.
-@riverpod
+@Riverpod(retry: retryUnlessVaultUnavailable)
 Future<void> currentPeriodStatsSync(Ref ref) async {
+  // A rebuild replaced this one (newer figures): it writes nothing. A flag,
+  // not `ref.mounted`, which stays true from the invalidation until the
+  // rebuild runs.
+  var superseded = false;
+  ref.onDispose(() => superseded = true);
   final repo = await ref.watch(periodRepositoryProvider.future);
-  final writer = PeriodStatsWriter(workspace: repo.workspace);
+  // On the repository's queue: a stats write never overlaps a save, and is
+  // over once the repository's last write is.
+  Future<void> withWriter(Future<void> Function(PeriodStatsWriter) task) => repo
+      .runQueued((workspace) => task(PeriodStatsWriter(workspace: workspace)));
 
   final enabled = await ref.watch(aiStatsSettingsProvider.future);
   if (!enabled) {
     try {
-      await writer.deleteStatsFile();
+      await withWriter((writer) => writer.deleteStatsFile());
     } catch (_) {}
     return;
   }
@@ -55,8 +63,8 @@ Future<void> currentPeriodStatsSync(Ref ref) async {
       now: now,
     ),
   );
-  if (!ref.mounted) return;
+  if (superseded) return;
   try {
-    await writer.writeStatsFile(markdown);
+    await withWriter((writer) => writer.writeStatsFile(markdown));
   } catch (_) {}
 }

@@ -61,6 +61,10 @@ void showPlannedExpenseDialog(
         ? context.formats.amountInput().format(existing.amount)
         : '',
   );
+  // An amount left as the dialog wrote it keeps the stored value: read back
+  // from its formatted text it could come out rounded, count as changed and
+  // replace an amount another device set meanwhile.
+  final shownAmount = amountCtrl.text;
 
   // Determine initial due date type and value from existing.
   _DueDateType dueDateType = _DueDateType.dayOfMonth;
@@ -214,7 +218,10 @@ void showPlannedExpenseDialog(
                   if (description.isEmpty) return;
 
                   if (AmountField.refuses(context, amountCtrl)) return;
-                  final amount = AmountField.amountIn(context, amountCtrl);
+                  final amount =
+                      existing != null && amountCtrl.text == shownAmount
+                      ? existing.amount
+                      : AmountField.amountIn(context, amountCtrl);
                   if (amount == null || amount <= 0) return;
 
                   // Build DueDate
@@ -231,9 +238,11 @@ void showPlannedExpenseDialog(
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
 
+                  var applied = true;
                   if (isEditing) {
-                    notifier.updatePlannedExpense(
+                    applied = notifier.updatePlannedExpense(
                       categoryId,
+                      existing,
                       existing.copyWith(
                         description: description,
                         amount: amount,
@@ -257,13 +266,13 @@ void showPlannedExpenseDialog(
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isEditing
+                        !isEditing
+                            ? l10n.plannedExpenseAdded(description: description)
+                            : applied
                             ? l10n.plannedExpenseUpdated(
                                 description: description,
                               )
-                            : l10n.plannedExpenseAdded(
-                                description: description,
-                              ),
+                            : l10n.plannedExpenseRemovedElsewhere,
                       ),
                     ),
                   );

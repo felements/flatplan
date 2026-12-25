@@ -11,6 +11,12 @@ part of 'repository_provider.dart';
 /// A [PeriodRepository] over the open vault. Rebuilds when the vault
 /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
 /// so nothing ever runs against a placeholder folder.
+///
+/// On dispose the repository saves what waits, keeps anything it could not
+/// save in the vault's notes for the next repository, and stops. That last
+/// save starts when the vault closes ([attachRepository]) and is held in
+/// [retiringSchedulersProvider], so opening the vault again, resetting its
+/// journal or removing it waits for it.
 
 @ProviderFor(periodRepository)
 final periodRepositoryProvider = PeriodRepositoryProvider._();
@@ -18,6 +24,12 @@ final periodRepositoryProvider = PeriodRepositoryProvider._();
 /// A [PeriodRepository] over the open vault. Rebuilds when the vault
 /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
 /// so nothing ever runs against a placeholder folder.
+///
+/// On dispose the repository saves what waits, keeps anything it could not
+/// save in the vault's notes for the next repository, and stops. That last
+/// save starts when the vault closes ([attachRepository]) and is held in
+/// [retiringSchedulersProvider], so opening the vault again, resetting its
+/// journal or removing it waits for it.
 
 final class PeriodRepositoryProvider
     extends
@@ -30,6 +42,12 @@ final class PeriodRepositoryProvider
   /// A [PeriodRepository] over the open vault. Rebuilds when the vault
   /// changes; errors with [VaultUnavailable] when the vault cannot be opened,
   /// so nothing ever runs against a placeholder folder.
+  ///
+  /// On dispose the repository saves what waits, keeps anything it could not
+  /// save in the vault's notes for the next repository, and stops. That last
+  /// save starts when the vault closes ([attachRepository]) and is held in
+  /// [retiringSchedulersProvider], so opening the vault again, resetting its
+  /// journal or removing it waits for it.
   PeriodRepositoryProvider._()
     : super(
         from: null,
@@ -56,4 +74,4 @@ final class PeriodRepositoryProvider
   }
 }
 
-String _$periodRepositoryHash() => r'40bef24abff39145184950c82f4a76e708c029ff';
+String _$periodRepositoryHash() => r'ddb88e60f9956360456529247c7ef3101e82f32a';

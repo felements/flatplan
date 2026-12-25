@@ -50,7 +50,7 @@ final class CurrentPeriodStatsSyncProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'currentPeriodStatsSyncProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -72,4 +72,4 @@ final class CurrentPeriodStatsSyncProvider
 }
 
 String _$currentPeriodStatsSyncHash() =>
-    r'a46573a73a0c84d674342d889c0c4cfa3e89ee03';
+    r'4f245f284df7a006841d76247c1e087d5bed262f';

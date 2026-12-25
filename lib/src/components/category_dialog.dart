@@ -34,6 +34,11 @@ void showCategoryDialog(
       null => '',
     },
   );
+  // An amount left as the dialog wrote it keeps the stored value: read back
+  // from its formatted text it could come out rounded, count as changed and
+  // replace a limit another device set meanwhile.
+  final shownLimit = limitCtrl.text;
+  final shownThreshold = thresholdCtrl.text;
   var type = existing?.type ?? CategoryType.optionalExpense;
   var isDailyAllowance = existing?.isDailyAllowance ?? false;
 
@@ -195,16 +200,22 @@ void showCategoryDialog(
                     return;
                   }
 
-                  final limit = AmountField.amountIn(context, limitCtrl);
-                  final threshold = isDailyAllowance
-                      ? AmountField.amountIn(context, thresholdCtrl)
-                      : null;
+                  final limit = limitCtrl.text == shownLimit
+                      ? existing?.limit
+                      : AmountField.amountIn(context, limitCtrl);
+                  final threshold = !isDailyAllowance
+                      ? null
+                      : thresholdCtrl.text == shownThreshold
+                      ? existing?.bigPurchaseThreshold
+                      : AmountField.amountIn(context, thresholdCtrl);
                   final desc = descCtrl.text.trim();
 
                   final notifier = ref.read(periodProvider(periodId).notifier);
 
+                  var applied = true;
                   if (isEditing) {
-                    notifier.updateCategory(
+                    applied = notifier.updateCategory(
+                      existing,
                       existing.copyWith(
                         name: name,
                         description: desc.isEmpty ? null : desc,
@@ -233,9 +244,11 @@ void showCategoryDialog(
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isEditing
+                        !isEditing
+                            ? l10n.categoryDialogAdded(name: name)
+                            : applied
                             ? l10n.categoryDialogUpdated(name: name)
-                            : l10n.categoryDialogAdded(name: name),
+                            : l10n.categoryDialogRemovedElsewhere,
                       ),
                     ),
                   );

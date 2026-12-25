@@ -4,13 +4,16 @@ import 'dart:ui' as ui;
 import 'package:flatplan/l10n/l10n.dart';
 import 'package:flatplan/main.dart';
 import 'package:flatplan/src/app_fonts.dart';
+import 'package:flatplan/src/components/period_save_banner.dart';
 import 'package:flatplan/src/components/amount_field.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
+import 'package:flatplan/src/providers/period_reload.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/s3_connect_controller.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/routing/app_router.dart';
+import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_resolver.dart';
 import 'package:flatplan/src/storage/vault_secrets.dart';
@@ -196,6 +199,64 @@ final _work = _vault(
   'work',
   'Work',
   const VaultLocation.local(path: '/home/me/Work'),
+);
+
+/// The vault the sweep draws: an in-memory folder that can be made to refuse
+/// writes, as a full disk does.
+class _SweepWorkspace extends MemoryWorkspace {
+  bool failWrites = false;
+
+  @override
+  Future<void> writeString(String name, String content) => failWrites
+      ? Future.error(const FileSystemException('No space left on device'))
+      : super.writeString(name, content);
+
+  @override
+  Future<bool> writeStringIf(
+    String name,
+    String content, {
+    required String? expected,
+  }) => failWrites
+      ? Future.error(const FileSystemException('No space left on device'))
+      : super.writeStringIf(name, content, expected: expected);
+}
+
+late _SweepWorkspace _sweepWorkspace;
+late PeriodRepository _sweepRepo;
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(MyApp)));
+
+/// The vault refuses writes and an edit of the period fails to save: the
+/// dashboard lists the edit as not saved, and a message says so.
+final _Stop _saveFails = (
+  'unsaved edits banner',
+  (t, l, r) async {
+    r.go('/');
+    await _settle(t);
+    _sweepWorkspace.failWrites = true;
+    await t.runAsync(() async {
+      final period = (await _sweepRepo.loadAllPeriods()).singleWhere(
+        (p) => p.id == 'p1',
+      );
+      final edited = markEdited(period, period.copyWith(baseCurrency: 'CZK'));
+      await _sweepRepo.savePeriod(edited).then((_) {}, onError: (_) {});
+    });
+    await _settle(t);
+    expect(find.byType(PeriodSaveFailureBanner), findsOneWidget);
+  },
+);
+
+/// Every period file vanished at once, as when a share is unmounted: the
+/// dashboard shows the vault as unavailable, with what can be done.
+final _Stop _folderEmptied = (
+  'vault folder emptied',
+  (t, l, r) async {
+    _sweepWorkspace.files.clear();
+    reloadPeriods(_container(t).invalidate);
+    await _settle(t);
+    expect(find.text(l.dashboardUseEmptyFolder), findsOneWidget);
+  },
 );
 
 /// An S3 vault on a server that does not check conditions, so the vault
@@ -416,6 +477,8 @@ final _stops = <_Stop>[
     (l) => find.text('WebDAV / Nextcloud'),
     find.byType(TextField),
   ),
+  _saveFails,
+  _folderEmptied,
 ];
 
 void main() {
@@ -470,13 +533,26 @@ Future<List<String>> _visit(
     buildSignature: '',
   );
 
-  final repo = PeriodRepository(workspace: MemoryWorkspace());
+  final workspace = _sweepWorkspace = _SweepWorkspace();
+  // The vault folder the user picked: it may vanish, as a disk or a share.
+  final repo = _sweepRepo = PeriodRepository(
+    workspace: workspace,
+    folderMayVanish: true,
+  );
   await tester.runAsync(() async {
     for (var index = 3; index > 0; index--) {
       await repo.savePeriod(_earlierPeriod(index));
     }
     await repo.savePeriod(_period());
+    // A sync client's copy of the period, which the dashboard announces and
+    // Settings lists.
+    final file = repo.filenameForPeriod('p1')!;
+    await workspace.writeString(
+      file.replaceFirst('.yaml', '.sync-conflict-20261224-101500-ABCDEF.yaml'),
+      await workspace.readString(file),
+    );
   });
+  addTearDown(() => tester.runAsync(repo.dispose));
 
   final overflows = <String>[];
   var where = 'start';
@@ -495,8 +571,7 @@ Future<List<String>> _visit(
       ProviderScope(
         overrides: [
           openVaultProvider.overrideWith(
-            (ref) async =>
-                OpenVault(vault: _home, workspace: MemoryWorkspace()),
+            (ref) async => OpenVault(vault: _home, workspace: workspace),
           ),
           periodRepositoryProvider.overrideWith((ref) => repo),
           vaultsProvider.overrideWith(

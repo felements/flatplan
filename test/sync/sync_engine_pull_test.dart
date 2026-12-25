@@ -162,6 +162,28 @@ void main() {
       expect(journal.dirty, {'notes.txt', 'notes.conflict-2026-09-16-1432.txt'});
     });
 
+    test('a second conflict in the same minute keeps the first side file',
+        () async {
+      remote.seed('p.yaml', period('2026-09-01T00:00:00'));
+      await engine.pull();
+      await app.writeString('p.yaml', period('2026-09-12T00:00:00', note: 'one'));
+      remote.seed('p.yaml', period('2026-09-10T00:00:00', note: 'remote one'));
+      await engine.pull();
+      await app.writeString('p.yaml', period('2026-09-13T00:00:00', note: 'two'));
+      remote.seed('p.yaml', period('2026-09-11T00:00:00', note: 'remote two'));
+
+      await engine.pull();
+
+      expect(
+        files['p.conflict-2026-09-16-1432.yaml'],
+        period('2026-09-10T00:00:00', note: 'remote one'),
+      );
+      expect(
+        files['p.conflict-2026-09-16-1432-2.yaml'],
+        period('2026-09-11T00:00:00', note: 'remote two'),
+      );
+    });
+
     test('derived file: local wins silently', () async {
       remote.seed('current_stats.md', 'v1');
       await engine.pull();

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../storage/period_repository.dart';
 import '../storage/vault_resolver.dart';
 import '../sync/gitea/gitea_provider.dart';
 import '../sync/github/github_provider.dart';
@@ -11,13 +12,34 @@ import '../sync/retiring_schedulers.dart';
 import '../sync/s3/s3_provider.dart';
 import '../sync/sync_status.dart';
 import '../sync/webdav/webdav_provider.dart';
-import 'all_periods_provider.dart';
 import 'app_paths_provider.dart';
-import 'current_period_provider.dart';
-import 'repository_provider.dart';
+import 'period_reload.dart';
 import 'vaults_provider.dart';
 
 part 'open_vault_provider.g.dart';
+
+/// The repository working on each opened vault, set by
+/// `periodRepositoryProvider`.
+final _repositories = Expando<PeriodRepository>('repository');
+
+/// Records [repository] as the one working on [open], so that closing the
+/// vault starts the repository's last save at once and holds it in
+/// [RetiringSchedulers]: the next opening of the vault, a journal reset and
+/// a removal then wait for it.
+void attachRepository(OpenVault open, PeriodRepository repository) =>
+    _repositories[open] = repository;
+
+/// The repository [attachRepository] recorded for [open], if any.
+PeriodRepository? repositoryOf(OpenVault open) => _repositories[open];
+
+/// Closes [repository], the one working on [open], and completes when it no
+/// longer writes into the vault. For a remote vault that includes a call
+/// that outlasted the flush timeout: its mirror is on the app's own disk,
+/// and a late write there would mark a journal no engine reads any more. A
+/// folder the user picked has no journal, and a call into a share that went
+/// away may never return, so there it is the flush timeout.
+Future<void> closeRepository(OpenVault open, PeriodRepository repository) =>
+    open.isRemote ? repository.whenQuiet() : repository.dispose();
 
 /// Remote kinds this build can open.
 @Riverpod(keepAlive: true)
@@ -74,9 +96,18 @@ Future<OpenVault> openVault(Ref ref) async {
   ref.onDispose(() {
     live = false;
     final vaultOpened = opened;
-    final scheduler = vaultOpened?.scheduler;
-    if (vaultOpened != null && scheduler != null) {
-      retiring.retire(vaultOpened.vault.id, scheduler);
+    if (vaultOpened == null) return;
+    // The repository is closed here, before Riverpod gets to its own
+    // onDispose: the scheduler's farewell push waits for its last save, so
+    // an edit still waiting for its debounce goes out with it.
+    final repository = repositoryOf(vaultOpened);
+    final closing = repository == null
+        ? null
+        : closeRepository(vaultOpened, repository);
+    if (closing != null) retiring.hold(vaultOpened.vault.id, closing);
+    final scheduler = vaultOpened.scheduler;
+    if (scheduler != null) {
+      retiring.retire(vaultOpened.vault.id, scheduler, after: closing);
     }
   });
 
@@ -93,11 +124,14 @@ Future<OpenVault> openVault(Ref ref) async {
     onStatus: (value) {
       if (live) status.set(value);
     },
-    onMirrorChanged: (names) {
-      if (live && ref.mounted) _reloadPeriods(ref.container, names);
+    onMirrorChanged: (_) {
+      if (live && ref.mounted) _reloadPeriods(ref.container);
     },
   );
-  if (!ref.mounted) {
+  // `live`, not `ref.mounted`: the ref reads as mounted from an
+  // invalidation until the rebuild runs, and the onDispose above has then
+  // already run with nothing to retire.
+  if (!live) {
     // A newer selection won while this vault was opening. Nothing has been
     // written through this workspace yet, so there is nothing to flush.
     open.scheduler?.dispose();
@@ -112,21 +146,11 @@ Future<OpenVault> openVault(Ref ref) async {
   return open;
 }
 
-/// A pull changed [names] in the mirror the app is reading. The period
-/// list always re-reads; the open period is re-read only when it has no
-/// value yet or its own file changed, so an edit still waiting for its
-/// debounced save is not thrown away over an unrelated file.
+/// A pull changed files in the mirror the app is reading: every period is
+/// read again. An edit still waiting for its save stays on screen, because
+/// each load puts what is not yet on disk back over what it read.
 ///
 /// Through the container: these providers depend on [openVaultProvider],
 /// and `ref.read` from here would report that as a circular dependency.
-void _reloadPeriods(ProviderContainer container, Set<String> names) {
-  container.invalidate(periodLoadResultProvider);
-  if (!container.read(currentPeriodProvider.exists)) return;
-  final current = container.read(currentPeriodProvider).value;
-  final file = current == null
-      ? null
-      : container.read(periodRepositoryProvider).value?.filenameForPeriod(current.id);
-  if (current == null || file == null || names.contains(file)) {
-    container.invalidate(currentPeriodProvider);
-  }
-}
+void _reloadPeriods(ProviderContainer container) =>
+    reloadPeriods(container.invalidate);

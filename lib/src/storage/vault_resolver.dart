@@ -13,6 +13,7 @@ import '../sync/sync_status.dart';
 import 'app_paths.dart';
 import 'security_scoped_bookmarks.dart';
 import 'vault_access_problem.dart';
+import 'vault_notes.dart';
 import 'vault_secrets.dart';
 import 'vault_workspace.dart';
 
@@ -30,11 +31,16 @@ class OpenVault {
   /// names the problem and points at the vault's settings.
   final VaultAccessProblem? accessError;
 
+  /// What the app remembers about the vault between sessions, kept in its
+  /// private area. Null when there is nowhere to keep it.
+  final VaultNotes? notes;
+
   const OpenVault({
     required this.vault,
     this.workspace,
     this.scheduler,
     this.accessError,
+    this.notes,
   });
 
   bool get isUsable => workspace != null;
@@ -82,13 +88,29 @@ class VaultResolver {
     Vault vault, {
     void Function(SyncStatus)? onStatus,
     void Function(Set<String> names)? onMirrorChanged,
-  }) {
-    switch (vault.location) {
-      case LocalVaultLocation(:final path, :final bookmark):
-        return _openLocal(vault, path, bookmark);
-      case final RemoteVaultLocation location:
-        return _openRemote(vault, location, onStatus, onMirrorChanged);
-    }
+  }) async {
+    final opened = switch (vault.location) {
+      LocalVaultLocation(:final path, :final bookmark) => await _openLocal(
+        vault,
+        path,
+        bookmark,
+      ),
+      final RemoteVaultLocation location => await _openRemote(
+        vault,
+        location,
+        onStatus,
+        onMirrorChanged,
+      ),
+    };
+    // Also for a vault that could not be opened: the edits kept from an
+    // earlier session are shown while they wait for it.
+    return OpenVault(
+      vault: opened.vault,
+      workspace: opened.workspace,
+      scheduler: opened.scheduler,
+      accessError: opened.accessError,
+      notes: VaultNotes.forArea(paths.privateAreaFor(vault.id)),
+    );
   }
 
   Future<OpenVault> _openLocal(
@@ -120,7 +142,12 @@ class VaultResolver {
     if (!insideApp && !await Directory(resolvedPath).exists()) {
       return OpenVault(vault: vault, accessError: VaultFolderMissing(path));
     }
-    return OpenVault(vault: vault, workspace: DirectoryWorkspace(resolvedPath));
+    return OpenVault(
+      vault: vault,
+      // A user-picked folder is never created again: an unplugged disk or
+      // an unmounted share must show as missing, not as an empty vault.
+      workspace: DirectoryWorkspace(resolvedPath, createFolder: insideApp),
+    );
   }
 
   Future<OpenVault> _openRemote(

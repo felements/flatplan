@@ -37,6 +37,9 @@ lib/src/storage/period_stats_writer.dart:^- Generated: .*$
 
 # Programming errors: an unsafe file name, the in-memory workspace's miss.
 lib/src/storage/vault_workspace.dart:Not a plain file name
+lib/src/storage/period_repository.dart:PeriodRepository disposed
+lib/src/storage/period_repository.dart:PeriodRepository closing
+lib/src/storage/period_repository.dart:belongs to another vault
 lib/src/storage/vault_workspace.dart:File not found
 
 # The git object header hashed into a blob id.

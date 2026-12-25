@@ -8,17 +8,38 @@ part of 'current_period_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The period the dashboard opens on: the one whose dates contain today,
+/// else the latest.
+///
+/// Edits go through `periodProvider(id)`; this provider reads again after a
+/// debounced save, the save of an edit taken over from an earlier
+/// repository, a save conflict and a save that failed, so it shows them (an
+/// edit not saved yet in place of its file's version).
 
 @ProviderFor(CurrentPeriod)
 final currentPeriodProvider = CurrentPeriodProvider._();
 
+/// The period the dashboard opens on: the one whose dates contain today,
+/// else the latest.
+///
+/// Edits go through `periodProvider(id)`; this provider reads again after a
+/// debounced save, the save of an edit taken over from an earlier
+/// repository, a save conflict and a save that failed, so it shows them (an
+/// edit not saved yet in place of its file's version).
 final class CurrentPeriodProvider
     extends $AsyncNotifierProvider<CurrentPeriod, Period?> {
+  /// The period the dashboard opens on: the one whose dates contain today,
+  /// else the latest.
+  ///
+  /// Edits go through `periodProvider(id)`; this provider reads again after a
+  /// debounced save, the save of an edit taken over from an earlier
+  /// repository, a save conflict and a save that failed, so it shows them (an
+  /// edit not saved yet in place of its file's version).
   CurrentPeriodProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: retryUnlessVaultUnavailable,
         name: r'currentPeriodProvider',
         isAutoDispose: true,
         dependencies: null,
@@ -33,7 +54,15 @@ final class CurrentPeriodProvider
   CurrentPeriod create() => CurrentPeriod();
 }
 
-String _$currentPeriodHash() => r'dfa71d8fd8ec7314cffbedf6b6fc2efeb6d8c2eb';
+String _$currentPeriodHash() => r'849c0103388ec7fc1eb4cc4a8f7c68e87267532f';
+
+/// The period the dashboard opens on: the one whose dates contain today,
+/// else the latest.
+///
+/// Edits go through `periodProvider(id)`; this provider reads again after a
+/// debounced save, the save of an edit taken over from an earlier
+/// repository, a save conflict and a save that failed, so it shows them (an
+/// edit not saved yet in place of its file's version).
 
 abstract class _$CurrentPeriod extends $AsyncNotifier<Period?> {
   FutureOr<Period?> build();

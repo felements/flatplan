@@ -128,7 +128,7 @@ final class VaultsProvider
   Vaults create() => Vaults();
 }
 
-String _$vaultsHash() => r'b7be1383c9ba8136be22c49f8d0a3810f5eada3b';
+String _$vaultsHash() => r'8b7e3c524a5057afc761533ae4a17c33f8e55201';
 
 /// The vault registry: every known vault and which one is selected.
 

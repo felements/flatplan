@@ -16,10 +16,12 @@ class RetiringSchedulers {
 
   /// [scheduler] has left the open vault [vaultId]: pushes what is pending
   /// (best effort, as before a switch), disposes it, and keeps it until it
-  /// is idle.
-  void retire(String vaultId, SyncScheduler scheduler) {
+  /// is idle. The push waits for [after] first: the period repository's last
+  /// save, so that an edit still waiting for its debounce goes out too.
+  void retire(String vaultId, SyncScheduler scheduler, {Future<void>? after}) {
     final done = () async {
       try {
+        if (after != null) await after.then<void>((_) {}, onError: (Object _) {});
         await scheduler.flushBeforeSwitch();
       } finally {
         scheduler.dispose();
@@ -33,8 +35,25 @@ class RetiringSchedulers {
     });
   }
 
+  /// Holds [work] another part of the app still does in [vaultId]'s mirror
+  /// after the vault stopped being the open one: the period repository's
+  /// last save, which writes there and marks the journal. [whenIdle] waits
+  /// for it as for a scheduler's last run, so that a reopened vault's
+  /// engine does not load a journal the closing one is still saving.
+  void hold(String vaultId, Future<void> work) {
+    final done = work.then<void>((_) {}, onError: (Object _) {});
+    final pending = _pending.putIfAbsent(vaultId, () => {})..add(done);
+    done.whenComplete(() {
+      pending.remove(done);
+      if (pending.isEmpty && identical(_pending[vaultId], pending)) {
+        _pending.remove(vaultId);
+      }
+    });
+  }
+
   /// Completes once every scheduler of [vaultId] handed to [retire] has
-  /// finished its last run; at once when there is none.
+  /// finished its last run, and all work [hold] was given is over; at once
+  /// when there is none.
   Future<void> whenIdle(String vaultId) async {
     while (true) {
       final pending = _pending[vaultId];

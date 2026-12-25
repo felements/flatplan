@@ -9,9 +9,11 @@ import 'package:flatplan/src/providers/app_paths_provider.dart';
 import 'package:flatplan/src/providers/current_period_provider.dart';
 import 'package:flatplan/src/providers/open_vault_provider.dart';
 import 'package:flatplan/src/providers/period_notifier_provider.dart';
+import 'package:flatplan/src/providers/period_reload.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
 import 'package:flatplan/src/storage/app_paths.dart';
+import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
 import 'package:flatplan/src/storage/vault_access_problem.dart';
 import 'package:flatplan/src/storage/vault_registry_service.dart';
@@ -287,9 +289,99 @@ void main() {
 
     await container.read(vaultsProvider.notifier).select('a');
     await container.read(openVaultProvider.future);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    // The farewell push runs after the switch; under a loaded test run it
+    // can take longer than a fixed pause.
+    for (var i = 0; i < 40; i++) {
+      if ((await remote.listTree()).containsKey('new.yaml')) break;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
 
     expect((await remote.listTree()).keys, contains('new.yaml'));
+  });
+
+  test('switching away from a remote vault pushes an edit still waiting '
+      'for its debounce', () async {
+    container = makeContainer(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(periodRepositoryProvider, (_, _) {});
+    final repo = await container.read(periodRepositoryProvider.future);
+    await repo.savePeriod(
+      Period(
+        id: 'p1',
+        name: 'September 2026',
+        startDate: DateTime(2026, 9, 1),
+        baseCurrency: 'EUR',
+        lastModified: DateTime(2026, 9, 1),
+      ),
+    );
+    final saved = (await repo.loadAllPeriods()).single;
+    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
+
+    await container.read(vaultsProvider.notifier).select('a');
+    await container.read(openVaultProvider.future);
+    String? pushed;
+    for (var i = 0; i < 40; i++) {
+      final tree = await remote.listTree();
+      pushed = tree.isEmpty ? null : (await remote.read(tree.keys.single)).content;
+      if (pushed != null && pushed.contains('CZK')) break;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+
+    expect(pushed, contains('CZK'));
+  });
+
+  test('a vault open that a newer one replaced while it ran leaves no '
+      'scheduler running', () async {
+    // The replaced open gets a remote of its own, so a pull it should not
+    // make shows there and nowhere else.
+    final replaced = InMemoryRemoteStore();
+    final gate = Completer<void>();
+    var opens = 0;
+    stores.register('gated', (location, secrets) async {
+      opens++;
+      if (opens > 1) return remote;
+      await gate.future;
+      return replaced;
+    });
+    container = makeContainer(
+      VaultRegistry(
+        lastSelectedVaultId: 'g',
+        vaults: [
+          Vault(
+            id: 'g',
+            name: 'Gated',
+            location: const VaultLocation.remote(kind: 'gated'),
+            createdAt: created,
+          ),
+        ],
+      ),
+    );
+    // Nothing listens yet, so nothing rebuilds the provider at once after
+    // the invalidation below: the replaced open finishes before that, while
+    // its ref still reads as mounted.
+    unawaited(
+      container.read(openVaultProvider.future).then((_) {}, onError: (_) {}),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    // A check on focus: the open still running is replaced.
+    container.invalidate(openVaultProvider);
+    gate.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    container.listen(openVaultProvider, (_, _) {});
+    await container.read(openVaultProvider.future);
+    expect(opens, 2);
+    await pullLanded();
+
+    expect(
+      replaced.calls,
+      isEmpty,
+      reason: 'the replaced open pulled with a scheduler of its own',
+    );
   });
 
   test('switching to a local vault clears the sync status', () async {
@@ -382,6 +474,77 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect((await remote.listTree()).keys, contains('new.yaml'));
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  /// Opens the remote vault `r` (beside a local `a`) with the real
+  /// [Vaults] notifier, saves one period, and returns the repository and
+  /// that period as read back.
+  Future<(PeriodRepository, Period)> openRemoteWithPeriod() async {
+    container = makeContainerWithRealVaults(
+      VaultRegistry(
+        lastSelectedVaultId: 'r',
+        vaults: [remoteVault(), localVault('a')],
+      ),
+    );
+    container.listen(periodRepositoryProvider, (_, _) {});
+    final repo = await container.read(periodRepositoryProvider.future);
+    await repo.savePeriod(
+      Period(
+        id: 'p1',
+        name: 'September 2026',
+        startDate: DateTime(2026, 9, 1),
+        baseCurrency: 'EUR',
+        lastModified: DateTime(2026, 9, 1),
+      ),
+    );
+    return (repo, (await repo.loadAllPeriods()).single);
+  }
+
+  Future<String> pushedContent() async {
+    final pushed = await remote.listTree();
+    expect(pushed, hasLength(1));
+    return (await remote.read(pushed.keys.single)).content;
+  }
+
+  test('removing the open remote vault pushes an edit still waiting for its '
+      'debounce', () async {
+    final (repo, saved) = await openRemoteWithPeriod();
+    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
+
+    await container.read(vaultsProvider.notifier).remove('r');
+
+    expect(await pushedContent(), contains('CZK'));
+    expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
+  });
+
+  test('during the farewell push of a removal the vault still reads, and an '
+      'edit made then goes out too', () async {
+    final (repo, saved) = await openRemoteWithPeriod();
+    // The sidebar's list, read again on every save.
+    final listed = <AsyncValue<List<Period>>>[];
+    container.listen(allPeriodsProvider, (_, next) => listed.add(next));
+    await container.read(allPeriodsProvider.future);
+
+    // The farewell push is slow; the periods are read again meanwhile (a
+    // pull, a check on focus), and the person edits on.
+    final pushing = Completer<void>();
+    remote.onListTree = () => pushing.future;
+    final removing = container.read(vaultsProvider.notifier).remove('r');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    reloadPeriods(container.invalidate);
+    await container.read(allPeriodsProvider.future);
+    repo.saveLater(markEdited(saved, saved.copyWith(baseCurrency: 'CZK')));
+    remote.onListTree = null;
+    pushing.complete();
+    await removing;
+
+    expect(
+      listed.where((value) => value.hasError),
+      isEmpty,
+      reason: 'the vault being removed still answered while it was open',
+    );
+    expect(await pushedContent(), contains('CZK'));
     expect(Directory(paths.privateAreaFor('r')).existsSync(), isFalse);
   });
 
