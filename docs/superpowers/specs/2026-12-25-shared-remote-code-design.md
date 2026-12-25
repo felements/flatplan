@@ -15,7 +15,7 @@ Two follow-ups to the S3 and WebDAV providers, in one PR:
    `boundedExchange`.
 2. **What S3 and WebDAV share is written once:** the exchange with its
    deadline, the stale check of a push, the running of a connect action, and
-   small pieces of the forms.
+   the trust dialog of the forms.
 
 Apart from the limits nothing changes: no stored setting, vault kind, journal
 field, problem kind or text, and nothing on the wire.
@@ -75,7 +75,7 @@ the provider can legitimately answer.
 | Provider | Answer | Limit | Largest legitimate answer |
 |---|---|---|---|
 | GitLab, Gitea / Forgejo, GitHub | any 2xx answer | 160 MiB (`gitHostMaxAnswerBytes`) | A file. GitHub's blob API serves files up to 100 MB, and gitlab.com takes files up to 100 MiB. GitHub and Gitea send them as base64 with a line break every 60 characters, each two bytes in JSON: 100 MiB becomes 137.8 MiB. Next is a listing without pages: Gitea answers a whole folder at once, with about 1.5 KB of links per file, so 160 MiB holds some 100,000 files. GitHub cuts a tree at 100,000 entries itself. A Gitea push echoes the pushed files in base64. |
-| the same | the pages of one listing together | 160 MiB | GitLab lists a folder 100 files a page and names the next page itself, so without this a server could go on for ever. At about 300 bytes a file this is over 500,000 files in one folder. |
+| the same | the pages of one listing together | 160 MiB | GitLab lists a folder 100 files a page and names the next page itself, so without this a server could go on for ever. At about 300 bytes a file this is over 500,000 files in one folder. The branches of Gitea (100 pages at most) and GitHub (10) count the same way. |
 | GitLab | a project's avatar | 1 MiB | GitLab accepts avatars up to 200 KiB. The picker loads one per listed project at once. An avatar over the limit shows the initial, as one that fails to load does today. |
 | S3 | an object | 4 MiB (`s3MaxObjectBytes`) | The listing already refuses a larger object, so only one that grew after the listing, or a false size, is cut. |
 | S3 | the marker | 64 KiB (`s3MaxMarkerBytes`) | The marker is 33 bytes. |
@@ -118,8 +118,8 @@ pull adopts what landed by its content, as after a lost connection.
 | `resolveLocation` (a `Location` made absolute) | `lib/src/sync/http/redirect_location.dart` | Gitea, GitHub, S3, WebDAV |
 | `staleNames(changes, current)`: the changes of a batch whose expected version is not the listed one | `remote_store.dart`, beside the contract it checks | all five stores |
 | `ConnectActions`: an action's busy counter, dropped stale answers, the certificate offer, trust and dismiss, silence after disposal; and `ConnectStop` | `lib/src/providers/connect_actions.dart` | S3, WebDAV controllers |
-| `periodNamesIn(names)` and `periodRange(first, last)`: which files are period files, and how the first and last are shown | `remote_connect.dart` | `FolderCheck`, `WebDavFolderState`, the S3 controller |
-| `useCertificateOffer(context, controller)`: opens the trust dialog when the controller records an offer | `remote_vault_form_parts.dart` | S3, WebDAV forms |
+| `periodNamesIn(names)` and `periodRange(first, last)`: which files are period files, and how the first and last are shown | `remote_connect.dart` | `FolderCheck`, `WebDavFolderState`, the S3 and GitLab controllers |
+| `useCertificateOffer(context, offer, trust:, dismiss:)`: opens the trust dialog when a controller records an offer | `remote_vault_form_parts.dart` | GitLab, Gitea, S3, WebDAV forms: the block was the same in all four |
 
 `ConnectActions` is the only new abstraction. A controller says when an action
 is stale, which host its form points at and what an error means; the base
@@ -135,8 +135,8 @@ abstract class ConnectActions extends ChangeNotifier {
   void dismissCertificate();
 
   @protected Future<void> Function()? retry;
-  @protected String? get requestHost;
-  @protected ConnectProblem problemOf(Object error);
+  @protected String? get requestHost;                 // the host the form points at
+  @protected ConnectProblem problemOf(Object error);  // what an error means here
   @protected Future<void> run(Future<void> Function() action, {required bool Function() stale});
   @protected void notify();
 }
@@ -177,7 +177,8 @@ when an action starts.
   the pages of a listing together. S3: `NoSuchKey` still read on the marker;
   an oversized marker at sync and at connect; the probe's client keeps the
   limits.
-- `staleNames`: the five cases. `ConnectActions` with a small subclass.
+- `staleNames`: an update, a create and a delete against a listing that
+  moved on. `ConnectActions` with a small subclass.
 - The existing provider, store, controller and form tests stay as they are and
   prove that nothing else changed. Only names that moved are edited in them.
 - The integration targets for Gitea, Forgejo, GitLab, S3 and WebDAV.
