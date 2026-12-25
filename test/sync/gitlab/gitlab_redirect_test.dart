@@ -98,6 +98,16 @@ void main() {
       expect(plainSaw, isEmpty);
     });
 
+    test('http on the very same host and port', () async {
+      late final String target;
+      final (server, serverSaw) = await serve((r) => redirect(r, target), host: 'localhost', secure: true);
+      target = 'http://localhost:${server.port}$newPath';
+
+      // Followed, it would be plain http to a TLS port: a network error.
+      await expectLater(apiAt('https://localhost:${server.port}').projectByPath('g/old'), redirectsTo(target));
+      expect(serverSaw, ['GET $oldPath $token']);
+    });
+
     test('after a first redirect that stayed', () async {
       final (other, otherSaw) = await serve(sendProject, host: 'localhost');
       final target = 'http://localhost:${other.port}$newPath';

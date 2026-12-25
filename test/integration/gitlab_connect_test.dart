@@ -118,6 +118,10 @@ void main() {
           final project = await admin.createProject();
           final moved = await admin.renameProject(project);
           expect(moved.pathWithNamespace, isNot(project.pathWithNamespace));
+          // The redirect on its own: the search below may find the project
+          // without it.
+          final redirected = await admin.api().projectByPath(project.pathWithNamespace);
+          expect(redirected.pathWithNamespace, moved.pathWithNamespace);
           final controller = await connect(server.token);
 
           await controller.search(project.pathWithNamespace);
