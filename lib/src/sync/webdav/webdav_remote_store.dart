@@ -81,17 +81,10 @@ class WebDavRemoteStore implements RemoteStore {
   Future<Map<String, String>> writeBatch(List<RemoteChange> changes) async {
     final current = await _settledListing();
 
-    final stale = <String>[];
-    for (final change in changes) {
-      if (!isSyncedName(change.name)) continue;
-      final live = current.tags[change.name];
-      final expected = change.expectedVersion;
-      final isStale = switch (change) {
-        RemotePut() => expected == null ? live != null : live != expected,
-        RemoteDelete() => live != expected,
-      };
-      if (isStale) stale.add(change.name);
-    }
+    final stale = staleNames(
+      changes.where((c) => isSyncedName(c.name)),
+      current.tags,
+    );
     if (stale.isNotEmpty) throw RemoteConflict(stale);
 
     // An If-Match on a weak tag is refused on every round, which would end

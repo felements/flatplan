@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../git_host/answer_limit.dart';
 import '../http/bounded_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 import 'github_settings.dart';
 
@@ -428,7 +429,7 @@ class GitHubApi {
       throw RemoteRedirected(
         provider: RemoteProvider.github,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 401) {
@@ -454,14 +455,6 @@ class GitHubApi {
           for (final scope in header.split(','))
             if (scope.trim().isNotEmpty) scope.trim(),
         ];
-
-  /// [location] made absolute against [request]. A value that does not
-  /// parse as a URI is kept as sent rather than thrown.
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
-  }
 
   /// The `message` of an error body, or null.
   static String? _messageOf(http.Response response) {

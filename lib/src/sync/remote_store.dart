@@ -40,6 +40,17 @@ final class RemoteDelete extends RemoteChange {
   }) : super(expectedVersion: expectedVersion);
 }
 
+/// The names in [changes] that were not made from the version [current], a
+/// listing of the vault's folder, now shows: the file moved on, is gone, or
+/// is there though the change means to create it.
+List<String> staleNames(
+  Iterable<RemoteChange> changes,
+  Map<String, String> current,
+) => [
+  for (final change in changes)
+    if (current[change.name] != change.expectedVersion) change.name,
+];
+
 /// Thrown by [RemoteStore.writeBatch] when an expected version is stale.
 /// The engine responds by pulling again and rebuilding the batch.
 class RemoteConflict implements Exception {

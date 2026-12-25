@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import '../http/bounded_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 import 's3_settings.dart';
 import 'sigv4.dart';
@@ -445,7 +446,7 @@ class S3Api {
       throw RemoteRedirected(
         provider: RemoteProvider.s3,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 400 &&
@@ -515,12 +516,6 @@ class S3Api {
 
   static String _folderOf(String prefix) =>
       prefix.endsWith('/') ? prefix.substring(0, prefix.length - 1) : prefix;
-
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
-  }
 
   static XmlElement _parse(http.Response response, String rootName) {
     final XmlElement root;

@@ -145,20 +145,7 @@ class S3RemoteStore implements RemoteStore {
     // server that ignores conditions gets.
     final current = await listTree();
 
-    final stale = <String>[];
-    for (final change in changes) {
-      final live = current[change.name];
-      switch (change) {
-        case RemotePut(:final expectedVersion):
-          if (expectedVersion == null
-              ? live != null
-              : live != expectedVersion) {
-            stale.add(change.name);
-          }
-        case RemoteDelete(:final expectedVersion):
-          if (live != expectedVersion) stale.add(change.name);
-      }
-    }
+    final stale = staleNames(changes, current);
     if (stale.isNotEmpty) throw RemoteConflict(stale);
 
     // Puts before deletes, so a batch that stops halfway leaves a duplicate

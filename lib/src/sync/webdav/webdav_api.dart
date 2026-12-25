@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import '../http/bounded_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 
 const _dav = 'DAV:';
@@ -370,7 +371,7 @@ class WebDavApi {
       throw RemoteRedirected(
         provider: RemoteProvider.webdav,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 401) throw const RemoteAuthRejected(provider: RemoteProvider.webdav);
@@ -379,12 +380,6 @@ class WebDavApi {
     }
     if (status == 507) throw const WebDavStorageFull();
     throw RemoteRequestFailed(provider: RemoteProvider.webdav, status: status, detail: _messageOf(response));
-  }
-
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
   }
 
   /// Sabre's `<s:message>` (Nextcloud, ownCloud), when the body has one.

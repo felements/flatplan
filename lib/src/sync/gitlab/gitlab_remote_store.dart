@@ -50,18 +50,7 @@ class GitLabRemoteStore implements RemoteStore {
   Future<Map<String, String>> writeBatch(List<RemoteChange> changes) async {
     final current = await listTree();
 
-    final stale = <String>[];
-    for (final change in changes) {
-      final live = current[change.name];
-      switch (change) {
-        case RemotePut(:final expectedVersion):
-          if (expectedVersion == null ? live != null : live != expectedVersion) {
-            stale.add(change.name);
-          }
-        case RemoteDelete(:final expectedVersion):
-          if (live != expectedVersion) stale.add(change.name);
-      }
-    }
+    final stale = staleNames(changes, current);
     if (stale.isNotEmpty) throw RemoteConflict(stale);
 
     final versions = <String, String>{};

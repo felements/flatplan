@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../git_host/answer_limit.dart';
 import '../http/bounded_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 
 class RepoSummary {
@@ -328,7 +329,7 @@ class GiteaApi {
       throw RemoteRedirected(
         provider: RemoteProvider.gitea,
         status: status,
-        location: _resolveLocation(uri, response.headers['location']),
+        location: resolveLocation(uri, response.headers['location']),
       );
     }
     if (status == 401) {
@@ -338,14 +339,6 @@ class GiteaApi {
       throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
     throw RemoteRequestFailed(provider: RemoteProvider.gitea, status: status, detail: _messageOf(response));
-  }
-
-  /// [location] made absolute against [request]. A value that does not
-  /// parse as a URI is kept as sent rather than thrown.
-  static String? _resolveLocation(Uri request, String? location) {
-    if (location == null) return null;
-    final target = Uri.tryParse(location);
-    return target == null ? location : request.resolveUri(target).toString();
   }
 
   /// `message`, then `: <errors[0]>` when `errors` adds something: Forgejo
