@@ -83,7 +83,7 @@ void main() {
           ),
         ),
         'Changes to "December 2026" could not be saved yet: the vault folder '
-        '"/media/usb/budget" cannot be found. FlatPlan keeps them and tries '
+        '"/media/usb/budget" cannot be found. FlatPlan keeps these changes and tries '
         'again.',
       );
     });
@@ -98,10 +98,7 @@ void main() {
 
     test('a save and a change of the unsaved list say nothing', () {
       expect(
-        periodSaveNoticeText(
-          enL10n,
-          const PeriodSaved('p1', debounced: true),
-        ),
+        periodSaveNoticeText(enL10n, const PeriodSaved('p1', debounced: true)),
         isNull,
       );
       expect(

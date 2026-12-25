@@ -217,6 +217,7 @@ class S3VaultForm extends HookConsumerWidget {
         labelText: label,
         hintText: hintText,
         helperText: helperText,
+        helperMaxLines: 3,
       ),
       onChanged: onChanged,
     );
@@ -274,50 +275,41 @@ class S3VaultForm extends HookConsumerWidget {
               keyboardType: TextInputType.url,
             ),
             const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: field(
-                    's3-region',
-                    region,
-                    l10n.s3FormRegion,
-                    controller.setRegion,
-                    hintText: 'eu-central-1',
+            field(
+              's3-region',
+              region,
+              l10n.s3FormRegion,
+              controller.setRegion,
+              hintText: 'eu-central-1',
+            ),
+            const SizedBox(height: 16),
+            // On a line of its own: beside another field, the names of the
+            // two choices are cut short in most languages.
+            DropdownButtonFormField<S3Addressing>(
+              // Keyed by the value: the endpoint moves the addressing
+              // until the user picks one, and the field must show it.
+              key: ValueKey(('s3-addressing', controller.addressing)),
+              initialValue: controller.addressing,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l10n.s3FormAddressing),
+              items: [
+                DropdownMenuItem(
+                  value: S3Addressing.path,
+                  child: Text(
+                    l10n.s3FormAddressingPath,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButtonFormField<S3Addressing>(
-                    // Keyed by the value: the endpoint moves the addressing
-                    // until the user picks one, and the field must show it.
-                    key: ValueKey(('s3-addressing', controller.addressing)),
-                    initialValue: controller.addressing,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.s3FormAddressing,
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: S3Addressing.path,
-                        child: Text(
-                          l10n.s3FormAddressingPath,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      DropdownMenuItem(
-                        value: S3Addressing.virtualHost,
-                        child: Text(
-                          l10n.s3FormAddressingVirtualHost,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                    onChanged: (value) =>
-                        value == null ? null : controller.setAddressing(value),
+                DropdownMenuItem(
+                  value: S3Addressing.virtualHost,
+                  child: Text(
+                    l10n.s3FormAddressingVirtualHost,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
+              onChanged: (value) =>
+                  value == null ? null : controller.setAddressing(value),
             ),
             const SizedBox(height: 16),
             Row(
