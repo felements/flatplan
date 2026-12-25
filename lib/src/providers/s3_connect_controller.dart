@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../sync/remote_store.dart';
@@ -10,6 +9,7 @@ import '../sync/s3/s3_probe.dart';
 import '../sync/s3/s3_provider.dart';
 import '../sync/s3/s3_remote_store.dart';
 import '../sync/s3/s3_settings.dart';
+import 'connect_actions.dart';
 import 'connect_problem.dart';
 import 'remote_connect.dart';
 
@@ -25,22 +25,11 @@ S3ApiFactory s3ApiFactory(Ref ref) =>
     ({required settings, required secret}) =>
         s3ApiFor(settings: settings, secret: secret);
 
-/// What the S3 form's last network action was, so a trusted certificate
-/// reruns it.
-enum _Action { connect, replaceKey, fetchCertificate }
-
-/// Stops an action with a problem for the form to show.
-class _Stop implements Exception {
-  final ConnectProblem problem;
-
-  const _Stop(this.problem);
-}
-
 /// Drives the S3 vault form: the connection fields, the listing, the
 /// folder's marker and the write probe. There is no picker, so there are no
 /// steps: one Connect proves everything, and any change to a connection
 /// field drops the connection.
-class S3ConnectController extends ChangeNotifier {
+class S3ConnectController extends ConnectActions {
   final S3ApiFactory apiFactory;
 
   /// The vault being edited, or null on the create form.
@@ -52,10 +41,7 @@ class S3ConnectController extends ChangeNotifier {
   String bucket = '';
   String folder = 'budget';
   String accessKeyId = '';
-  String? certFingerprint;
 
-  ConnectProblem? connectError;
-  CertificateRejected? pendingCertificate;
   FolderCheck? folderCheck;
 
   /// Files the vault will sync that are not period files.
@@ -74,8 +60,6 @@ class S3ConnectController extends ChangeNotifier {
   /// with the connection, never by "Trust again".
   bool _keyVerified = false;
   S3Api? _api;
-  _Action _lastAction = _Action.connect;
-  String? _pendingSecret;
 
   /// Whether the endpoint was typed with a scheme; without one `https://`
   /// is assumed, and a TLS failure suggests `http://`.
@@ -88,8 +72,6 @@ class S3ConnectController extends ChangeNotifier {
   /// Bumped by every field change, so an answer about the old fields never
   /// becomes the connection.
   int _fieldsSeq = 0;
-  int _inFlight = 0;
-  bool _disposed = false;
 
   S3ConnectController({required this.apiFactory, S3Settings? existing})
     : stored = existing {
@@ -105,8 +87,6 @@ class S3ConnectController extends ChangeNotifier {
       _addressingChosen = true;
     }
   }
-
-  bool get busy => _inFlight > 0;
 
   bool get connected => secret != null;
 
@@ -128,7 +108,7 @@ class S3ConnectController extends ChangeNotifier {
   bool get keyReplaced => stored != null && _keyVerified && connected;
 
   void setEndpoint(String raw) {
-    final host = _requestHost;
+    final host = requestHost;
     endpoint = raw.trim().isEmpty ? '' : S3Settings.normalizeEndpoint(raw);
     _schemeTyped = raw.contains('://');
     if (!_addressingChosen) {
@@ -145,41 +125,40 @@ class S3ConnectController extends ChangeNotifier {
     final named = S3Settings.regionFor(endpoint);
     if (named == null) return false;
     region = named;
-    _fieldsChanged(_requestHost);
+    _fieldsChanged(requestHost);
     return true;
   }
 
   void setRegion(String raw) {
     region = raw;
-    _fieldsChanged(_requestHost);
+    _fieldsChanged(requestHost);
   }
 
   void setAddressing(S3Addressing value) {
-    final host = _requestHost;
+    final host = requestHost;
     addressing = value;
     _addressingChosen = true;
     _fieldsChanged(host);
   }
 
   void setBucket(String raw) {
-    final host = _requestHost;
+    final host = requestHost;
     bucket = raw.trim();
     _fieldsChanged(host);
   }
 
   void setFolder(String raw) {
     folder = S3Settings.normalizeFolder(raw);
-    _fieldsChanged(_requestHost);
+    _fieldsChanged(requestHost);
   }
 
   void setAccessKeyId(String raw) {
     accessKeyId = raw.trim();
-    _fieldsChanged(_requestHost);
+    _fieldsChanged(requestHost);
   }
 
-  /// The host the typed fields send requests to, or null while they name
-  /// none.
-  String? get _requestHost {
+  @override
+  String? get requestHost {
     final host = Uri.tryParse(endpoint)?.host ?? '';
     if (host.isEmpty) return null;
     return addressing == S3Addressing.virtualHost ? '$bucket.$host' : host;
@@ -190,12 +169,12 @@ class S3ConnectController extends ChangeNotifier {
   /// it did not talk to. Any change drops the connection.
   void _fieldsChanged(String? previousHost) {
     _fieldsSeq++;
-    if (_requestHost != previousHost) {
+    if (requestHost != previousHost) {
       certFingerprint = null;
       pendingCertificate = null;
     }
     _dropConnection();
-    _notify();
+    notify();
   }
 
   void _dropConnection() {
@@ -258,27 +237,33 @@ class S3ConnectController extends ChangeNotifier {
   /// starts one too).
   Future<void> connect(String candidate) async {
     if (busy) return;
-    _lastAction = _Action.connect;
     // Before the run: a prefilled region is a field change, which would
     // make the run drop its own result as stale.
     prefillRegion();
-    return _verify(candidate);
+    return _verify(candidate, again: () => connect(candidate));
   }
 
   /// Edit form: proves [candidate], with [accessKeyId], reaches the stored
   /// folder (the same vault, by its marker) and may write and delete there.
   Future<void> verifyReplacementKey(String candidate) async {
     if (busy) return;
-    _lastAction = _Action.replaceKey;
-    return _verify(candidate);
+    return _verify(
+      candidate,
+      again: () => verifyReplacementKey(candidate),
+      replacement: true,
+    );
   }
 
-  Future<void> _verify(String candidate) => _run(() async {
-    _pendingSecret = candidate;
+  Future<void> _verify(
+    String candidate, {
+    required Future<void> Function() again,
+    bool replacement = false,
+  }) => _run(() async {
+    retry = again;
     pendingCertificate = null;
     _dropConnection();
     final invalid = _fieldProblem(candidate);
-    if (invalid != null) throw _Stop(invalid);
+    if (invalid != null) throw ConnectStop(invalid);
 
     final seq = _fieldsSeq;
     final settings = _typedSettings();
@@ -290,33 +275,30 @@ class S3ConnectController extends ChangeNotifier {
     if (seq != _fieldsSeq) return;
     final expected = stored?.markerId;
     if (stored != null && (marker == null || marker.id != expected)) {
-      throw const _Stop(ConnectS3OtherVault());
+      throw const ConnectStop(ConnectS3OtherVault());
     }
 
     final outcome = await S3WriteProbe(api).run();
     if (seq != _fieldsSeq) return;
     switch (outcome) {
       case S3ProbeReadOnly(:final detail):
-        throw _Stop(ConnectS3KeyReadOnly(detail));
+        throw ConnectStop(ConnectS3KeyReadOnly(detail));
       case S3ProbeCannotDelete(:final detail):
-        throw _Stop(ConnectS3KeyCannotDelete(detail));
+        throw ConnectStop(ConnectS3KeyCannotDelete(detail));
       case S3ProbePassed():
         _findings = outcome;
     }
 
     _api = api;
     secret = candidate;
-    _keyVerified = _lastAction == _Action.replaceKey;
+    _keyVerified = replacement;
     final empty = listing.objects.isEmpty && listing.commonPrefixes.isEmpty;
     folderCheck = empty
         ? const FolderCheck.missing()
         : FolderCheck.fromFileNames(files.keys);
-    otherFileCount = files.keys.where((n) => !_isPeriodFile(n)).length;
+    otherFileCount = files.length - periodNamesIn(files.keys).length;
     suggestedName = folder.isEmpty ? bucket : folder.split('/').last;
   });
-
-  static bool _isPeriodFile(String name) =>
-      name.endsWith('.yaml') && !name.contains('.conflict-');
 
   /// The folder's marker, or null when it has none. A `.flatplan-vault`
   /// that is not one FlatPlan wrote stops the connection.
@@ -339,11 +321,11 @@ class S3ConnectController extends ChangeNotifier {
       return null;
     } on S3ObjectTooLarge {
       // Nothing of it was kept to quote.
-      throw const _Stop(ConnectS3MarkerUnreadable('…'));
+      throw const ConnectStop(ConnectS3MarkerUnreadable('…'));
     }
     final text = utf8.decode(file.bytes, allowMalformed: true);
     final id = markerIdIn(text);
-    if (id == null) throw _Stop(ConnectS3MarkerUnreadable(_snippet(text)));
+    if (id == null) throw ConnectStop(ConnectS3MarkerUnreadable(_snippet(text)));
     return (id: id, etag: listed.etag);
   }
 
@@ -435,50 +417,18 @@ class S3ConnectController extends ChangeNotifier {
   /// Edit form: lists the folder with the stored key so a changed
   /// certificate is offered again. The pin changes only on
   /// [trustCertificate].
-  Future<void> fetchCurrentCertificate(String storedSecret) {
-    _lastAction = _Action.fetchCertificate;
-    _pendingSecret = storedSecret;
-    return _run(() async {
-      pendingCertificate = null;
-      final settings = _typedSettings().copyWith(
-        accessKeyId: stored?.accessKeyId,
-      );
-      final api = apiFactory(settings: settings, secret: storedSecret);
-      await api.listFolder(settings.prefix);
-    });
-  }
-
-  Future<void> trustCertificate() async {
-    final offer = pendingCertificate;
-    final candidate = _pendingSecret;
-    if (offer == null || candidate == null) return;
-    if (offer.host != _requestHost) {
-      // The form moved to another host while the offer was out: that
-      // fingerprint says nothing about the host now configured.
-      pendingCertificate = null;
-      _notify();
-      return;
-    }
-    certFingerprint = offer.fingerprint;
+  Future<void> fetchCurrentCertificate(String storedSecret) => _run(() async {
+    retry = () => fetchCurrentCertificate(storedSecret);
     pendingCertificate = null;
-    _notify();
-    switch (_lastAction) {
-      case _Action.connect:
-        await connect(candidate);
-      case _Action.replaceKey:
-        await verifyReplacementKey(candidate);
-      case _Action.fetchCertificate:
-        await fetchCurrentCertificate(candidate);
-    }
-  }
+    final settings = _typedSettings().copyWith(
+      accessKeyId: stored?.accessKeyId,
+    );
+    final api = apiFactory(settings: settings, secret: storedSecret);
+    await api.listFolder(settings.prefix);
+  });
 
-  void dismissCertificate() {
-    pendingCertificate = null;
-    _notify();
-  }
-
-  ConnectProblem _problemOf(Object error) => switch (error) {
-    _Stop(:final problem) => problem,
+  @override
+  ConnectProblem problemOf(Object error) => switch (error) {
     S3KeyRejected(:final reason, :final accessKeyId) => ConnectS3KeyRejected(
       reason,
       accessKeyId,
@@ -492,36 +442,9 @@ class S3ConnectController extends ChangeNotifier {
     _ => connectProblemOf(error, RemoteProvider.s3),
   };
 
-  /// Runs one action: clears the previous error, tracks [busy], turns a
-  /// rejected certificate into an offer and every other failure into
-  /// [connectError], and notifies. A failure that arrives after a field
-  /// changed is about fields nobody is looking at any more and is dropped.
-  Future<void> _run(Future<void> Function() action) async {
-    if (_disposed) return;
+  /// Runs one action, stale once a field changed.
+  Future<void> _run(Future<void> Function() action) {
     final seq = _fieldsSeq;
-    connectError = null;
-    _inFlight++;
-    _notify();
-    try {
-      await action();
-    } on CertificateRejected catch (e) {
-      if (seq == _fieldsSeq) pendingCertificate = e;
-    } catch (e) {
-      if (seq == _fieldsSeq) connectError = _problemOf(e);
-    } finally {
-      _inFlight--;
-      _notify();
-    }
-  }
-
-  void _notify() {
-    if (_disposed) return;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
+    return run(action, stale: () => seq != _fieldsSeq);
   }
 }

@@ -329,20 +329,10 @@ class GitLabConnectController extends ChangeNotifier {
       // then describe a folder nobody is looking at.
       if (step != ConnectStep.target) return;
       final prefix = folder.isEmpty ? '' : '$folder/';
-      final periods = entries
-          .where(
-            (e) =>
-                e.isBlob &&
-                e.path == '$prefix${e.name}' &&
-                e.name.endsWith('.yaml') &&
-                !e.name.contains('.conflict-'),
-          )
-          .map((e) => e.name.substring(0, e.name.length - '.yaml'.length))
-          .toList()
-        ..sort();
-      folderCheck = periods.isEmpty
-          ? const FolderCheck.empty()
-          : FolderCheck.periodFiles(periods.length, first: periods.first, last: periods.last);
+      folderCheck = FolderCheck.fromFileNames([
+        for (final e in entries)
+          if (e.isBlob && e.path == '$prefix${e.name}') e.name,
+      ]);
     } on RemoteRequestFailed catch (e) {
       if (step != ConnectStep.target) return;
       if (e.status == 404) {

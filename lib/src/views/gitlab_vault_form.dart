@@ -95,21 +95,12 @@ class GitLabVaultForm extends HookConsumerWidget {
       return null;
     }, [controller.suggestedName]);
 
-    // The trust dialog opens whenever the controller records an offer.
-    useEffect(() {
-      final offer = controller.pendingCertificate;
-      if (offer == null) return null;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!context.mounted) return;
-        final trusted = await showTrustCertificateDialog(context, offer);
-        if (trusted) {
-          await controller.trustCertificate();
-        } else {
-          controller.dismissCertificate();
-        }
-      });
-      return null;
-    }, [controller.pendingCertificate]);
+    useCertificateOffer(
+      context,
+      controller.pendingCertificate,
+      trust: controller.trustCertificate,
+      dismiss: controller.dismissCertificate,
+    );
 
     Future<void> save() async {
       final trimmed = name.text.trim();

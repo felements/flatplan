@@ -18,4 +18,17 @@ void main() {
   test('fromFileNames without period files is empty', () {
     expect(FolderCheck.fromFileNames(['README.md']).kind, FolderCheckKind.empty);
   });
+
+  test('period names are the .yaml files that are no conflict copy, sorted', () {
+    expect(
+      periodNamesIn(['2026-10-b.yaml', 'current_stats.md', '2026-09-a.yaml', '2026-09-a.conflict-2026-10-01.yaml']),
+      ['2026-09-a', '2026-10-b'],
+    );
+  });
+
+  test('a range of periods names both ends, one period once, none nothing', () {
+    expect(periodRange('2026-09-a', '2026-10-b'), '2026-09-a … 2026-10-b');
+    expect(periodRange('2026-09-a', '2026-09-a'), '2026-09-a');
+    expect(periodRange(null, null), isNull);
+  });
 }

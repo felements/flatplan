@@ -1,3 +1,4 @@
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
@@ -154,6 +155,29 @@ class ErrorLine extends StatelessWidget {
       child: Text(message, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
     );
   }
+}
+
+/// Opens the trust dialog whenever a form's controller records an [offer],
+/// and hands the answer to [trust] or [dismiss].
+void useCertificateOffer(
+  BuildContext context,
+  CertificateRejected? offer, {
+  required Future<void> Function() trust,
+  required VoidCallback dismiss,
+}) {
+  useEffect(() {
+    if (offer == null) return null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!context.mounted) return;
+      final trusted = await showTrustCertificateDialog(context, offer);
+      if (trusted) {
+        await trust();
+      } else {
+        dismiss();
+      }
+    });
+    return null;
+  }, [offer]);
 }
 
 /// Asks whether to trust [offer]. Returns true when the user chose Trust.

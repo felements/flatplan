@@ -6,6 +6,21 @@ enum ConnectStep { server, token, project, target }
 
 enum FolderCheckKind { checking, periodFiles, empty, missing, newRepository, error }
 
+/// The period files among [names] (`.yaml`, not a `.conflict-` copy), sorted,
+/// each without its `.yaml`.
+List<String> periodNamesIn(Iterable<String> names) => names
+    .where((n) => n.endsWith('.yaml') && !n.contains('.conflict-'))
+    .map((n) => n.substring(0, n.length - '.yaml'.length))
+    .toList()
+  ..sort();
+
+/// "first … last" for found period files, the one name when both are the
+/// same, null without any.
+String? periodRange(String? first, String? last) {
+  if (first == null || last == null) return null;
+  return first == last ? first : '$first … $last';
+}
+
 /// What the chosen folder holds on the remote, as the form shows it.
 class FolderCheck {
   final FolderCheckKind kind;
@@ -58,23 +73,14 @@ class FolderCheck {
   /// (`.yaml`, not a `.conflict-` copy), counted with their first and last
   /// name, or [FolderCheck.empty] when there are none.
   factory FolderCheck.fromFileNames(Iterable<String> names) {
-    final periods = names
-        .where((n) => n.endsWith('.yaml') && !n.contains('.conflict-'))
-        .map((n) => n.substring(0, n.length - '.yaml'.length))
-        .toList()
-      ..sort();
+    final periods = periodNamesIn(names);
     if (periods.isEmpty) return const FolderCheck.empty();
     return FolderCheck.periodFiles(periods.length, first: periods.first, last: periods.last);
   }
 
   /// "first … last" for found period files, the one name when there is a
   /// single file, null otherwise.
-  String? get detail {
-    final a = first;
-    final b = last;
-    if (a == null || b == null) return null;
-    return a == b ? a : '$a … $b';
-  }
+  String? get detail => periodRange(first, last);
 }
 
 /// What a failure [error] is to the user of [provider]'s connect wizard.
