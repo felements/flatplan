@@ -545,6 +545,18 @@ void main() {
         );
       });
 
+      test('a .flatplan-vault far too long to be a marker does too', () async {
+        s3.put('budget/.flatplan-vault', 'x' * (s3MaxMarkerBytes + 1));
+        fill();
+        await controller.connect(s3.secretAccessKey);
+        expect(
+          error(),
+          'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “…”). '
+          'Use another folder.',
+        );
+        expect(controller.connected, isFalse);
+      });
+
       test(
         'a .flatplan-vault FlatPlan did not write stops the connection',
         () async {

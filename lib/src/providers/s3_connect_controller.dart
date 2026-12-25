@@ -331,9 +331,15 @@ class S3ConnectController extends ChangeNotifier {
     if (listed == null) return null;
     final S3File file;
     try {
-      file = await api.getObject(settings.markerKey);
+      file = await api.getObject(
+        settings.markerKey,
+        maxBytes: s3MaxMarkerBytes,
+      );
     } on S3NoSuchKey {
       return null;
+    } on S3ObjectTooLarge {
+      // Nothing of it was kept to quote.
+      throw const _Stop(ConnectS3MarkerUnreadable('…'));
     }
     final text = utf8.decode(file.bytes, allowMalformed: true);
     final id = markerIdIn(text);

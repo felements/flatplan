@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flatplan/src/sync/http/bounded_exchange.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flatplan/src/sync/s3/s3_api.dart';
 import 'package:flatplan/src/sync/s3/s3_settings.dart';
@@ -33,12 +34,16 @@ void main() {
     http.Client? client,
     CertificateRejected? Function()? takeRejected,
     Duration timeout = const Duration(seconds: 30),
+    int maxAnswerBytes = S3Api.defaultMaxAnswerBytes,
+    int maxListingBytes = S3Api.defaultMaxListingBytes,
   }) => S3Api(
     client: client ?? s3.client,
     settings: using ?? settings(),
     secretAccessKey: secret ?? s3.secretAccessKey,
     takeRejectedCertificate: takeRejected,
     timeout: timeout,
+    maxAnswerBytes: maxAnswerBytes,
+    maxListingBytes: maxListingBytes,
   );
 
   setUp(() => s3 = FakeS3());
@@ -869,6 +874,151 @@ void main() {
           isA<RemoteRequestFailed>().having((e) => e.detail, 'detail', isNull),
         ),
       );
+    });
+  });
+
+  group('the size of an answer', () {
+    /// Answers every request [status] with [body], declaring [declared].
+    http.Client answering(String body, {int status = 200, int? declared}) =>
+        MockClient.streaming(
+          (_, _) async => http.StreamedResponse(
+            Stream.value(utf8.encode(body)),
+            status,
+            contentLength: declared,
+          ),
+        );
+
+    Matcher tooLarge(int size) => throwsA(
+      isA<S3ObjectTooLarge>()
+          .having((e) => e.bucket, 'bucket', 'family-budget')
+          .having((e) => e.key, 'key', 'budget/a.yaml')
+          .having((e) => e.size, 'size', size),
+    );
+
+    Matcher unexpected(int limit) => throwsA(
+      isA<RemoteUnexpectedAnswer>()
+          .having((e) => e.provider, 'provider', RemoteProvider.s3)
+          .having(
+            (e) => e.detail,
+            'detail',
+            'an answer of more than $limit bytes',
+          ),
+    );
+
+    test('an object over the limit is named, as in a listing', () async {
+      await expectLater(
+        api(
+          client: answering('x', declared: s3MaxObjectBytes + 1),
+        ).getObject('budget/a.yaml'),
+        tooLarge(s3MaxObjectBytes + 1),
+      );
+      await expectLater(
+        api(
+          client: answering('x' * (s3MaxObjectBytes + 1)),
+        ).getObject('budget/a.yaml'),
+        tooLarge(s3MaxObjectBytes + 1),
+      );
+    });
+
+    test('an object at the limit is read', () async {
+      final file = await api(
+        client: answering('x' * s3MaxObjectBytes, declared: s3MaxObjectBytes),
+      ).getObject('budget/a.yaml');
+      expect(file.bytes, hasLength(s3MaxObjectBytes));
+    });
+
+    test('a read may ask for less, and still learns why it failed', () async {
+      await expectLater(
+        api(
+          client: answering('x' * 101),
+        ).getObject('budget/a.yaml', maxBytes: 100),
+        tooLarge(101),
+      );
+      final gone =
+          '<Error><Code>NoSuchKey</Code><Message>${'m' * 500}</Message></Error>';
+      await expectLater(
+        api(
+          client: answering(gone, status: 404),
+        ).getObject('budget/a.yaml', maxBytes: 100),
+        throwsA(isA<S3NoSuchKey>()),
+      );
+    });
+
+    test('an error answer over its own limit is an unexpected one', () async {
+      await expectLater(
+        api(
+          client: answering(
+            '',
+            status: 404,
+            declared: maxErrorAnswerBytes + 1,
+          ),
+        ).getObject('budget/a.yaml'),
+        unexpected(maxErrorAnswerBytes),
+      );
+    });
+
+    test('a listing page over the limit is an unexpected answer', () async {
+      await expectLater(
+        api(
+          client: answering(page(' ' * 1000)),
+          maxAnswerBytes: 1000,
+        ).listFolder('budget/'),
+        unexpected(1000),
+      );
+    });
+
+    test('a page of 50,000 keys, as old MinIO sends, is read', () async {
+      // 383 bytes an entry, the longest names FlatPlan makes.
+      final entry =
+          '<Contents><Key>budget/${'k' * 80}.yaml</Key>'
+          '<LastModified>2026-01-01T00:00:00.000Z</LastModified>'
+          '<ETag>&quot;${'e' * 32}&quot;</ETag><Size>1234</Size>'
+          '<Owner><ID>${'0' * 64}</ID><DisplayName>minio</DisplayName></Owner>'
+          '<StorageClass>STANDARD</StorageClass></Contents>';
+      expect(entry.length * 50000, lessThan(S3Api.defaultMaxAnswerBytes));
+      final listing = await api(
+        client: answering(
+          page('<Contents><Key>budget/a.yaml</Key><ETag>e</ETag>'
+              '<Size>1</Size></Contents>'),
+          declared: entry.length * 50000,
+        ),
+      ).listFolder('budget/');
+      expect(listing.objects, hasLength(1));
+    });
+
+    test('pages over the limit together are a partial listing', () async {
+      var pages = 0;
+      final endless = MockClient((_) async {
+        pages++;
+        return http.Response(
+          page(
+            '${' ' * 1000}<NextContinuationToken>t$pages</NextContinuationToken>',
+            truncated: true,
+          ),
+          200,
+        );
+      });
+      final size = page(
+        '${' ' * 1000}<NextContinuationToken>t1</NextContinuationToken>',
+        truncated: true,
+      ).length;
+
+      await expectLater(
+        api(
+          client: endless,
+          maxListingBytes: size * 3,
+        ).listFolder('budget/'),
+        throwsA(
+          isA<S3PartialListing>().having((e) => e.folder, 'folder', 'budget'),
+        ),
+      );
+      expect(pages, 4);
+    });
+
+    test('the probe keeps the limits', () {
+      final probe = api(maxAnswerBytes: 1000, maxListingBytes: 5000).forProbe();
+      expect(probe.maxAnswerBytes, 1000);
+      expect(probe.maxListingBytes, 5000);
     });
   });
 

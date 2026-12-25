@@ -234,6 +234,20 @@ void _storeTests(EtagMode mode) {
         await expectLater(bare.listTree(), throwsA(isA<S3FolderChanged>()));
       });
 
+      test('far too long to be a marker: another vault\'s', () async {
+        s3.put(settings.markerKey, 'x' * (s3MaxMarkerBytes + 1));
+        await expectLater(
+          store.listTree(),
+          throwsA(
+            isA<S3FolderChanged>().having(
+              (e) => e.change,
+              'change',
+              S3FolderChange.markerReplaced,
+            ),
+          ),
+        );
+      });
+
       test('deleted between the listing and its read: gone', () async {
         s3.put(settings.markerKey, 'other content first');
         s3.beforeAnswer = (request) {

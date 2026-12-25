@@ -1,13 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import '../http/bounded_exchange.dart';
 import '../remote_store.dart';
 import 's3_settings.dart';
 import 'sigv4.dart';
+
+/// The largest object the store syncs. Period files are a few kilobytes.
+const s3MaxObjectBytes = 4 * 1024 * 1024;
+
+/// The most that is read of a folder's `.flatplan-vault`, which holds 33
+/// bytes.
+const s3MaxMarkerBytes = 64 * 1024;
 
 /// An object of a listing: its full key, its ETag without quotes, and its
 /// size in bytes.
@@ -34,11 +41,15 @@ class S3ListPage {
   final bool isTruncated;
   final String? nextToken;
 
+  /// What the answer held, for the listing's own limit.
+  final int bytes;
+
   const S3ListPage({
     required this.objects,
     required this.commonPrefixes,
     required this.isTruncated,
     required this.nextToken,
+    required this.bytes,
   });
 }
 
@@ -96,6 +107,15 @@ class S3Api {
   /// The most listing pages [listFolder] follows: a million keys.
   static const maxListPages = 1000;
 
+  /// The most an answer may hold that is not an object. S3 lists 1000 keys a
+  /// page of up to 1024 bytes each: 6.7 MB with every byte escaped as
+  /// `&quot;`. Old MinIO releases send up to 50,000 keys a page, about
+  /// 18 MiB.
+  static const defaultMaxAnswerBytes = 32 * 1024 * 1024;
+
+  /// The most the pages of one listing may hold together: some 700,000 keys.
+  static const defaultMaxListingBytes = 256 * 1024 * 1024;
+
   final http.Client client;
   final S3Settings settings;
   final SigV4Signer signer;
@@ -115,6 +135,9 @@ class S3Api {
   /// pages.
   final int? listPageSize;
 
+  final int maxAnswerBytes;
+  final int maxListingBytes;
+
   S3Api({
     required this.client,
     required this.settings,
@@ -123,6 +146,8 @@ class S3Api {
     this.timeout = const Duration(seconds: 30),
     this.readsRefusal = false,
     this.listPageSize,
+    this.maxAnswerBytes = defaultMaxAnswerBytes,
+    this.maxListingBytes = defaultMaxListingBytes,
     DateTime Function()? now,
   }) : signer = SigV4Signer(
          accessKeyId: settings.accessKeyId,
@@ -141,6 +166,8 @@ class S3Api {
       signer = other.signer,
       timeout = other.timeout,
       listPageSize = other.listPageSize,
+      maxAnswerBytes = other.maxAnswerBytes,
+      maxListingBytes = other.maxListingBytes,
       takeRejectedCertificate = other.takeRejectedCertificate;
 
   /// Every object and subfolder directly under [prefix] (`''` or ending in
@@ -151,8 +178,11 @@ class S3Api {
     final prefixes = <String>[];
     final seenTokens = <String>{};
     String? token;
+    var bytes = 0;
     for (var page = 0; page < maxListPages; page++) {
       final result = await listPage(prefix, token: token);
+      bytes += result.bytes;
+      if (bytes > maxListingBytes) break;
       objects.addAll(result.objects);
       prefixes.addAll(result.commonPrefixes);
       if (!result.isTruncated) {
@@ -236,15 +266,22 @@ class S3Api {
       commonPrefixes: prefixes,
       isTruncated: truncated == 'true',
       nextToken: _text(root, 'NextContinuationToken'),
+      bytes: response.bodyBytes.length,
     );
   }
 
-  Future<S3File> getObject(String key) async {
+  /// Reads the object at [key]; throws [S3ObjectTooLarge] when it holds more
+  /// than [maxBytes].
+  Future<S3File> getObject(
+    String key, {
+    int maxBytes = s3MaxObjectBytes,
+  }) async {
     final response = await _send(
       'GET',
       _uri(key),
       operation: S3Operation.read,
       key: key,
+      maxBytes: maxBytes,
     );
     final etag = response.headers['etag'];
     return S3File(
@@ -341,6 +378,7 @@ class S3Api {
     required String key,
     Map<String, String> headers = const {},
     List<int> body = const [],
+    int? maxBytes,
   }) async {
     final abort = Completer<void>();
     final request =
@@ -356,53 +394,25 @@ class S3Api {
       signer.sign(method: method, uri: uri, headers: headers, body: body),
     );
 
-    // One deadline for the whole exchange. At the deadline the request is
-    // aborted on this side, so it stops holding the sync up. That cannot
-    // take back a body the server already read: a PUT can still commit
-    // after its timeout (the design's section 12).
-    final deadline = Timer(timeout, () {
-      if (!abort.isCompleted) abort.complete();
-    });
     final http.Response response;
     try {
-      response = await Future(() async {
-        final streamed = await client.send(request);
-        return http.Response.fromStream(streamed);
-      }).timeout(timeout);
-    } on HandshakeException catch (e) {
-      final rejected = takeRejectedCertificate?.call();
-      if (rejected != null) throw rejected;
-      throw RemoteUnreachable(
-        reason: UnreachableReason.tls,
-        host: uri.host,
-        detail: e.message,
+      response = await boundedExchange(
+        client,
+        request,
+        timeout: timeout,
+        maxBytes: maxBytes ?? maxAnswerBytes,
+        abort: abort,
+        takeRejectedCertificate: takeRejectedCertificate,
       );
-    } on TimeoutException {
-      throw _timedOut(uri);
-    } on http.RequestAbortedException {
-      throw _timedOut(uri);
-    } on http.ClientException catch (e) {
-      if (abort.isCompleted) throw _timedOut(uri);
-      throw RemoteUnreachable(
-        reason: UnreachableReason.network,
-        host: uri.host,
-        detail: e.message,
-      );
-    } on SocketException catch (e) {
-      throw RemoteUnreachable(
-        reason: UnreachableReason.network,
-        host: uri.host,
-        detail: e.message,
-      );
-    } on HttpException catch (e) {
-      throw RemoteUnreachable(
-        reason: UnreachableReason.network,
-        host: uri.host,
-        detail: e.message,
-      );
-    } finally {
-      deadline.cancel();
-      if (!abort.isCompleted) abort.complete();
+    } on AnswerTooLarge catch (e) {
+      if (operation == S3Operation.read && e.isSuccess) {
+        throw S3ObjectTooLarge(
+          bucket: settings.bucket,
+          key: key,
+          size: e.size,
+        );
+      }
+      throw unexpectedlyLarge(RemoteProvider.s3, e.limit);
     }
 
     final status = response.statusCode;
@@ -490,12 +500,6 @@ class S3Api {
       detail: error.detail,
     );
   }
-
-  RemoteUnreachable _timedOut(Uri uri) => RemoteUnreachable(
-    reason: UnreachableReason.timeout,
-    host: uri.host,
-    seconds: timeout.inSeconds,
-  );
 
   void _checkUnder(String prefix, String key) {
     if (!key.startsWith(prefix)) {
