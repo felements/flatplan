@@ -81,7 +81,7 @@ the provider can legitimately answer.
 
 | Provider | Answer | Limit | Largest legitimate answer |
 |---|---|---|---|
-| GitLab, Gitea / Forgejo, GitHub | a file, a folder listed without pages, the answer to a push | 160 MiB | GitHub's blob API serves files up to 100 MB, and the free tier of gitlab.com takes files up to 100 MiB. GitHub and Gitea send them as base64 with a line break every 60 characters, each two bytes in JSON: 100 MiB becomes 137.8 MiB. Gitea answers a whole folder at once with about 1.5 KB for each file, so 160 MiB holds some 100,000 files, and answers a push with the files it was sent. GitHub cuts a tree at 100,000 entries itself. |
+| GitLab, Gitea / Forgejo, GitHub | a file; a folder listed without pages; the answer to a push where it repeats the files (Gitea) or lists the tree (GitHub) | 160 MiB | GitHub's blob API serves files up to 100 MB, and the free tier of gitlab.com takes files up to 100 MiB. GitHub and Gitea send them as base64 with a line break every 60 characters, each two bytes in JSON: 100 MiB becomes 137.8 MiB. Gitea answers a whole folder at once with about 1.5 KB for each file, so 160 MiB holds some 100,000 files, and answers a push with the files it was sent. GitHub cuts a tree at 100,000 entries itself. |
 | the same | any other 2xx answer | 16 MiB | A page of at most 100 projects, branches or files, or one commit. A branch comes with its commit's message: there is room for 100 of 160 KB each. |
 | the same | the pages of one listing together | 512 MiB | A million files at GitLab's 300 bytes for each. |
 | GitLab | a project's avatar | 1 MiB | GitLab accepts avatars up to 200 KiB. The picker loads one per listed project at once. An avatar over the limit shows the initial, as one that fails to load does today. |
@@ -98,11 +98,12 @@ text file syncs today and has to go on doing so.
 
 **Listings that never end.** GitLab names the next page itself, and FlatPlan
 followed it for as long as it came. A host that answers nearly empty pages would
-not reach a limit in bytes for days, while the vault can neither sync, switch nor
+hardly ever reach a limit in bytes, while the vault can neither sync, switch nor
 be removed. So a next page must come after the current one, and page 10,000 is
-the last: a million files. A next page that is no number used to end the listing
-quietly. It is an error now: the pull deletes from the local copy what a listing
-leaves out, so a listing cut short must never pass for a whole one.
+the last: a million files. That bounds the requests, not the time (section 6). A
+next page that is no number used to end the listing quietly. It is an error now:
+the pull deletes from the local copy what a listing leaves out, so a listing cut
+short must never pass for a whole one.
 
 What an oversized answer becomes:
 
@@ -223,6 +224,10 @@ when an action starts.
 - Unpacking cannot be stopped inside one read of the socket: 1 MiB of gzip that
   arrives at once holds the app for about 0.4 seconds, though nothing of it is
   kept past the limit.
+- A listing has an end, but no deadline of its own: each of its pages has 30
+  seconds. A host that uses them all holds a GitLab listing for up to 83 hours,
+  and an S3 listing, as before, for 8. One deadline for the whole listing would
+  stop a slow vault that syncs today.
 - An S3 object that declares no length is named with the size read so far, so
   the text can say 5 MB for a larger one.
 

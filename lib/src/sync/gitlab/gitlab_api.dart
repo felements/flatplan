@@ -105,8 +105,8 @@ class GitLabApi {
   static const maxAvatarBytes = 1024 * 1024;
 
   /// The last page [tree] follows a listing to: a million files. A host that
-  /// names ever another page, each nearly empty, would not reach the limit
-  /// in bytes for days.
+  /// names ever another page, each nearly empty, would hardly ever reach the
+  /// limit in bytes.
   static const maxTreePages = 10000;
 
   final http.Client client;

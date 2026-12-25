@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flatplan/src/sync/git_host/git_host_exchange.dart';
 import 'package:flatplan/src/sync/gitea/gitea_api.dart';
 import 'package:flatplan/src/sync/github/github_api.dart';
+import 'package:flatplan/src/sync/github/github_api.dart' as github show RepoFile;
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -171,6 +172,34 @@ void main() {
       });
     });
   }
+
+  group('GitHub: a file whose content comes as a blob', () {
+    // Over 1 MB the contents API leaves the content out.
+    Future<Object?> read(int declared) {
+      final client = MockClient.streaming((request, _) async {
+        final body = request.url.path.contains('/git/blobs/')
+            ? '{"encoding":"base64","content":"eA=="}'
+            : '{"encoding":"none","sha":"s1"}';
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(body)),
+          200,
+          contentLength: request.url.path.contains('/git/blobs/') ? declared : body.length,
+        );
+      });
+      return _github(
+        client,
+        limits: const GitAnswerLimits(answer: 100, file: 1000),
+      ).readFile('o', 'r', 'main', 'budget/a.yaml');
+    }
+
+    test('may hold more than other answers', () async {
+      expect(await read(200), isA<github.RepoFile>().having((f) => f.content, 'content', 'x'));
+    });
+
+    test('is named when it holds too much', () async {
+      await expectLater(read(1001), tooLarge(RemoteProvider.github, 1000, of: 'budget/a.yaml: '));
+    });
+  });
 
   group('a whole folder may hold as much as a file', () {
     const limits = GitAnswerLimits(answer: 100, file: 1000);

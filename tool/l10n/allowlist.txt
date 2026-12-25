@@ -62,7 +62,6 @@ lib/src/sync/gitlab/gitlab_api.dart:GET
 lib/src/sync/gitlab/gitlab_api.dart:POST
 lib/src/sync/gitlab/gitlab_api.dart:PRIVATE-TOKEN
 lib/src/sync/gitlab/gitlab_api.dart:Accept
-lib/src/sync/gitlab/gitlab_api.dart:Content-Type
 lib/src/sync/gitlab/gitlab_api.dart:main
 
 # The commit message prefix the GitLab store leaves on the server, and the
@@ -82,7 +81,6 @@ lib/src/sync/gitea/gitea_api.dart:POST
 lib/src/sync/gitea/gitea_api.dart:Authorization
 lib/src/sync/gitea/gitea_api.dart:token $token
 lib/src/sync/gitea/gitea_api.dart:Accept
-lib/src/sync/gitea/gitea_api.dart:Content-Type
 lib/src/sync/gitea/gitea_api.dart:main
 lib/src/sync/gitea/gitea_api.dart:FlatPlan write check
 lib/src/sync/gitea/gitea_api.dart:must not be empty: the server would make an empty commit
@@ -115,7 +113,6 @@ lib/src/sync/github/github_api.dart:Accept
 lib/src/sync/github/github_api.dart:X-GitHub-Api-Version
 lib/src/sync/github/github_api.dart:User-Agent
 lib/src/sync/github/github_api.dart:FlatPlan
-lib/src/sync/github/github_api.dart:Content-Type
 lib/src/sync/github/github_api.dart:main
 lib/src/sync/github/github_api.dart:rate limit
 lib/src/sync/github/github_api.dart:unsupported content encoding "$encoding"

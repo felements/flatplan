@@ -77,7 +77,7 @@ Future<http.Response> boundedExchange(
     seconds: timeout.inSeconds,
   );
 
-  final reader = _AnswerReader(maxBytes: maxBytes, dropsUnread: abort == null);
+  final reader = _AnswerReader(maxBytes);
   try {
     // One deadline for the whole exchange: one for the sending and another
     // for the reading would let a slow server take twice as long.
@@ -114,14 +114,10 @@ bool _isSuccess(int statusCode) => statusCode >= 200 && statusCode < 300;
 class _AnswerReader {
   final int maxBytes;
 
-  /// Whether an answer nobody reads has to be dropped here; an aborted
-  /// request drops its own.
-  final bool dropsUnread;
-
   StreamSubscription<List<int>>? _reading;
   bool _stopped = false;
 
-  _AnswerReader({required this.maxBytes, required this.dropsUnread});
+  _AnswerReader(this.maxBytes);
 
   Future<http.Response> read(http.StreamedResponse answer) {
     if (_stopped) {
@@ -133,7 +129,7 @@ class _AnswerReader {
     final limit = _isSuccess(status) ? maxBytes : maxErrorAnswerBytes;
     final declared = answer.contentLength;
     if (declared != null && declared > limit) {
-      if (dropsUnread) _drop(answer);
+      _drop(answer);
       throw AnswerTooLarge(limit: limit, size: declared, statusCode: status);
     }
 
@@ -186,6 +182,9 @@ class _AnswerReader {
     _reading = null;
   }
 
+  /// Frees the connection of an answer nobody reads. Aborting its request is
+  /// not enough: `package:http` 1.6.0 lets go of it only once somebody
+  /// listened.
   static void _drop(http.StreamedResponse answer) =>
       answer.stream.listen(null, onError: (_, _) {}).cancel().ignore();
 }

@@ -13,7 +13,8 @@ class GitAnswerLimits {
   /// taken by the commit message a branch is listed with.
   final int answer;
 
-  /// A file, a folder listed without pages, or the answer to a push.
+  /// A file, a folder listed without pages, or the answer to a push that
+  /// repeats what it sent (Gitea) or lists the whole tree (GitHub).
   ///
   /// GitHub's blob API serves files up to 100 MB, and the free tier of
   /// gitlab.com takes files up to 100 MiB; as base64 with a line break every

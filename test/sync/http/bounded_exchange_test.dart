@@ -19,11 +19,9 @@ class _Client extends http.BaseClient {
 /// A body whose chunks the test sends, and what the reader did with it.
 class _Body {
   late final StreamController<List<int>> _chunks = StreamController(
-    onListen: () => listened = true,
     onCancel: () => cancelled = true,
     sync: true,
   );
-  bool listened = false;
   bool cancelled = false;
 
   void send(int bytes) => _chunks.add(List.filled(bytes, 0x61));
@@ -112,27 +110,19 @@ void main() {
       expect(body.cancelled, isTrue);
     });
 
-    test('an answer that declares more than the limit is refused unread', () async {
-      final abort = Completer<void>();
-      final body = _Body();
+    for (final abort in [null, Completer<void>()]) {
+      test('an answer that declares more than the limit is dropped, '
+          '${abort == null ? 'without' : 'with'} an abort', () async {
+        final body = _Body();
 
-      await expectLater(
-        exchange(() async => body.answer(declared: 1001), abort: abort),
-        tooLarge(limit: 1000, size: 1001, status: 200),
-      );
-      expect(body.listened, isFalse);
-      expect(abort.isCompleted, isTrue);
-    });
-
-    test('without an abort, a refused answer is dropped: nobody else would free its connection', () async {
-      final body = _Body();
-
-      await expectLater(
-        exchange(() async => body.answer(declared: 1001)),
-        tooLarge(limit: 1000, size: 1001, status: 200),
-      );
-      expect(body.cancelled, isTrue);
-    });
+        await expectLater(
+          exchange(() async => body.answer(declared: 1001), abort: abort),
+          tooLarge(limit: 1000, size: 1001, status: 200),
+        );
+        expect(body.cancelled, isTrue);
+        expect(abort?.isCompleted, anyOf(isNull, isTrue));
+      });
+    }
 
     test('the limit of an answer does not cut an error answer', () async {
       final response = await exchange(() async => http.StreamedResponse(_chunksOf(10, 100), 404), maxBytes: 10);
