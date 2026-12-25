@@ -279,14 +279,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dashboardOpenVaultSettings => 'Otevřít nastavení úložiště';
 
   @override
-  String get dashboardCheckAgain => 'Check again';
+  String get dashboardCheckAgain => 'Zkontrolovat znovu';
 
   @override
   String get dashboardEmptyFolderHint =>
-      'If you emptied the folder on purpose, FlatPlan can start again in it.';
+      'Pokud jste složku vyprázdnili záměrně, FlatPlan v ní může začít znovu.';
 
   @override
-  String get dashboardUseEmptyFolder => 'Use this folder as it is';
+  String get dashboardUseEmptyFolder => 'Použít tuto složku tak, jak je';
 
   @override
   String get commonPlannedExceedsLimit => 'Plánované výdaje překračují limit';
@@ -334,22 +334,23 @@ class AppLocalizationsCs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count copies of period files are in the vault',
-      one: '$count copy of a period file is in the vault',
+      other: 'V úložišti je $count kopií souborů období',
+      few: 'V úložišti jsou $count kopie souborů období',
+      one: 'V úložišti je $count kopie souboru období',
     );
     return '$_temp0';
   }
 
   @override
-  String get periodCopiesViewDetails => 'View copies';
+  String get periodCopiesViewDetails => 'Zobrazit kopie';
 
   @override
   String get periodCopyListHintLocal =>
-      'Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.';
+      'Každý z těchto souborů obsahuje druhou verzi některého období: vytvořil ho synchronizační program, nebo FlatPlan, když bylo období změněno na dvou místech současně. FlatPlan zobrazuje období z jeho hlavního souboru a kopie nikdy nemaže. Porovnejte každou kopii s obdobím, doplňte v aplikaci FlatPlan vše, co v něm chybí, a potom kopii smažte ze složky úložiště.';
 
   @override
   String get periodCopyListHintRemote =>
-      'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.';
+      'Každý z těchto souborů obsahuje druhou verzi některého období: FlatPlan ho vytvořil, když bylo období změněno na dvou místech současně. FlatPlan zobrazuje období z jeho hlavního souboru a kopie nikdy nemaže. Porovnejte každou kopii s obdobím, doplňte v aplikaci FlatPlan vše, co v něm chybí, a potom kopii smažte ze složky úložiště na serveru: z tohoto zařízení ji FlatPlan odstraní při příští synchronizaci.';
 
   @override
   String periodCopyOf({
@@ -358,39 +359,39 @@ class AppLocalizationsCs extends AppLocalizations {
     required String mainFile,
     required String mainChanged,
   }) {
-    return 'Copy of \"$period\", changed $copyChanged · FlatPlan shows $mainFile, changed $mainChanged';
+    return 'Kopie období „$period“, změněná $copyChanged · FlatPlan zobrazuje soubor $mainFile, změněný $mainChanged';
   }
 
   @override
   String get periodCopySameAsMain =>
-      'Holds the same data as the period: you can delete it.';
+      'Kopie obsahuje stejná data jako období: můžete ji smazat.';
 
   @override
   String periodSaveUnsaved({required String period, required String reason}) {
-    return 'Changes to \"$period\" are not saved yet: $reason. FlatPlan keeps them and saves them when it can.';
+    return 'Změny období „$period“ zatím nejsou uložené: $reason. FlatPlan změny uchovává a uloží je, jakmile to bude možné.';
   }
 
   @override
   String periodSaveReasonFolderMissing({required String path}) {
-    return 'the vault folder \"$path\" cannot be found';
+    return 'složku úložiště „$path“ nelze najít';
   }
 
   @override
   String periodSaveReasonVaultEmptied({required String path}) {
-    return 'the vault folder \"$path\" has no period files any more';
+    return 've složce úložiště „$path“ už nejsou žádné soubory období';
   }
 
   @override
-  String get periodSaveReasonVaultUnavailable => 'the vault cannot be opened';
+  String get periodSaveReasonVaultUnavailable => 'úložiště nelze otevřít';
 
   @override
   String periodSaveKeptMine({required String period, required String file}) {
-    return '\"$period\" was also changed elsewhere. Your version is saved; the other one is kept in $file.';
+    return 'Období „$period“ bylo změněno i jinde. Vaše verze je uložená, ta druhá je uchována v souboru $file.';
   }
 
   @override
   String periodSaveKeptTheirs({required String period, required String file}) {
-    return '\"$period\" was changed elsewhere more recently, and that version is shown. Your change is kept in $file.';
+    return 'Období „$period“ bylo jinde změněno později než zde a zobrazuje se tato novější verze. Vaše změna je uchována v souboru $file.';
   }
 
   @override
@@ -399,17 +400,17 @@ class AppLocalizationsCs extends AppLocalizations {
     required String period,
     required String file,
   }) {
-    return '$mainFile could not be read or kept changing, so your change to \"$period\" was saved to $file instead.';
+    return 'Soubor $mainFile nebylo možné přečíst nebo se neustále měnil, proto byla vaše změna období „$period“ uložena místo něj do souboru $file.';
   }
 
   @override
   String periodSaveFailed({required String period, required String reason}) {
-    return 'Changes to \"$period\" could not be saved yet: $reason. FlatPlan keeps them and tries again.';
+    return 'Změny období „$period“ se zatím nepodařilo uložit: $reason. FlatPlan změny uchovává a zkusí to znovu.';
   }
 
   @override
   String get periodSaveNotResponding =>
-      'The vault folder is not responding. FlatPlan keeps your changes and saves them when it answers.';
+      'Složka úložiště neodpovídá. FlatPlan vaše změny uchovává a uloží je, jakmile složka odpoví.';
 
   @override
   String periodLoadYamlInvalid({
@@ -916,7 +917,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get categoryDialogRemovedElsewhere =>
-      'This category was removed elsewhere, so the change was not applied';
+      'Tato kategorie byla odstraněna jinde, takže se změna neprovedla';
 
   @override
   String categoryDialogAdded({required String name}) {
@@ -933,7 +934,7 @@ class AppLocalizationsCs extends AppLocalizations {
     required String name,
     required String reason,
   }) {
-    return 'Period \"$name\" was not created: $reason';
+    return 'Období „$name“ nebylo vytvořeno: $reason';
   }
 
   @override
@@ -1067,7 +1068,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get plannedExpenseRemovedElsewhere =>
-      'This planned expense was removed elsewhere, so the change was not applied';
+      'Tento plánovaný výdaj byl odstraněn jinde, takže se změna neprovedla';
 
   @override
   String plannedExpenseAdded({required String description}) {
@@ -1438,7 +1439,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String vaultFolderEmptied({required String path}) {
-    return 'The vault folder \"$path\" has no period files any more. If it is on a disk or a network share, connect it again.';
+    return 'Ve složce úložiště „$path“ už nejsou žádné soubory období. Pokud je složka na disku nebo síťové jednotce, znovu tento disk nebo jednotku připojte.';
   }
 
   @override
@@ -1878,12 +1879,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String syncProblemS3KeyUnknown({required String accessKeyId}) {
-    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+    return 'Server S3 nezná přístupový klíč $accessKeyId. Nahraďte ho v nastavení úložiště.';
   }
 
   @override
   String syncProblemS3SignatureMismatch({required String accessKeyId}) {
-    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
+    return 'Server S3 nepřijal podpis přístupového klíče $accessKeyId: tajný klíč je nesprávný, nebo požadavky mění proxy server. Zkontrolujte klíč v nastavení úložiště.';
   }
 
   @override
@@ -1893,13 +1894,13 @@ class AppLocalizationsCs extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění vypsat obsah $location. Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
       'read':
-          'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění číst $location. Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
       'write':
-          'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění zapisovat do $location. Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
       'other':
-          'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění smazat $location. Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
     });
     return '$_temp0';
   }
@@ -1912,20 +1913,20 @@ class AppLocalizationsCs extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění vypsat obsah $location ($detail). Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
       'read':
-          'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění číst $location ($detail). Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
       'write':
-          'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění zapisovat do $location ($detail). Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
       'other':
-          'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'Přístupový klíč nemá oprávnění smazat $location ($detail). Udělte mu toto oprávnění, nebo klíč zkontrolujte v nastavení úložiště.',
     });
     return '$_temp0';
   }
 
   @override
   String syncProblemS3BucketMissing({required String bucket}) {
-    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+    return 'Bucket $bucket nebyl nalezen. Mohl být smazán, nebo ho přístupový klíč nevidí.';
   }
 
   @override
@@ -1933,32 +1934,32 @@ class AppLocalizationsCs extends AppLocalizations {
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
+    return 'Bucket $bucket je v regionu $region. Vytvořte nové úložiště s tímto regionem a jeho koncovým bodem.';
   }
 
   @override
   String syncProblemS3WrongRegionUnnamed({required String bucket}) {
-    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+    return 'Server přesměrovává bucket $bucket na jinou adresu. Zkontrolujte koncový bod a region a vytvořte nové úložiště se správnými údaji.';
   }
 
   @override
   String syncProblemS3ClockSkewed({required String host}) {
-    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+    return 'Server $host odmítl požadavek, protože hodiny tohoto zařízení jdou špatně. Opravte datum a čas a potom spusťte synchronizaci znovu.';
   }
 
   @override
   String syncProblemS3PartialListing({required String location}) {
-    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+    return 'Server vypsal obsah umístění $location jen částečně, proto ho FlatPlan nebude synchronizovat. Zkontrolujte server, nebo použijte složku s menším počtem souborů.';
   }
 
   @override
   String syncProblemS3FolderMarkerMissing({required String location}) {
-    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
+    return 'V umístění $location už není označovací soubor .flatplan-vault: složka byla vyprázdněna nebo nahrazena, její soubory smazalo pravidlo životního cyklu, nebo klíč teď vidí jiný bucket. FlatPlan tuto složku nebude synchronizovat, takže se z tohoto zařízení nic neodstraní. Vypněte všechna pravidla životního cyklu, která mažou soubory v této složce, a potom pro ni vytvořte nové úložiště.';
   }
 
   @override
   String syncProblemS3FolderMarkerReplaced({required String location}) {
-    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+    return 'Umístění $location teď patří jinému úložišti: označovací soubor .flatplan-vault se v něm změnil. FlatPlan toto umístění nebude synchronizovat. Vytvořte pro tuto složku nové úložiště.';
   }
 
   @override
@@ -1966,12 +1967,12 @@ class AppLocalizationsCs extends AppLocalizations {
     required String location,
     required int megabytes,
   }) {
-    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+    return 'Soubor $location má $megabytes MB, což je víc než kterýkoli soubor, který FlatPlan zapisuje. Přesuňte ho ze složky úložiště jinam.';
   }
 
   @override
   String syncProblemS3ObjectNotText({required String location}) {
-    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
+    return 'Soubor $location není textový, takže nemůže být souborem rozpočtu. Přesuňte ho ze složky úložiště jinam.';
   }
 
   @override
@@ -1981,35 +1982,34 @@ class AppLocalizationsCs extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(fault, {
       'notAListing':
-          'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+          'Server místo výpisu složky vrátil $value. Zkontrolujte koncový bod a adresování.',
       'otherBucket':
-          'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+          'Server vypsal bucket $value místo bucketu tohoto úložiště. Zkontrolujte koncový bod a adresování.',
       'otherPrefix':
-          'The server listed another folder ($value) than the one asked for.',
+          'Server vypsal jinou složku ($value), než o jakou FlatPlan požádal.',
       'noTruncationFlag':
-          'The server\'s listing does not say whether more of it follows.',
+          'Výpis ze serveru neuvádí, zda následuje jeho další část.',
       'entryIncomplete':
-          'The server\'s listing has a file without a name, version or size.',
-      'subfolderIncomplete':
-          'The server\'s listing has a subfolder without a name.',
+          'Ve výpisu ze serveru je soubor bez názvu, verze nebo velikosti.',
+      'subfolderIncomplete': 'Ve výpisu ze serveru je podsložka bez názvu.',
       'keyOutsideFolder':
-          'The server\'s listing holds $value, which is outside the folder.',
+          'Ve výpisu ze serveru je $value, tedy položka mimo danou složku.',
       'probeObjectExists':
-          'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
-      'other': 'The server\'s answer cannot be read.',
+          'Server tvrdí, že testovací soubor s novým náhodným názvem už existuje, takže se nelze spolehnout, že odmítne přepsání souboru.',
+      'other': 'Odpověď serveru nelze přečíst.',
     });
-    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+    return '$_temp0 FlatPlan nesynchronizuje na základě odpovědi, které nemůže důvěřovat.';
   }
 
   @override
   String connectS3FieldMissing({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
-      'endpoint': 'Enter the endpoint first.',
-      'region': 'Enter the region first.',
-      'bucket': 'Enter the bucket name first.',
-      'accessKeyId': 'Enter the access key ID first.',
-      'secretAccessKey': 'Enter the secret access key first.',
-      'other': 'Fill in every field first.',
+      'endpoint': 'Nejdříve zadejte koncový bod.',
+      'region': 'Nejdříve zadejte region.',
+      'bucket': 'Nejdříve zadejte název bucketu.',
+      'accessKeyId': 'Nejdříve zadejte ID přístupového klíče.',
+      'secretAccessKey': 'Nejdříve zadejte tajný přístupový klíč.',
+      'other': 'Nejdříve vyplňte všechna pole.',
     });
     return '$_temp0';
   }
@@ -2018,14 +2018,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String connectS3FieldInvalid({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
       'endpoint':
-          'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+          'Zadejte koncový bod ve tvaru https://host nebo https://host:port a nic dalšího za něj nepřidávejte.',
       'region':
-          'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+          'Region obsahuje jen písmena, číslice, tečky, pomlčky a podtržítka, například eu-west-3.',
       'bucket':
-          'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
-      'folder': 'A folder name cannot be . or .. anywhere in its path.',
-      'accessKeyId': 'An access key ID has no spaces or slashes.',
-      'other': 'Check this field.',
+          'Název bucketu obsahuje jen písmena, číslice, tečky, pomlčky a podtržítka; samotné . nebo .. použít nelze.',
+      'folder': 'Název . nebo .. nesmí mít žádná složka v cestě.',
+      'accessKeyId': 'ID přístupového klíče neobsahuje mezery ani lomítka.',
+      'other': 'Zkontrolujte toto pole.',
     });
     return '$_temp0';
   }
@@ -2034,11 +2034,11 @@ class AppLocalizationsCs extends AppLocalizations {
   String connectS3VirtualHostUnsuitable({required String reason}) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'ipOrLocalhost':
-          'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+          'Při volbě „Bucket v názvu hostitele“ stojí název bucketu před názvem hostitele serveru, což u IP adresy ani u názvu localhost není možné. Zvolte „Bucket v cestě“.',
       'capitals':
-          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
+          'Při volbě „Bucket v názvu hostitele“ je název bucketu součástí názvu hostitele, který nemůže obsahovat velká písmena ani podtržítka. Zvolte „Bucket v cestě“.',
       'other':
-          'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+          'Pokud jsou v názvu bucketu tečky, adresa při volbě „Bucket v názvu hostitele“ neodpovídá https certifikátu serveru. Zvolte „Bucket v cestě“.',
     });
     return '$_temp0';
   }
@@ -2050,111 +2050,111 @@ class AppLocalizationsCs extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'unknownKey':
-          'The server does not know the access key ID $accessKeyId. Check it and try again.',
+          'Server nezná ID přístupového klíče $accessKeyId. Zkontrolujte ho a zkuste to znovu.',
       'other':
-          'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+          'Server nepřijal podpis: tajný přístupový klíč nepatří k ID $accessKeyId, nebo požadavky mění proxy server. Zkontrolujte klíč a zkuste to znovu.',
     });
     return '$_temp0';
   }
 
   @override
   String connectS3TlsTryHttp({required String host, required String detail}) {
-    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+    return 'Zabezpečené připojení k serveru $host selhalo ($detail). Pokud server nepoužívá https, zadejte koncový bod s http:// na začátku.';
   }
 
   @override
   String get connectS3KeyReadOnly =>
-      'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+      'Tento klíč může složku číst, ale ne do ní zapisovat. Udělte mu oprávnění zapisovat a mazat objekty v této složce, nebo použijte jiný klíč.';
 
   @override
   String connectS3KeyReadOnlyDetail({required String detail}) {
-    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+    return 'Tento klíč může složku číst, ale ne do ní zapisovat ($detail). Udělte mu oprávnění zapisovat a mazat objekty v této složce, nebo použijte jiný klíč.';
   }
 
   @override
   String get connectS3KeyCannotDelete =>
-      'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+      'Tento klíč může do složky zapisovat, ale ne z ní mazat, a FlatPlan potřebuje obojí. Po testu zůstal ve složce soubor, jehož název začíná na .flatplan-probe; FlatPlan ho ignoruje a můžete ho smazat.';
 
   @override
   String connectS3KeyCannotDeleteDetail({required String detail}) {
-    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+    return 'Tento klíč může do složky zapisovat, ale ne z ní mazat ($detail), a FlatPlan potřebuje obojí. Po testu zůstal ve složce soubor, jehož název začíná na .flatplan-probe; FlatPlan ho ignoruje a můžete ho smazat.';
   }
 
   @override
   String connectS3MarkerUnreadable({required String detail}) {
-    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+    return 'V této složce je soubor .flatplan-vault, který nezapsal FlatPlan (začíná na „$detail“). Použijte jinou složku.';
   }
 
   @override
   String get connectS3OtherVault =>
-      'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+      'Tento klíč vede do jiné složky, než je složka úložiště: soubor .flatplan-vault v ní chybí, nebo patří jinému úložišti. Použijte klíč pro bucket tohoto úložiště.';
 
   @override
   String connectS3WrongRegion({
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+    return 'Bucket $bucket je v regionu $region. Zadejte tento region, a pokud má poskytovatel pro každý region vlastní koncový bod, i koncový bod tohoto regionu.';
   }
 
   @override
   String connectS3WrongRegionUnnamed({required String bucket}) {
-    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+    return 'Server přesměrovává bucket $bucket na jinou adresu. Zkontrolujte koncový bod a region.';
   }
 
   @override
-  String get vaultKindS3 => 'S3-compatible storage';
+  String get vaultKindS3 => 'Úložiště kompatibilní s S3';
 
   @override
-  String get s3FormEndpoint => 'Endpoint';
+  String get s3FormEndpoint => 'Koncový bod';
 
   @override
   String get s3FormRegion => 'Region';
 
   @override
-  String get s3FormAddressing => 'Addressing';
+  String get s3FormAddressing => 'Adresování';
 
   @override
-  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+  String get s3FormAddressingPath => 'Bucket v cestě (koncový bod/bucket)';
 
   @override
   String get s3FormAddressingVirtualHost =>
-      'Virtual-hosted style (bucket.endpoint)';
+      'Bucket v názvu hostitele (bucket.koncový bod)';
 
   @override
   String get s3FormBucket => 'Bucket';
 
   @override
-  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+  String get s3FormFolderHelper => 'Prázdné pole znamená celý bucket.';
 
   @override
-  String get s3FormAccessKeyId => 'Access key ID';
+  String get s3FormAccessKeyId => 'ID přístupového klíče';
 
   @override
-  String get s3FormSecretAccessKey => 'Secret access key';
+  String get s3FormSecretAccessKey => 'Tajný přístupový klíč';
 
   @override
-  String get s3FormHelpTitle => 'Where to find these';
+  String get s3FormHelpTitle => 'Kde tyto údaje najdete';
 
   @override
   String get s3FormHelpAws =>
-      'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+      'Amazon S3: koncový bod regionu, ve kterém je bucket, například https://s3.eu-central-1.amazonaws.com. Použijte přístupový klíč uživatele IAM, jehož zásady povolují s3:ListBucket na bucketu pro prefix složky a s3:GetObject, s3:PutObject a s3:DeleteObject na objektech ve složce. Nic dalšího není potřeba.';
 
   @override
   String get s3FormHelpR2 =>
-      'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+      'Cloudflare R2: koncový bod je https://<ID účtu>.r2.cloudflarestorage.com a region je auto. Vytvořte token R2 API s oprávněním Object Read & Write, omezený na tento bucket.';
 
   @override
   String get s3FormHelpB2 =>
-      'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+      'Backblaze B2: koncový bod je https://s3.<region>.backblazeb2.com, jak ho uvádí stránka bucketu. Vytvořte aplikační klíč omezený na tento bucket. B2 uchovává každou přepsanou verzi souboru, dokud ji neodstraní pravidlo životního cyklu.';
 
   @override
   String get s3FormHelpSelfHosted =>
-      'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+      'Garage, SeaweedFS, MinIO a další vlastní servery: obvykle „Bucket v cestě“ a region, se kterým je server nastavený.';
 
   @override
   String get s3FormHelpLifecycle =>
-      'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
+      'Nikdy nenechte pravidlo životního cyklu mazat soubory v této složce: smazalo by soubory rozpočtu na všech zařízeních a FlatPlan si toho všimne, až když zmizí označovací soubor .flatplan-vault.';
 
   @override
   String s3FormOtherFiles({required int count}) {
@@ -2162,25 +2162,28 @@ class AppLocalizationsCs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The folder also holds $count other files, which will be synced too.',
-      one: 'The folder also holds $count other file, which will be synced too.',
+          'Ve složce je i $count dalších souborů, které se budou také synchronizovat.',
+      few:
+          'Ve složce jsou i $count další soubory, které se budou také synchronizovat.',
+      one:
+          'Ve složce je i $count další soubor, který se bude také synchronizovat.',
     );
     return '$_temp0';
   }
 
   @override
   String get s3ConditionsUnchecked =>
-      'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+      'Tento server nekontroluje změny provedené ve stejném okamžiku. Vyhněte se úpravám téhož období na dvou zařízeních současně.';
 
   @override
-  String get s3FormKeyStored => 'Key stored';
+  String get s3FormKeyStored => 'Klíč je uložen';
 
   @override
-  String get s3FormReplaceKey => 'Replace key';
+  String get s3FormReplaceKey => 'Nahradit klíč';
 
   @override
   String get s3FormChangeLocationHint =>
-      'To use a different bucket or folder, create a new vault.';
+      'Chcete-li použít jiný bucket nebo složku, vytvořte nové úložiště.';
 
   @override
   String s3FormLocationDetail({
@@ -2188,15 +2191,15 @@ class AppLocalizationsCs extends AppLocalizations {
     required String addressing,
   }) {
     String _temp0 = intl.Intl.selectLogic(addressing, {
-      'path': 'path style',
-      'other': 'virtual-hosted style',
+      'path': 'bucket v cestě',
+      'other': 'bucket v názvu hostitele',
     });
     return 'Region $region · $_temp0';
   }
 
   @override
   String s3FormStoredKeyUnreadable({required String detail}) {
-    return 'Could not read the stored key: $detail';
+    return 'Uložený klíč nelze přečíst: $detail';
   }
 
   @override
@@ -2210,21 +2213,21 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get syncProblemWebDavAuthRejected =>
-      'The server rejected the user name or app password. Replace them in the vault settings.';
+      'Server odmítl uživatelské jméno nebo heslo aplikace. Nahraďte je v nastavení úložiště.';
 
   @override
   String syncProblemWebDavFolderMissing({required String folder}) {
-    return 'The folder $folder is not on the server. If it is on a disk that is not mounted, mount the disk.';
+    return 'Složka $folder na serveru není. Pokud je na disku, který není připojený, disk připojte.';
   }
 
   @override
   String syncProblemWebDavMarkerMissing({required String marker}) {
-    return 'The folder no longer holds this vault\'s marker file $marker. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.';
+    return 'Ve složce už není označovací soubor tohoto úložiště $marker. Pokud je složka na disku, který není připojený, disk připojte. Jinak otevřete nastavení úložiště a složku zkontrolujte; úložiště neodebírejte, jsou v něm změny, které ještě nebyly synchronizovány.';
   }
 
   @override
   String syncProblemWebDavVersionMissing({required String name}) {
-    return 'The server gave no version (ETag) for $name, so FlatPlan cannot sync it safely.';
+    return 'Server neuvedl verzi (ETag) souboru $name, takže ho FlatPlan nemůže bezpečně synchronizovat.';
   }
 
   @override
@@ -2233,126 +2236,129 @@ class AppLocalizationsCs extends AppLocalizations {
     required String name,
   }) {
     String _temp0 = intl.Intl.selectLogic(reason, {
-      'notText': '$name is not a text file. Move it out of the vault folder.',
-      'tooLarge': '$name is larger than 4 MB. Move it out of the vault folder.',
+      'notText':
+          'Soubor $name není textový. Přesuňte ho ze složky úložiště jinam.',
+      'tooLarge':
+          'Soubor $name je větší než 4 MB. Přesuňte ho ze složky úložiště jinam.',
       'other':
-          'FlatPlan cannot store a file named $name. Rename it on the server.',
+          'FlatPlan nemůže uložit soubor s názvem $name. Přejmenujte ho na serveru.',
     });
     return '$_temp0';
   }
 
   @override
   String syncProblemWebDavWriteRefused({required int status}) {
-    return 'The server refused to change files in this folder (HTTP $status). Check that the account may write there.';
+    return 'Server odmítl změnit soubory v této složce (HTTP $status). Zkontrolujte, že do ní účet smí zapisovat.';
   }
 
   @override
   String get syncProblemWebDavStorageFull =>
-      'The server has no space left for this folder.';
+      'Na serveru už pro tuto složku není místo.';
 
   @override
-  String get connectWebDavAddressMissing => 'Enter the folder address first.';
+  String get connectWebDavAddressMissing => 'Nejdříve zadejte adresu složky.';
 
   @override
-  String get connectWebDavUserMissing => 'Enter the user name.';
+  String get connectWebDavUserMissing => 'Zadejte uživatelské jméno.';
 
   @override
-  String get connectWebDavPasswordMissing => 'Enter the app password.';
+  String get connectWebDavPasswordMissing => 'Zadejte heslo aplikace.';
 
   @override
   String get connectWebDavAddressInvalid =>
-      'This is not a folder address. Start it with https:// and the server\'s name.';
+      'Toto není adresa složky. Na začátek napište https:// a název serveru.';
 
   @override
   String get connectWebDavCredentialsRejected =>
-      'The server rejected this user name or app password. Check them and try again.';
+      'Server toto uživatelské jméno nebo heslo aplikace odmítl. Zkontrolujte je a zkuste to znovu.';
 
   @override
   String connectWebDavNotWebDav({required String address}) {
-    return 'No WebDAV folder answers at $address. Check the address.';
+    return 'Na adrese $address neodpovídá žádná složka WebDAV. Zkontrolujte adresu.';
   }
 
   @override
   String connectWebDavRedirects({required String location}) {
-    return 'This address redirects to $location.';
+    return 'Tato adresa přesměrovává na $location.';
   }
 
   @override
-  String get connectWebDavUseAddress => 'Use this address';
+  String get connectWebDavUseAddress => 'Použít tuto adresu';
 
   @override
   String get connectWebDavReadOnly =>
-      'This account can read the folder but not change files in it.';
+      'Tento účet může složku číst, ale nemůže v ní měnit soubory.';
 
   @override
   String connectWebDavUnsafe({required String reason}) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'ignoresIfNoneMatch':
-          'The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.',
+          'Server přepíše i soubor, který už existuje. FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
       'ignoresIfMatch':
-          'The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.',
+          'Server při změně souboru nebere ohled na verze souborů. FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
       'hidesDotFiles':
-          'The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.',
+          'Server nevypisuje soubory, jejichž název začíná tečkou. FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
       'noVersions':
-          'The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.',
+          'Server neuvádí verze souborů (ETags). FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
       'weakVersions':
-          'The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.',
+          'Server uvádí jen nespolehlivé verze souborů, často proto, že jeho hodiny jdou pozadu. FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
       'tagsDiffer':
-          'The server gives different versions for the same file. FlatPlan cannot sync with this server safely.',
+          'Server uvádí pro tentýž soubor různé verze. FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
       'other':
-          'The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.',
+          'Server odmítá změnit soubor, i když jde o jeho aktuální verzi. FlatPlan se s tímto serverem nemůže bezpečně synchronizovat.',
     });
     return '$_temp0';
   }
 
   @override
   String connectWebDavParentMissing({required String parent}) {
-    return 'The folder $parent does not exist either. Check the address.';
+    return 'Neexistuje ani složka $parent. Zkontrolujte adresu.';
   }
 
   @override
   String get connectWebDavMarkerMissing =>
-      'This folder does not hold this vault\'s marker file. Use the account the vault was created with.';
+      'V této složce není označovací soubor tohoto úložiště. Použijte účet, se kterým bylo úložiště vytvořeno.';
 
   @override
-  String get webDavFormAddress => 'Folder address';
+  String get webDavFormAddress => 'Adresa složky';
 
   @override
-  String get webDavFormAddressHelpTitle => 'Where to find the address';
+  String get webDavFormAddressHelpTitle => 'Kde adresu najdete';
 
   @override
   String get webDavFormAddressHelp =>
-      'In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder\'s name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder\'s full WebDAV address.';
+      'V Nextcloudu otevřete „Files“ a vlevo dole zvolte „Files settings“. Zkopírujte „WebDAV URL“ a na konec přidejte název složky, například …/remote.php/dav/files/alice/Budget. Na jiných serverech použijte úplnou adresu WebDAV dané složky.';
 
   @override
-  String get webDavFormUserName => 'User name';
+  String get webDavFormUserName => 'Uživatelské jméno';
 
   @override
-  String get webDavFormPassword => 'App password';
+  String get webDavFormPassword => 'Heslo aplikace';
 
   @override
-  String get webDavFormPasswordHelpTitle => 'How to create an app password';
+  String get webDavFormPasswordHelpTitle => 'Jak vytvořit heslo aplikace';
 
   @override
   String get webDavFormPasswordHelp =>
-      'In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.';
+      'V Nextcloudu otevřete „Personal settings“ a potom „Security“. V části „Devices & sessions“ zadejte název aplikace a zvolte „Create new app password“; použijte přihlašovací jméno a heslo, které se zobrazí. Na jiných serverech použijte své heslo, nebo heslo aplikace, pokud ho server nabízí.';
 
   @override
-  String get webDavFormStepSignIn => 'Sign in';
+  String get webDavFormStepSignIn => 'Přihlášení';
 
   @override
-  String get webDavFormStepVault => 'Vault';
+  String get webDavFormStepVault => 'Úložiště';
 
   @override
-  String get webDavFormSignedIn => 'signed in';
+  String get webDavFormSignedIn => 'přihlášeno';
 
   @override
   String webDavFolderPeriodFiles({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count period files found',
-      one: '$count period file found',
+      other: 'Nalezeno $count souborů období',
+      few: 'Nalezeny $count soubory období',
+      one: 'Nalezen $count soubor období',
     );
     return '$_temp0';
   }
@@ -2362,20 +2368,24 @@ class AppLocalizationsCs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other .yaml or .md files, which will be synced too',
-      one: '$count other .yaml or .md file, which will be synced too',
+      other:
+          '$count dalších souborů .yaml nebo .md, které se budou také synchronizovat',
+      few:
+          '$count další soubory .yaml nebo .md, které se budou také synchronizovat',
+      one:
+          '$count další soubor .yaml nebo .md, který se bude také synchronizovat',
     );
     return '$_temp0';
   }
 
   @override
-  String get webDavFolderEmpty => 'This folder is empty.';
+  String get webDavFolderEmpty => 'Tato složka je prázdná.';
 
   @override
-  String get webDavFolderMissing => 'This folder does not exist yet.';
+  String get webDavFolderMissing => 'Tato složka zatím neexistuje.';
 
   @override
-  String get webDavFormCreateFolder => 'Create folder';
+  String get webDavFormCreateFolder => 'Vytvořit složku';
 
   @override
   String webDavFormProbeLeftover({required int count, required String names}) {
@@ -2383,51 +2393,54 @@ class AppLocalizationsCs extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'FlatPlan could not remove its test files $names. You can delete them.',
-      one: 'FlatPlan could not remove its test file $names. You can delete it.',
+          'FlatPlan nemohl odstranit své testovací soubory $names. Můžete je smazat.',
+      few:
+          'FlatPlan nemohl odstranit své testovací soubory $names. Můžete je smazat.',
+      one:
+          'FlatPlan nemohl odstranit svůj testovací soubor $names. Můžete ho smazat.',
     );
     return '$_temp0';
   }
 
   @override
-  String get webDavFormPasswordStored => 'The app password is stored.';
+  String get webDavFormPasswordStored => 'Heslo aplikace je uloženo.';
 
   @override
-  String get webDavFormReplacePassword => 'Replace password';
+  String get webDavFormReplacePassword => 'Nahradit heslo';
 
   @override
   String webDavFormPasswordUnreadable({required String detail}) {
-    return 'The stored password could not be read: $detail';
+    return 'Uložené heslo nelze přečíst: $detail';
   }
 
   @override
   String get webDavFormChangeLocationHint =>
-      'To use a different folder, create a new vault.';
+      'Chcete-li použít jinou složku, vytvořte nové úložiště.';
 
   @override
   String syncProblemWebDavVersionsWeak({required String name}) {
-    return 'The server keeps giving a weak version for $name, often because its clock is behind. FlatPlan will try again later.';
+    return 'Server stále uvádí jen nespolehlivou verzi souboru $name, často proto, že jeho hodiny jdou pozadu. FlatPlan to později zkusí znovu.';
   }
 
   @override
-  String get webDavFormCheckFolder => 'Check folder';
+  String get webDavFormCheckFolder => 'Zkontrolovat složku';
 
   @override
   String get webDavFormMarkerFound =>
-      'The folder holds this vault\'s marker file.';
+      'Ve složce je označovací soubor tohoto úložiště.';
 
   @override
   String get webDavFormMarkerMissing =>
-      'The folder does not hold this vault\'s marker file.';
+      'Ve složce není označovací soubor tohoto úložiště.';
 
   @override
-  String get webDavFormUseFolder => 'Use this folder for this vault';
+  String get webDavFormUseFolder => 'Použít tuto složku pro toto úložiště';
 
   @override
   String get webDavFormUseFolderHint =>
-      'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.';
+      'FlatPlan porovná všechny soubory tohoto úložiště s touto složkou: soubory, které jsou jen na jedné straně, zkopíruje na druhou, a kde se obě strany liší, zachová obě verze.';
 
   @override
   String get webDavFormFolderTaken =>
-      'Saving makes this folder the vault\'s folder again.';
+      'Uložením se tato složka znovu stane složkou úložiště.';
 }

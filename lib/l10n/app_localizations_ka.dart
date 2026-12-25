@@ -36,7 +36,7 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String settingsRemoteVaultLocation({required String kind}) {
-    return '$kind საცავი';
+    return 'საცავი: $kind';
   }
 
   @override
@@ -277,14 +277,15 @@ class AppLocalizationsKa extends AppLocalizations {
   String get dashboardOpenVaultSettings => 'საცავის პარამეტრების გახსნა';
 
   @override
-  String get dashboardCheckAgain => 'Check again';
+  String get dashboardCheckAgain => 'ხელახლა შემოწმება';
 
   @override
   String get dashboardEmptyFolderHint =>
-      'If you emptied the folder on purpose, FlatPlan can start again in it.';
+      'თუ საქაღალდე განზრახ დაცალეთ, FlatPlan-ს შეუძლია მასში მუშაობა თავიდან დაიწყოს.';
 
   @override
-  String get dashboardUseEmptyFolder => 'Use this folder as it is';
+  String get dashboardUseEmptyFolder =>
+      'ამ საქაღალდის არსებული სახით გამოყენება';
 
   @override
   String get commonPlannedExceedsLimit => 'დაგეგმილი ხარჯები ლიმიტს აჭარბებს';
@@ -331,22 +332,22 @@ class AppLocalizationsKa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count copies of period files are in the vault',
-      one: '$count copy of a period file is in the vault',
+      other: 'საცავში პერიოდების ფაილების $count ასლია',
+      one: 'საცავში პერიოდის ფაილის $count ასლია',
     );
     return '$_temp0';
   }
 
   @override
-  String get periodCopiesViewDetails => 'View copies';
+  String get periodCopiesViewDetails => 'ასლების ნახვა';
 
   @override
   String get periodCopyListHintLocal =>
-      'Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.';
+      'თითოეულ ამ ფაილში პერიოდის მეორე ვერსიაა: ის ან სინქრონიზაციის პროგრამამ შექმნა, ან FlatPlan-მა, როცა პერიოდი ერთდროულად ორ ადგილას შეიცვალა. FlatPlan პერიოდს მისი ძირითადი ფაილიდან აჩვენებს და ასლებს არასოდეს შლის. შეადარეთ თითოეული ასლი პერიოდს, FlatPlan-ში შეიყვანეთ ის, რაც აკლია, შემდეგ კი წაშალეთ ასლი საცავის საქაღალდიდან.';
 
   @override
   String get periodCopyListHintRemote =>
-      'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.';
+      'თითოეულ ამ ფაილში პერიოდის მეორე ვერსიაა: ის FlatPlan-მა შექმნა, როცა პერიოდი ერთდროულად ორ ადგილას შეიცვალა. FlatPlan პერიოდს მისი ძირითადი ფაილიდან აჩვენებს და ასლებს არასოდეს შლის. შეადარეთ თითოეული ასლი პერიოდს, FlatPlan-ში შეიყვანეთ ის, რაც აკლია, შემდეგ კი წაშალეთ ასლი სერვერზე, საცავის საქაღალდიდან: ამ მოწყობილობიდან მას FlatPlan შემდეგი სინქრონიზაციისას ამოშლის.';
 
   @override
   String periodCopyOf({
@@ -355,39 +356,39 @@ class AppLocalizationsKa extends AppLocalizations {
     required String mainFile,
     required String mainChanged,
   }) {
-    return 'Copy of \"$period\", changed $copyChanged · FlatPlan shows $mainFile, changed $mainChanged';
+    return '„$period“ პერიოდის ასლი, შეცვლილია: $copyChanged · FlatPlan აჩვენებს $mainFile ფაილს, შეცვლილია: $mainChanged';
   }
 
   @override
   String get periodCopySameAsMain =>
-      'Holds the same data as the period: you can delete it.';
+      'შეიცავს იმავე მონაცემებს, რასაც პერიოდი: შეგიძლიათ წაშალოთ.';
 
   @override
   String periodSaveUnsaved({required String period, required String reason}) {
-    return 'Changes to \"$period\" are not saved yet: $reason. FlatPlan keeps them and saves them when it can.';
+    return '„$period“ პერიოდის ცვლილებები ჯერ არ არის შენახული: $reason. FlatPlan ამ ცვლილებებს ინარჩუნებს და შეინახავს, როცა შეძლებს.';
   }
 
   @override
   String periodSaveReasonFolderMissing({required String path}) {
-    return 'the vault folder \"$path\" cannot be found';
+    return 'საცავის საქაღალდე „$path“ ვერ მოიძებნა';
   }
 
   @override
   String periodSaveReasonVaultEmptied({required String path}) {
-    return 'the vault folder \"$path\" has no period files any more';
+    return 'საცავის საქაღალდეში „$path“ პერიოდების ფაილები აღარ არის';
   }
 
   @override
-  String get periodSaveReasonVaultUnavailable => 'the vault cannot be opened';
+  String get periodSaveReasonVaultUnavailable => 'საცავის გახსნა ვერ ხერხდება';
 
   @override
   String periodSaveKeptMine({required String period, required String file}) {
-    return '\"$period\" was also changed elsewhere. Your version is saved; the other one is kept in $file.';
+    return '„$period“ პერიოდი სხვაგანაც შეიცვალა. შენახულია თქვენი ვერსია; მეორე ვერსია ინახება ფაილში $file.';
   }
 
   @override
   String periodSaveKeptTheirs({required String period, required String file}) {
-    return '\"$period\" was changed elsewhere more recently, and that version is shown. Your change is kept in $file.';
+    return '„$period“ პერიოდი სხვაგან უფრო გვიან შეიცვალა და ნაჩვენებია ის ვერსია. თქვენი ცვლილება ინახება ფაილში $file.';
   }
 
   @override
@@ -396,17 +397,17 @@ class AppLocalizationsKa extends AppLocalizations {
     required String period,
     required String file,
   }) {
-    return '$mainFile could not be read or kept changing, so your change to \"$period\" was saved to $file instead.';
+    return '$mainFile ფაილის წაკითხვა ვერ მოხერხდა ან ის გამუდმებით იცვლებოდა, ამიტომ „$period“ პერიოდში შეტანილი თქვენი ცვლილება სხვა ფაილშია შენახული: $file.';
   }
 
   @override
   String periodSaveFailed({required String period, required String reason}) {
-    return 'Changes to \"$period\" could not be saved yet: $reason. FlatPlan keeps them and tries again.';
+    return '„$period“ პერიოდის ცვლილებების შენახვა ჯერ ვერ მოხერხდა: $reason. FlatPlan ამ ცვლილებებს ინარჩუნებს და შენახვას ხელახლა ეცდება.';
   }
 
   @override
   String get periodSaveNotResponding =>
-      'The vault folder is not responding. FlatPlan keeps your changes and saves them when it answers.';
+      'საცავის საქაღალდე არ პასუხობს. FlatPlan თქვენს ცვლილებებს ინარჩუნებს და შეინახავს, როცა საქაღალდე უპასუხებს.';
 
   @override
   String periodLoadYamlInvalid({
@@ -907,7 +908,7 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get categoryDialogRemovedElsewhere =>
-      'This category was removed elsewhere, so the change was not applied';
+      'ეს კატეგორია სხვაგან წაიშალა, ამიტომ ცვლილება არ განხორციელდა';
 
   @override
   String categoryDialogAdded({required String name}) {
@@ -924,7 +925,7 @@ class AppLocalizationsKa extends AppLocalizations {
     required String name,
     required String reason,
   }) {
-    return 'Period \"$name\" was not created: $reason';
+    return 'პერიოდი „$name“ არ შეიქმნა: $reason';
   }
 
   @override
@@ -1058,7 +1059,7 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get plannedExpenseRemovedElsewhere =>
-      'This planned expense was removed elsewhere, so the change was not applied';
+      'ეს დაგეგმილი ხარჯი სხვაგან წაიშალა, ამიტომ ცვლილება არ განხორციელდა';
 
   @override
   String plannedExpenseAdded({required String description}) {
@@ -1424,7 +1425,7 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String vaultFolderEmptied({required String path}) {
-    return 'The vault folder \"$path\" has no period files any more. If it is on a disk or a network share, connect it again.';
+    return 'საცავის საქაღალდეში „$path“ პერიოდების ფაილები აღარ არის. თუ საქაღალდე დისკზე ან საერთო ქსელურ რესურსზეა, ხელახლა დააკავშირეთ ეს დისკი ან რესურსი.';
   }
 
   @override
@@ -1861,12 +1862,12 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String syncProblemS3KeyUnknown({required String accessKeyId}) {
-    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+    return 'S3 სერვერისთვის უცნობია წვდომის გასაღები $accessKeyId. შეცვალეთ ის საცავის პარამეტრებში.';
   }
 
   @override
   String syncProblemS3SignatureMismatch({required String accessKeyId}) {
-    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
+    return 'S3 სერვერმა არ მიიღო წვდომის გასაღების ($accessKeyId) ხელმოწერა: საიდუმლო გასაღები არასწორია ან პროქსი ცვლის მოთხოვნებს. შეამოწმეთ გასაღები საცავის პარამეტრებში.';
   }
 
   @override
@@ -1876,13 +1877,13 @@ class AppLocalizationsKa extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს ფაილების სიის ნახვის უფლება მდებარეობაზე $location. მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
       'read':
-          'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს წაკითხვის უფლება მდებარეობაზე $location. მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
       'write':
-          'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს ჩაწერის უფლება მდებარეობაზე $location. მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
       'other':
-          'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს წაშლის უფლება მდებარეობაზე $location. მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
     });
     return '$_temp0';
   }
@@ -1895,20 +1896,20 @@ class AppLocalizationsKa extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს ფაილების სიის ნახვის უფლება მდებარეობაზე $location ($detail). მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
       'read':
-          'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს წაკითხვის უფლება მდებარეობაზე $location ($detail). მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
       'write':
-          'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს ჩაწერის უფლება მდებარეობაზე $location ($detail). მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
       'other':
-          'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'წვდომის გასაღებს არ აქვს წაშლის უფლება მდებარეობაზე $location ($detail). მიანიჭეთ მას ეს უფლება ან შეამოწმეთ გასაღები საცავის პარამეტრებში.',
     });
     return '$_temp0';
   }
 
   @override
   String syncProblemS3BucketMissing({required String bucket}) {
-    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+    return '$bucket ბაკეტი ვერ მოიძებნა. შესაძლოა, ის წაშლილია ან წვდომის გასაღები მას ვერ ხედავს.';
   }
 
   @override
@@ -1916,32 +1917,32 @@ class AppLocalizationsKa extends AppLocalizations {
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
+    return '$bucket ბაკეტი მდებარეობს რეგიონში $region. შექმენით ახალი საცავი ამ რეგიონითა და მისი ენდპოინტით.';
   }
 
   @override
   String syncProblemS3WrongRegionUnnamed({required String bucket}) {
-    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+    return 'სერვერი $bucket ბაკეტის მოთხოვნებს სხვა მისამართზე ამისამართებს. შეამოწმეთ ენდპოინტი და რეგიონი და შექმენით ახალი საცავი სწორი მონაცემებით.';
   }
 
   @override
   String syncProblemS3ClockSkewed({required String host}) {
-    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+    return '$host სერვერმა უარყო მოთხოვნა, რადგან ამ მოწყობილობის საათი არასწორია. გაასწორეთ თარიღი და დრო, შემდეგ კი ხელახლა შეასრულეთ სინქრონიზაცია.';
   }
 
   @override
   String syncProblemS3PartialListing({required String location}) {
-    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+    return 'სერვერმა $location საქაღალდის შიგთავსი მხოლოდ ნაწილობრივ დააბრუნა, ამიტომ FlatPlan მის სინქრონიზაციას არ შეასრულებს. შეამოწმეთ სერვერი ან გამოიყენეთ საქაღალდე, რომელშიც ნაკლები ფაილია.';
   }
 
   @override
   String syncProblemS3FolderMarkerMissing({required String location}) {
-    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
+    return '$location საქაღალდეში მარკერის ფაილი .flatplan-vault აღარ არის: საქაღალდე დაცალეს ან სხვა საქაღალდით შეცვალეს, მისი ფაილები სასიცოცხლო ციკლის წესმა წაშალა ან გასაღები ახლა სხვა ბაკეტს ხედავს. FlatPlan მის სინქრონიზაციას არ შეასრულებს, ამიტომ ამ მოწყობილობიდან არაფერი წაიშლება. გამორთეთ სასიცოცხლო ციკლის ყველა წესი, რომელიც ამ საქაღალდის ფაილებს შლის, შემდეგ კი შექმენით ახალი საცავი ამ საქაღალდისთვის.';
   }
 
   @override
   String syncProblemS3FolderMarkerReplaced({required String location}) {
-    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+    return '$location საქაღალდე ახლა სხვა საცავს ეკუთვნის: მისი მარკერის ფაილი .flatplan-vault შეიცვალა. FlatPlan მის სინქრონიზაციას არ შეასრულებს. შექმენით ახალი საცავი ამ საქაღალდისთვის.';
   }
 
   @override
@@ -1949,12 +1950,12 @@ class AppLocalizationsKa extends AppLocalizations {
     required String location,
     required int megabytes,
   }) {
-    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+    return '$location ფაილის ზომაა $megabytes მბ — ის უფრო დიდია, ვიდრე ნებისმიერი ფაილი, რომელსაც FlatPlan წერს. გადაიტანეთ ის საცავის საქაღალდიდან სხვა ადგილას.';
   }
 
   @override
   String syncProblemS3ObjectNotText({required String location}) {
-    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
+    return '$location ტექსტური ფაილი არ არის, ამიტომ ის ბიუჯეტის ფაილი ვერ იქნება. გადაიტანეთ ის საცავის საქაღალდიდან სხვა ადგილას.';
   }
 
   @override
@@ -1964,35 +1965,35 @@ class AppLocalizationsKa extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(fault, {
       'notAListing':
-          'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+          'სერვერმა საქაღალდის ფაილების სიის ნაცვლად დააბრუნა $value. შეამოწმეთ ენდპოინტი და დამისამართება.',
       'otherBucket':
-          'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+          'სერვერმა ამ საცავის ბაკეტის ნაცვლად სხვა ბაკეტის ფაილების სია დააბრუნა: $value. შეამოწმეთ ენდპოინტი და დამისამართება.',
       'otherPrefix':
-          'The server listed another folder ($value) than the one asked for.',
+          'სერვერმა მოთხოვნილი საქაღალდის ნაცვლად სხვა საქაღალდის ფაილების სია დააბრუნა ($value).',
       'noTruncationFlag':
-          'The server\'s listing does not say whether more of it follows.',
+          'სერვერის დაბრუნებულ სიაში არ არის მითითებული, აქვს თუ არა მას გაგრძელება.',
       'entryIncomplete':
-          'The server\'s listing has a file without a name, version or size.',
+          'სერვერის დაბრუნებულ სიაში არის ფაილი, რომლის სახელი, ვერსია ან ზომა მითითებული არ არის.',
       'subfolderIncomplete':
-          'The server\'s listing has a subfolder without a name.',
+          'სერვერის დაბრუნებულ სიაში არის ქვესაქაღალდე, რომლის სახელი მითითებული არ არის.',
       'keyOutsideFolder':
-          'The server\'s listing holds $value, which is outside the folder.',
+          'სერვერის დაბრუნებულ სიაში არის ელემენტი, რომელიც ამ საქაღალდის გარეთაა: $value.',
       'probeObjectExists':
-          'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
-      'other': 'The server\'s answer cannot be read.',
+          'სერვერი იუწყება, რომ ახალი, შემთხვევითი სახელის მქონე სატესტო ფაილი უკვე არსებობს, ამიტომ გარანტია არ არის, რომ ის არსებულ ფაილზე გადაწერას არ დაუშვებს.',
+      'other': 'სერვერის პასუხის წაკითხვა შეუძლებელია.',
     });
-    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+    return '$_temp0 FlatPlan არ ასრულებს სინქრონიზაციას, თუ სერვერის პასუხს ვერ ენდობა.';
   }
 
   @override
   String connectS3FieldMissing({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
-      'endpoint': 'Enter the endpoint first.',
-      'region': 'Enter the region first.',
-      'bucket': 'Enter the bucket name first.',
-      'accessKeyId': 'Enter the access key ID first.',
-      'secretAccessKey': 'Enter the secret access key first.',
-      'other': 'Fill in every field first.',
+      'endpoint': 'ჯერ შეიყვანეთ ენდპოინტი.',
+      'region': 'ჯერ შეიყვანეთ რეგიონი.',
+      'bucket': 'ჯერ შეიყვანეთ ბაკეტის სახელი.',
+      'accessKeyId': 'ჯერ შეიყვანეთ წვდომის გასაღების ID.',
+      'secretAccessKey': 'ჯერ შეიყვანეთ წვდომის საიდუმლო გასაღები.',
+      'other': 'ჯერ ყველა ველი შეავსეთ.',
     });
     return '$_temp0';
   }
@@ -2001,14 +2002,16 @@ class AppLocalizationsKa extends AppLocalizations {
   String connectS3FieldInvalid({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
       'endpoint':
-          'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+          'შეიყვანეთ ენდპოინტი https://host ან https://host:port ფორმატით და ბოლოში არაფერი დაამატოთ.',
       'region':
-          'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+          'რეგიონი შეიძლება შეიცავდეს მხოლოდ ასოებს, ციფრებს, წერტილებს, დეფისებსა და ქვედა ტირეებს, მაგალითად: eu-west-3.',
       'bucket':
-          'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
-      'folder': 'A folder name cannot be . or .. anywhere in its path.',
-      'accessKeyId': 'An access key ID has no spaces or slashes.',
-      'other': 'Check this field.',
+          'ბაკეტის სახელი შეიძლება შეიცავდეს მხოლოდ ასოებს, ციფრებს, წერტილებს, დეფისებსა და ქვედა ტირეებს და არ შეიძლება იყოს მხოლოდ „.“ ან „..“.',
+      'folder':
+          'საქაღალდის მისამართში არც ერთი სახელი არ შეიძლება იყოს „.“ ან „..“.',
+      'accessKeyId':
+          'წვდომის გასაღების ID არ შეიცავს ჰარებსა და დახრილ ხაზებს.',
+      'other': 'შეამოწმეთ ეს ველი.',
     });
     return '$_temp0';
   }
@@ -2017,11 +2020,11 @@ class AppLocalizationsKa extends AppLocalizations {
   String connectS3VirtualHostUnsuitable({required String reason}) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'ipOrLocalhost':
-          'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+          'ვარიანტი „ბაკეტი ჰოსტის სახელში“ ბაკეტის სახელს სერვერის ჰოსტის სახელის წინ წერს, რაც IP მისამართის ან localhost-ის შემთხვევაში შეუძლებელია. აირჩიეთ „ბაკეტი ენდპოინტის შემდეგ“.',
       'capitals':
-          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
+          'ვარიანტი „ბაკეტი ჰოსტის სახელში“ ბაკეტის სახელს ჰოსტის სახელში წერს, ჰოსტის სახელი კი დიდ ასოებსა და ქვედა ტირეებს ვერ შეიცავს. აირჩიეთ „ბაკეტი ენდპოინტის შემდეგ“.',
       'other':
-          'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+          'როცა ბაკეტის სახელში წერტილებია, „ბაკეტი ჰოსტის სახელში“ ვარიანტით მიღებული მისამართი სერვერის https სერტიფიკატს არ შეესაბამება. აირჩიეთ „ბაკეტი ენდპოინტის შემდეგ“.',
     });
     return '$_temp0';
   }
@@ -2033,111 +2036,112 @@ class AppLocalizationsKa extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'unknownKey':
-          'The server does not know the access key ID $accessKeyId. Check it and try again.',
+          'სერვერისთვის უცნობია წვდომის გასაღების ID $accessKeyId. შეამოწმეთ და სცადეთ ხელახლა.',
       'other':
-          'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+          'სერვერმა არ მიიღო ხელმოწერა: წვდომის საიდუმლო გასაღები არ შეესაბამება ID-ს $accessKeyId ან პროქსი ცვლის მოთხოვნებს. შეამოწმეთ და სცადეთ ხელახლა.',
     });
     return '$_temp0';
   }
 
   @override
   String connectS3TlsTryHttp({required String host, required String detail}) {
-    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+    return '$host სერვერთან დაცული კავშირი ვერ დამყარდა ($detail). თუ სერვერი https-ს არ იყენებს, ენდპოინტს წინ მიუწერეთ http://.';
   }
 
   @override
   String get connectS3KeyReadOnly =>
-      'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+      'ამ გასაღებს საქაღალდის წაკითხვა შეუძლია, მასში ჩაწერა — არა. მიანიჭეთ მას საქაღალდეში ობიექტების ჩაწერისა და წაშლის უფლება ან გამოიყენეთ სხვა გასაღები.';
 
   @override
   String connectS3KeyReadOnlyDetail({required String detail}) {
-    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+    return 'ამ გასაღებს საქაღალდის წაკითხვა შეუძლია, მასში ჩაწერა — არა ($detail). მიანიჭეთ მას საქაღალდეში ობიექტების ჩაწერისა და წაშლის უფლება ან გამოიყენეთ სხვა გასაღები.';
   }
 
   @override
   String get connectS3KeyCannotDelete =>
-      'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+      'ამ გასაღებს საქაღალდეში ჩაწერა შეუძლია, იქიდან წაშლა — არა, FlatPlan-ს კი ორივე სჭირდება. შემოწმების შემდეგ საქაღალდეში დარჩა ფაილი, რომლის სახელის დასაწყისია .flatplan-probe; FlatPlan მას არ ითვალისწინებს და შეგიძლიათ წაშალოთ.';
 
   @override
   String connectS3KeyCannotDeleteDetail({required String detail}) {
-    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+    return 'ამ გასაღებს საქაღალდეში ჩაწერა შეუძლია, იქიდან წაშლა — არა ($detail), FlatPlan-ს კი ორივე სჭირდება. შემოწმების შემდეგ საქაღალდეში დარჩა ფაილი, რომლის სახელის დასაწყისია .flatplan-probe; FlatPlan მას არ ითვალისწინებს და შეგიძლიათ წაშალოთ.';
   }
 
   @override
   String connectS3MarkerUnreadable({required String detail}) {
-    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+    return 'ამ საქაღალდეში არის .flatplan-vault ფაილი, რომელიც FlatPlan-ს არ ჩაუწერია (მისი დასაწყისია „$detail“). გამოიყენეთ სხვა საქაღალდე.';
   }
 
   @override
   String get connectS3OtherVault =>
-      'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+      'ამ გასაღებით საცავის საქაღალდის ნაცვლად სხვა საქაღალდე იხსნება: .flatplan-vault ფაილი იქ არ არის ან სხვა საცავს ეკუთვნის. გამოიყენეთ ამ საცავის ბაკეტის გასაღები.';
 
   @override
   String connectS3WrongRegion({
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+    return '$bucket ბაკეტი მდებარეობს რეგიონში $region. შეიყვანეთ ეს რეგიონი და, თუ პროვაიდერს თითოეული რეგიონისთვის ცალკე ენდპოინტი აქვს, ამ რეგიონის ენდპოინტიც.';
   }
 
   @override
   String connectS3WrongRegionUnnamed({required String bucket}) {
-    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+    return 'სერვერი $bucket ბაკეტის მოთხოვნებს სხვა მისამართზე ამისამართებს. შეამოწმეთ ენდპოინტი და რეგიონი.';
   }
 
   @override
-  String get vaultKindS3 => 'S3-compatible storage';
+  String get vaultKindS3 => 'S3-თან თავსებადი საცავი';
 
   @override
-  String get s3FormEndpoint => 'Endpoint';
+  String get s3FormEndpoint => 'ენდპოინტი';
 
   @override
-  String get s3FormRegion => 'Region';
+  String get s3FormRegion => 'რეგიონი';
 
   @override
-  String get s3FormAddressing => 'Addressing';
+  String get s3FormAddressing => 'დამისამართება';
 
   @override
-  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+  String get s3FormAddressingPath =>
+      'ბაკეტი ენდპოინტის შემდეგ (ენდპოინტი/ბაკეტი)';
 
   @override
   String get s3FormAddressingVirtualHost =>
-      'Virtual-hosted style (bucket.endpoint)';
+      'ბაკეტი ჰოსტის სახელში (ბაკეტი.ენდპოინტი)';
 
   @override
-  String get s3FormBucket => 'Bucket';
+  String get s3FormBucket => 'ბაკეტი';
 
   @override
-  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+  String get s3FormFolderHelper => 'ცარიელი ველი ნიშნავს მთელ ბაკეტს.';
 
   @override
-  String get s3FormAccessKeyId => 'Access key ID';
+  String get s3FormAccessKeyId => 'წვდომის გასაღების ID';
 
   @override
-  String get s3FormSecretAccessKey => 'Secret access key';
+  String get s3FormSecretAccessKey => 'წვდომის საიდუმლო გასაღები';
 
   @override
-  String get s3FormHelpTitle => 'Where to find these';
+  String get s3FormHelpTitle => 'სად მოვძებნოთ ეს მონაცემები';
 
   @override
   String get s3FormHelpAws =>
-      'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+      'Amazon S3: ბაკეტის რეგიონის ენდპოინტი, მაგალითად: https://s3.eu-central-1.amazonaws.com. გამოიყენეთ IAM მომხმარებლის წვდომის გასაღები, რომლის პოლიტიკა ბაკეტზე საქაღალდის პრეფიქსისთვის უშვებს s3:ListBucket მოქმედებას, საქაღალდის ობიექტებზე კი — s3:GetObject, s3:PutObject და s3:DeleteObject მოქმედებებს. სხვა არაფერია საჭირო.';
 
   @override
   String get s3FormHelpR2 =>
-      'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+      'Cloudflare R2: ენდპოინტია https://<ანგარიშის ID>.r2.cloudflarestorage.com, რეგიონი კი — auto. შექმენით R2 API ტოკენი Object Read & Write უფლებით, მხოლოდ ამ ბაკეტისთვის.';
 
   @override
   String get s3FormHelpB2 =>
-      'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+      'Backblaze B2: ენდპოინტია https://s3.<რეგიონი>.backblazeb2.com, როგორც ბაკეტის გვერდზეა ნაჩვენები. შექმენით აპლიკაციის გასაღები მხოლოდ ამ ბაკეტისთვის. B2 ინახავს ფაილის ყველა გადაწერილ ვერსიას, სანამ მათ სასიცოცხლო ციკლის წესი არ წაშლის.';
 
   @override
   String get s3FormHelpSelfHosted =>
-      'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+      'Garage, SeaweedFS, MinIO და სხვა სერვერები, რომლებსაც თავად მართავთ: ჩვეულებრივ, „ბაკეტი ენდპოინტის შემდეგ“ და ის რეგიონი, რომელიც სერვერის პარამეტრებშია მითითებული.';
 
   @override
   String get s3FormHelpLifecycle =>
-      'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
+      'არასოდეს დაუშვათ, რომ სასიცოცხლო ციკლის წესმა საქაღალდის ფაილები წაშალოს: ბიუჯეტის ფაილები ყველა მოწყობილობაზე წაიშლება, FlatPlan კი ამას მხოლოდ მაშინ შეამჩნევს, როცა მარკერის ფაილი .flatplan-vault უკვე აღარ იქნება.';
 
   @override
   String s3FormOtherFiles({required int count}) {
@@ -2145,25 +2149,26 @@ class AppLocalizationsKa extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The folder also holds $count other files, which will be synced too.',
-      one: 'The folder also holds $count other file, which will be synced too.',
+          'საქაღალდეში არის კიდევ $count სხვა ფაილი, მათი სინქრონიზაციაც მოხდება.',
+      one:
+          'საქაღალდეში არის კიდევ $count სხვა ფაილი, მისი სინქრონიზაციაც მოხდება.',
     );
     return '$_temp0';
   }
 
   @override
   String get s3ConditionsUnchecked =>
-      'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+      'ეს სერვერი არ ამოწმებს, ხომ არ შევიდა ცვლილებები ერთსა და იმავე მომენტში. ერიდეთ ერთი და იმავე პერიოდის ორ მოწყობილობაზე ერთდროულად რედაქტირებას.';
 
   @override
-  String get s3FormKeyStored => 'Key stored';
+  String get s3FormKeyStored => 'გასაღები შენახულია';
 
   @override
-  String get s3FormReplaceKey => 'Replace key';
+  String get s3FormReplaceKey => 'გასაღების შეცვლა';
 
   @override
   String get s3FormChangeLocationHint =>
-      'To use a different bucket or folder, create a new vault.';
+      'სხვა ბაკეტის ან საქაღალდის გამოსაყენებლად შექმენით ახალი საცავი.';
 
   @override
   String s3FormLocationDetail({
@@ -2171,15 +2176,15 @@ class AppLocalizationsKa extends AppLocalizations {
     required String addressing,
   }) {
     String _temp0 = intl.Intl.selectLogic(addressing, {
-      'path': 'path style',
-      'other': 'virtual-hosted style',
+      'path': 'ბაკეტი ენდპოინტის შემდეგ',
+      'other': 'ბაკეტი ჰოსტის სახელში',
     });
-    return 'Region $region · $_temp0';
+    return 'რეგიონი: $region · $_temp0';
   }
 
   @override
   String s3FormStoredKeyUnreadable({required String detail}) {
-    return 'Could not read the stored key: $detail';
+    return 'შენახული გასაღების წაკითხვა ვერ მოხერხდა: $detail';
   }
 
   @override
@@ -2193,21 +2198,21 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get syncProblemWebDavAuthRejected =>
-      'The server rejected the user name or app password. Replace them in the vault settings.';
+      'სერვერმა უარყო მომხმარებლის სახელი ან აპის პაროლი. შეცვალეთ ისინი საცავის პარამეტრებში.';
 
   @override
   String syncProblemWebDavFolderMissing({required String folder}) {
-    return 'The folder $folder is not on the server. If it is on a disk that is not mounted, mount the disk.';
+    return 'საქაღალდე $folder სერვერზე არ არის. თუ ის დისკზეა, რომელიც მიერთებული არ არის, მიაერთეთ დისკი.';
   }
 
   @override
   String syncProblemWebDavMarkerMissing({required String marker}) {
-    return 'The folder no longer holds this vault\'s marker file $marker. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.';
+    return 'საქაღალდეში ამ საცავის მარკერის ფაილი $marker აღარ არის. თუ საქაღალდე დისკზეა, რომელიც მიერთებული არ არის, მიაერთეთ დისკი. სხვა შემთხვევაში გახსენით საცავის პარამეტრები და შეამოწმეთ საქაღალდე; ნუ ამოშლით საცავს: მასშია ცვლილებები, რომლებიც ჯერ არ არის სინქრონიზებული.';
   }
 
   @override
   String syncProblemWebDavVersionMissing({required String name}) {
-    return 'The server gave no version (ETag) for $name, so FlatPlan cannot sync it safely.';
+    return 'სერვერმა $name ფაილის ვერსია (ETag) არ მიუთითა, ამიტომ FlatPlan-ს მისი უსაფრთხო სინქრონიზაცია არ შეუძლია.';
   }
 
   @override
@@ -2216,126 +2221,129 @@ class AppLocalizationsKa extends AppLocalizations {
     required String name,
   }) {
     String _temp0 = intl.Intl.selectLogic(reason, {
-      'notText': '$name is not a text file. Move it out of the vault folder.',
-      'tooLarge': '$name is larger than 4 MB. Move it out of the vault folder.',
+      'notText':
+          '$name ტექსტური ფაილი არ არის. გადაიტანეთ ის საცავის საქაღალდიდან სხვა ადგილას.',
+      'tooLarge':
+          '$name ფაილი 4 მბ-ზე დიდია. გადაიტანეთ ის საცავის საქაღალდიდან სხვა ადგილას.',
       'other':
-          'FlatPlan cannot store a file named $name. Rename it on the server.',
+          'FlatPlan-ს არ შეუძლია შეინახოს ფაილი სახელით $name. შეუცვალეთ მას სახელი სერვერზე.',
     });
     return '$_temp0';
   }
 
   @override
   String syncProblemWebDavWriteRefused({required int status}) {
-    return 'The server refused to change files in this folder (HTTP $status). Check that the account may write there.';
+    return 'სერვერმა ამ საქაღალდეში ფაილების შეცვლა არ დაუშვა (HTTP $status). შეამოწმეთ, აქვს თუ არა ანგარიშს იქ ჩაწერის უფლება.';
   }
 
   @override
   String get syncProblemWebDavStorageFull =>
-      'The server has no space left for this folder.';
+      'სერვერზე ამ საქაღალდისთვის ადგილი აღარ არის.';
 
   @override
-  String get connectWebDavAddressMissing => 'Enter the folder address first.';
+  String get connectWebDavAddressMissing =>
+      'ჯერ შეიყვანეთ საქაღალდის მისამართი.';
 
   @override
-  String get connectWebDavUserMissing => 'Enter the user name.';
+  String get connectWebDavUserMissing => 'შეიყვანეთ მომხმარებლის სახელი.';
 
   @override
-  String get connectWebDavPasswordMissing => 'Enter the app password.';
+  String get connectWebDavPasswordMissing => 'შეიყვანეთ აპის პაროლი.';
 
   @override
   String get connectWebDavAddressInvalid =>
-      'This is not a folder address. Start it with https:// and the server\'s name.';
+      'ეს საქაღალდის მისამართი არ არის. მისამართის დასაწყისში მიუთითეთ https:// და სერვერის სახელი.';
 
   @override
   String get connectWebDavCredentialsRejected =>
-      'The server rejected this user name or app password. Check them and try again.';
+      'სერვერმა უარყო ეს მომხმარებლის სახელი ან აპის პაროლი. შეამოწმეთ და სცადეთ ხელახლა.';
 
   @override
   String connectWebDavNotWebDav({required String address}) {
-    return 'No WebDAV folder answers at $address. Check the address.';
+    return '$address მისამართზე WebDAV საქაღალდე არ პასუხობს. შეამოწმეთ მისამართი.';
   }
 
   @override
   String connectWebDavRedirects({required String location}) {
-    return 'This address redirects to $location.';
+    return 'ამ მისამართიდან ხდება გადამისამართება $location მისამართზე.';
   }
 
   @override
-  String get connectWebDavUseAddress => 'Use this address';
+  String get connectWebDavUseAddress => 'ამ მისამართის გამოყენება';
 
   @override
   String get connectWebDavReadOnly =>
-      'This account can read the folder but not change files in it.';
+      'ამ ანგარიშს საქაღალდის წაკითხვა შეუძლია, მასში ფაილების შეცვლა — არა.';
 
   @override
   String connectWebDavUnsafe({required String reason}) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'ignoresIfNoneMatch':
-          'The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.',
+          'სერვერი უკვე არსებულ ფაილს ახალი ფაილით ცვლის. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
       'ignoresIfMatch':
-          'The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.',
+          'ფაილის შეცვლისას სერვერი ფაილების ვერსიებს არ ითვალისწინებს. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
       'hidesDotFiles':
-          'The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.',
+          'სერვერი სიაში არ აჩვენებს ფაილებს, რომელთა სახელი წერტილით იწყება. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
       'noVersions':
-          'The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.',
+          'სერვერი ფაილების ვერსიებს (ETags) არ უთითებს. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
       'weakVersions':
-          'The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.',
+          'სერვერი ფაილების მხოლოდ არასაიმედო ვერსიებს უთითებს; ხშირად ამის მიზეზი სერვერის ჩამორჩენილი საათია. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
       'tagsDiffer':
-          'The server gives different versions for the same file. FlatPlan cannot sync with this server safely.',
+          'სერვერი ერთსა და იმავე ფაილს სხვადასხვა ვერსიას უთითებს. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
       'other':
-          'The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.',
+          'სერვერი ფაილის შეცვლას არ უშვებს მაშინაც, როცა მისი მიმდინარე ვერსიაა მითითებული. FlatPlan-ს ამ სერვერთან უსაფრთხო სინქრონიზაცია არ შეუძლია.',
     });
     return '$_temp0';
   }
 
   @override
   String connectWebDavParentMissing({required String parent}) {
-    return 'The folder $parent does not exist either. Check the address.';
+    return 'არც საქაღალდე $parent არსებობს. შეამოწმეთ მისამართი.';
   }
 
   @override
   String get connectWebDavMarkerMissing =>
-      'This folder does not hold this vault\'s marker file. Use the account the vault was created with.';
+      'ამ საქაღალდეში ამ საცავის მარკერის ფაილი არ არის. გამოიყენეთ ანგარიში, რომლითაც საცავი შეიქმნა.';
 
   @override
-  String get webDavFormAddress => 'Folder address';
+  String get webDavFormAddress => 'საქაღალდის მისამართი';
 
   @override
-  String get webDavFormAddressHelpTitle => 'Where to find the address';
+  String get webDavFormAddressHelpTitle => 'სად მოვძებნოთ მისამართი';
 
   @override
   String get webDavFormAddressHelp =>
-      'In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder\'s name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder\'s full WebDAV address.';
+      'Nextcloud-ში გახსენით „Files“ და ქვედა მარცხენა კუთხეში აირჩიეთ „Files settings“. დააკოპირეთ „WebDAV URL“ და ბოლოში დაამატეთ საქაღალდის სახელი, მაგალითად: …/remote.php/dav/files/alice/Budget. სხვა სერვერებზე გამოიყენეთ საქაღალდის სრული WebDAV მისამართი.';
 
   @override
-  String get webDavFormUserName => 'User name';
+  String get webDavFormUserName => 'მომხმარებლის სახელი';
 
   @override
-  String get webDavFormPassword => 'App password';
+  String get webDavFormPassword => 'აპის პაროლი';
 
   @override
-  String get webDavFormPasswordHelpTitle => 'How to create an app password';
+  String get webDavFormPasswordHelpTitle => 'როგორ შევქმნათ აპის პაროლი';
 
   @override
   String get webDavFormPasswordHelp =>
-      'In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.';
+      'Nextcloud-ში გახსენით „Personal settings“, შემდეგ — „Security“. „Devices & sessions“ განყოფილებაში შეიყვანეთ აპის სახელი და აირჩიეთ „Create new app password“; გამოიყენეთ იქ ნაჩვენები მომხმარებლის სახელი და პაროლი. სხვა სერვერებზე გამოიყენეთ თქვენი პაროლი ან აპის პაროლი, თუ სერვერი ამის საშუალებას იძლევა.';
 
   @override
-  String get webDavFormStepSignIn => 'Sign in';
+  String get webDavFormStepSignIn => 'ავტორიზაცია';
 
   @override
-  String get webDavFormStepVault => 'Vault';
+  String get webDavFormStepVault => 'საცავი';
 
   @override
-  String get webDavFormSignedIn => 'signed in';
+  String get webDavFormSignedIn => 'ავტორიზაცია გავლილია';
 
   @override
   String webDavFolderPeriodFiles({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count period files found',
-      one: '$count period file found',
+      other: 'ნაპოვნია პერიოდების $count ფაილი',
+      one: 'ნაპოვნია პერიოდების $count ფაილი',
     );
     return '$_temp0';
   }
@@ -2345,20 +2353,20 @@ class AppLocalizationsKa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other .yaml or .md files, which will be synced too',
-      one: '$count other .yaml or .md file, which will be synced too',
+      other: '$count სხვა .yaml ან .md ფაილი, მათი სინქრონიზაციაც მოხდება',
+      one: '$count სხვა .yaml ან .md ფაილი, მისი სინქრონიზაციაც მოხდება',
     );
     return '$_temp0';
   }
 
   @override
-  String get webDavFolderEmpty => 'This folder is empty.';
+  String get webDavFolderEmpty => 'ეს საქაღალდე ცარიელია.';
 
   @override
-  String get webDavFolderMissing => 'This folder does not exist yet.';
+  String get webDavFolderMissing => 'ეს საქაღალდე ჯერ არ არსებობს.';
 
   @override
-  String get webDavFormCreateFolder => 'Create folder';
+  String get webDavFormCreateFolder => 'საქაღალდის შექმნა';
 
   @override
   String webDavFormProbeLeftover({required int count, required String names}) {
@@ -2366,51 +2374,51 @@ class AppLocalizationsKa extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'FlatPlan could not remove its test files $names. You can delete them.',
-      one: 'FlatPlan could not remove its test file $names. You can delete it.',
+          'FlatPlan-მა ვერ წაშალა თავისი სატესტო ფაილები: $names. შეგიძლიათ თავად წაშალოთ ისინი.',
+      one:
+          'FlatPlan-მა ვერ წაშალა თავისი სატესტო ფაილი $names. შეგიძლიათ თავად წაშალოთ ის.',
     );
     return '$_temp0';
   }
 
   @override
-  String get webDavFormPasswordStored => 'The app password is stored.';
+  String get webDavFormPasswordStored => 'აპის პაროლი შენახულია.';
 
   @override
-  String get webDavFormReplacePassword => 'Replace password';
+  String get webDavFormReplacePassword => 'პაროლის შეცვლა';
 
   @override
   String webDavFormPasswordUnreadable({required String detail}) {
-    return 'The stored password could not be read: $detail';
+    return 'შენახული პაროლის წაკითხვა ვერ მოხერხდა: $detail';
   }
 
   @override
   String get webDavFormChangeLocationHint =>
-      'To use a different folder, create a new vault.';
+      'სხვა საქაღალდის გამოსაყენებლად შექმენით ახალი საცავი.';
 
   @override
   String syncProblemWebDavVersionsWeak({required String name}) {
-    return 'The server keeps giving a weak version for $name, often because its clock is behind. FlatPlan will try again later.';
+    return 'სერვერი $name ფაილისთვის კვლავ არასაიმედო ვერსიას უთითებს; ხშირად ამის მიზეზი სერვერის ჩამორჩენილი საათია. FlatPlan მოგვიანებით ხელახლა ეცდება.';
   }
 
   @override
-  String get webDavFormCheckFolder => 'Check folder';
+  String get webDavFormCheckFolder => 'საქაღალდის შემოწმება';
 
   @override
-  String get webDavFormMarkerFound =>
-      'The folder holds this vault\'s marker file.';
+  String get webDavFormMarkerFound => 'ამ საცავის მარკერის ფაილი საქაღალდეშია.';
 
   @override
   String get webDavFormMarkerMissing =>
-      'The folder does not hold this vault\'s marker file.';
+      'ამ საცავის მარკერის ფაილი საქაღალდეში არ არის.';
 
   @override
-  String get webDavFormUseFolder => 'Use this folder for this vault';
+  String get webDavFormUseFolder => 'ამ საქაღალდის გამოყენება ამ საცავისთვის';
 
   @override
   String get webDavFormUseFolderHint =>
-      'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.';
+      'FlatPlan ამ საცავის ყველა ფაილს ამ საქაღალდეს შეადარებს: ფაილები, რომლებიც მხოლოდ ერთ მხარესაა, მეორე მხარეს დაკოპირდება, ხოლო სადაც ისინი განსხვავდება, ორივე ვერსია შენარჩუნდება.';
 
   @override
   String get webDavFormFolderTaken =>
-      'Saving makes this folder the vault\'s folder again.';
+      'შენახვის შემდეგ ეს საქაღალდე ისევ საცავის საქაღალდე გახდება.';
 }

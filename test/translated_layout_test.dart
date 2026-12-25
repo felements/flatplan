@@ -12,6 +12,7 @@ import 'package:flatplan/src/providers/period_reload.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/providers/s3_connect_controller.dart';
 import 'package:flatplan/src/providers/vaults_provider.dart';
+import 'package:flatplan/src/providers/webdav_connect_controller.dart';
 import 'package:flatplan/src/routing/app_router.dart';
 import 'package:flatplan/src/storage/period_lineage.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
@@ -20,6 +21,7 @@ import 'package:flatplan/src/storage/vault_secrets.dart';
 import 'package:flatplan/src/storage/vault_workspace.dart';
 import 'package:flatplan/src/sync/s3/s3_api.dart';
 import 'package:flatplan/src/sync/s3/s3_settings.dart';
+import 'package:flatplan/src/sync/webdav/webdav_api.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_vaults.dart';
 import 'sync/s3/fake_s3.dart';
+import 'sync/webdav/fake_webdav.dart';
 
 /// Every screen and the main dialogs, drawn in every shipped language with the
 /// app's real fonts at the window sizes the spec names (1280×720, the Linux
@@ -305,6 +308,7 @@ final _Stop _connectS3 = (
     await _settle(t);
     final connect = find.text(l.remoteFormConnect);
     await t.ensureVisible(connect);
+    await _settle(t);
     await t.tap(connect);
     await _settle(t);
     expect(
@@ -313,6 +317,72 @@ final _Stop _connectS3 = (
       reason: 'the S3 form did not connect',
     );
     await t.ensureVisible(find.text(l.vaultFormCreateVault));
+    await _settle(t);
+  },
+);
+
+/// A WebDAV vault whose folder on [_webDavServer] lacks its marker file, so
+/// its settings can say so and offer to use the folder again.
+final _webDav = _vault(
+  'dav',
+  'WebDAV',
+  VaultLocation.remote(
+    kind: 'webdav',
+    settings: {
+      'url': FakeWebDav().url,
+      'username': 'alice',
+      'marker': '.flatplan-vault-aaaaaaaaaaaaaaaa',
+    },
+    secretNames: const ['password'],
+  ),
+);
+
+/// The WebDAV server the WebDAV form connects to: its folder holds period
+/// files and another file, so every line about the folder shows.
+FakeWebDav _webDavServer() => FakeWebDav()
+  ..write('2026-08-august.yaml', 'a')
+  ..write('2026-09-september.yaml', 'b')
+  ..write('current_stats.md', 's');
+
+/// Fills the WebDAV form and connects it.
+final _Stop _connectWebDav = (
+  'WebDAV form, connected',
+  (t, l, r) async {
+    for (final (key, text) in [
+      ('webdav-url', FakeWebDav().url),
+      ('webdav-user', 'alice'),
+      ('webdav-password', 'app-password'),
+    ]) {
+      await t.enterText(find.byKey(Key(key)), text);
+    }
+    await _settle(t);
+    final connect = find.text(l.remoteFormConnect);
+    await t.ensureVisible(connect);
+    await _settle(t);
+    await t.tap(connect);
+    await _settle(t);
+    expect(
+      find.text(l.webDavFolderPeriodFiles(count: 2)),
+      findsOneWidget,
+      reason: 'the WebDAV form did not connect',
+    );
+    await t.ensureVisible(find.text(l.vaultFormCreateVault));
+    await _settle(t);
+  },
+);
+
+/// Checks the folder of a WebDAV vault whose marker file is gone.
+final _Stop _webDavMarkerMissing = (
+  'WebDAV edit form, marker file missing',
+  (t, l, r) async {
+    final check = find.text(l.webDavFormCheckFolder);
+    await t.ensureVisible(check);
+    await _settle(t);
+    await t.tap(check);
+    await _settle(t);
+    final use = find.text(l.webDavFormUseFolder);
+    expect(use, findsOneWidget, reason: 'the folder was not checked');
+    await t.ensureVisible(use);
     await _settle(t);
   },
 );
@@ -461,9 +531,16 @@ final _stops = <_Stop>[
   _open(
     'S3 form help',
     (l) => find.text(l.s3FormHelpTitle),
-    find.byType(ExpansionTile),
+    // A name the help keeps in every language: there only once it is open.
+    find.textContaining('s3:ListBucket'),
   ),
   _connectS3,
+  _open(
+    'S3 addressing menu',
+    (l) => find.byType(DropdownButtonFormField<S3Addressing>),
+    find.byType(DropdownMenuItem<S3Addressing>),
+  ),
+  _close,
   _route('/settings/vaults/s3/edit'),
   _open(
     'S3 edit form, replacing the key',
@@ -476,6 +553,24 @@ final _stops = <_Stop>[
     'WebDAV / Nextcloud form',
     (l) => find.text('WebDAV / Nextcloud'),
     find.byType(TextField),
+  ),
+  _open(
+    'WebDAV form, address help',
+    (l) => find.text(l.webDavFormAddressHelpTitle),
+    find.textContaining('WebDAV URL'),
+  ),
+  _open(
+    'WebDAV form, app password help',
+    (l) => find.text(l.webDavFormPasswordHelpTitle),
+    find.textContaining('Create new app password'),
+  ),
+  _connectWebDav,
+  _route('/settings/vaults/dav/edit'),
+  _webDavMarkerMissing,
+  _open(
+    'WebDAV edit form, replacing the password',
+    (l) => find.text(l.webDavFormReplacePassword),
+    find.byKey(const Key('webdav-password')),
   ),
   _saveFails,
   _folderEmptied,
@@ -577,14 +672,15 @@ Future<List<String>> _visit(
           vaultsProvider.overrideWith(
             () => FakeVaults(
               VaultRegistry(
-                vaults: [_home, _work, _s3],
+                vaults: [_home, _work, _s3, _webDav],
                 lastSelectedVaultId: 'home',
               ),
             ),
           ),
           vaultSecretsProvider.overrideWith(
             (ref) => MemoryVaultSecrets()
-              ..values[vaultSecretKey('s3', S3Settings.secretName)] = 'x',
+              ..values[vaultSecretKey('s3', S3Settings.secretName)] = 'x'
+              ..values[vaultSecretKey('dav', 'password')] = 'x',
           ),
           s3ApiFactoryProvider.overrideWith((ref) {
             final server = _s3Server();
@@ -592,6 +688,14 @@ Future<List<String>> _visit(
               client: server.client,
               settings: settings,
               secretAccessKey: secret,
+            );
+          }),
+          webDavApiFactoryProvider.overrideWith((ref) {
+            final server = _webDavServer();
+            return ({required settings, required password}) => WebDavApi(
+              client: server.client,
+              username: settings.username,
+              password: password,
             );
           }),
         ],

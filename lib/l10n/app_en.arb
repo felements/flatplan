@@ -586,9 +586,9 @@
     "description": "Explanation above the list of period copies in Settings, for a vault in a folder on this device (possibly synced by Syncthing, Dropbox, iCloud and the like)."
   },
 
-  "periodCopyListHintRemote": "Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.",
+  "periodCopyListHintRemote": "Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault's folder on the server: FlatPlan removes it from this device at the next sync.",
   "@periodCopyListHintRemote": {
-    "description": "Explanation above the list of period copies in Settings, for a vault kept in a GitLab, Gitea / Forgejo or GitHub repository."
+    "description": "Explanation above the list of period copies in Settings, for a vault on a server: in a GitLab, Gitea / Forgejo or GitHub repository, an S3 bucket or a WebDAV folder."
   },
 
   "periodCopyOf": "Copy of \"{period}\", changed {copyChanged} · FlatPlan shows {mainFile}, changed {mainChanged}",
@@ -623,7 +623,7 @@
     "description": "Under a period copy in Settings when the copy holds exactly what the period's main file holds."
   },
 
-  "periodSaveUnsaved": "Changes to \"{period}\" are not saved yet: {reason}. FlatPlan keeps them and saves them when it can.",
+  "periodSaveUnsaved": "Changes to \"{period}\" are not saved yet: {reason}. FlatPlan keeps these changes and saves them when it can.",
   "@periodSaveUnsaved": {
     "description": "One line of the red banner above the dashboard for each period whose edits could not be written to the vault yet.",
     "placeholders": {
@@ -725,7 +725,7 @@
     }
   },
 
-  "periodSaveFailed": "Changes to \"{period}\" could not be saved yet: {reason}. FlatPlan keeps them and tries again.",
+  "periodSaveFailed": "Changes to \"{period}\" could not be saved yet: {reason}. FlatPlan keeps these changes and tries again.",
   "@periodSaveFailed": {
     "description": "Message shown at the bottom of the window when writing a period's edits to the vault failed; FlatPlan keeps the edits and retries.",
     "placeholders": {

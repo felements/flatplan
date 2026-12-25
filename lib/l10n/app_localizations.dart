@@ -592,10 +592,10 @@ abstract class AppLocalizations {
   /// **'Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.'**
   String get periodCopyListHintLocal;
 
-  /// Explanation above the list of period copies in Settings, for a vault kept in a GitLab, Gitea / Forgejo or GitHub repository.
+  /// Explanation above the list of period copies in Settings, for a vault on a server: in a GitLab, Gitea / Forgejo or GitHub repository, an S3 bucket or a WebDAV folder.
   ///
   /// In en, this message translates to:
-  /// **'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.'**
+  /// **'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault\'s folder on the server: FlatPlan removes it from this device at the next sync.'**
   String get periodCopyListHintRemote;
 
   /// Under a copy's file name in the Settings list of period copies: which period the copy is of, when the copy was last changed, and which file FlatPlan shows the period from.
@@ -618,7 +618,7 @@ abstract class AppLocalizations {
   /// One line of the red banner above the dashboard for each period whose edits could not be written to the vault yet.
   ///
   /// In en, this message translates to:
-  /// **'Changes to \"{period}\" are not saved yet: {reason}. FlatPlan keeps them and saves them when it can.'**
+  /// **'Changes to \"{period}\" are not saved yet: {reason}. FlatPlan keeps these changes and saves them when it can.'**
   String periodSaveUnsaved({required String period, required String reason});
 
   /// Why edits are not saved, put into periodSaveUnsaved and periodSaveFailed after a colon: the vault folder went away (an unplugged disk, an unmounted share). A clause, not a sentence: it starts in lower case where the language allows.
@@ -664,7 +664,7 @@ abstract class AppLocalizations {
   /// Message shown at the bottom of the window when writing a period's edits to the vault failed; FlatPlan keeps the edits and retries.
   ///
   /// In en, this message translates to:
-  /// **'Changes to \"{period}\" could not be saved yet: {reason}. FlatPlan keeps them and tries again.'**
+  /// **'Changes to \"{period}\" could not be saved yet: {reason}. FlatPlan keeps these changes and tries again.'**
   String periodSaveFailed({required String period, required String reason});
 
   /// Message shown at the bottom of the window when reading or writing the vault folder has taken more than a few seconds, as with a hung network share.

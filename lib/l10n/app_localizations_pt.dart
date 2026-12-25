@@ -277,14 +277,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get dashboardOpenVaultSettings => 'Abrir configurações do fichário';
 
   @override
-  String get dashboardCheckAgain => 'Check again';
+  String get dashboardCheckAgain => 'Verificar novamente';
 
   @override
   String get dashboardEmptyFolderHint =>
-      'If you emptied the folder on purpose, FlatPlan can start again in it.';
+      'Se você esvaziou a pasta de propósito, o FlatPlan pode recomeçar do zero nela.';
 
   @override
-  String get dashboardUseEmptyFolder => 'Use this folder as it is';
+  String get dashboardUseEmptyFolder => 'Usar esta pasta como está';
 
   @override
   String get commonPlannedExceedsLimit =>
@@ -332,22 +332,22 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count copies of period files are in the vault',
-      one: '$count copy of a period file is in the vault',
+      other: 'Há $count cópias de arquivos de período no fichário',
+      one: 'Há $count cópia de um arquivo de período no fichário',
     );
     return '$_temp0';
   }
 
   @override
-  String get periodCopiesViewDetails => 'View copies';
+  String get periodCopiesViewDetails => 'Ver cópias';
 
   @override
   String get periodCopyListHintLocal =>
-      'Each of these files holds a second version of a period: a sync client made it, or FlatPlan did when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the vault folder.';
+      'Cada um destes arquivos contém uma segunda versão de um período: ela foi criada por um programa de sincronização ou pelo FlatPlan quando o período foi alterado em dois lugares ao mesmo tempo. O FlatPlan mostra o período a partir do arquivo principal e nunca exclui uma cópia. Compare cada cópia com o período, insira no FlatPlan o que estiver faltando e depois exclua a cópia que está na pasta do fichário.';
 
   @override
   String get periodCopyListHintRemote =>
-      'Each of these files holds a second version of a period: FlatPlan made it when the period was changed in two places at once. FlatPlan shows the period from its main file and never deletes a copy. Compare each copy with the period, enter anything missing in FlatPlan, then delete the copy from the repository: FlatPlan removes it here at the next sync.';
+      'Cada um destes arquivos contém uma segunda versão de um período: ela foi criada pelo FlatPlan quando o período foi alterado em dois lugares ao mesmo tempo. O FlatPlan mostra o período a partir do arquivo principal e nunca exclui uma cópia. Compare cada cópia com o período, insira no FlatPlan o que estiver faltando e depois exclua a cópia que está na pasta do fichário no servidor: o FlatPlan a removerá deste dispositivo na próxima sincronização.';
 
   @override
   String periodCopyOf({
@@ -356,39 +356,40 @@ class AppLocalizationsPt extends AppLocalizations {
     required String mainFile,
     required String mainChanged,
   }) {
-    return 'Copy of \"$period\", changed $copyChanged · FlatPlan shows $mainFile, changed $mainChanged';
+    return 'Cópia de “$period”, alterada em $copyChanged · o FlatPlan mostra $mainFile, alterado em $mainChanged';
   }
 
   @override
   String get periodCopySameAsMain =>
-      'Holds the same data as the period: you can delete it.';
+      'Contém os mesmos dados que o período: você pode excluí-la.';
 
   @override
   String periodSaveUnsaved({required String period, required String reason}) {
-    return 'Changes to \"$period\" are not saved yet: $reason. FlatPlan keeps them and saves them when it can.';
+    return 'As alterações em “$period” ainda não foram salvas: $reason. O FlatPlan guarda essas alterações e vai salvá-las quando for possível.';
   }
 
   @override
   String periodSaveReasonFolderMissing({required String path}) {
-    return 'the vault folder \"$path\" cannot be found';
+    return 'a pasta “$path” do fichário não foi encontrada';
   }
 
   @override
   String periodSaveReasonVaultEmptied({required String path}) {
-    return 'the vault folder \"$path\" has no period files any more';
+    return 'a pasta “$path” do fichário não contém mais arquivos de período';
   }
 
   @override
-  String get periodSaveReasonVaultUnavailable => 'the vault cannot be opened';
+  String get periodSaveReasonVaultUnavailable =>
+      'não é possível abrir o fichário';
 
   @override
   String periodSaveKeptMine({required String period, required String file}) {
-    return '\"$period\" was also changed elsewhere. Your version is saved; the other one is kept in $file.';
+    return 'O período “$period” também foi alterado em outro lugar. Sua versão foi salva; a outra foi mantida em $file.';
   }
 
   @override
   String periodSaveKeptTheirs({required String period, required String file}) {
-    return '\"$period\" was changed elsewhere more recently, and that version is shown. Your change is kept in $file.';
+    return 'O período “$period” foi alterado em outro lugar mais recentemente, e é essa versão que está sendo exibida. Sua alteração foi mantida em $file.';
   }
 
   @override
@@ -397,17 +398,17 @@ class AppLocalizationsPt extends AppLocalizations {
     required String period,
     required String file,
   }) {
-    return '$mainFile could not be read or kept changing, so your change to \"$period\" was saved to $file instead.';
+    return 'Não foi possível ler $mainFile ou o arquivo não parava de mudar, então sua alteração em “$period” foi salva em outro arquivo: $file.';
   }
 
   @override
   String periodSaveFailed({required String period, required String reason}) {
-    return 'Changes to \"$period\" could not be saved yet: $reason. FlatPlan keeps them and tries again.';
+    return 'Ainda não foi possível salvar as alterações em “$period”: $reason. O FlatPlan guarda essas alterações e tentará novamente.';
   }
 
   @override
   String get periodSaveNotResponding =>
-      'The vault folder is not responding. FlatPlan keeps your changes and saves them when it answers.';
+      'A pasta do fichário não está respondendo. O FlatPlan guarda suas alterações e vai salvá-las quando a pasta voltar a responder.';
 
   @override
   String periodLoadYamlInvalid({
@@ -907,7 +908,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get categoryDialogRemovedElsewhere =>
-      'This category was removed elsewhere, so the change was not applied';
+      'Esta categoria foi excluída em outro lugar, então a alteração não foi aplicada';
 
   @override
   String categoryDialogAdded({required String name}) {
@@ -924,7 +925,7 @@ class AppLocalizationsPt extends AppLocalizations {
     required String name,
     required String reason,
   }) {
-    return 'Period \"$name\" was not created: $reason';
+    return 'O período “$name” não foi criado: $reason';
   }
 
   @override
@@ -1058,7 +1059,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get plannedExpenseRemovedElsewhere =>
-      'This planned expense was removed elsewhere, so the change was not applied';
+      'Esta despesa planejada foi excluída em outro lugar, então a alteração não foi aplicada';
 
   @override
   String plannedExpenseAdded({required String description}) {
@@ -1426,7 +1427,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String vaultFolderEmptied({required String path}) {
-    return 'The vault folder \"$path\" has no period files any more. If it is on a disk or a network share, connect it again.';
+    return 'A pasta “$path” do fichário não contém mais arquivos de período. Se ela estiver em um disco ou em um compartilhamento de rede, conecte-o novamente.';
   }
 
   @override
@@ -1865,12 +1866,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String syncProblemS3KeyUnknown({required String accessKeyId}) {
-    return 'The S3 server does not know the access key $accessKeyId. Replace it in the vault settings.';
+    return 'O servidor S3 não reconhece a chave de acesso $accessKeyId. Substitua-a nas configurações do fichário.';
   }
 
   @override
   String syncProblemS3SignatureMismatch({required String accessKeyId}) {
-    return 'The S3 server did not accept the signature of the access key $accessKeyId: the secret key is wrong, or a proxy changes the requests. Check the key in the vault settings.';
+    return 'O servidor S3 não aceitou a assinatura da chave de acesso $accessKeyId: a chave secreta está incorreta ou um proxy altera as solicitações. Verifique a chave nas configurações do fichário.';
   }
 
   @override
@@ -1880,13 +1881,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location. Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para listar o conteúdo de $location. Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
       'read':
-          'The access key may not read $location. Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para ler $location. Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
       'write':
-          'The access key may not write $location. Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para gravar em $location. Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
       'other':
-          'The access key may not delete $location. Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para excluir $location. Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
     });
     return '$_temp0';
   }
@@ -1899,20 +1900,20 @@ class AppLocalizationsPt extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(operation, {
       'list':
-          'The access key may not list $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para listar o conteúdo de $location ($detail). Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
       'read':
-          'The access key may not read $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para ler $location ($detail). Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
       'write':
-          'The access key may not write $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para gravar em $location ($detail). Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
       'other':
-          'The access key may not delete $location ($detail). Give it that permission, or check the key in the vault settings.',
+          'A chave de acesso não tem permissão para excluir $location ($detail). Conceda essa permissão a ela ou verifique a chave nas configurações do fichário.',
     });
     return '$_temp0';
   }
 
   @override
   String syncProblemS3BucketMissing({required String bucket}) {
-    return 'Bucket $bucket was not found. It may have been deleted, or the access key cannot see it.';
+    return 'O bucket $bucket não foi encontrado. Ele pode ter sido excluído, ou a chave de acesso não consegue vê-lo.';
   }
 
   @override
@@ -1920,32 +1921,32 @@ class AppLocalizationsPt extends AppLocalizations {
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Create a new vault with that region and its endpoint.';
+    return 'O bucket $bucket está na região $region. Crie um novo fichário com essa região e o endpoint dela.';
   }
 
   @override
   String syncProblemS3WrongRegionUnnamed({required String bucket}) {
-    return 'The server sends bucket $bucket to another address. Check the endpoint and region, and create a new vault with the right ones.';
+    return 'O servidor redireciona o bucket $bucket para outro endereço. Verifique o endpoint e a região e crie um novo fichário com os valores corretos.';
   }
 
   @override
   String syncProblemS3ClockSkewed({required String host}) {
-    return '$host refused the request because this device\'s clock is wrong. Correct the date and time, then sync again.';
+    return '$host recusou a solicitação porque o relógio deste dispositivo está errado. Corrija a data e a hora e sincronize novamente.';
   }
 
   @override
   String syncProblemS3PartialListing({required String location}) {
-    return 'The server listed $location only in part, so FlatPlan will not sync it. Check the server, or use a folder with fewer files.';
+    return 'O servidor listou o conteúdo de $location apenas em parte, então o FlatPlan não vai sincronizar essa pasta. Verifique o servidor ou use uma pasta com menos arquivos.';
   }
 
   @override
   String syncProblemS3FolderMarkerMissing({required String location}) {
-    return 'The marker file .flatplan-vault is gone from $location: the folder was emptied or replaced, a lifecycle rule expired its files, or the key now sees another bucket. FlatPlan will not sync it, so nothing is removed from this device. Turn off any lifecycle rule that expires the folder\'s files, then create a new vault for the folder.';
+    return 'O arquivo marcador .flatplan-vault não está mais em $location: a pasta foi esvaziada ou substituída, uma regra de ciclo de vida excluiu os arquivos dela, ou a chave agora vê outro bucket. O FlatPlan não vai sincronizar essa pasta, então nada é removido deste dispositivo. Desative qualquer regra de ciclo de vida que exclua os arquivos da pasta e depois crie um novo fichário para a pasta.';
   }
 
   @override
   String syncProblemS3FolderMarkerReplaced({required String location}) {
-    return '$location now belongs to another vault: its marker file .flatplan-vault changed. FlatPlan will not sync it. Create a new vault for the folder.';
+    return '$location agora pertence a outro fichário: o arquivo marcador .flatplan-vault mudou. O FlatPlan não vai sincronizar essa pasta. Crie um novo fichário para ela.';
   }
 
   @override
@@ -1953,12 +1954,12 @@ class AppLocalizationsPt extends AppLocalizations {
     required String location,
     required int megabytes,
   }) {
-    return '$location is $megabytes MB, larger than any file FlatPlan writes. Move it out of the vault\'s folder.';
+    return '$location tem $megabytes MB, mais do que qualquer arquivo gravado pelo FlatPlan. Mova o arquivo para fora da pasta do fichário.';
   }
 
   @override
   String syncProblemS3ObjectNotText({required String location}) {
-    return '$location is not a text file, so it cannot be a budget file. Move it out of the vault\'s folder.';
+    return '$location não é um arquivo de texto, então não pode ser um arquivo de orçamento. Mova-o para fora da pasta do fichário.';
   }
 
   @override
@@ -1968,35 +1969,34 @@ class AppLocalizationsPt extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(fault, {
       'notAListing':
-          'The server answered with $value instead of the folder\'s listing. Check the endpoint and addressing.',
+          'O servidor respondeu com $value em vez da lista de arquivos da pasta. Verifique o endpoint e o endereçamento.',
       'otherBucket':
-          'The server listed bucket $value instead of this vault\'s. Check the endpoint and addressing.',
+          'O servidor listou o conteúdo do bucket $value em vez do bucket deste fichário. Verifique o endpoint e o endereçamento.',
       'otherPrefix':
-          'The server listed another folder ($value) than the one asked for.',
+          'O servidor listou o conteúdo de uma pasta ($value) diferente da solicitada.',
       'noTruncationFlag':
-          'The server\'s listing does not say whether more of it follows.',
+          'A lista enviada pelo servidor não informa se continua.',
       'entryIncomplete':
-          'The server\'s listing has a file without a name, version or size.',
-      'subfolderIncomplete':
-          'The server\'s listing has a subfolder without a name.',
+          'Na lista do servidor há um arquivo em que falta o nome, a versão ou o tamanho.',
+      'subfolderIncomplete': 'Na lista do servidor há uma subpasta sem nome.',
       'keyOutsideFolder':
-          'The server\'s listing holds $value, which is outside the folder.',
+          'A lista do servidor contém $value, que está fora da pasta.',
       'probeObjectExists':
-          'The server says a test file with a new random name already exists, so it cannot be trusted to refuse a write over a file.',
-      'other': 'The server\'s answer cannot be read.',
+          'O servidor informa que já existe um arquivo de teste com um nome novo e aleatório, então não é possível confiar que ele impeça que um arquivo seja sobrescrito.',
+      'other': 'Não é possível ler a resposta do servidor.',
     });
-    return '$_temp0 FlatPlan does not sync with an answer it cannot trust.';
+    return '$_temp0 O FlatPlan não sincroniza nada com base em uma resposta em que não pode confiar.';
   }
 
   @override
   String connectS3FieldMissing({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
-      'endpoint': 'Enter the endpoint first.',
-      'region': 'Enter the region first.',
-      'bucket': 'Enter the bucket name first.',
-      'accessKeyId': 'Enter the access key ID first.',
-      'secretAccessKey': 'Enter the secret access key first.',
-      'other': 'Fill in every field first.',
+      'endpoint': 'Informe primeiro o endpoint.',
+      'region': 'Informe primeiro a região.',
+      'bucket': 'Informe primeiro o nome do bucket.',
+      'accessKeyId': 'Informe primeiro o ID da chave de acesso.',
+      'secretAccessKey': 'Informe primeiro a chave de acesso secreta.',
+      'other': 'Preencha primeiro todos os campos.',
     });
     return '$_temp0';
   }
@@ -2005,14 +2005,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String connectS3FieldInvalid({required String field}) {
     String _temp0 = intl.Intl.selectLogic(field, {
       'endpoint':
-          'Enter the endpoint as https://host or https://host:port, with nothing after it.',
+          'Informe o endpoint no formato https://host ou https://host:port, sem nada depois.',
       'region':
-          'A region has only letters, digits, dots, dashes and underscores, like eu-west-3.',
+          'Uma região tem apenas letras, números, pontos, hifens e sublinhados, como eu-west-3.',
       'bucket':
-          'A bucket name has only letters, digits, dots, dashes and underscores, and is not . or .. alone.',
-      'folder': 'A folder name cannot be . or .. anywhere in its path.',
-      'accessKeyId': 'An access key ID has no spaces or slashes.',
-      'other': 'Check this field.',
+          'O nome de um bucket tem apenas letras, números, pontos, hifens e sublinhados; . e .. sozinhos não são nomes válidos.',
+      'folder':
+          'Os nomes . e .. não são permitidos em nenhuma parte do caminho da pasta.',
+      'accessKeyId': 'O ID da chave de acesso não tem espaços nem barras.',
+      'other': 'Verifique este campo.',
     });
     return '$_temp0';
   }
@@ -2021,11 +2022,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String connectS3VirtualHostUnsuitable({required String reason}) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'ipOrLocalhost':
-          'Virtual-hosted style puts the bucket name in front of the server\'s host name, which an IP address or localhost cannot have. Choose path style.',
+          'A opção “Bucket no nome do host” coloca o nome do bucket antes do nome do host do servidor, o que não é possível com um endereço IP ou com localhost. Escolha “Bucket no caminho”.',
       'capitals':
-          'Virtual-hosted style puts the bucket name into a host name, which cannot hold capital letters or underscores. Choose path style.',
+          'A opção “Bucket no nome do host” coloca o nome do bucket em um nome de host, que não pode conter letras maiúsculas nem sublinhados. Escolha “Bucket no caminho”.',
       'other':
-          'With dots in the bucket name, virtual-hosted style does not match the server\'s https certificate. Choose path style.',
+          'Se o nome do bucket contém pontos, com a opção “Bucket no nome do host” o endereço não corresponde ao certificado https do servidor. Escolha “Bucket no caminho”.',
     });
     return '$_temp0';
   }
@@ -2037,111 +2038,112 @@ class AppLocalizationsPt extends AppLocalizations {
   }) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'unknownKey':
-          'The server does not know the access key ID $accessKeyId. Check it and try again.',
+          'O servidor não reconhece o ID da chave de acesso $accessKeyId. Verifique-o e tente novamente.',
       'other':
-          'The server did not accept the signature: the secret access key does not belong to $accessKeyId, or a proxy changes the requests. Check it and try again.',
+          'O servidor não aceitou a assinatura: a chave de acesso secreta não corresponde a $accessKeyId ou um proxy altera as solicitações. Verifique-a e tente novamente.',
     });
     return '$_temp0';
   }
 
   @override
   String connectS3TlsTryHttp({required String host, required String detail}) {
-    return 'A secure connection to $host failed ($detail). If the server does not use https, type the endpoint with http:// in front.';
+    return 'A conexão segura com $host falhou ($detail). Se o servidor não usa https, digite o endpoint com http:// na frente.';
   }
 
   @override
   String get connectS3KeyReadOnly =>
-      'This key can read the folder but not write to it. Give it permission to write and delete objects in the folder, or use another key.';
+      'Esta chave pode ler a pasta, mas não gravar nela. Conceda a ela permissão para gravar e excluir objetos na pasta ou use outra chave.';
 
   @override
   String connectS3KeyReadOnlyDetail({required String detail}) {
-    return 'This key can read the folder but not write to it ($detail). Give it permission to write and delete objects in the folder, or use another key.';
+    return 'Esta chave pode ler a pasta, mas não gravar nela ($detail). Conceda a ela permissão para gravar e excluir objetos na pasta ou use outra chave.';
   }
 
   @override
   String get connectS3KeyCannotDelete =>
-      'This key can write to the folder but not delete from it, and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+      'Esta chave pode gravar na pasta, mas não excluir os arquivos dela, e o FlatPlan precisa das duas permissões. O teste deixou na pasta um arquivo cujo nome começa com .flatplan-probe; o FlatPlan o ignora, e você pode excluí-lo.';
 
   @override
   String connectS3KeyCannotDeleteDetail({required String detail}) {
-    return 'This key can write to the folder but not delete from it ($detail), and FlatPlan needs both. The test left a file whose name starts with .flatplan-probe in the folder; FlatPlan ignores it, and you can delete it.';
+    return 'Esta chave pode gravar na pasta, mas não excluir os arquivos dela ($detail), e o FlatPlan precisa das duas permissões. O teste deixou na pasta um arquivo cujo nome começa com .flatplan-probe; o FlatPlan o ignora, e você pode excluí-lo.';
   }
 
   @override
   String connectS3MarkerUnreadable({required String detail}) {
-    return 'This folder holds a .flatplan-vault file that FlatPlan did not write (it begins with “$detail”). Use another folder.';
+    return 'Esta pasta contém um arquivo .flatplan-vault que não foi gravado pelo FlatPlan (ele começa com “$detail”). Use outra pasta.';
   }
 
   @override
   String get connectS3OtherVault =>
-      'This key reaches a different folder than the vault\'s: its .flatplan-vault file is missing or belongs to another vault. Use a key for this vault\'s bucket.';
+      'Esta chave dá acesso a uma pasta diferente da pasta do fichário: o arquivo .flatplan-vault está ausente ou pertence a outro fichário. Use uma chave para o bucket deste fichário.';
 
   @override
   String connectS3WrongRegion({
     required String bucket,
     required String region,
   }) {
-    return 'Bucket $bucket is in region $region. Enter that region, and that region\'s endpoint if the provider has one per region.';
+    return 'O bucket $bucket está na região $region. Informe essa região e, se o provedor tiver um endpoint por região, também o endpoint dela.';
   }
 
   @override
   String connectS3WrongRegionUnnamed({required String bucket}) {
-    return 'The server sends bucket $bucket to another address. Check the endpoint and the region.';
+    return 'O servidor redireciona o bucket $bucket para outro endereço. Verifique o endpoint e a região.';
   }
 
   @override
-  String get vaultKindS3 => 'S3-compatible storage';
+  String get vaultKindS3 => 'Armazenamento compatível com S3';
 
   @override
   String get s3FormEndpoint => 'Endpoint';
 
   @override
-  String get s3FormRegion => 'Region';
+  String get s3FormRegion => 'Região';
 
   @override
-  String get s3FormAddressing => 'Addressing';
+  String get s3FormAddressing => 'Endereçamento';
 
   @override
-  String get s3FormAddressingPath => 'Path style (endpoint/bucket)';
+  String get s3FormAddressingPath => 'Bucket no caminho (endpoint/bucket)';
 
   @override
   String get s3FormAddressingVirtualHost =>
-      'Virtual-hosted style (bucket.endpoint)';
+      'Bucket no nome do host (bucket.endpoint)';
 
   @override
   String get s3FormBucket => 'Bucket';
 
   @override
-  String get s3FormFolderHelper => 'Empty means the whole bucket.';
+  String get s3FormFolderHelper =>
+      'Se ficar em branco, será usado o bucket inteiro.';
 
   @override
-  String get s3FormAccessKeyId => 'Access key ID';
+  String get s3FormAccessKeyId => 'ID da chave de acesso';
 
   @override
-  String get s3FormSecretAccessKey => 'Secret access key';
+  String get s3FormSecretAccessKey => 'Chave de acesso secreta';
 
   @override
-  String get s3FormHelpTitle => 'Where to find these';
+  String get s3FormHelpTitle => 'Onde encontrar estes dados';
 
   @override
   String get s3FormHelpAws =>
-      'Amazon S3: the endpoint of the bucket\'s region, such as https://s3.eu-central-1.amazonaws.com. Use an IAM user\'s access key whose policy allows s3:ListBucket on the bucket for the prefix of the folder, and s3:GetObject, s3:PutObject and s3:DeleteObject on the folder\'s objects. Nothing else is needed.';
+      'Amazon S3: o endpoint da região do bucket, como https://s3.eu-central-1.amazonaws.com. Use a chave de acesso de um usuário do IAM cuja política permita s3:ListBucket no bucket para o prefixo da pasta, e s3:GetObject, s3:PutObject e s3:DeleteObject nos objetos da pasta. Nada mais é necessário.';
 
   @override
   String get s3FormHelpR2 =>
-      'Cloudflare R2: the endpoint is https://<account ID>.r2.cloudflarestorage.com and the region is auto. Create an R2 API token with Object Read & Write, limited to the bucket.';
+      'Cloudflare R2: o endpoint é https://<ID da conta>.r2.cloudflarestorage.com e a região é auto. Crie um token de API do R2 com a permissão Object Read & Write, limitado ao bucket.';
 
   @override
   String get s3FormHelpB2 =>
-      'Backblaze B2: the endpoint is https://s3.<region>.backblazeb2.com, as the bucket\'s page shows it. Create an application key limited to the bucket. B2 keeps every overwritten version of a file until a lifecycle rule removes them.';
+      'Backblaze B2: o endpoint é https://s3.<região>.backblazeb2.com, como mostra a página do bucket. Crie uma chave de aplicativo limitada ao bucket. O B2 mantém todas as versões sobrescritas de um arquivo até que uma regra de ciclo de vida as remova.';
 
   @override
   String get s3FormHelpSelfHosted =>
-      'Garage, SeaweedFS, MinIO and other servers of your own: usually path style, and the region the server is set up with.';
+      'Garage, SeaweedFS, MinIO e outros servidores próprios: geralmente “Bucket no caminho” e a região configurada no servidor.';
 
   @override
   String get s3FormHelpLifecycle =>
-      'Never let a lifecycle rule expire the folder\'s files: it would delete budget files on every device, and FlatPlan notices only once the marker file .flatplan-vault is gone.';
+      'Nunca deixe uma regra de ciclo de vida excluir os arquivos da pasta: isso apagaria arquivos de orçamento em todos os dispositivos, e o FlatPlan só percebe quando o arquivo marcador .flatplan-vault não existe mais.';
 
   @override
   String s3FormOtherFiles({required int count}) {
@@ -2149,25 +2151,25 @@ class AppLocalizationsPt extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The folder also holds $count other files, which will be synced too.',
-      one: 'The folder also holds $count other file, which will be synced too.',
+          'A pasta contém mais $count arquivos, que também serão sincronizados.',
+      one: 'A pasta contém mais $count arquivo, que também será sincronizado.',
     );
     return '$_temp0';
   }
 
   @override
   String get s3ConditionsUnchecked =>
-      'This server does not check for changes made at the same moment. Avoid editing the same period on two devices at once.';
+      'Este servidor não verifica se há alterações feitas no mesmo momento. Evite editar o mesmo período em dois dispositivos ao mesmo tempo.';
 
   @override
-  String get s3FormKeyStored => 'Key stored';
+  String get s3FormKeyStored => 'Chave armazenada';
 
   @override
-  String get s3FormReplaceKey => 'Replace key';
+  String get s3FormReplaceKey => 'Substituir chave';
 
   @override
   String get s3FormChangeLocationHint =>
-      'To use a different bucket or folder, create a new vault.';
+      'Para usar outro bucket ou outra pasta, crie um novo fichário.';
 
   @override
   String s3FormLocationDetail({
@@ -2175,15 +2177,15 @@ class AppLocalizationsPt extends AppLocalizations {
     required String addressing,
   }) {
     String _temp0 = intl.Intl.selectLogic(addressing, {
-      'path': 'path style',
-      'other': 'virtual-hosted style',
+      'path': 'bucket no caminho',
+      'other': 'bucket no nome do host',
     });
-    return 'Region $region · $_temp0';
+    return 'Região $region · $_temp0';
   }
 
   @override
   String s3FormStoredKeyUnreadable({required String detail}) {
-    return 'Could not read the stored key: $detail';
+    return 'Não foi possível ler a chave armazenada: $detail';
   }
 
   @override
@@ -2197,21 +2199,21 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get syncProblemWebDavAuthRejected =>
-      'The server rejected the user name or app password. Replace them in the vault settings.';
+      'O servidor rejeitou o nome de usuário ou a senha de aplicativo. Substitua-os nas configurações do fichário.';
 
   @override
   String syncProblemWebDavFolderMissing({required String folder}) {
-    return 'The folder $folder is not on the server. If it is on a disk that is not mounted, mount the disk.';
+    return 'A pasta $folder não está no servidor. Se ela estiver em um disco que não está montado, monte o disco.';
   }
 
   @override
   String syncProblemWebDavMarkerMissing({required String marker}) {
-    return 'The folder no longer holds this vault\'s marker file $marker. If the folder is on a disk that is not mounted, mount the disk. Otherwise, open the vault\'s settings and check the folder; do not remove the vault, it holds the changes not yet synced.';
+    return 'A pasta não contém mais o arquivo marcador deste fichário, $marker. Se a pasta estiver em um disco que não está montado, monte o disco. Caso contrário, abra as configurações do fichário e verifique a pasta; não remova o fichário, pois ele contém as alterações ainda não sincronizadas.';
   }
 
   @override
   String syncProblemWebDavVersionMissing({required String name}) {
-    return 'The server gave no version (ETag) for $name, so FlatPlan cannot sync it safely.';
+    return 'O servidor não informou a versão (ETag) de $name, então o FlatPlan não pode sincronizar esse arquivo com segurança.';
   }
 
   @override
@@ -2220,126 +2222,130 @@ class AppLocalizationsPt extends AppLocalizations {
     required String name,
   }) {
     String _temp0 = intl.Intl.selectLogic(reason, {
-      'notText': '$name is not a text file. Move it out of the vault folder.',
-      'tooLarge': '$name is larger than 4 MB. Move it out of the vault folder.',
+      'notText':
+          '$name não é um arquivo de texto. Mova-o para fora da pasta do fichário.',
+      'tooLarge':
+          '$name tem mais de 4 MB. Mova o arquivo para fora da pasta do fichário.',
       'other':
-          'FlatPlan cannot store a file named $name. Rename it on the server.',
+          'O FlatPlan não pode armazenar um arquivo chamado $name. Renomeie-o no servidor.',
     });
     return '$_temp0';
   }
 
   @override
   String syncProblemWebDavWriteRefused({required int status}) {
-    return 'The server refused to change files in this folder (HTTP $status). Check that the account may write there.';
+    return 'O servidor se recusou a alterar arquivos nesta pasta (HTTP $status). Verifique se a conta tem permissão para gravar nela.';
   }
 
   @override
   String get syncProblemWebDavStorageFull =>
-      'The server has no space left for this folder.';
+      'O servidor não tem mais espaço para esta pasta.';
 
   @override
-  String get connectWebDavAddressMissing => 'Enter the folder address first.';
+  String get connectWebDavAddressMissing =>
+      'Informe primeiro o endereço da pasta.';
 
   @override
-  String get connectWebDavUserMissing => 'Enter the user name.';
+  String get connectWebDavUserMissing => 'Informe o nome de usuário.';
 
   @override
-  String get connectWebDavPasswordMissing => 'Enter the app password.';
+  String get connectWebDavPasswordMissing => 'Informe a senha de aplicativo.';
 
   @override
   String get connectWebDavAddressInvalid =>
-      'This is not a folder address. Start it with https:// and the server\'s name.';
+      'Este não é o endereço de uma pasta. Ele deve começar com https:// e o nome do servidor.';
 
   @override
   String get connectWebDavCredentialsRejected =>
-      'The server rejected this user name or app password. Check them and try again.';
+      'O servidor rejeitou este nome de usuário ou esta senha de aplicativo. Verifique-os e tente novamente.';
 
   @override
   String connectWebDavNotWebDav({required String address}) {
-    return 'No WebDAV folder answers at $address. Check the address.';
+    return 'Nenhuma pasta WebDAV responde em $address. Verifique o endereço.';
   }
 
   @override
   String connectWebDavRedirects({required String location}) {
-    return 'This address redirects to $location.';
+    return 'Este endereço redireciona para $location.';
   }
 
   @override
-  String get connectWebDavUseAddress => 'Use this address';
+  String get connectWebDavUseAddress => 'Usar este endereço';
 
   @override
   String get connectWebDavReadOnly =>
-      'This account can read the folder but not change files in it.';
+      'Esta conta pode ler a pasta, mas não alterar os arquivos dela.';
 
   @override
   String connectWebDavUnsafe({required String reason}) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'ignoresIfNoneMatch':
-          'The server overwrites a file that already exists. FlatPlan cannot sync with this server safely.',
+          'O servidor sobrescreve arquivos que já existem. O FlatPlan não pode sincronizar com este servidor de forma segura.',
       'ignoresIfMatch':
-          'The server ignores file versions when changing a file. FlatPlan cannot sync with this server safely.',
+          'O servidor ignora as versões dos arquivos ao alterá-los. O FlatPlan não pode sincronizar com este servidor de forma segura.',
       'hidesDotFiles':
-          'The server does not list files whose names start with a dot. FlatPlan cannot sync with this server safely.',
+          'O servidor não lista arquivos cujo nome começa com um ponto. O FlatPlan não pode sincronizar com este servidor de forma segura.',
       'noVersions':
-          'The server gives no file versions (ETags). FlatPlan cannot sync with this server safely.',
+          'O servidor não fornece versões dos arquivos (ETags). O FlatPlan não pode sincronizar com este servidor de forma segura.',
       'weakVersions':
-          'The server gives only weak file versions, often because its clock is behind. FlatPlan cannot sync with this server safely.',
+          'O servidor fornece apenas versões não confiáveis dos arquivos, muitas vezes porque o relógio dele está atrasado. O FlatPlan não pode sincronizar com este servidor de forma segura.',
       'tagsDiffer':
-          'The server gives different versions for the same file. FlatPlan cannot sync with this server safely.',
+          'O servidor fornece versões diferentes para o mesmo arquivo. O FlatPlan não pode sincronizar com este servidor de forma segura.',
       'other':
-          'The server refuses changes to a file at its current version. FlatPlan cannot sync with this server safely.',
+          'O servidor recusa alterações em um arquivo mesmo quando elas partem da versão atual dele. O FlatPlan não pode sincronizar com este servidor de forma segura.',
     });
     return '$_temp0';
   }
 
   @override
   String connectWebDavParentMissing({required String parent}) {
-    return 'The folder $parent does not exist either. Check the address.';
+    return 'A pasta $parent também não existe. Verifique o endereço.';
   }
 
   @override
   String get connectWebDavMarkerMissing =>
-      'This folder does not hold this vault\'s marker file. Use the account the vault was created with.';
+      'Esta pasta não contém o arquivo marcador deste fichário. Use a conta com a qual o fichário foi criado.';
 
   @override
-  String get webDavFormAddress => 'Folder address';
+  String get webDavFormAddress => 'Endereço da pasta';
 
   @override
-  String get webDavFormAddressHelpTitle => 'Where to find the address';
+  String get webDavFormAddressHelpTitle => 'Onde encontrar o endereço';
 
   @override
   String get webDavFormAddressHelp =>
-      'In Nextcloud, open Files and choose \"Files settings\" at the bottom left. Copy the \"WebDAV URL\" and add the folder\'s name to its end, for example …/remote.php/dav/files/alice/Budget. On other servers, use the folder\'s full WebDAV address.';
+      'No Nextcloud, abra “Files” e escolha “Files settings” no canto inferior esquerdo. Copie a “WebDAV URL” e acrescente o nome da pasta no final, por exemplo, …/remote.php/dav/files/alice/Budget. Em outros servidores, use o endereço WebDAV completo da pasta.';
 
   @override
-  String get webDavFormUserName => 'User name';
+  String get webDavFormUserName => 'Nome de usuário';
 
   @override
-  String get webDavFormPassword => 'App password';
+  String get webDavFormPassword => 'Senha de aplicativo';
 
   @override
-  String get webDavFormPasswordHelpTitle => 'How to create an app password';
+  String get webDavFormPasswordHelpTitle =>
+      'Como criar uma senha de aplicativo';
 
   @override
   String get webDavFormPasswordHelp =>
-      'In Nextcloud, open Personal settings, then Security. Under \"Devices & sessions\", enter an app name and choose \"Create new app password\"; use the login and password it shows. On other servers, use your password, or an app password if the server offers one.';
+      'No Nextcloud, abra “Personal settings” e depois “Security”. Em “Devices & sessions”, digite um nome de aplicativo e escolha “Create new app password”; use o nome de usuário e a senha exibidos. Em outros servidores, use sua senha ou, se o servidor oferecer essa opção, uma senha de aplicativo.';
 
   @override
-  String get webDavFormStepSignIn => 'Sign in';
+  String get webDavFormStepSignIn => 'Login';
 
   @override
-  String get webDavFormStepVault => 'Vault';
+  String get webDavFormStepVault => 'Fichário';
 
   @override
-  String get webDavFormSignedIn => 'signed in';
+  String get webDavFormSignedIn => 'login efetuado';
 
   @override
   String webDavFolderPeriodFiles({required int count}) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count period files found',
-      one: '$count period file found',
+      other: '$count arquivos de período encontrados',
+      one: '$count arquivo de período encontrado',
     );
     return '$_temp0';
   }
@@ -2349,20 +2355,21 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other .yaml or .md files, which will be synced too',
-      one: '$count other .yaml or .md file, which will be synced too',
+      other:
+          'Mais $count arquivos .yaml ou .md, que também serão sincronizados',
+      one: 'Mais $count arquivo .yaml ou .md, que também será sincronizado',
     );
     return '$_temp0';
   }
 
   @override
-  String get webDavFolderEmpty => 'This folder is empty.';
+  String get webDavFolderEmpty => 'Esta pasta está vazia.';
 
   @override
-  String get webDavFolderMissing => 'This folder does not exist yet.';
+  String get webDavFolderMissing => 'Esta pasta ainda não existe.';
 
   @override
-  String get webDavFormCreateFolder => 'Create folder';
+  String get webDavFormCreateFolder => 'Criar pasta';
 
   @override
   String webDavFormProbeLeftover({required int count, required String names}) {
@@ -2370,51 +2377,53 @@ class AppLocalizationsPt extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'FlatPlan could not remove its test files $names. You can delete them.',
-      one: 'FlatPlan could not remove its test file $names. You can delete it.',
+          'O FlatPlan não conseguiu remover $count arquivos de teste que ele mesmo criou: $names. Você pode excluí-los.',
+      one:
+          'O FlatPlan não conseguiu remover $count arquivo de teste que ele mesmo criou: $names. Você pode excluí-lo.',
     );
     return '$_temp0';
   }
 
   @override
-  String get webDavFormPasswordStored => 'The app password is stored.';
+  String get webDavFormPasswordStored =>
+      'A senha de aplicativo está armazenada.';
 
   @override
-  String get webDavFormReplacePassword => 'Replace password';
+  String get webDavFormReplacePassword => 'Substituir senha';
 
   @override
   String webDavFormPasswordUnreadable({required String detail}) {
-    return 'The stored password could not be read: $detail';
+    return 'Não foi possível ler a senha armazenada: $detail';
   }
 
   @override
   String get webDavFormChangeLocationHint =>
-      'To use a different folder, create a new vault.';
+      'Para usar outra pasta, crie um novo fichário.';
 
   @override
   String syncProblemWebDavVersionsWeak({required String name}) {
-    return 'The server keeps giving a weak version for $name, often because its clock is behind. FlatPlan will try again later.';
+    return 'O servidor continua fornecendo uma versão não confiável de $name, muitas vezes porque o relógio dele está atrasado. O FlatPlan tentará novamente mais tarde.';
   }
 
   @override
-  String get webDavFormCheckFolder => 'Check folder';
+  String get webDavFormCheckFolder => 'Verificar pasta';
 
   @override
   String get webDavFormMarkerFound =>
-      'The folder holds this vault\'s marker file.';
+      'A pasta contém o arquivo marcador deste fichário.';
 
   @override
   String get webDavFormMarkerMissing =>
-      'The folder does not hold this vault\'s marker file.';
+      'A pasta não contém o arquivo marcador deste fichário.';
 
   @override
-  String get webDavFormUseFolder => 'Use this folder for this vault';
+  String get webDavFormUseFolder => 'Usar esta pasta para este fichário';
 
   @override
   String get webDavFormUseFolderHint =>
-      'FlatPlan will compare every file of this vault with this folder: files on one side only are copied to the other, and where the two differ both versions are kept.';
+      'O FlatPlan vai comparar todos os arquivos deste fichário com esta pasta: os arquivos que estiverem em apenas um lado serão copiados para o outro e, onde houver diferenças, as duas versões serão mantidas.';
 
   @override
   String get webDavFormFolderTaken =>
-      'Saving makes this folder the vault\'s folder again.';
+      'Ao salvar, esta pasta voltará a ser a pasta do fichário.';
 }

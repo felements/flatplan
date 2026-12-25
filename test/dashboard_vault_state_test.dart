@@ -26,8 +26,9 @@ void main() {
     createdAt: DateTime.utc(2026, 1, 1),
   );
 
-  testWidgets('an unavailable vault shows its error and a settings button',
-      (tester) async {
+  testWidgets('an unavailable vault shows its error and a settings button', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -36,7 +37,9 @@ void main() {
       ProviderScope(
         overrides: [
           vaultsProvider.overrideWith(
-            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'v', vaults: [vault])),
+            () => FakeVaults(
+              VaultRegistry(lastSelectedVaultId: 'v', vaults: [vault]),
+            ),
           ),
           openVaultProvider.overrideWith(
             (ref) async => OpenVault(
@@ -88,7 +91,9 @@ void main() {
       ProviderScope(
         overrides: [
           vaultsProvider.overrideWith(
-            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'v', vaults: [vault])),
+            () => FakeVaults(
+              VaultRegistry(lastSelectedVaultId: 'v', vaults: [vault]),
+            ),
           ),
           openVaultProvider.overrideWith(
             (ref) async => OpenVault(
@@ -110,7 +115,7 @@ void main() {
     expect(
       find.text(
         'Changes to "December" are not saved yet: the vault cannot be '
-        'opened. FlatPlan keeps them and saves them when it can.',
+        'opened. FlatPlan keeps these changes and saves them when it can.',
       ),
       findsOneWidget,
     );
@@ -133,7 +138,8 @@ void main() {
         overrides: [
           vaultsProvider.overrideWith(() => fake),
           openVaultProvider.overrideWith(
-            (ref) async => OpenVault(vault: vault, workspace: MemoryWorkspace()),
+            (ref) async =>
+                OpenVault(vault: vault, workspace: MemoryWorkspace()),
           ),
           periodRepositoryProvider.overrideWith(
             (ref) => PeriodRepository(workspace: MemoryWorkspace()),
@@ -159,69 +165,77 @@ void main() {
     expect(find.textContaining('vaults.json.broken'), findsNothing);
   });
 
-  testWidgets('a sync failure that needs attention shows a bar leading to the vault settings',
-      (tester) async {
-    tester.view.physicalSize = const Size(1600, 1200);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    final remote = Vault(
-      id: 'g',
-      name: 'Budget',
-      location: const VaultLocation.remote(kind: 'gitlab'),
-      createdAt: DateTime.utc(2026, 1, 1),
-    );
-    final router = GoRouter(
-      routes: [
-        GoRoute(path: '/', builder: (_, _) => const DashboardView()),
-        GoRoute(
-          path: '/settings/vaults/:id/edit',
-          builder: (_, state) => Text('EDIT ${state.pathParameters['id']}'),
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          vaultsProvider.overrideWith(
-            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote])),
-          ),
-          openVaultProvider.overrideWith(
-            (ref) async => OpenVault(vault: remote, workspace: MemoryWorkspace()),
-          ),
-          periodRepositoryProvider.overrideWith(
-            (ref) async => PeriodRepository(workspace: MemoryWorkspace()),
-          ),
-          currentSyncStatusProvider.overrideWith(
-            () => _FixedStatus(
-              const SyncStatus(
-                state: SyncState.error,
-                dirtyCount: 2,
-                lastProblem: RemoteAuthRejected(provider: RemoteProvider.gitlab, reason: 'Token is expired'),
-                needsAttention: true,
-              ),
-            ),
+  testWidgets(
+    'a sync failure that needs attention shows a bar leading to the vault settings',
+    (tester) async {
+      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final remote = Vault(
+        id: 'g',
+        name: 'Budget',
+        location: const VaultLocation.remote(kind: 'gitlab'),
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const DashboardView()),
+          GoRoute(
+            path: '/settings/vaults/:id/edit',
+            builder: (_, state) => Text('EDIT ${state.pathParameters['id']}'),
           ),
         ],
-        child: localizedRouterApp(router),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
 
-    expect(
-      find.text(
-        'GitLab rejected the token: Token is expired. '
-        'Replace it in the vault settings. '
-        '2 changes are waiting to sync.',
-      ),
-      findsOneWidget,
-    );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            vaultsProvider.overrideWith(
+              () => FakeVaults(
+                VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote]),
+              ),
+            ),
+            openVaultProvider.overrideWith(
+              (ref) async =>
+                  OpenVault(vault: remote, workspace: MemoryWorkspace()),
+            ),
+            periodRepositoryProvider.overrideWith(
+              (ref) async => PeriodRepository(workspace: MemoryWorkspace()),
+            ),
+            currentSyncStatusProvider.overrideWith(
+              () => _FixedStatus(
+                const SyncStatus(
+                  state: SyncState.error,
+                  dirtyCount: 2,
+                  lastProblem: RemoteAuthRejected(
+                    provider: RemoteProvider.gitlab,
+                    reason: 'Token is expired',
+                  ),
+                  needsAttention: true,
+                ),
+              ),
+            ),
+          ],
+          child: localizedRouterApp(router),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open vault settings'));
-    await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'GitLab rejected the token: Token is expired. '
+          'Replace it in the vault settings. '
+          '2 changes are waiting to sync.',
+        ),
+        findsOneWidget,
+      );
 
-    expect(find.text('EDIT g'), findsOneWidget);
-  });
+      await tester.tap(find.text('Open vault settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('EDIT g'), findsOneWidget);
+    },
+  );
 
   testWidgets('an attention error without a reason falls back to a message', (
     tester,
@@ -240,10 +254,13 @@ void main() {
       ProviderScope(
         overrides: [
           vaultsProvider.overrideWith(
-            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote])),
+            () => FakeVaults(
+              VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote]),
+            ),
           ),
           openVaultProvider.overrideWith(
-            (ref) async => OpenVault(vault: remote, workspace: MemoryWorkspace()),
+            (ref) async =>
+                OpenVault(vault: remote, workspace: MemoryWorkspace()),
           ),
           periodRepositoryProvider.overrideWith(
             (ref) async => PeriodRepository(workspace: MemoryWorkspace()),
@@ -284,17 +301,24 @@ void main() {
       ProviderScope(
         overrides: [
           vaultsProvider.overrideWith(
-            () => FakeVaults(VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote])),
+            () => FakeVaults(
+              VaultRegistry(lastSelectedVaultId: 'g', vaults: [remote]),
+            ),
           ),
           openVaultProvider.overrideWith(
-            (ref) async => OpenVault(vault: remote, workspace: MemoryWorkspace()),
+            (ref) async =>
+                OpenVault(vault: remote, workspace: MemoryWorkspace()),
           ),
           periodRepositoryProvider.overrideWith(
             (ref) async => PeriodRepository(workspace: MemoryWorkspace()),
           ),
           currentSyncStatusProvider.overrideWith(
             () => _FixedStatus(
-              const SyncStatus(state: SyncState.error, dirtyCount: 0, lastProblem: UnknownSyncProblem(detail: 'boom')),
+              const SyncStatus(
+                state: SyncState.error,
+                dirtyCount: 0,
+                lastProblem: UnknownSyncProblem(detail: 'boom'),
+              ),
             ),
           ),
         ],

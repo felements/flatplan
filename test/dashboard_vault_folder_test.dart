@@ -171,7 +171,7 @@ void main() {
 
     const unsaved =
         'Changes to "This Month" are not saved yet: Bad state: disk full. '
-        'FlatPlan keeps them and saves them when it can.';
+        'FlatPlan keeps these changes and saves them when it can.';
     expect(find.text(unsaved), findsOne);
 
     await emptyTheFolder(tester);
