@@ -31,7 +31,7 @@ now an error (section 2, "Listings that never end").
 | How are chunks kept? | **Copied into one buffer.** | WebDAV keeps each chunk as an object of its own. Measured: 16 MiB sent one byte at a time costs about 930 MiB that way and about 20 MiB copied. |
 | A declared length over the limit? | **Refused before the body is read.** | As WebDAV today. |
 | Error answers? | **A limit of their own, 16 MiB, whatever the request's limit is.** Over it, the answer is an unexpected answer. | The marker's small limit must not cut an error body: `NoSuchKey` is read from it. An oversized error is never read by its status alone, because a 404 can mean "the folder is empty". |
-| Is a git request aborted at the deadline? | **A read is, a write is not.** S3 and WebDAV abort both, as today. | A commit whose upload outlives 30 seconds on a slow line lands today, and the next pull adopts it; aborting would make every such push fail for good. A read cannot land anything, and has to be aborted: `dart:io` reads the body of a redirect (GitLab's are followed) and a run of `100 Continue` answers to their end before there is an answer to count. Measured: such a read went on taking 80 MiB a second after its timeout. |
+| Is a git request aborted at the deadline? | **A read is, a write is not.** S3 and WebDAV abort both, as today. | A commit whose upload outlives 30 seconds on a slow line lands today, and the next pull adopts it; aborting would make every such push fail for good. A read cannot land anything, and has to be aborted: `dart:io` reads a run of `100 Continue` answers, and the body of a redirect it follows (GitLab's, until they were followed by hand), to their end before there is an answer to count. Measured: such a read went on taking 80 MiB a second after its timeout. |
 | Which problem does an oversized answer raise? | **Existing ones only.** `RemoteUnexpectedAnswer` with the detail WebDAV uses ("an answer of more than N bytes"); `S3ObjectTooLarge` for an S3 object; `WebDavFileUnusable(tooLarge)` for a WebDAV file; `S3PartialListing` for an S3 listing too long in all. | No new text, so nothing for the parallel translation PR to catch up with. |
 
 ## 1. `boundedExchange`
@@ -133,7 +133,7 @@ pull adopts what landed by its content, as after a lost connection.
 |---|---|---|
 | Deadline, abort, connection failures | `boundedExchange` | all five |
 | `PinnedClient`, `certificateFingerprint`, `buildPinnedClient` | `lib/src/sync/http/pinned_client.dart` (from `git_host/`) | GitLab, Gitea, S3, WebDAV |
-| `resolveLocation` (a `Location` made absolute) | `lib/src/sync/http/redirect_location.dart` | Gitea, GitHub, S3, WebDAV |
+| `resolveLocation` (a `Location` made absolute) | `lib/src/sync/http/redirect_location.dart` | GitLab, Gitea, GitHub, S3, WebDAV |
 | `staleNames(changes, current)`: the changes of a batch whose expected version is not the listed one | `remote_store.dart`, beside the contract it checks | all five stores |
 | `ConnectActions`: an action's busy counter, dropped stale answers, the certificate offer, trust and dismiss, silence after disposal; and `ConnectStop` | `lib/src/providers/connect_actions.dart` | S3, WebDAV controllers |
 | `periodNamesIn(names)` and `periodRange(first, last)`: which files are period files, and how the first and last are shown | `remote_connect.dart` | `FolderCheck`, `WebDavFolderState`, the S3 and GitLab controllers |
@@ -191,7 +191,7 @@ when an action starts.
 - `boundedExchange` over a loopback server and a real `IOClient`, each ending
   with the connection closed: an endless body, a gzip body that unpacks past the
   limit, a declared length over it, a stalled answer, no answer at all (the
-  upload is cut), a followed redirect with an endless body. A plain write past
+  upload is cut), a redirect with an endless body. A plain write past
   its deadline still reaches the server whole, and its late answer is dropped.
 - Each git host: the three limits, the file named, a read aborted at the deadline
   and a write not; GitLab's next page named again, unreadable, or without end.

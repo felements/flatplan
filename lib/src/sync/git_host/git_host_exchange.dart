@@ -58,6 +58,10 @@ class ListingSize {
 /// [boundedExchange]. An answer over [maxBytes] is an unexpected answer,
 /// which names [file] when the request was for one.
 ///
+/// A redirect is an answer like any other and never followed here: `dart:io`
+/// would send [headers] on to another host, all but `Authorization` and the
+/// cookies.
+///
 /// A read is aborted at the deadline: nothing is lost, and an answer that
 /// never ends would otherwise keep its connection busy for ever. A write is
 /// not: a commit that takes longer to send may still land, and the next pull
@@ -69,8 +73,8 @@ Future<http.Response> gitHostExchange(
   required RemoteProvider provider,
   required Map<String, String> headers,
   Map<String, dynamic>? jsonBody,
-  bool followRedirects = false,
   required Duration timeout,
+  Duration spent = Duration.zero,
   required int maxBytes,
   String? file,
   CertificateRejected? Function()? takeRejectedCertificate,
@@ -80,7 +84,7 @@ Future<http.Response> gitHostExchange(
       abort == null
             ? http.Request(method, uri)
             : http.AbortableRequest(method, uri, abortTrigger: abort.future)
-        ..followRedirects = followRedirects
+        ..followRedirects = false
         ..headers.addAll(headers);
   if (jsonBody != null) {
     request.headers['Content-Type'] = 'application/json';
@@ -91,6 +95,7 @@ Future<http.Response> gitHostExchange(
       client,
       request,
       timeout: timeout,
+      spent: spent,
       maxBytes: maxBytes,
       abort: abort,
       takeRejectedCertificate: takeRejectedCertificate,

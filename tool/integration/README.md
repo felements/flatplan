@@ -304,7 +304,8 @@ and are untested.
 - `gitea_connect_test.dart` and `gitlab_connect_test.dart`: the connect
   wizard's controller against the real server, from trusting the
   certificate to the folder check. On Gitea and Forgejo, also the write
-  probe that catches a read-only token.
+  probe that catches a read-only token. On GitLab, also the old path of a
+  project that moved, which the server answers with a redirect.
 - `webdav_store_test.dart`, on `nextcloud` and `apache`: an empty vault
   folder lists empty; a folder without the marker, a missing folder and a
   file at the address are errors; files named with a space, `#`, `?`, `%`,

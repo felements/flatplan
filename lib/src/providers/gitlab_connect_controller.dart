@@ -171,8 +171,8 @@ class GitLabConnectController extends ChangeNotifier {
   /// Best effort: only a legacy token can answer, and only a legacy token
   /// can lack `api`. A fine-grained token either reports granular scopes
   /// or cannot read tokens at all (403); both continue. Any other failure
-  /// -- an old instance without the endpoint, a 5xx, a server that cannot
-  /// be reached for this one call -- is inconclusive rather than proof of
+  /// -- an old instance without the endpoint, a 5xx, a redirect, a server that
+  /// cannot be reached for this one call -- is inconclusive rather than proof of
   /// a bad token, so it continues too and the real work reports the
   /// problem if it persists.
   Future<bool> _legacyScopeOk(GitLabApi api) async {
@@ -181,6 +181,8 @@ class GitLabConnectController extends ChangeNotifier {
       tokenExpiresAt = info.expiresAt;
       return info.isFineGrained || info.scopes.contains('api');
     } on RemoteRequestFailed {
+      return true;
+    } on RemoteRedirected {
       return true;
     } on RemoteUnexpectedAnswer {
       return true;
@@ -342,6 +344,9 @@ class GitLabConnectController extends ChangeNotifier {
       } else {
         folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
       }
+    } on RemoteRedirected catch (e) {
+      if (step != ConnectStep.target) return;
+      folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
     } on RemoteUnexpectedAnswer catch (e) {
       if (step != ConnectStep.target) return;
       folderCheck = FolderCheck.error(ConnectRemoteFailed(e));
