@@ -226,9 +226,9 @@ void main() {
     expect(bytes, lessThan(size));
   });
 
-  test('a git host\'s redirect with an endless body is given up at the deadline', () async {
-    // `dart:io` reads a redirect's body to its end inside `send`, before
-    // there is an answer to count: only the abort ends it.
+  test('a git host\'s redirect with an endless body is cut off, not followed', () async {
+    // Left to follow it, `dart:io` would read the body to its end inside
+    // `send`, before there is an answer to count.
     await serve((socket) async {
       socket.write('HTTP/1.1 302 Found\r\nLocation: /b\r\n\r\n');
       final chunk = Uint8List(64 * 1024);
@@ -249,11 +249,10 @@ void main() {
         uri(),
         provider: RemoteProvider.gitlab,
         headers: const {},
-        followRedirects: true,
-        timeout: const Duration(milliseconds: 300),
+        timeout: patience,
         maxBytes: mib,
       ),
-      timedOut,
+      throwsA(isA<RemoteUnexpectedAnswer>()),
     );
     await closed.future.timeout(patience);
   });

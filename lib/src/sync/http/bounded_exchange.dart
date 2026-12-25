@@ -43,7 +43,9 @@ RemoteUnexpectedAnswer unexpectedlyLarge(
       '${file == null ? '' : '$file: '}an answer of more than $limit bytes',
 );
 
-/// Sends [request] and reads its answer, all within [timeout].
+/// Sends [request] and reads its answer, all within [timeout], of which
+/// earlier requests of the same exchange (the ones that were redirected) took
+/// [spent].
 ///
 /// A 2xx answer may hold [maxBytes], any other [maxErrorAnswerBytes], counted
 /// after `dart:io` unpacked it. One that declares more is refused before its
@@ -61,6 +63,7 @@ Future<http.Response> boundedExchange(
   http.Client client,
   http.BaseRequest request, {
   required Duration timeout,
+  Duration spent = Duration.zero,
   required int maxBytes,
   Completer<void>? abort,
   CertificateRejected? Function()? takeRejectedCertificate,
@@ -83,7 +86,7 @@ Future<http.Response> boundedExchange(
     // for the reading would let a slow server take twice as long.
     return await Future(
       () async => reader.read(await client.send(request)),
-    ).timeout(timeout);
+    ).timeout(timeout - spent);
   } on HandshakeException catch (e) {
     final rejected = takeRejectedCertificate?.call();
     if (rejected != null) throw rejected;

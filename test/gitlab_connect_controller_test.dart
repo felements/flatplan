@@ -39,6 +39,16 @@ http.Client answeringHtml(http.Client inner, {required bool Function(http.Reques
   });
 }
 
+/// Wraps [inner] so any request matched by [when] is redirected to another
+/// host (a single sign-on page in front of the API); every other request is
+/// forwarded.
+http.Client redirectingAway(http.Client inner, {required bool Function(http.Request) when}) {
+  return MockClient((request) async {
+    if (when(request)) return http.Response('', 302, headers: {'location': 'https://sso.test/login'});
+    return forward(inner, request);
+  });
+}
+
 /// A [GitLabApi] whose `searchProjects` always throws an exception type
 /// `_run` does not specifically handle, to prove `busy` still falls back
 /// to false when that happens.
@@ -183,6 +193,31 @@ void main() {
     expect(controller.step, ConnectStep.project);
   });
 
+  test('a token whose scope check is redirected away still reaches the project step', () async {
+    controller = make(
+      client: redirectingAway(gitlab.client, when: (r) => r.url.path == '/api/v4/personal_access_tokens/self'),
+    )
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+
+    await controller.connect(gitlab.validToken);
+
+    expect(controller.connectError, isNull);
+    expect(controller.step, ConnectStep.project);
+  });
+
+  test('a server that redirects to another host says where to', () async {
+    controller = make(client: redirectingAway(gitlab.client, when: (_) => true))
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+
+    await controller.connect(gitlab.validToken);
+
+    expect(controller.step, ConnectStep.token);
+    expect(controller.token, isNull);
+    expect(connectErrorEnglish(controller.connectError), 'The server redirects to https://sso.test/login.');
+  });
+
   test('an unreachable host says which host and why', () async {
     gitlab.throwOnRequest = socketDropped();
     await controller.connect(gitlab.validToken);
@@ -324,6 +359,27 @@ void main() {
 
     expect(controller.folderCheck!.kind, FolderCheckKind.error);
     expectUnexpectedAnswer(controller.folderCheck!.problem, RemoteProvider.gitlab);
+    expect(controller.connectError, isNull);
+  });
+
+  test('a folder check that is redirected away becomes an error folder check', () async {
+    controller = make(
+      client: redirectingAway(gitlab.client, when: (r) => r.url.path.endsWith('/repository/tree')),
+    )
+      ..setSelfHosted(true)
+      ..setBaseUrl(FakeGitLab.baseUrl);
+    await controller.connect(gitlab.validToken);
+    await controller.selectProject(controller.projects.single);
+
+    expect(controller.folderCheck!.kind, FolderCheckKind.error);
+    expect(
+      controller.folderCheck!.problem,
+      isA<ConnectRemoteFailed>().having(
+        (p) => p.problem,
+        'problem',
+        const RemoteRedirected(provider: RemoteProvider.gitlab, status: 302, location: 'https://sso.test/login'),
+      ),
+    );
     expect(controller.connectError, isNull);
   });
 

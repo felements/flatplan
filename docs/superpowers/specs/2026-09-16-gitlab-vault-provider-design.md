@@ -108,6 +108,7 @@ Responses map to exceptions defined in `remote_store.dart` and here:
 |---|---|---|
 | socket, handshake, timeout, 429, 502, 503, 504 | `RemoteUnreachable(message)` | Offline |
 | 401 | `RemoteAuthRejected()` | "GitLab rejected the token. Replace it in the vault settings." |
+| 3xx that is not followed (below) | `RemoteRedirected` | "The server redirects to …" |
 | 403 | `GitLabApiException(403, message)` | GitLab's own message, which for a fine-grained token names the missing permission |
 | other non-2xx | `GitLabApiException(status, message)` | "Sync failed" with the message |
 
@@ -116,6 +117,16 @@ the status line. A handshake failure caused by an untrusted certificate is
 `CertificateRejected(host, subject, fingerprint)` instead of
 `RemoteUnreachable`, so the connect flow can offer to trust it and the sync
 status can say the certificate changed.
+
+**Redirects** (added 2026-12-25). The token is sent only to the origin of
+`base_url`: its scheme, host and port. A GET follows up to five redirects by
+hand while they stay on that origin; GitLab answers 301 there for a project
+that moved. Any other redirect is an error naming its target: one to another
+origin, one of a commit, a sixth in a row, one without a `Location`. `dart:io`
+is not left to follow them, because it drops only `Authorization`, cookies and
+proxy headers on the way to another host, and `PRIVATE-TOKEN` went along. An
+avatar that the server keeps in an object storage and redirects to is not
+loaded, and the project list shows the initial.
 
 `SyncFailure.from` in `sync_engine.dart` gains `RemoteUnreachable` in its
 offline list. Nothing else in the engine changes for this section.

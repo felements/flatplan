@@ -114,6 +114,23 @@ void main() {
           expect(controller.projects.map((p) => p.id), [project.id]);
         });
 
+        test('the old path of a project that moved resolves', () async {
+          final project = await admin.createProject();
+          final moved = await admin.renameProject(project);
+          expect(moved.pathWithNamespace, isNot(project.pathWithNamespace));
+          // The redirect on its own: the search below may find the project
+          // without it.
+          final redirected = await admin.api().projectByPath(project.pathWithNamespace);
+          expect(redirected.pathWithNamespace, moved.pathWithNamespace);
+          final controller = await connect(server.token);
+
+          await controller.search(project.pathWithNamespace);
+
+          expect(controller.connectError, isNull);
+          expect(controller.projects.single.id, project.id);
+          expect(controller.projects.single.pathWithNamespace, moved.pathWithNamespace);
+        });
+
         test('selecting shows a new repository before the first push and period files after it', () async {
           final project = await admin.createProject();
           final controller = await connect(server.token);

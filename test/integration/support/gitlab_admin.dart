@@ -39,6 +39,13 @@ class GitLabAdmin {
     return ProjectSummary.fromJson(json as Map<String, dynamic>);
   }
 
+  /// Moves [project] to a new path, as renaming it on the web does. GitLab
+  /// then answers a GET at the old path with a redirect.
+  Future<ProjectSummary> renameProject(ProjectSummary project) async {
+    final json = await _send('PUT', '/projects/${project.id}', {'path': _uniqueName()});
+    return ProjectSummary.fromJson(json as Map<String, dynamic>);
+  }
+
   /// Creates or replaces [path] on `main` in one commit, creating the
   /// branch in an empty project.
   Future<void> putFile(int projectId, String path, String content) async {

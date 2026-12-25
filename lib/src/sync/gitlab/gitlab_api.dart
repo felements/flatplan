@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../git_host/git_host_exchange.dart';
+import '../http/redirect_location.dart';
 import '../remote_store.dart';
 
 class ProjectSummary {
@@ -96,7 +97,8 @@ class TokenInfo {
 
 /// Thin typed client over the GitLab REST API v4. Every method throws
 /// [RemoteUnreachable], [RemoteAuthRejected], [CertificateRejected],
-/// [RemoteRequestFailed] (a non-2xx answer other than 401 and the "come back
+/// [RemoteRedirected] (a 3xx that is not followed, see [maxRedirects]),
+/// [RemoteRequestFailed] (any other non-2xx answer but 401 and the "come back
 /// later" statuses), [RemoteUnexpectedAnswer] (a body that cannot be read) or
 /// [RemoteBlobIdMissing]; nothing else escapes.
 class GitLabApi {
@@ -108,6 +110,11 @@ class GitLabApi {
   /// names ever another page, each nearly empty, would hardly ever reach the
   /// limit in bytes.
   static const maxTreePages = 10000;
+
+  /// The most redirects one GET follows, as many as `dart:io` would. It
+  /// follows them only on the origin of [baseUrl], where GitLab points for a
+  /// project that moved: [token] is never sent anywhere else.
+  static const maxRedirects = 5;
 
   final http.Client client;
   final String baseUrl;
@@ -269,6 +276,9 @@ class GitLabApi {
     }
   }
 
+  /// The redirects a GET may follow, the same as in `dart:io`.
+  static const _followed = {301, 302, 303, 307, 308};
+
   Uri _uri(String path, Map<String, String>? query) =>
       Uri.parse('$baseUrl/api/v4$path').replace(queryParameters: query);
 
@@ -282,18 +292,13 @@ class GitLabApi {
     String? file,
   }) async {
     final uri = _uri(path, query);
-    final response = await gitHostExchange(
-      client,
+    final response = await _exchange(
       method,
       uri,
-      provider: RemoteProvider.gitlab,
-      headers: {'PRIVATE-TOKEN': token, 'Accept': accept},
       jsonBody: jsonBody,
-      followRedirects: true,
-      timeout: timeout,
+      accept: accept,
       maxBytes: maxBytes ?? limits.answer,
       file: file,
-      takeRejectedCertificate: takeRejectedCertificate,
     );
 
     final status = response.statusCode;
@@ -306,6 +311,51 @@ class GitLabApi {
       throw RemoteUnreachable(reason: UnreachableReason.busy, host: uri.host, status: status);
     }
     throw RemoteRequestFailed(provider: RemoteProvider.gitlab, status: status, detail: _messageOf(response));
+  }
+
+  /// The answer to a request, after the redirects a GET may follow (see
+  /// [maxRedirects]), all within [timeout]. Any other redirect is a
+  /// [RemoteRedirected].
+  Future<http.Response> _exchange(
+    String method,
+    Uri uri, {
+    required Map<String, dynamic>? jsonBody,
+    required String accept,
+    required int maxBytes,
+    required String? file,
+  }) async {
+    final clock = Stopwatch()..start();
+    var at = uri;
+    for (var redirects = 0; ; redirects++) {
+      final response = await gitHostExchange(
+        client,
+        method,
+        at,
+        provider: RemoteProvider.gitlab,
+        headers: {'PRIVATE-TOKEN': token, 'Accept': accept},
+        jsonBody: jsonBody,
+        timeout: timeout,
+        spent: clock.elapsed,
+        maxBytes: maxBytes,
+        file: file,
+        takeRejectedCertificate: takeRejectedCertificate,
+      );
+      final status = response.statusCode;
+      if (status < 300 || status >= 400) return response;
+
+      final location = resolveLocation(at, response.headers['location']);
+      final target = location == null ? null : Uri.tryParse(location);
+      final follow =
+          method == 'GET' &&
+          _followed.contains(status) &&
+          redirects < maxRedirects &&
+          target != null &&
+          isSameOrigin(uri, target);
+      if (!follow) {
+        throw RemoteRedirected(provider: RemoteProvider.gitlab, status: status, location: location);
+      }
+      at = target;
+    }
   }
 
   /// The first sentence of GitLab's `error_description` on a 401, e.g.

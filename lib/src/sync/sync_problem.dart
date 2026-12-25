@@ -220,8 +220,10 @@ final class RemoteBlobIdMissing extends SyncProblem {
   Map<String, Object?> toJson() => {'kind': 'blob_id_missing', 'path': path};
 }
 
-/// A 3xx answer. Redirects are never followed: a GET would silently read a
-/// renamed repository and a POST would fail with no explanation.
+/// A 3xx answer that was not followed. Gitea, GitHub, S3 and WebDAV follow
+/// none: a GET would silently read a renamed repository and a POST would fail
+/// with no explanation. GitLab, which addresses a project by its number,
+/// follows a GET's on the server's own origin; the token goes nowhere else.
 final class RemoteRedirected extends SyncProblem {
   final RemoteProvider provider;
   final int status;

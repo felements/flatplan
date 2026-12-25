@@ -6,3 +6,8 @@ String? resolveLocation(Uri request, String? location) {
   final target = Uri.tryParse(location);
   return target == null ? location : request.resolveUri(target).toString();
 }
+
+/// Whether [a] and [b] are on one origin: the same scheme, host and port.
+/// Credentials meant for one must not be sent to the other otherwise.
+bool isSameOrigin(Uri a, Uri b) =>
+    a.scheme == b.scheme && a.host == b.host && a.port == b.port;

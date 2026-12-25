@@ -89,6 +89,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Translations caught up for all eleven languages: S3 and WebDAV vaults, copies of a period, edits not saved yet and a vault folder that went away now show in the chosen language; they were in English.
 - On the S3 form, the choice of addressing has a line of its own and the hint under Folder wraps, so neither is cut short in a narrow window.
 - The note above the list of period copies no longer tells the owner of an S3 or WebDAV vault to delete a copy "from the repository": it names the vault's folder on the server.
+- The access token of a GitLab vault is only ever sent to the server the vault is set up with. When that server redirected FlatPlan to another address, the token went there too, even to another host or over plain http. FlatPlan now follows a redirect only on the same server (the same scheme, host and port), as for a project that moved, and otherwise stops and names the address the server points to. If that is where your GitLab is now, add the vault again with the new server address. A self-hosted GitLab that hands out project logos from a separate storage server shows initials in the project list instead.
 
 ### Planned
 - Multi-currency support
