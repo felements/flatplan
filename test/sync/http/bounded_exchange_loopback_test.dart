@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flatplan/src/sync/git_host/git_host_exchange.dart';
 import 'package:flatplan/src/sync/http/bounded_exchange.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,6 +184,79 @@ void main() {
       });
     });
   }
+
+  test('an abortable request with no answer at the deadline is cut off, its upload too', () async {
+    const size = 32 * mib;
+    var bytes = 0;
+    final hungUp = Completer<void>();
+    late StreamSubscription<List<int>> upload;
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen((socket) {
+      void onClosed() {
+        if (!hungUp.isCompleted) hungUp.complete();
+        socket.destroy();
+      }
+
+      upload = socket.listen(
+        (data) => bytes += data.length,
+        onError: (_) => onClosed(),
+        onDone: onClosed,
+      )..pause();
+    });
+    final abort = Completer<void>();
+
+    await expectLater(
+      boundedExchange(
+        client,
+        http.AbortableRequest(
+          'PUT',
+          Uri.parse('http://127.0.0.1:${server.port}/a'),
+          abortTrigger: abort.future,
+        )..bodyBytes = Uint8List(size),
+        timeout: const Duration(milliseconds: 300),
+        maxBytes: mib,
+        abort: abort,
+      ),
+      timedOut,
+    );
+    upload.resume();
+
+    await hungUp.future.timeout(patience);
+    expect(bytes, lessThan(size));
+  });
+
+  test('a git host\'s redirect with an endless body is given up at the deadline', () async {
+    // `dart:io` reads a redirect's body to its end inside `send`, before
+    // there is an answer to count: only the abort ends it.
+    await serve((socket) async {
+      socket.write('HTTP/1.1 302 Found\r\nLocation: /b\r\n\r\n');
+      final chunk = Uint8List(64 * 1024);
+      try {
+        while (!closed.isCompleted) {
+          socket.add(chunk);
+          await socket.flush();
+        }
+      } on SocketException {
+        // The client hung up, as it should.
+      }
+    });
+
+    await expectLater(
+      gitHostExchange(
+        client,
+        'GET',
+        uri(),
+        provider: RemoteProvider.gitlab,
+        headers: const {},
+        followRedirects: true,
+        timeout: const Duration(milliseconds: 300),
+        maxBytes: mib,
+      ),
+      timedOut,
+    );
+    await closed.future.timeout(patience);
+  });
 
   test('a plain request past its deadline still arrives whole; its late answer is dropped', () async {
     // More than the socket buffers hold, so the upload waits for the server.

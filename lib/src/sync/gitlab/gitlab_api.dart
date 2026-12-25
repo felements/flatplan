@@ -3,8 +3,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import '../git_host/answer_limit.dart';
-import '../http/bounded_exchange.dart';
+import '../git_host/git_host_exchange.dart';
 import '../remote_store.dart';
 
 class ProjectSummary {
@@ -105,13 +104,17 @@ class GitLabApi {
   /// project picker loads one for every project it lists, all at once.
   static const maxAvatarBytes = 1024 * 1024;
 
+  /// The last page [tree] follows a listing to: a million files. A host that
+  /// names ever another page, each nearly empty, would not reach the limit
+  /// in bytes for days.
+  static const maxTreePages = 10000;
+
   final http.Client client;
   final String baseUrl;
   final String token;
   final Duration timeout;
 
-  /// The most an answer may hold, and the pages of one listing together.
-  final int maxAnswerBytes;
+  final GitAnswerLimits limits;
 
   /// Set by the pinned client: returns and clears the certificate it just
   /// rejected, so a handshake failure can be reported as an offer to trust.
@@ -122,7 +125,7 @@ class GitLabApi {
     required this.baseUrl,
     required this.token,
     this.timeout = const Duration(seconds: 30),
-    this.maxAnswerBytes = gitHostMaxAnswerBytes,
+    this.limits = const GitAnswerLimits(),
     this.takeRejectedCertificate,
   });
 
@@ -182,7 +185,7 @@ class GitLabApi {
 
   Future<List<TreeEntry>> tree(int id, String ref, String path) async {
     final entries = <TreeEntry>[];
-    final size = ListingSize(RemoteProvider.gitlab, maxAnswerBytes);
+    final size = ListingSize(RemoteProvider.gitlab, limits.listing);
     var page = 1;
     while (true) {
       final response = await _send('GET', '/projects/$id/repository/tree', query: {
@@ -200,10 +203,15 @@ class GitLabApi {
       );
       final next = response.headers['x-next-page'];
       if (next == null || next.isEmpty) return entries;
-      // A header we cannot read is not a page number: stop with what we
-      // have rather than letting a FormatException escape the client.
+      // A page that leads nowhere is an error, never the end of the
+      // listing: a file missing from it reads as deleted.
       final parsed = int.tryParse(next);
-      if (parsed == null) return entries;
+      if (parsed == null || parsed <= page || parsed > maxTreePages) {
+        throw RemoteUnexpectedAnswer(
+          provider: RemoteProvider.gitlab,
+          detail: 'X-Next-Page: $next after page $page',
+        );
+      }
       page = parsed;
     }
   }
@@ -213,6 +221,8 @@ class GitLabApi {
       'GET',
       '/projects/$id/repository/files/${Uri.encodeComponent(path)}/raw',
       query: {'ref': ref},
+      maxBytes: limits.file,
+      file: path,
     );
     final blobId = response.headers['x-gitlab-blob-id'];
     if (blobId == null) throw RemoteBlobIdMissing(path: path);
@@ -269,30 +279,22 @@ class GitLabApi {
     Map<String, dynamic>? jsonBody,
     String accept = 'application/json',
     int? maxBytes,
+    String? file,
   }) async {
     final uri = _uri(path, query);
-    final request = http.Request(method, uri)
-      ..headers['PRIVATE-TOKEN'] = token
-      ..headers['Accept'] = accept;
-    if (jsonBody != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(jsonBody);
-    }
-
-    final http.Response response;
-    try {
-      // No abort at the deadline: a commit that takes longer to send may
-      // still land, and the next pull adopts it.
-      response = await boundedExchange(
-        client,
-        request,
-        timeout: timeout,
-        maxBytes: maxBytes ?? maxAnswerBytes,
-        takeRejectedCertificate: takeRejectedCertificate,
-      );
-    } on AnswerTooLarge catch (e) {
-      throw unexpectedlyLarge(RemoteProvider.gitlab, e.limit);
-    }
+    final response = await gitHostExchange(
+      client,
+      method,
+      uri,
+      provider: RemoteProvider.gitlab,
+      headers: {'PRIVATE-TOKEN': token, 'Accept': accept},
+      jsonBody: jsonBody,
+      followRedirects: true,
+      timeout: timeout,
+      maxBytes: maxBytes ?? limits.answer,
+      file: file,
+      takeRejectedCertificate: takeRejectedCertificate,
+    );
 
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;

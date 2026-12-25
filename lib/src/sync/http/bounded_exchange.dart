@@ -32,12 +32,16 @@ class AnswerTooLarge implements Exception {
 }
 
 /// What an answer over [limit] bytes is where [provider] has no better name
-/// for it.
-RemoteUnexpectedAnswer unexpectedlyLarge(RemoteProvider provider, int limit) =>
-    RemoteUnexpectedAnswer(
-      provider: provider,
-      detail: 'an answer of more than $limit bytes',
-    );
+/// for it; [file] is the file it was asked for, if any.
+RemoteUnexpectedAnswer unexpectedlyLarge(
+  RemoteProvider provider,
+  int limit, {
+  String? file,
+}) => RemoteUnexpectedAnswer(
+  provider: provider,
+  detail:
+      '${file == null ? '' : '$file: '}an answer of more than $limit bytes',
+);
 
 /// Sends [request] and reads its answer, all within [timeout].
 ///

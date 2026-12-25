@@ -3,8 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../git_host/answer_limit.dart';
-import '../http/bounded_exchange.dart';
+import '../git_host/git_host_exchange.dart';
 import '../http/redirect_location.dart';
 import '../remote_store.dart';
 
@@ -116,8 +115,7 @@ class GiteaApi {
   final String token;
   final Duration timeout;
 
-  /// The most an answer may hold, and the pages of one listing together.
-  final int maxAnswerBytes;
+  final GitAnswerLimits limits;
 
   /// Set by the pinned client: returns and clears the certificate it just
   /// rejected, so a handshake failure can be reported as an offer to trust.
@@ -128,7 +126,7 @@ class GiteaApi {
     required this.baseUrl,
     required this.token,
     this.timeout = const Duration(seconds: 30),
-    this.maxAnswerBytes = gitHostMaxAnswerBytes,
+    this.limits = const GitAnswerLimits(),
     this.takeRejectedCertificate,
   });
 
@@ -172,7 +170,7 @@ class GiteaApi {
   /// page, so a short page is not the last one.
   Future<List<String>> branches(String owner, String repo) async {
     final names = <String>{};
-    final size = ListingSize(RemoteProvider.gitea, maxAnswerBytes);
+    final size = ListingSize(RemoteProvider.gitea, limits.listing);
     for (var page = 1; page <= _maxBranchPages; page++) {
       final response = await _send(
         'GET',
@@ -204,21 +202,31 @@ class GiteaApi {
 
   /// The entries of the folder at [path]; an empty [path] is the root.
   Future<List<ContentEntry>> list(String owner, String repo, String ref, String path) async {
-    final response = await _send('GET', _contentsPath(owner, repo, path), query: {'ref': ref});
+    final response = await _send(
+      'GET',
+      _contentsPath(owner, repo, path),
+      query: {'ref': ref},
+      maxBytes: limits.file,
+    );
     return _parseJson(response, (json) {
       if (json is Map) throw RemoteNotAFolder(path: path);
       return [for (final e in json as List) ContentEntry.fromJson(e as Map<String, dynamic>)];
     });
   }
 
-  Future<RepoFile> readFile(String owner, String repo, String ref, String path) async => _getJson(
-    _contentsPath(owner, repo, path),
+  Future<RepoFile> readFile(String owner, String repo, String ref, String path) async => _parseJson(
+    await _send(
+      'GET',
+      _contentsPath(owner, repo, path),
+      query: {'ref': ref},
+      maxBytes: limits.file,
+      file: path,
+    ),
     (json) {
       final body = json as Map<String, dynamic>;
       final encoded = (body['content'] as String).replaceAll(RegExp(r'\s'), '');
       return RepoFile(content: utf8.decode(base64.decode(encoded)), sha: body['sha'] as String);
     },
-    {'ref': ref},
   );
 
   /// One atomic commit of [files] on [branch]. An empty [files] is refused
@@ -233,11 +241,17 @@ class GiteaApi {
     if (files.isEmpty) {
       throw ArgumentError.value(files, 'files', 'must not be empty: the server would make an empty commit');
     }
-    await _send('POST', '${_repoPath(owner, repo)}/contents', jsonBody: {
-      'branch': branch,
-      'message': message,
-      'files': [for (final f in files) f.toJson()],
-    });
+    await _send(
+      'POST',
+      '${_repoPath(owner, repo)}/contents',
+      jsonBody: {
+        'branch': branch,
+        'message': message,
+        'files': [for (final f in files) f.toJson()],
+      },
+      // The answer repeats the files.
+      maxBytes: limits.file,
+    );
   }
 
   /// Sends a commit request with no `files` key, which never makes a
@@ -297,31 +311,22 @@ class GiteaApi {
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? jsonBody,
+    int? maxBytes,
+    String? file,
   }) async {
     final uri = _uri(path, query);
-    final request = http.Request(method, uri)
-      ..followRedirects = false
-      ..headers['Authorization'] = 'token $token'
-      ..headers['Accept'] = 'application/json';
-    if (jsonBody != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(jsonBody);
-    }
-
-    final http.Response response;
-    try {
-      // No abort at the deadline: a commit that takes longer to send may
-      // still land, and the next pull adopts it.
-      response = await boundedExchange(
-        client,
-        request,
-        timeout: timeout,
-        maxBytes: maxAnswerBytes,
-        takeRejectedCertificate: takeRejectedCertificate,
-      );
-    } on AnswerTooLarge catch (e) {
-      throw unexpectedlyLarge(RemoteProvider.gitea, e.limit);
-    }
+    final response = await gitHostExchange(
+      client,
+      method,
+      uri,
+      provider: RemoteProvider.gitea,
+      headers: {'Authorization': 'token $token', 'Accept': 'application/json'},
+      jsonBody: jsonBody,
+      timeout: timeout,
+      maxBytes: maxBytes ?? limits.answer,
+      file: file,
+      takeRejectedCertificate: takeRejectedCertificate,
+    );
 
     final status = response.statusCode;
     if (status >= 200 && status < 300) return response;

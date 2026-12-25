@@ -18,7 +18,9 @@ Two follow-ups to the S3 and WebDAV providers, in one PR:
    the trust dialog of the forms.
 
 Apart from the limits nothing changes: no stored setting, vault kind, journal
-field, problem kind or text, and nothing on the wire.
+field, problem kind or text, and nothing on the wire. One exception, for the
+data's sake: a GitLab listing that names a next page FlatPlan cannot follow is
+now an error (section 2, "Listings that never end").
 
 ## Decisions
 
@@ -29,7 +31,7 @@ field, problem kind or text, and nothing on the wire.
 | How are chunks kept? | **Copied into one buffer.** | WebDAV keeps each chunk as an object of its own. Measured: 16 MiB sent one byte at a time costs about 930 MiB that way and about 20 MiB copied. |
 | A declared length over the limit? | **Refused before the body is read.** | As WebDAV today. |
 | Error answers? | **A limit of their own, 16 MiB, whatever the request's limit is.** Over it, the answer is an unexpected answer. | The marker's small limit must not cut an error body: `NoSuchKey` is read from it. An oversized error is never read by its status alone, because a 404 can mean "the folder is empty". |
-| Is a git request aborted at the deadline? | **No.** Only S3 and WebDAV abort, as today. A git request that has no answer yet runs on; a late answer is dropped unread. | A commit whose upload outlives 30 seconds on a slow line lands today, and the next pull adopts it. Aborting would make every such push fail for good. |
+| Is a git request aborted at the deadline? | **A read is, a write is not.** S3 and WebDAV abort both, as today. | A commit whose upload outlives 30 seconds on a slow line lands today, and the next pull adopts it; aborting would make every such push fail for good. A read cannot land anything, and has to be aborted: `dart:io` reads the body of a redirect (GitLab's are followed) and a run of `100 Continue` answers to their end before there is an answer to count. Measured: such a read went on taking 80 MiB a second after its timeout. |
 | Which problem does an oversized answer raise? | **Existing ones only.** `RemoteUnexpectedAnswer` with the detail WebDAV uses ("an answer of more than N bytes"); `S3ObjectTooLarge` for an S3 object; `WebDavFileUnusable(tooLarge)` for a WebDAV file; `S3PartialListing` for an S3 listing too long in all. | No new text, so nothing for the parallel translation PR to catch up with. |
 
 ## 1. `boundedExchange`
@@ -67,6 +69,11 @@ runs, while a listener sees each one and can stop at once.
 The status of the answer stays each provider's own business, as does turning
 `AnswerTooLarge` into a problem.
 
+The three git hosts send through `gitHostExchange`
+(`lib/src/sync/git_host/git_host_exchange.dart`): it builds the request, makes a
+read abortable, and turns an oversized answer into an unexpected one that names
+the file, when one was asked for: "budget/export.yaml: an answer of more than …".
+
 ## 2. The limits
 
 A limit must never stop a vault that works today, so each is above anything
@@ -74,19 +81,28 @@ the provider can legitimately answer.
 
 | Provider | Answer | Limit | Largest legitimate answer |
 |---|---|---|---|
-| GitLab, Gitea / Forgejo, GitHub | any 2xx answer | 160 MiB (`gitHostMaxAnswerBytes`) | A file. GitHub's blob API serves files up to 100 MB, and gitlab.com takes files up to 100 MiB. GitHub and Gitea send them as base64 with a line break every 60 characters, each two bytes in JSON: 100 MiB becomes 137.8 MiB. Next is a listing without pages: Gitea answers a whole folder at once, with about 1.5 KB of links per file, so 160 MiB holds some 100,000 files. GitHub cuts a tree at 100,000 entries itself. A Gitea push echoes the pushed files in base64. |
-| the same | the pages of one listing together | 160 MiB | GitLab lists a folder 100 files a page and names the next page itself, so without this a server could go on for ever. At about 300 bytes a file this is over 500,000 files in one folder. The branches of Gitea (100 pages at most) and GitHub (10) count the same way. |
+| GitLab, Gitea / Forgejo, GitHub | a file, a folder listed without pages, the answer to a push | 160 MiB | GitHub's blob API serves files up to 100 MB, and the free tier of gitlab.com takes files up to 100 MiB. GitHub and Gitea send them as base64 with a line break every 60 characters, each two bytes in JSON: 100 MiB becomes 137.8 MiB. Gitea answers a whole folder at once with about 1.5 KB for each file, so 160 MiB holds some 100,000 files, and answers a push with the files it was sent. GitHub cuts a tree at 100,000 entries itself. |
+| the same | any other 2xx answer | 16 MiB | A page of at most 100 projects, branches or files, or one commit. A branch comes with its commit's message: there is room for 100 of 160 KB each. |
+| the same | the pages of one listing together | 512 MiB | A million files at GitLab's 300 bytes for each. |
 | GitLab | a project's avatar | 1 MiB | GitLab accepts avatars up to 200 KiB. The picker loads one per listed project at once. An avatar over the limit shows the initial, as one that fails to load does today. |
 | S3 | an object | 4 MiB (`s3MaxObjectBytes`) | The listing already refuses a larger object, so only one that grew after the listing, or a false size, is cut. |
 | S3 | the marker | 64 KiB (`s3MaxMarkerBytes`) | The marker is 33 bytes. |
 | S3 | a listing page, and any other 2xx answer | 32 MiB | S3 allows 1000 keys a page of up to 1024 bytes each. With every byte escaped as `&quot;` and about 500 bytes of other fields, that is 6.7 MB. Old MinIO releases send up to 50,000 keys a page, about 18 MiB at 380 bytes a key. |
-| S3 | the pages of one listing together | 256 MiB | About 700,000 keys. The existing limit of 1000 pages allows 32 GiB on its own. |
-| WebDAV | a file; any other answer | 4 MiB; 16 MiB | Unchanged. |
+| S3 | the pages of one listing together | 512 MiB | The million keys the existing limit of 1000 pages allows, at up to 530 bytes for each. That limit alone allows 32 GiB. |
+| WebDAV | a file; any other 2xx answer | 4 MiB; 16 MiB | Unchanged. |
 | all | an error answer | 16 MiB | Error bodies are a few kilobytes. |
 
-The limits of the git APIs are far above any budget file. The git stores have
-no size limit of their own, so a repository folder that also holds a 20 MB
+The git hosts' limit for a file is far above any budget file. The git stores
+have no size limit of their own, so a repository folder that also holds a 20 MB
 text file syncs today and has to go on doing so.
+
+**Listings that never end.** GitLab names the next page itself, and FlatPlan
+followed it for as long as it came. A host that answers nearly empty pages would
+not reach a limit in bytes for days, while the vault can neither sync, switch nor
+be removed. So a next page must come after the current one, and page 10,000 is
+the last: a million files. A next page that is no number used to end the listing
+quietly. It is an error now: the pull deletes from the local copy what a listing
+leaves out, so a listing cut short must never pass for a whole one.
 
 What an oversized answer becomes:
 
@@ -102,7 +118,8 @@ What an oversized answer becomes:
 - **WebDAV file:** `WebDavFileUnusable(tooLarge)`, as before. A new detail: an
   *error* answer to a GET that is over the limit used to read as "the file is
   too large" and is now an unexpected answer.
-- **Everything else:** `RemoteUnexpectedAnswer`.
+- **Everything else:** `RemoteUnexpectedAnswer`, naming the file for a git
+  host's file.
 
 None of these deletes or overwrites anything: a pull that throws leaves the
 mirror as it is. When the oversized answer is to a write, the write may have
@@ -155,11 +172,12 @@ when an action starts.
 | The probes | They ask different questions: S3 records which conditions work and goes on without the others; WebDAV refuses a server that lacks one. |
 | How a version becomes trusted | An S3 answer carries the version it will list. A WebDAV tag has to settle and is read back. |
 | S3's conditions | A 501 turns one condition off for S3; WebDAV never writes without one. |
-| The order of a batch | S3 sends puts before deletes and period files last. WebDAV sends in the engine's order. Moving WebDAV to S3's order would change its behaviour, so it is only noted here. No FlatPlan action needs it today: a save under a new name no longer deletes the old file. |
+| The order of a batch | S3 sends puts before deletes, and period files last among the puts, so that a batch that stops halfway is less likely to leave a conflict copy. WebDAV sends in the engine's order, where the same could help it. That would change its behaviour, so this PR leaves it and names it as a follow-up. |
 | Hidden names in a batch | S3 filters before it lists and may send nothing; WebDAV lists first in any case. |
 | `FolderCheck` and `WebDavFolderState` | "Missing" means opposite things: created on first sync, or an error. |
-| The `save()` of the forms, the reading of the stored secret, the suggested name | Each form does its own steps in between, and the translation PR may be editing these files. |
-| `_run` of the git controllers | GitLab's keeps the previous error and drops no stale answer. One base for all five would change that. |
+| The `save()` of the forms, the reading of the stored secret | Each form does its own steps in between. |
+| The suggested name in the forms | The same few lines in each, but the translation PR may be editing these files, and they are not worth a conflict. |
+| `_run` of the git controllers | GitLab's keeps the previous error and drops no stale answer, so one base for all five would change it. Gitea's and GitHub's could move onto `ConnectActions`, Gitea's with a second rule for what is stale (the server changed). They work, and this PR is about S3 and WebDAV, so they stay. |
 | Random ids | Five lines each, one counting bytes and one digits. |
 
 ## 5. Tests
@@ -169,18 +187,25 @@ when an action starts.
   (a small `maxBytes` does not cut an error, a large one does not raise the
   error's); each connection failure; a deadline before the answer and during
   it, after which nothing more is read; `abort` completed however it ends.
-- `boundedExchange` over a loopback `HttpServer` and a real `IOClient`: an
-  endless body, a gzip body that unpacks past the limit and a declared length
-  over it each end with the connection closed; a plain request past its
-  deadline still reaches the server whole; its late answer is dropped.
-- Each provider: a file or object over its limit, the problem it becomes, and
-  the pages of a listing together. S3: `NoSuchKey` still read on the marker;
-  an oversized marker at sync and at connect; the probe's client keeps the
-  limits.
-- `staleNames`: an update, a create and a delete against a listing that
-  moved on. `ConnectActions` with a small subclass.
+- `boundedExchange` over a loopback server and a real `IOClient`, each ending
+  with the connection closed: an endless body, a gzip body that unpacks past the
+  limit, a declared length over it, a stalled answer, no answer at all (the
+  upload is cut), a followed redirect with an endless body. A plain write past
+  its deadline still reaches the server whole, and its late answer is dropped.
+- Each git host: the three limits, the file named, a read aborted at the deadline
+  and a write not; GitLab's next page named again, unreadable, or without end.
+- S3: an object, a page and a listing over their limits; `NoSuchKey` still read
+  on the marker; an oversized marker at sync and at connect; the probe's client
+  keeps the limits.
+- All five providers through the sync engine: an oversized answer to a listing,
+  with the status that means "nothing there yet", deletes nothing; one to a write
+  that landed keeps the edit waiting, and the next sync takes it as done without
+  a conflict copy.
+- `staleNames`: an update, a create and a delete against a listing that moved on.
+  `ConnectActions` with a small subclass.
 - The existing provider, store, controller and form tests stay as they are and
-  prove that nothing else changed. Only names that moved are edited in them.
+  prove that nothing else changed. Edited in them: names that moved, and the
+  GitLab test that pinned the quiet end of a listing (section 2).
 - The integration targets for Gitea, Forgejo, GitLab, S3 and WebDAV.
 
 ## 6. Known limits
@@ -188,19 +213,24 @@ when an action starts.
 - A parsed answer takes more memory than its bytes. Measured: about 17 times
   for the worst JSON and 75 times for the worst XML. The limits bound it;
   they do not make it small.
-- The limit of a git host is generous because a hostile answer and a large
+- The limit of a git host's file is generous because a hostile answer and a large
   legitimate file look the same until they are read.
-- A self-managed GitLab or Gitea can be set up to take files over 100 MiB.
-  Such a file in a vault's folder now stops its sync with an unexpected
-  answer.
-- The git providers still leave a timed-out request running (section
-  "Decisions").
+- A self-managed GitLab or Gitea, or a paid group on gitlab.com, can hold files
+  over 100 MiB. A text file in a vault's folder over 160 MiB on GitLab, or over
+  about 116 MiB on Gitea, now stops that vault's sync and is named.
+- A git write that never gets an answer keeps its connection, as before. What
+  the server sends into it is dropped, not kept.
+- Unpacking cannot be stopped inside one read of the socket: 1 MiB of gzip that
+  arrives at once holds the app for about 0.4 seconds, though nothing of it is
+  kept past the limit.
+- An S3 object that declares no length is named with the size read so far, so
+  the text can say 5 MB for a larger one.
 
 ## Sources
 
 GitHub: [Get a blob](https://docs.github.com/en/rest/git/blobs),
 [Get a tree](https://docs.github.com/en/rest/git/trees). GitLab:
-[file limit on gitlab.com](https://docs.gitlab.com/user/free_push_limit/),
+[file limit on gitlab.com's free tier](https://docs.gitlab.com/user/free_push_limit/),
 [avatar limit](https://gitlab.com/gitlab-org/gitlab/-/issues/554628). MinIO's
 page of 50,000 keys: `maxObjectList` in old copies of its
 `cmd/api-response.go`. The memory figures were measured on 2026-12-25 with

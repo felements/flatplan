@@ -114,8 +114,9 @@ class S3Api {
   /// 18 MiB.
   static const defaultMaxAnswerBytes = 32 * 1024 * 1024;
 
-  /// The most the pages of one listing may hold together: some 700,000 keys.
-  static const defaultMaxListingBytes = 256 * 1024 * 1024;
+  /// The most the pages of one listing may hold together: the million keys
+  /// of [maxListPages], at up to 530 bytes for each.
+  static const defaultMaxListingBytes = 512 * 1024 * 1024;
 
   final http.Client client;
   final S3Settings settings;

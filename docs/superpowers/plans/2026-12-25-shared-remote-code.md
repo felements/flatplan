@@ -2,6 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **As built:** the review of the design changed Task 2. The git hosts share one
+> `gitHostExchange` with three limits (an answer 16 MiB, a file or folder
+> 160 MiB, a listing 512 MiB) in `git_host_exchange.dart`, abort their reads,
+> and GitLab's listing refuses a next page that leads nowhere. The S3 listing
+> limit is 512 MiB. `useCertificateOffer` takes the offer and two callbacks and
+> serves the GitLab and Gitea forms too. The design says why.
+
 **Goal:** Read every answer of a sync server up to a limit, from one shared
 function, and write the code that S3 and WebDAV duplicate once.
 

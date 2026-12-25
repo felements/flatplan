@@ -275,9 +275,16 @@ lib/src/sync/webdav/webdav_settings.dart:not a host name
 lib/src/sync/webdav/webdav_settings.dart:not a port
 lib/src/sync/webdav/webdav_settings.dart:not UTF-8
 
+# The method and the header the exchange with a git host names.
+lib/src/sync/git_host/git_host_exchange.dart:GET
+lib/src/sync/git_host/git_host_exchange.dart:Content-Type
+
+# A detail of an unexpected answer: the header as GitLab sent it.
+lib/src/sync/gitlab/gitlab_api.dart:X-Next-Page: $next after page $page
+
 # The detail of an answer cut off at its limit: a `detail` of
 # RemoteUnexpectedAnswer, technical words the translated sentence quotes.
-lib/src/sync/http/bounded_exchange.dart:an answer of more than $limit bytes
+lib/src/sync/http/bounded_exchange.dart:${file == null ? '' : '$file: '}an answer of more than $limit bytes
 
 # The WebDAV client's protocol words (methods, headers, the PROPFIND body, the
 # DAV: namespace) and its parser details: a detail is what "Unexpected answer
