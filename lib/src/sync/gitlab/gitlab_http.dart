@@ -1,6 +1,6 @@
 import 'package:http/http.dart' as http;
 
-import '../git_host/pinned_client.dart';
+import '../http/pinned_client.dart';
 import 'gitlab_api.dart';
 import 'gitlab_settings.dart';
 

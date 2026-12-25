@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flatplan/src/sync/git_host/pinned_client.dart';
+import 'package:flatplan/src/sync/http/pinned_client.dart';
 import 'package:flatplan/src/sync/gitlab/gitlab_api.dart';
 import 'package:flatplan/src/sync/remote_store.dart';
 import 'package:flutter_test/flutter_test.dart';

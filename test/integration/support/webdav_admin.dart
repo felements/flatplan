@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flatplan/src/sync/git_host/pinned_client.dart';
+import 'package:flatplan/src/sync/http/pinned_client.dart';
 import 'package:flatplan/src/sync/webdav/webdav_api.dart';
 import 'package:flatplan/src/sync/webdav/webdav_remote_store.dart';
 import 'package:flatplan/src/sync/webdav/webdav_settings.dart';
