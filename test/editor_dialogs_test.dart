@@ -482,6 +482,7 @@ void main() {
           'rent',
           null,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [p1],
       );
@@ -508,6 +509,7 @@ void main() {
           'rent',
           null,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [p1],
       );
@@ -529,6 +531,7 @@ void main() {
           'rent',
           null,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [p1],
       );
@@ -551,6 +554,7 @@ void main() {
           'rent',
           null,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [p1],
       );
@@ -601,8 +605,14 @@ void main() {
       );
       await pumpOpener(
         tester,
-        (context, ref) =>
-            showPlannedExpenseDialog(context, ref, 'rent', odd, periodId: 'p4'),
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'rent',
+          odd,
+          periodId: 'p4',
+          isIncome: false,
+        ),
         periods: [withOdd],
       );
 
@@ -643,6 +653,7 @@ void main() {
           'rent',
           existing,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [p1],
         locale: const Locale('de'),
@@ -677,6 +688,7 @@ void main() {
           'rent',
           flat,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [withFlat],
       );
@@ -691,6 +703,84 @@ void main() {
       await settleSaves(tester);
     });
 
+    group('of an income category', () {
+      final pay = flat.copyWith(id: 'pay', description: 'Pay');
+      Period withPlanned(List<PlannedExpense> planned) => period(
+        'p1',
+        'P1',
+        DateTime(2026, 1, 1),
+        categories: [
+          Category(
+            id: 'salary',
+            name: 'Salary',
+            type: CategoryType.income,
+            plannedExpenses: planned,
+          ),
+        ],
+      );
+      Future<void> open(
+        WidgetTester tester,
+        PlannedExpense? existing, {
+        List<PlannedExpense> planned = const [],
+      }) => pumpOpener(
+        tester,
+        (context, ref) => showPlannedExpenseDialog(
+          context,
+          ref,
+          'salary',
+          existing,
+          periodId: 'p1',
+          isIncome: true,
+        ),
+        periods: [withPlanned(planned)],
+      );
+
+      testWidgets('a new one is a planned income', (tester) async {
+        await open(tester, null);
+
+        expect(find.text('New Planned Income'), findsOneWidget);
+        expect(find.text('e.g. Salary, Bonus'), findsOneWidget);
+
+        await tester.enterText(fieldLabelled('Description'), 'Pay');
+        await tester.enterText(fieldLabelled('Amount'), '600');
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Planned income "Pay" added'), findsOneWidget);
+        await settleSaves(tester);
+      });
+
+      testWidgets('editing one names it an income', (tester) async {
+        await open(tester, pay, planned: [pay]);
+
+        expect(find.text('Edit Planned Income'), findsOneWidget);
+
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Planned income "Pay" updated'), findsOneWidget);
+        await settleSaves(tester);
+      });
+
+      testWidgets('one removed elsewhere is said to be an income', (
+        tester,
+      ) async {
+        await open(tester, pay);
+
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'This planned income was removed elsewhere, so the change was '
+            'not applied',
+          ),
+          findsOneWidget,
+        );
+        await settleSaves(tester);
+      });
+    });
+
     testWidgets('editing a payment removed elsewhere says so', (tester) async {
       // p1's Rent holds no payment: another device removed it while the
       // dialog was open.
@@ -702,6 +792,7 @@ void main() {
           'rent',
           flat,
           periodId: 'p1',
+          isIncome: false,
         ),
         periods: [p1],
       );

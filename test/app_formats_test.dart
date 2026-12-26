@@ -1,3 +1,4 @@
+import 'package:flatplan/l10n/app_localizations.dart';
 import 'package:flatplan/l10n/formats.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -77,15 +78,130 @@ void main() {
     });
   });
 
-  test('de', () {
-    final formats = AppFormats('de');
-    expect(formats.currency('EUR').format(1234.5), '1.234,50\u00a0€');
-    expect(formats.monthDay().format(may), '26. Mai');
-    expect(formats.dayMonthYear().format(may), '26. Mai 2026');
-    expect(formats.oneDecimal().format(1234.5), '1.234,5');
-  });
+  // One row per shipped language: what intl gives for it, read once by a
+  // person. U+00A0 is a no-break space, U+202F the narrow one.
+  const rows = {
+    'ru': (
+      currency: '12\u00a0345,50\u00a0€',
+      oneDecimal: '1\u00a0234,5',
+      input: '1234,50',
+      monthDay: '26 мая',
+      monthYear: 'май 2026\u202fг.',
+      dayMonthYear: '26 мая 2026\u202fг.',
+      dateTime: '26 декабря 15:45',
+    ),
+    'uk': (
+      currency: '12\u00a0345,50\u00a0€',
+      oneDecimal: '1\u00a0234,5',
+      input: '1234,50',
+      monthDay: '26 трав.',
+      monthYear: 'трав. 2026\u202fр.',
+      dayMonthYear: '26 трав. 2026\u202fр.',
+      dateTime: '26 грудня 15:45',
+    ),
+    // Czech and Slovak write a short date in figures.
+    'cs': (
+      currency: '12\u00a0345,50\u00a0€',
+      oneDecimal: '1\u00a0234,5',
+      input: '1234,50',
+      monthDay: '26. 5.',
+      monthYear: 'květen 2026',
+      dayMonthYear: '26. 5. 2026',
+      dateTime: '26. prosince 15:45',
+    ),
+    'sk': (
+      currency: '12\u00a0345,50\u00a0€',
+      oneDecimal: '1\u00a0234,5',
+      input: '1234,50',
+      monthDay: '26. 5.',
+      monthYear: '5/2026',
+      dayMonthYear: '26. 5. 2026',
+      dateTime: '26. decembra 15:45',
+    ),
+    'pl': (
+      currency: '12\u00a0345,50\u00a0€',
+      oneDecimal: '1\u00a0234,5',
+      input: '1234,50',
+      monthDay: '26 maj',
+      monthYear: 'maj 2026',
+      dayMonthYear: '26 maj 2026',
+      dateTime: '26 grudnia 15:45',
+    ),
+    'de': (
+      currency: '12.345,50\u00a0€',
+      oneDecimal: '1.234,5',
+      input: '1234,50',
+      monthDay: '26. Mai',
+      monthYear: 'Mai 2026',
+      dayMonthYear: '26. Mai 2026',
+      dateTime: '26. Dezember 15:45',
+    ),
+    'it': (
+      currency: '12.345,50\u00a0€',
+      oneDecimal: '1.234,5',
+      input: '1234,50',
+      monthDay: '26 mag',
+      monthYear: 'mag 2026',
+      dayMonthYear: '26 mag 2026',
+      dateTime: '26 dicembre 15:45',
+    ),
+    'ka': (
+      currency: '12\u00a0345,50\u00a0€',
+      oneDecimal: '1\u00a0234,5',
+      input: '1234,50',
+      monthDay: '26 მაი',
+      monthYear: 'მაი. 2026',
+      dayMonthYear: '26 მაი. 2026',
+      dateTime: '26 დეკემბერი 15:45',
+    ),
+    'es': (
+      currency: '12.345,50\u00a0€',
+      oneDecimal: '1.234,5',
+      input: '1234,50',
+      monthDay: '26 may',
+      monthYear: 'may 2026',
+      dayMonthYear: '26 may 2026',
+      dateTime: '26 de diciembre 15:45',
+    ),
+    'pt': (
+      currency: '€\u00a012.345,50',
+      oneDecimal: '1.234,5',
+      input: '1234,50',
+      monthDay: '26 de mai.',
+      monthYear: 'mai. de 2026',
+      dayMonthYear: '26 de mai. de 2026',
+      dateTime: '26 de dezembro 15:45',
+    ),
+    'tr': (
+      currency: '€12.345,50',
+      oneDecimal: '1.234,5',
+      input: '1234,50',
+      monthDay: '26 May',
+      monthYear: 'May 2026',
+      dayMonthYear: '26 May 2026',
+      dateTime: '26 Aralık 15:45',
+    ),
+  };
 
-  test('cs', () {
-    expect(AppFormats('cs').monthYear().format(may), 'květen 2026');
+  for (final MapEntry(key: locale, value: row) in rows.entries) {
+    test('$locale formats', () {
+      final formats = AppFormats(locale);
+      expect((
+        currency: formats.currency('EUR').format(12345.5),
+        oneDecimal: formats.oneDecimal().format(1234.5),
+        input: formats.amountInput().format(1234.5),
+        monthDay: formats.monthDay().format(may),
+        monthYear: formats.monthYear().format(may),
+        dayMonthYear: formats.dayMonthYear().format(may),
+        dateTime: formats.dateTime().format(december),
+      ), row);
+    });
+  }
+
+  test('every shipped language has its row', () {
+    final shipped = AppLocalizations.supportedLocales.map(
+      (locale) => locale.toLanguageTag(),
+    );
+    expect({'en', ...rows.keys}, shipped.toSet());
   });
 }

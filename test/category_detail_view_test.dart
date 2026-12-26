@@ -66,6 +66,20 @@ Period _period() => Period(
       limit: 100,
     ),
     Category(id: 'bonus', name: 'Bonus', type: CategoryType.income, limit: 100),
+    Category(
+      id: 'letting',
+      name: 'Letting',
+      type: CategoryType.income,
+      limit: 500,
+      plannedExpenses: [
+        PlannedExpense(
+          id: 'flat',
+          description: 'Flat',
+          amount: 700,
+          dueDate: const DueDate.dayOfMonth(day: 5),
+        ),
+      ],
+    ),
   ],
 );
 
@@ -179,6 +193,33 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('an income category calls its planned payments incomes', (
+    tester,
+  ) async {
+    await _pump(tester, categoryId: 'letting');
+
+    expect(
+      find.byTooltip('Planned incomes exceed the expected amount'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove Planned Income?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Planned Income'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('New Planned Income'), findsOneWidget);
   });
 
   testWidgets('ticking a planned expense opens the Mark as paid dialog', (

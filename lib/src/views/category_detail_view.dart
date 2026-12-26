@@ -285,7 +285,9 @@ class CategoryDetailView extends HookConsumerWidget {
                         if (catStats.plannedExceedsLimit) ...[
                           const SizedBox(width: 6),
                           Tooltip(
-                            message: l10n.commonPlannedExceedsLimit,
+                            message: category.type == CategoryType.income
+                                ? l10n.commonPlannedIncomeExceedsExpected
+                                : l10n.commonPlannedExceedsLimit,
                             child: const Icon(
                               Icons.warning_amber_rounded,
                               size: 16,
@@ -486,7 +488,7 @@ class CategoryDetailView extends HookConsumerWidget {
                       ),
                     ),
                   ),
-                  _buildAddPlannedButton(context, ref, colorScheme),
+                  _buildAddPlannedButton(context, ref, colorScheme, category),
                 ],
               ),
             ),
@@ -675,6 +677,7 @@ class CategoryDetailView extends HookConsumerWidget {
                     categoryId,
                     planned,
                     periodId: periodId,
+                    isIncome: isIncome,
                   ),
                 ),
                 // Remove button
@@ -694,7 +697,11 @@ class CategoryDetailView extends HookConsumerWidget {
                     final confirmed = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: Text(l10n.categoryDetailRemovePlannedTitle),
+                        title: Text(
+                          isIncome
+                              ? l10n.categoryDetailRemovePlannedIncomeTitle
+                              : l10n.categoryDetailRemovePlannedTitle,
+                        ),
                         content: Text(
                           l10n.categoryDetailRemovePlannedBody(
                             description: planned.description,
@@ -732,6 +739,7 @@ class CategoryDetailView extends HookConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     ColorScheme colorScheme,
+    Category category,
   ) {
     return Material(
       color: colorScheme.surfaceContainerHigh,
@@ -743,6 +751,7 @@ class CategoryDetailView extends HookConsumerWidget {
           categoryId,
           null,
           periodId: periodId,
+          isIncome: category.type == CategoryType.income,
         ),
         borderRadius: BorderRadius.circular(10),
         child: Padding(
@@ -835,6 +844,7 @@ class CategoryDetailView extends HookConsumerWidget {
                         context,
                         ref,
                         colorScheme,
+                        category,
                       ),
                     ),
                   ),

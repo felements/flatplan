@@ -288,6 +288,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonPlannedExceedsLimit => 'Planned expenses exceed the limit';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Planned incomes exceed the expected amount';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return '$amount / day left';
   }
@@ -305,6 +309,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Planned Expense: overdue';
+
+  @override
+  String get categoryTilePlannedIncomeReceived => 'Planned Income: received';
+
+  @override
+  String get categoryTilePlannedIncomePending => 'Planned Income: pending';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue => 'Planned Income: overdue';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -517,6 +530,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryDetailRemovePlannedTitle => 'Remove Planned Expense?';
+
+  @override
+  String get categoryDetailRemovePlannedIncomeTitle => 'Remove Planned Income?';
 
   @override
   String categoryDetailRemovePlannedBody({required String description}) {
@@ -1011,13 +1027,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Edit Planned Expense';
 
   @override
+  String get plannedIncomeTitleEdit => 'Edit Planned Income';
+
+  @override
   String get plannedExpenseTitleNew => 'New Planned Expense';
+
+  @override
+  String get plannedIncomeTitleNew => 'New Planned Income';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Description';
 
   @override
   String get plannedExpenseDescriptionHint => 'e.g. Rent, Insurance';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'e.g. Salary, Bonus';
 
   @override
   String get plannedExpenseAmountLabel => 'Amount';
@@ -1049,12 +1074,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Planned income \"$description\" updated';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'This planned expense was removed elsewhere, so the change was not applied';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'This planned income was removed elsewhere, so the change was not applied';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Planned expense \"$description\" added';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Planned income \"$description\" added';
   }
 
   @override

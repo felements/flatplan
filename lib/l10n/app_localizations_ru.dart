@@ -297,6 +297,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get commonPlannedExceedsLimit => 'Плановые расходы превышают лимит';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Плановые доходы превышают ожидаемую сумму';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return 'осталось $amount / день';
   }
@@ -314,6 +318,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Плановый расход: просрочен';
+
+  @override
+  String get categoryTilePlannedIncomeReceived => 'Плановый доход: получен';
+
+  @override
+  String get categoryTilePlannedIncomePending => 'Плановый доход: ожидается';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue => 'Плановый доход: просрочен';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -531,6 +544,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get categoryDetailRemovePlannedTitle => 'Удалить плановый расход?';
+
+  @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Удалить плановый доход?';
 
   @override
   String categoryDetailRemovePlannedBody({required String description}) {
@@ -1046,13 +1063,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Изменить плановый расход';
 
   @override
+  String get plannedIncomeTitleEdit => 'Изменить плановый доход';
+
+  @override
   String get plannedExpenseTitleNew => 'Новый плановый расход';
+
+  @override
+  String get plannedIncomeTitleNew => 'Новый плановый доход';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Описание';
 
   @override
   String get plannedExpenseDescriptionHint => 'например, Аренда, Страховка';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'например, Зарплата, Премия';
 
   @override
   String get plannedExpenseAmountLabel => 'Сумма';
@@ -1084,12 +1110,26 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Плановый доход «$description» обновлён';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Этот плановый расход удалили в другом месте, поэтому изменение не применено';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Этот плановый доход удалили в другом месте, поэтому изменение не применено';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Плановый расход «$description» добавлен';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Плановый доход «$description» добавлен';
   }
 
   @override

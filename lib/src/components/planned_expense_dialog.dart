@@ -44,7 +44,9 @@ _OrdinalEnding _ordinalEnding(int day) {
 
 enum _DueDateType { exact, dayOfMonth }
 
-/// Shows a dialog for adding or editing a planned expense.
+/// Shows a dialog for adding or editing a planned expense, or a planned
+/// income when [isIncome] says the category is one: the model is the same,
+/// the texts name what it is.
 ///
 /// The [periodId] determines which period's notifier receives the mutation.
 void showPlannedExpenseDialog(
@@ -53,6 +55,7 @@ void showPlannedExpenseDialog(
   String categoryId,
   PlannedExpense? existing, {
   required String periodId,
+  required bool isIncome,
 }) {
   final isEditing = existing != null;
   final descCtrl = TextEditingController(text: existing?.description ?? '');
@@ -97,11 +100,12 @@ void showPlannedExpenseDialog(
           final formats = context.formats;
 
           return AlertDialog(
-            title: Text(
-              isEditing
-                  ? l10n.plannedExpenseTitleEdit
-                  : l10n.plannedExpenseTitleNew,
-            ),
+            title: Text(switch ((isIncome, isEditing)) {
+              (true, true) => l10n.plannedIncomeTitleEdit,
+              (true, false) => l10n.plannedIncomeTitleNew,
+              (false, true) => l10n.plannedExpenseTitleEdit,
+              (false, false) => l10n.plannedExpenseTitleNew,
+            }),
             content: SizedBox(
               width: 420,
               child: SingleChildScrollView(
@@ -113,7 +117,9 @@ void showPlannedExpenseDialog(
                       controller: descCtrl,
                       decoration: InputDecoration(
                         labelText: l10n.plannedExpenseDescriptionLabel,
-                        hintText: l10n.plannedExpenseDescriptionHint,
+                        hintText: isIncome
+                            ? l10n.plannedIncomeDescriptionHint
+                            : l10n.plannedExpenseDescriptionHint,
                       ),
                       autofocus: true,
                     ),
@@ -265,15 +271,24 @@ void showPlannedExpenseDialog(
 
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                        !isEditing
-                            ? l10n.plannedExpenseAdded(description: description)
-                            : applied
-                            ? l10n.plannedExpenseUpdated(
-                                description: description,
-                              )
-                            : l10n.plannedExpenseRemovedElsewhere,
-                      ),
+                      content: Text(switch ((isIncome, isEditing, applied)) {
+                        (true, false, _) => l10n.plannedIncomeAdded(
+                          description: description,
+                        ),
+                        (true, true, true) => l10n.plannedIncomeUpdated(
+                          description: description,
+                        ),
+                        (true, true, false) =>
+                          l10n.plannedIncomeRemovedElsewhere,
+                        (false, false, _) => l10n.plannedExpenseAdded(
+                          description: description,
+                        ),
+                        (false, true, true) => l10n.plannedExpenseUpdated(
+                          description: description,
+                        ),
+                        (false, true, false) =>
+                          l10n.plannedExpenseRemovedElsewhere,
+                      }),
                     ),
                   );
                 },

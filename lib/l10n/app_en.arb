@@ -500,7 +500,11 @@
 
   "commonPlannedExceedsLimit": "Planned expenses exceed the limit",
   "@commonPlannedExceedsLimit": {
-    "description": "Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name."
+    "description": "Tooltip of the warning icon that appears when an expense category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name."
+  },
+  "commonPlannedIncomeExceedsExpected": "Planned incomes exceed the expected amount",
+  "@commonPlannedIncomeExceedsExpected": {
+    "description": "Tooltip of the warning icon that appears when an income category's planned incomes add up to more than the amount expected of it: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the received and expected figures; on the category's own screen it sits beside the summary line under the name."
   },
 
   "categoryTileDailyLeft": "{amount} / day left",
@@ -529,17 +533,29 @@
 
   "categoryTilePlannedCompleted": "Planned Expense: completed",
   "@categoryTilePlannedCompleted": {
-    "description": "Tooltip of a green dot on a category tile: a planned expense of the category that has been paid; also shown for a planned income that has been received."
+    "description": "Tooltip of a green dot on a category tile: a planned expense of the category that has been paid."
   },
 
   "categoryTilePlannedPending": "Planned Expense: pending",
   "@categoryTilePlannedPending": {
-    "description": "Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due; also shown for a planned income that is not yet received."
+    "description": "Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due."
   },
 
   "categoryTilePlannedOverdue": "Planned Expense: overdue",
   "@categoryTilePlannedOverdue": {
-    "description": "Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid; also shown for a planned income that is past its due date and not received."
+    "description": "Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid."
+  },
+  "categoryTilePlannedIncomeReceived": "Planned Income: received",
+  "@categoryTilePlannedIncomeReceived": {
+    "description": "Tooltip of a green dot on an income category's tile: a planned income of the category that has been received."
+  },
+  "categoryTilePlannedIncomePending": "Planned Income: pending",
+  "@categoryTilePlannedIncomePending": {
+    "description": "Tooltip of an amber dot on an income category's tile: a planned income of the category that is not yet received and not yet due."
+  },
+  "categoryTilePlannedIncomeOverdue": "Planned Income: overdue",
+  "@categoryTilePlannedIncomeOverdue": {
+    "description": "Tooltip of a red dot on an income category's tile: a planned income of the category that is past its due date and not received."
   },
 
   "periodLoadBanner": "{count, plural, one{{count} period file could not be read} other{{count} period files could not be read}}",
@@ -981,7 +997,11 @@
 
   "categoryDetailRemovePlannedTitle": "Remove Planned Expense?",
   "@categoryDetailRemovePlannedTitle": {
-    "description": "Title of the dialog that asks for confirmation before a planned expense (or planned income) is removed."
+    "description": "Title of the dialog that asks for confirmation before a planned expense is removed."
+  },
+  "categoryDetailRemovePlannedIncomeTitle": "Remove Planned Income?",
+  "@categoryDetailRemovePlannedIncomeTitle": {
+    "description": "Title of the dialog that asks for confirmation before a planned income is removed."
   },
 
   "categoryDetailRemovePlannedBody": "This will remove \"{description}\" and any linked actual record.",
@@ -1865,12 +1885,20 @@
 
   "plannedExpenseTitleEdit": "Edit Planned Expense",
   "@plannedExpenseTitleEdit": {
-    "description": "Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits."
+    "description": "Title of the dialog that edits an existing planned expense."
+  },
+  "plannedIncomeTitleEdit": "Edit Planned Income",
+  "@plannedIncomeTitleEdit": {
+    "description": "Title of the dialog that edits an existing planned income."
   },
 
   "plannedExpenseTitleNew": "New Planned Expense",
   "@plannedExpenseTitleNew": {
-    "description": "Title of the dialog that creates a planned expense; also shown for a planned income, which the same dialog creates."
+    "description": "Title of the dialog that creates a planned expense."
+  },
+  "plannedIncomeTitleNew": "New Planned Income",
+  "@plannedIncomeTitleNew": {
+    "description": "Title of the dialog that creates a planned income."
   },
 
   "plannedExpenseDescriptionLabel": "Description",
@@ -1880,7 +1908,11 @@
 
   "plannedExpenseDescriptionHint": "e.g. Rent, Insurance",
   "@plannedExpenseDescriptionHint": {
-    "description": "Hint inside the empty description field of the planned expense dialog: two examples of planned payments."
+    "description": "Hint inside the empty description field of the planned expense dialog: two examples of planned expenses."
+  },
+  "plannedIncomeDescriptionHint": "e.g. Salary, Bonus",
+  "@plannedIncomeDescriptionHint": {
+    "description": "Hint inside the empty description field of the planned income dialog: two examples of planned incomes."
   },
 
   "plannedExpenseAmountLabel": "Amount",
@@ -1925,7 +1957,7 @@
 
   "plannedExpenseUpdated": "Planned expense \"{description}\" updated",
   "@plannedExpenseUpdated": {
-    "description": "Snackbar shown after an existing planned expense was saved from its dialog; also shown for a planned income.",
+    "description": "Snackbar shown after an existing planned expense was saved from its dialog.",
     "placeholders": {
       "description": {
         "type": "String",
@@ -1934,20 +1966,46 @@
       }
     }
   },
+  "plannedIncomeUpdated": "Planned income \"{description}\" updated",
+  "@plannedIncomeUpdated": {
+    "description": "Snackbar shown after an existing planned income was saved from its dialog.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned income's description, as the user typed it; it is quoted in the message.",
+        "example": "Salary"
+      }
+    }
+  },
 
   "plannedExpenseRemovedElsewhere": "This planned expense was removed elsewhere, so the change was not applied",
   "@plannedExpenseRemovedElsewhere": {
-    "description": "Snackbar shown instead of 'Planned expense … updated' when the planned expense being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied; also shown for a planned income."
+    "description": "Snackbar shown instead of 'Planned expense … updated' when the planned expense being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied."
+  },
+  "plannedIncomeRemovedElsewhere": "This planned income was removed elsewhere, so the change was not applied",
+  "@plannedIncomeRemovedElsewhere": {
+    "description": "Snackbar shown instead of 'Planned income … updated' when the planned income being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied."
   },
 
   "plannedExpenseAdded": "Planned expense \"{description}\" added",
   "@plannedExpenseAdded": {
-    "description": "Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.",
+    "description": "Snackbar shown after a new planned expense was created from its dialog.",
     "placeholders": {
       "description": {
         "type": "String",
         "description": "The planned expense's description, as the user typed it; it is quoted in the message.",
         "example": "Rent"
+      }
+    }
+  },
+  "plannedIncomeAdded": "Planned income \"{description}\" added",
+  "@plannedIncomeAdded": {
+    "description": "Snackbar shown after a new planned income was created from its dialog.",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The planned income's description, as the user typed it; it is quoted in the message.",
+        "example": "Salary"
       }
     }
   },

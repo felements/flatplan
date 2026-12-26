@@ -299,6 +299,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Planowane wydatki przekraczają limit';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Planowane przychody przekraczają oczekiwaną kwotę';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return 'pozostało $amount / dzień';
   }
@@ -316,6 +320,18 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Planowany wydatek: po terminie';
+
+  @override
+  String get categoryTilePlannedIncomeReceived =>
+      'Planowany przychód: otrzymany';
+
+  @override
+  String get categoryTilePlannedIncomePending =>
+      'Planowany przychód: oczekujący';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue =>
+      'Planowany przychód: po terminie';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -533,6 +549,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get categoryDetailRemovePlannedTitle => 'Usunąć planowany wydatek?';
+
+  @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Usunąć planowany przychód?';
 
   @override
   String categoryDetailRemovePlannedBody({required String description}) {
@@ -1048,13 +1068,22 @@ class AppLocalizationsPl extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Edytuj planowany wydatek';
 
   @override
+  String get plannedIncomeTitleEdit => 'Edytuj planowany przychód';
+
+  @override
   String get plannedExpenseTitleNew => 'Nowy planowany wydatek';
+
+  @override
+  String get plannedIncomeTitleNew => 'Nowy planowany przychód';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Opis';
 
   @override
   String get plannedExpenseDescriptionHint => 'np. Czynsz, Ubezpieczenie';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'np. Pensja, Premia';
 
   @override
   String get plannedExpenseAmountLabel => 'Kwota';
@@ -1086,12 +1115,26 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Zaktualizowano planowany przychód „$description”';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Ten planowany wydatek usunięto gdzie indziej, więc zmiana nie została zastosowana';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Ten planowany przychód usunięto gdzie indziej, więc zmiana nie została zastosowana';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Dodano planowany wydatek „$description”';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Dodano planowany przychód „$description”';
   }
 
   @override

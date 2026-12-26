@@ -18,14 +18,6 @@ import 'helpers/forward_request.dart';
 import 'helpers/unexpected_answer.dart';
 import 'sync/github/fake_github.dart';
 
-/// Wraps [inner] so any request matched by [when] waits for [gate].
-http.Client pausing(http.Client inner, {required bool Function(http.Request) when, required Completer<void> gate}) {
-  return MockClient((request) async {
-    if (when(request)) await gate.future;
-    return forward(inner, request);
-  });
-}
-
 /// Wraps [inner] and notes the `Authorization` header of every request.
 http.Client recording(http.Client inner, List<String?> authorizations) {
   return MockClient((request) {

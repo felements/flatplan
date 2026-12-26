@@ -297,6 +297,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Заплановані витрати перевищують ліміт';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Заплановані доходи перевищують очікувану суму';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return '$amount / день залишилось';
   }
@@ -314,6 +318,18 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Запланована витрата: прострочено';
+
+  @override
+  String get categoryTilePlannedIncomeReceived =>
+      'Запланований дохід: отримано';
+
+  @override
+  String get categoryTilePlannedIncomePending =>
+      'Запланований дохід: очікується';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue =>
+      'Запланований дохід: прострочено';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -532,6 +548,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get categoryDetailRemovePlannedTitle =>
       'Видалити заплановану витрату?';
+
+  @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Видалити запланований дохід?';
 
   @override
   String categoryDetailRemovePlannedBody({required String description}) {
@@ -1046,13 +1066,22 @@ class AppLocalizationsUk extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Редагувати заплановану витрату';
 
   @override
+  String get plannedIncomeTitleEdit => 'Редагувати запланований дохід';
+
+  @override
   String get plannedExpenseTitleNew => 'Нова запланована витрата';
+
+  @override
+  String get plannedIncomeTitleNew => 'Новий запланований дохід';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Опис';
 
   @override
   String get plannedExpenseDescriptionHint => 'Наприклад: Оренда, Страхування';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'Наприклад: Зарплата, Премія';
 
   @override
   String get plannedExpenseAmountLabel => 'Сума';
@@ -1084,12 +1113,26 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Запланований дохід «$description» оновлено';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Цю заплановану витрату видалили деінде, тому зміну не застосовано';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Цей запланований дохід видалили деінде, тому зміну не застосовано';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Заплановану витрату «$description» додано';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Запланований дохід «$description» додано';
   }
 
   @override

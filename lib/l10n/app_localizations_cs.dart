@@ -292,6 +292,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get commonPlannedExceedsLimit => 'Plánované výdaje překračují limit';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Plánované příjmy překračují očekávanou částku';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return 'zbývá $amount / den';
   }
@@ -309,6 +313,16 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Plánovaný výdaj: po splatnosti';
+
+  @override
+  String get categoryTilePlannedIncomeReceived => 'Plánovaný příjem: přijato';
+
+  @override
+  String get categoryTilePlannedIncomePending => 'Plánovaný příjem: čeká';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue =>
+      'Plánovaný příjem: po splatnosti';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -524,6 +538,10 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get categoryDetailRemovePlannedTitle => 'Odebrat plánovaný výdaj?';
+
+  @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Odebrat plánovaný příjem?';
 
   @override
   String categoryDetailRemovePlannedBody({required String description}) {
@@ -1029,13 +1047,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Upravit plánovaný výdaj';
 
   @override
+  String get plannedIncomeTitleEdit => 'Upravit plánovaný příjem';
+
+  @override
   String get plannedExpenseTitleNew => 'Nový plánovaný výdaj';
+
+  @override
+  String get plannedIncomeTitleNew => 'Nový plánovaný příjem';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Popis';
 
   @override
   String get plannedExpenseDescriptionHint => 'např. Nájem, Pojištění';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'např. Výplata, Prémie';
 
   @override
   String get plannedExpenseAmountLabel => 'Částka';
@@ -1067,12 +1094,26 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Plánovaný příjem „$description“ byl aktualizován';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Tento plánovaný výdaj byl odstraněn jinde, takže se změna neprovedla';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Tento plánovaný příjem byl odstraněn jinde, takže se změna neprovedla';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Plánovaný výdaj „$description“ byl přidán';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Plánovaný příjem „$description“ byl přidán';
   }
 
   @override

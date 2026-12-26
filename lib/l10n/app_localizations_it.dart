@@ -293,6 +293,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le spese pianificate superano il limite';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Le entrate pianificate superano l\'importo previsto';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return '$amount / giorno rimanente';
   }
@@ -310,6 +314,17 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Spesa pianificata: scaduta';
+
+  @override
+  String get categoryTilePlannedIncomeReceived =>
+      'Entrata pianificata: ricevuta';
+
+  @override
+  String get categoryTilePlannedIncomePending =>
+      'Entrata pianificata: in attesa';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue => 'Entrata pianificata: scaduta';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -525,6 +540,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get categoryDetailRemovePlannedTitle =>
       'Rimuovere la spesa pianificata?';
+
+  @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Rimuovere l\'entrata pianificata?';
 
   @override
   String categoryDetailRemovePlannedBody({required String description}) {
@@ -1022,13 +1041,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Modifica spesa pianificata';
 
   @override
+  String get plannedIncomeTitleEdit => 'Modifica entrata pianificata';
+
+  @override
   String get plannedExpenseTitleNew => 'Nuova spesa pianificata';
+
+  @override
+  String get plannedIncomeTitleNew => 'Nuova entrata pianificata';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Descrizione';
 
   @override
   String get plannedExpenseDescriptionHint => 'ad es. Affitto, Assicurazione';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'ad es. Stipendio, Bonus';
 
   @override
   String get plannedExpenseAmountLabel => 'Importo';
@@ -1060,12 +1088,26 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Entrata pianificata «$description» aggiornata';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Questa spesa pianificata è stata rimossa altrove, quindi la modifica non è stata applicata';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Questa entrata pianificata è stata rimossa altrove, quindi la modifica non è stata applicata';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Spesa pianificata «$description» aggiunta';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Entrata pianificata «$description» aggiunta';
   }
 
   @override
