@@ -295,6 +295,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get commonPlannedExceedsLimit => 'Plánované výdavky prekračujú limit';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Plánované príjmy prekračujú očakávanú sumu';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return 'zostáva $amount / deň';
   }
@@ -312,6 +316,16 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Plánovaný výdavok: po splatnosti';
+
+  @override
+  String get categoryTilePlannedIncomeReceived => 'Plánovaný príjem: prijatý';
+
+  @override
+  String get categoryTilePlannedIncomePending => 'Plánovaný príjem: čakajúci';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue =>
+      'Plánovaný príjem: po splatnosti';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -529,6 +543,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get categoryDetailRemovePlannedTitle => 'Odstrániť plánovaný výdavok?';
 
   @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Odstrániť plánovaný príjem?';
+
+  @override
   String categoryDetailRemovePlannedBody({required String description}) {
     return 'Týmto sa odstráni „$description“ aj prípadný prepojený skutočný záznam.';
   }
@@ -544,6 +562,9 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get categoryDetailCommentLabel => 'Komentár / obchodník (nepovinné)';
+
+  @override
+  String get categoryDetailIncomeCommentLabel => 'Komentár / zdroj (nepovinné)';
 
   @override
   String get categoryDetailPlannedIncomesTitle => 'Plánované príjmy';
@@ -1033,13 +1054,22 @@ class AppLocalizationsSk extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Upraviť plánovaný výdavok';
 
   @override
+  String get plannedIncomeTitleEdit => 'Upraviť plánovaný príjem';
+
+  @override
   String get plannedExpenseTitleNew => 'Nový plánovaný výdavok';
+
+  @override
+  String get plannedIncomeTitleNew => 'Nový plánovaný príjem';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Popis';
 
   @override
   String get plannedExpenseDescriptionHint => 'napr. Nájom, Poistenie';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'napr. Výplata, Prémia';
 
   @override
   String get plannedExpenseAmountLabel => 'Suma';
@@ -1049,6 +1079,9 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get plannedExpenseDueDateTitle => 'Dátum splatnosti';
+
+  @override
+  String get plannedIncomeDueDateTitle => 'Očakávaný dátum';
 
   @override
   String get plannedExpenseDueTypeDayOfMonth => 'Deň v mesiaci';
@@ -1071,12 +1104,26 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Plánovaný príjem „$description“ bol aktualizovaný';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Tento plánovaný výdavok bol odstránený inde, takže zmena sa nevykonala';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Tento plánovaný príjem bol odstránený inde, takže zmena sa nevykonala';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Plánovaný výdavok „$description“ bol pridaný';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Plánovaný príjem „$description“ bol pridaný';
   }
 
   @override
@@ -1155,6 +1202,11 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'limit  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'očakávané  $amount';
   }
 
   @override

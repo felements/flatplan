@@ -292,6 +292,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Geplante Ausgaben übersteigen das Limit';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Geplante Einnahmen übersteigen den erwarteten Betrag';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return '$amount pro Tag verbleibend';
   }
@@ -309,6 +313,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Geplante Ausgabe: überfällig';
+
+  @override
+  String get categoryTilePlannedIncomeReceived => 'Geplante Einnahme: erhalten';
+
+  @override
+  String get categoryTilePlannedIncomePending =>
+      'Geplante Einnahme: ausstehend';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue =>
+      'Geplante Einnahme: überfällig';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -524,6 +539,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoryDetailRemovePlannedTitle => 'Geplante Ausgabe entfernen?';
 
   @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Geplante Einnahme entfernen?';
+
+  @override
   String categoryDetailRemovePlannedBody({required String description}) {
     return 'Dadurch werden „$description“ und eine damit verknüpfte tatsächliche Zahlung entfernt.';
   }
@@ -539,6 +558,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoryDetailCommentLabel => 'Kommentar / Händler (optional)';
+
+  @override
+  String get categoryDetailIncomeCommentLabel =>
+      'Kommentar / Quelle (optional)';
 
   @override
   String get categoryDetailPlannedIncomesTitle => 'Geplante Einnahmen';
@@ -1020,13 +1043,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Geplante Ausgabe bearbeiten';
 
   @override
+  String get plannedIncomeTitleEdit => 'Geplante Einnahme bearbeiten';
+
+  @override
   String get plannedExpenseTitleNew => 'Neue geplante Ausgabe';
+
+  @override
+  String get plannedIncomeTitleNew => 'Neue geplante Einnahme';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Beschreibung';
 
   @override
   String get plannedExpenseDescriptionHint => 'z. B. Miete, Versicherung';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'z. B. Gehalt, Bonus';
 
   @override
   String get plannedExpenseAmountLabel => 'Betrag';
@@ -1036,6 +1068,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get plannedExpenseDueDateTitle => 'Fälligkeitsdatum';
+
+  @override
+  String get plannedIncomeDueDateTitle => 'Erwartetes Datum';
 
   @override
   String get plannedExpenseDueTypeDayOfMonth => 'Tag im Monat';
@@ -1058,12 +1093,26 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'Geplante Einnahme „$description“ aktualisiert';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Diese geplante Ausgabe wurde an anderer Stelle entfernt, daher wurde die Änderung nicht übernommen';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Diese geplante Einnahme wurde an anderer Stelle entfernt, daher wurde die Änderung nicht übernommen';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'Geplante Ausgabe „$description“ hinzugefügt';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'Geplante Einnahme „$description“ hinzugefügt';
   }
 
   @override
@@ -1140,6 +1189,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'Limit  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'erwartet  $amount';
   }
 
   @override

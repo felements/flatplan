@@ -156,7 +156,9 @@ class _CategoryTileState extends State<CategoryTile> {
                         if (widget.plannedExceedsLimit) ...[
                           const SizedBox(width: 6),
                           Tooltip(
-                            message: l10n.commonPlannedExceedsLimit,
+                            message: widget.isIncome
+                                ? l10n.commonPlannedIncomeExceedsExpected
+                                : l10n.commonPlannedExceedsLimit,
                             child: const Icon(
                               Icons.warning_amber_rounded,
                               size: 16,
@@ -260,13 +262,19 @@ class _CategoryTileState extends State<CategoryTile> {
                           switch (status) {
                             case PlannedExpenseStatus.completed:
                               dotColor = const Color(0xFF6ABF69);
-                              statusLabel = l10n.categoryTilePlannedCompleted;
+                              statusLabel = widget.isIncome
+                                  ? l10n.categoryTilePlannedIncomeReceived
+                                  : l10n.categoryTilePlannedCompleted;
                             case PlannedExpenseStatus.pending:
                               dotColor = const Color(0xFFE0A030);
-                              statusLabel = l10n.categoryTilePlannedPending;
+                              statusLabel = widget.isIncome
+                                  ? l10n.categoryTilePlannedIncomePending
+                                  : l10n.categoryTilePlannedPending;
                             case PlannedExpenseStatus.overdue:
                               dotColor = colorScheme.error;
-                              statusLabel = l10n.categoryTilePlannedOverdue;
+                              statusLabel = widget.isIncome
+                                  ? l10n.categoryTilePlannedIncomeOverdue
+                                  : l10n.categoryTilePlannedOverdue;
                           }
                           return Padding(
                             padding: const EdgeInsets.only(right: 6),

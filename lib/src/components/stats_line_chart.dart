@@ -490,7 +490,7 @@ class StatsLineChart extends StatelessWidget {
             if (row.limit case final limit?)
               TextSpan(
                 text:
-                    '\n${l10n.statsChartTooltipLimit(amount: format.format(limit))}',
+                    '\n${_limitText(l10n, row.line.subject, format.format(limit))}',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
           ],
@@ -506,6 +506,13 @@ class StatsLineChart extends StatelessWidget {
     return [item, for (var i = 1; i < spots.length; i++) null];
   }
 }
+
+/// The tooltip's line for a category's limit, which for an income is the
+/// amount expected of it.
+String _limitText(AppLocalizations l10n, StatsSubject subject, String amount) =>
+    subject.kind == StatsSubjectKind.incomeCategory
+    ? l10n.statsChartTooltipExpected(amount: amount)
+    : l10n.statsChartTooltipLimit(amount: amount);
 
 /// A chart dot with a ring around it, marking the dot the user picked.
 class _RingedDotPainter extends FlDotPainter {

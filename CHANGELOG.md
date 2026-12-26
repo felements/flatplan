@@ -91,6 +91,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - On the S3 form, the choice of addressing has a line of its own and the hint under Folder wraps, so neither is cut short in a narrow window.
 - The note above the list of period copies no longer tells the owner of an S3 or WebDAV vault to delete a copy "from the repository": it names the vault's folder on the server.
 - The access token of a GitLab vault is only ever sent to the server the vault is set up with. When that server redirected FlatPlan to another address, the token went there too, even to another host or over plain http. FlatPlan now follows a redirect only on the same server (the same scheme, host and port), as for a project that moved, and otherwise stops and names the address the server points to. If that is where your GitLab is now, add the vault again with the new server address. A self-hosted GitLab that hands out project logos from a separate storage server shows initials in the project list instead.
+- An income category's planned payments are called incomes everywhere: the dialog that adds or edits one ("New Planned Income"), its messages, the question before removing one, the dots on the dashboard tile ("Planned Income: received") and the warning when they add up to more than the expected amount. They used to say "planned expense", and the warning spoke of a limit. The dialog asks for an "Expected Date" instead of a due date, the quick-add row for a "Comment / Source" instead of a merchant, and the Stats graph's tooltip says "expected" where it said "limit".
+- In Slovak the month range on the Stats page names its months ("máj 2026") instead of numbering them ("5/2026").
 
 ### Planned
 - Multi-currency support
