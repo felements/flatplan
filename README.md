@@ -68,7 +68,7 @@ Flatplan doesn't use a database. Your entire setup lives in a **vault**: a named
 
 ## 🚀 Getting Started
 
-1.  **Download** the latest release from the [Releases](https://github.com/felements/flatplan/releases) page: `.dmg` for macOS 12 or later, `.zip` or `.msix` for Windows, `.deb` or `.tar.gz` for Linux.
+1.  **Download** the latest release from the [Releases](https://github.com/felements/flatplan/releases) page: `.dmg` for macOS 12 or later, `.zip` for Windows, `.deb` or `.tar.gz` for Linux.
 2.  **Run** the application. On macOS, see [First start on macOS](#first-start-on-macos).
 3.  **Create your first period** — the app guides you through a cold-start wizard to add your budget categories.
 4.  **Record your planned expenses** and start tracking actuals against them!

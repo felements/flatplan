@@ -1,0 +1,149 @@
+name: Publish to Microsoft Store
+
+# Started by hand (Actions → Publish to Microsoft Store → Run workflow): the
+# Store takes one submission at a time and certifies it for hours or days, while
+# every merge to main makes a release. Setup: docs/RELEASE_PIPELINE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release to publish, e.g. v1.18.0 (empty: the latest)'
+        type: string
+        required: false
+      action:
+        description: 'package: only build the file. draft: also upload it as a draft. submit: also send it to certification'
+        type: choice
+        options: [package, draft, submit]
+        default: draft
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-store
+  cancel-in-progress: false
+
+jobs:
+  # Runs third-party build code, so it gets no Store secrets.
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          # Without a tag, gh shows the latest release; an unknown tag fails here.
+          tag="$(gh release view ${TAG:+"$TAG"} --json tagName --jq .tagName)"
+          # Later steps put the tag into commands and paths.
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The release tag is not of the form v1.2.3."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Release $tag, action: $ACTION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout the release
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Patch version into pubspec
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: dart run ci/patch_version.dart "$VERSION" "$GITHUB_RUN_NUMBER"
+
+      - name: Build Windows
+        run: flutter build windows
+
+      # --store keeps the publisher from pubspec.yaml and leaves the signature to
+      # the Store. Without it the msix tool signs with its own test certificate
+      # and writes that certificate's name as the publisher, which the Store
+      # does not accept.
+      - name: Build the Store MSIX
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          dart run msix:create --store --build-windows false \
+            --output-path store --output-name "flatplan-store-$VERSION"
+
+      - name: Upload the Store MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatplan-store-msix
+          path: store/*.msix
+          if-no-files-found: error
+
+  publish:
+    if: inputs.action != 'package' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: windows-latest
+    environment: ms-store
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check the Store secrets
+        env:
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          APP_ID: ${{ secrets.APP_ID }}
+        run: |
+          missing=""
+          for name in TENANT_ID CLIENT_ID CLIENT_SECRET SELLER_ID APP_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets not set:$missing. See docs/RELEASE_PIPELINE.md."
+            exit 1
+          fi
+
+      - name: Download the Store MSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: flatplan-store-msix
+          path: store
+
+      - name: Set up the Microsoft Store CLI
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: 'v0.4.5'
+
+      - name: Sign in to Partner Center
+        env:
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+        run: |
+          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" \
+            --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
+
+      - name: Send the MSIX to the Store
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          VERSION: ${{ needs.build.outputs.version }}
+          DRAFT: ${{ inputs.action == 'draft' && 'yes' || '' }}
+        run: |
+          msstore publish "store/flatplan-store-$VERSION.msix" \
+            --appId "$APP_ID" ${DRAFT:+--noCommit}
