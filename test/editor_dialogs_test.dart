@@ -740,6 +740,8 @@ void main() {
 
         expect(find.text('New Planned Income'), findsOneWidget);
         expect(find.text('e.g. Salary, Bonus'), findsOneWidget);
+        expect(find.text('Expected Date'), findsOneWidget);
+        expect(find.text('Due Date'), findsNothing);
 
         await tester.enterText(fieldLabelled('Description'), 'Pay');
         await tester.enterText(fieldLabelled('Amount'), '600');

@@ -561,6 +561,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get categoryDetailCommentLabel => 'Komentář / obchodník (nepovinné)';
 
   @override
+  String get categoryDetailIncomeCommentLabel => 'Komentář / zdroj (nepovinné)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'Plánované příjmy';
 
   @override
@@ -1074,6 +1077,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get plannedExpenseDueDateTitle => 'Datum splatnosti';
 
   @override
+  String get plannedIncomeDueDateTitle => 'Očekávané datum';
+
+  @override
   String get plannedExpenseDueTypeDayOfMonth => 'Den v měsíci';
 
   @override
@@ -1192,6 +1198,11 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'limit  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'očekáváno  $amount';
   }
 
   @override

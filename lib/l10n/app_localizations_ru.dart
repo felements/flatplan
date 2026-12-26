@@ -568,6 +568,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Комментарий / магазин (необязательно)';
 
   @override
+  String get categoryDetailIncomeCommentLabel =>
+      'Комментарий / источник (необязательно)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'Плановые доходы';
 
   @override
@@ -1090,6 +1094,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get plannedExpenseDueDateTitle => 'Срок оплаты';
 
   @override
+  String get plannedIncomeDueDateTitle => 'Ожидаемая дата';
+
+  @override
   String get plannedExpenseDueTypeDayOfMonth => 'День месяца';
 
   @override
@@ -1208,6 +1215,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'лимит  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'ожидается  $amount';
   }
 
   @override

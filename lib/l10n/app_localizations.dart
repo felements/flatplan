@@ -891,11 +891,17 @@ abstract class AppLocalizations {
   /// **'Amount'**
   String get categoryDetailAmountLabel;
 
-  /// Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags.
+  /// Label of the comment field in the row at the bottom of an expense category's own screen, where a payment is recorded; it may carry #tags.
   ///
   /// In en, this message translates to:
   /// **'Comment / Merchant (Optional)'**
   String get categoryDetailCommentLabel;
+
+  /// Label of the comment field in the row at the bottom of an income category's own screen, where a received payment is recorded: who or what it came from; it may carry #tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment / Source (Optional)'**
+  String get categoryDetailIncomeCommentLabel;
 
   /// Heading of the list of planned incomes of an income category, left (or, on a narrow screen, above) of the received payments.
   ///
@@ -1584,6 +1590,12 @@ abstract class AppLocalizations {
   /// **'Due Date'**
   String get plannedExpenseDueDateTitle;
 
+  /// Label above the two-way switch of the planned income dialog that chooses how the day the income is expected on is given.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Date'**
+  String get plannedIncomeDueDateTitle;
+
   /// Left segment of the switch in the planned expense dialog: the payment is due on the same day every month.
   ///
   /// In en, this message translates to:
@@ -1770,11 +1782,17 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get statsPaymentsClose;
 
-  /// Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
+  /// Line of the Stats chart's tooltip under an expense category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
   ///
   /// In en, this message translates to:
   /// **'limit  {amount}'**
   String statsChartTooltipLimit({required String amount});
+
+  /// Line of the Stats chart's tooltip under an income category's amount: the income expected of the category in the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
+  ///
+  /// In en, this message translates to:
+  /// **'expected  {amount}'**
+  String statsChartTooltipExpected({required String amount});
 
   /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The secure (TLS) connection to the vault's server could not be set up.
   ///

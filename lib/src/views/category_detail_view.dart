@@ -907,6 +907,7 @@ class CategoryDetailView extends HookConsumerWidget {
           context,
           ref,
           colorScheme,
+          category,
           amountController,
           commentController,
           amountFocusNode,
@@ -1036,6 +1037,7 @@ class CategoryDetailView extends HookConsumerWidget {
             context,
             ref,
             colorScheme,
+            category,
             amountController,
             commentController,
             amountFocusNode,
@@ -1091,6 +1093,7 @@ class CategoryDetailView extends HookConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     ColorScheme colorScheme,
+    Category category,
     TextEditingController amountController,
     TextEditingController commentController,
     FocusNode amountFocusNode,
@@ -1098,6 +1101,9 @@ class CategoryDetailView extends HookConsumerWidget {
     Key key,
   ) {
     final l10n = context.l10n;
+    final commentLabel = category.type == CategoryType.income
+        ? l10n.categoryDetailIncomeCommentLabel
+        : l10n.categoryDetailCommentLabel;
     return Container(
       key: key,
       decoration: BoxDecoration(
@@ -1141,12 +1147,10 @@ class CategoryDetailView extends HookConsumerWidget {
                   // A floating label is drawn on one line: where a language's
                   // label is wider than the field, the tooltip shows it whole.
                   child: Tooltip(
-                    message: l10n.categoryDetailCommentLabel,
+                    message: commentLabel,
                     child: TextField(
                       controller: commentController,
-                      decoration: InputDecoration(
-                        labelText: l10n.categoryDetailCommentLabel,
-                      ),
+                      decoration: InputDecoration(labelText: commentLabel),
                       onSubmitted: (_) {
                         _submitExpense(
                           context,

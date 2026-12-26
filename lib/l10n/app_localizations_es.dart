@@ -559,6 +559,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get categoryDetailCommentLabel => 'Comentario / comercio (opcional)';
 
   @override
+  String get categoryDetailIncomeCommentLabel =>
+      'Comentario / origen (opcional)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'Ingresos previstos';
 
   @override
@@ -1050,7 +1054,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get plannedExpenseDescriptionHint => 'p. ej., Alquiler, Seguro';
 
   @override
-  String get plannedIncomeDescriptionHint => 'p. ej., Sueldo, Bono';
+  String get plannedIncomeDescriptionHint => 'p. ej., Sueldo, Pensión';
 
   @override
   String get plannedExpenseAmountLabel => 'Importe';
@@ -1060,6 +1064,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get plannedExpenseDueDateTitle => 'Fecha de vencimiento';
+
+  @override
+  String get plannedIncomeDueDateTitle => 'Fecha esperada';
 
   @override
   String get plannedExpenseDueTypeDayOfMonth => 'Día del mes';
@@ -1178,6 +1185,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'límite  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'esperado  $amount';
   }
 
   @override

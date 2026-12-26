@@ -498,6 +498,12 @@ final _stops = <_Stop>[
     _dialog,
   ),
   _close,
+  _open(
+    'planned income received dialog',
+    (l) => find.byWidgetPredicate((w) => w is Checkbox && w.value == false),
+    _dialog,
+  ),
+  _close,
   _route('/period/p1/categories'),
   _open(
     'category dialog',

@@ -571,6 +571,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get categoryDetailCommentLabel => 'Коментар / магазин (необов’язково)';
 
   @override
+  String get categoryDetailIncomeCommentLabel =>
+      'Коментар / джерело (необов’язково)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'Заплановані доходи';
 
   @override
@@ -1093,6 +1097,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get plannedExpenseDueDateTitle => 'Термін оплати';
 
   @override
+  String get plannedIncomeDueDateTitle => 'Очікувана дата';
+
+  @override
   String get plannedExpenseDueTypeDayOfMonth => 'День місяця';
 
   @override
@@ -1211,6 +1218,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'ліміт  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'очікується  $amount';
   }
 
   @override

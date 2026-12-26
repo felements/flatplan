@@ -558,6 +558,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Comentário / Estabelecimento (opcional)';
 
   @override
+  String get categoryDetailIncomeCommentLabel =>
+      'Comentário / Origem (opcional)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'Receitas planejadas';
 
   @override
@@ -1064,6 +1068,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get plannedExpenseDueDateTitle => 'Vencimento';
 
   @override
+  String get plannedIncomeDueDateTitle => 'Data prevista';
+
+  @override
   String get plannedExpenseDueTypeDayOfMonth => 'Dia do mês';
 
   @override
@@ -1180,6 +1187,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'limite  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'previsto  $amount';
   }
 
   @override

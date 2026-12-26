@@ -561,6 +561,10 @@ class AppLocalizationsKa extends AppLocalizations {
       'კომენტარი / სავაჭრო ობიექტი (არასავალდებულო)';
 
   @override
+  String get categoryDetailIncomeCommentLabel =>
+      'კომენტარი / წყარო (არასავალდებულო)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'დაგეგმილი შემოსავლები';
 
   @override
@@ -1067,6 +1071,9 @@ class AppLocalizationsKa extends AppLocalizations {
   String get plannedExpenseDueDateTitle => 'გადახდის ვადა';
 
   @override
+  String get plannedIncomeDueDateTitle => 'მოსალოდნელი თარიღი';
+
+  @override
   String get plannedExpenseDueTypeDayOfMonth => 'თვის რიცხვი';
 
   @override
@@ -1183,6 +1190,11 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'ლიმიტი  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'მოსალოდნელი  $amount';
   }
 
   @override

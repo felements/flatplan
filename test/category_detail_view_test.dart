@@ -150,6 +150,9 @@ void main() {
     expect(find.text('No planned incomes.'), findsOneWidget);
     expect(find.byTooltip('Remove income'), findsOneWidget);
     expect(find.byTooltip('Remove expense'), findsNothing);
+    // An income has no merchant.
+    expect(find.text('Comment / Source (Optional)'), findsOneWidget);
+    expect(find.text('Comment / Merchant (Optional)'), findsNothing);
   });
 
   testWidgets('empty lists say so', (tester) async {

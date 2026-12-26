@@ -556,6 +556,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get categoryDetailCommentLabel => 'Not / Satıcı (isteğe bağlı)';
 
   @override
+  String get categoryDetailIncomeCommentLabel => 'Not / Kaynak (isteğe bağlı)';
+
+  @override
   String get categoryDetailPlannedIncomesTitle => 'Planlanan gelirler';
 
   @override
@@ -1059,6 +1062,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get plannedExpenseDueDateTitle => 'Son ödeme tarihi';
 
   @override
+  String get plannedIncomeDueDateTitle => 'Beklenen tarih';
+
+  @override
   String get plannedExpenseDueTypeDayOfMonth => 'Ayın günü';
 
   @override
@@ -1175,6 +1181,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'limit  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'beklenen  $amount';
   }
 
   @override

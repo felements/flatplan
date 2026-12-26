@@ -1033,7 +1033,11 @@
 
   "categoryDetailCommentLabel": "Comment / Merchant (Optional)",
   "@categoryDetailCommentLabel": {
-    "description": "Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags."
+    "description": "Label of the comment field in the row at the bottom of an expense category's own screen, where a payment is recorded; it may carry #tags."
+  },
+  "categoryDetailIncomeCommentLabel": "Comment / Source (Optional)",
+  "@categoryDetailIncomeCommentLabel": {
+    "description": "Label of the comment field in the row at the bottom of an income category's own screen, where a received payment is recorded: who or what it came from; it may carry #tags."
   },
 
   "categoryDetailPlannedIncomesTitle": "Planned Incomes",
@@ -1929,6 +1933,10 @@
   "@plannedExpenseDueDateTitle": {
     "description": "Label above the two-way switch of the planned expense dialog that chooses how the due date is given."
   },
+  "plannedIncomeDueDateTitle": "Expected Date",
+  "@plannedIncomeDueDateTitle": {
+    "description": "Label above the two-way switch of the planned income dialog that chooses how the day the income is expected on is given."
+  },
 
   "plannedExpenseDueTypeDayOfMonth": "Day of Month",
   "@plannedExpenseDueTypeDayOfMonth": {
@@ -2131,12 +2139,23 @@
 
   "statsChartTooltipLimit": "limit  {amount}",
   "@statsChartTooltipLimit": {
-    "description": "Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.",
+    "description": "Line of the Stats chart's tooltip under an expense category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.",
     "placeholders": {
       "amount": {
         "type": "String",
         "description": "The category's limit for the period, a whole number with the language's digit grouping.",
         "example": "1,500"
+      }
+    }
+  },
+  "statsChartTooltipExpected": "expected  {amount}",
+  "@statsChartTooltipExpected": {
+    "description": "Line of the Stats chart's tooltip under an income category's amount: the income expected of the category in the period. Two spaces separate the word from the amount, and the line break before the line is added in code.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "description": "The amount expected of the category in the period, a whole number with the language's digit grouping.",
+        "example": "3,200"
       }
     }
   },

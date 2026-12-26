@@ -133,7 +133,9 @@ void showPlannedExpenseDialog(
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      l10n.plannedExpenseDueDateTitle,
+                      isIncome
+                          ? l10n.plannedIncomeDueDateTitle
+                          : l10n.plannedExpenseDueDateTitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
                         fontWeight: FontWeight.w600,
