@@ -290,6 +290,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonPlannedExceedsLimit => 'Planlanan giderler limiti aşıyor';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'Planlanan gelirler beklenen tutarı aşıyor';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return 'gün başına $amount kaldı';
   }
@@ -307,6 +311,15 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'Planlanan gider: gecikmiş';
+
+  @override
+  String get categoryTilePlannedIncomeReceived => 'Planlanan gelir: alındı';
+
+  @override
+  String get categoryTilePlannedIncomePending => 'Planlanan gelir: bekliyor';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue => 'Planlanan gelir: gecikmiş';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -522,6 +535,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get categoryDetailRemovePlannedTitle => 'Planlanan gider silinsin mi?';
 
   @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'Planlanan gelir silinsin mi?';
+
+  @override
   String categoryDetailRemovePlannedBody({required String description}) {
     return '“$description” kaydı ve varsa ona bağlı gerçekleşen ödeme silinecek.';
   }
@@ -537,6 +554,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get categoryDetailCommentLabel => 'Not / Satıcı (isteğe bağlı)';
+
+  @override
+  String get categoryDetailIncomeCommentLabel => 'Not / Kaynak (isteğe bağlı)';
 
   @override
   String get categoryDetailPlannedIncomesTitle => 'Planlanan gelirler';
@@ -1015,13 +1035,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'Planlanan gideri düzenle';
 
   @override
+  String get plannedIncomeTitleEdit => 'Planlanan geliri düzenle';
+
+  @override
   String get plannedExpenseTitleNew => 'Yeni planlanan gider';
+
+  @override
+  String get plannedIncomeTitleNew => 'Yeni planlanan gelir';
 
   @override
   String get plannedExpenseDescriptionLabel => 'Açıklama';
 
   @override
   String get plannedExpenseDescriptionHint => 'ör. Kira, Sigorta';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'ör. Maaş, Prim';
 
   @override
   String get plannedExpenseAmountLabel => 'Tutar';
@@ -1031,6 +1060,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get plannedExpenseDueDateTitle => 'Son ödeme tarihi';
+
+  @override
+  String get plannedIncomeDueDateTitle => 'Beklenen tarih';
 
   @override
   String get plannedExpenseDueTypeDayOfMonth => 'Ayın günü';
@@ -1053,12 +1085,26 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return '“$description” adlı planlanan gelir güncellendi';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'Bu planlanan gider başka bir yerde silindi, bu nedenle değişiklik uygulanmadı';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'Bu planlanan gelir başka bir yerde silindi, bu nedenle değişiklik uygulanmadı';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return '“$description” adlı planlanan gider eklendi';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return '“$description” adlı planlanan gelir eklendi';
   }
 
   @override
@@ -1135,6 +1181,11 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'limit  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'beklenen  $amount';
   }
 
   @override

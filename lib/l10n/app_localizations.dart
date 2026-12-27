@@ -520,11 +520,17 @@ abstract class AppLocalizations {
   /// **'Use this folder as it is'**
   String get dashboardUseEmptyFolder;
 
-  /// Tooltip of the warning icon that appears when a category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name.
+  /// Tooltip of the warning icon that appears when an expense category's planned expenses add up to more than its limit: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the spent and limit figures; on the category's own screen it sits beside the summary line under the name.
   ///
   /// In en, this message translates to:
   /// **'Planned expenses exceed the limit'**
   String get commonPlannedExceedsLimit;
+
+  /// Tooltip of the warning icon that appears when an income category's planned incomes add up to more than the amount expected of it: on the category's tile on the dashboard it sits at the end of the row that holds the category's name, beside the received and expected figures; on the category's own screen it sits beside the summary line under the name.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned incomes exceed the expected amount'**
+  String get commonPlannedIncomeExceedsExpected;
 
   /// Line on the tile of a category with a daily allowance: how much can be spent per day for the rest of the period. Other insights may follow it, set off by a bullet.
   ///
@@ -538,23 +544,41 @@ abstract class AppLocalizations {
   /// **'{amount} safe per shop'**
   String categoryTileSafePerShop({required String amount});
 
-  /// Tooltip of a green dot on a category tile: a planned expense of the category that has been paid; also shown for a planned income that has been received.
+  /// Tooltip of a green dot on a category tile: a planned expense of the category that has been paid.
   ///
   /// In en, this message translates to:
   /// **'Planned Expense: completed'**
   String get categoryTilePlannedCompleted;
 
-  /// Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due; also shown for a planned income that is not yet received.
+  /// Tooltip of an amber dot on a category tile: a planned expense of the category that is not yet paid and not yet due.
   ///
   /// In en, this message translates to:
   /// **'Planned Expense: pending'**
   String get categoryTilePlannedPending;
 
-  /// Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid; also shown for a planned income that is past its due date and not received.
+  /// Tooltip of a red dot on a category tile: a planned expense of the category that is past its due date and not paid.
   ///
   /// In en, this message translates to:
   /// **'Planned Expense: overdue'**
   String get categoryTilePlannedOverdue;
+
+  /// Tooltip of a green dot on an income category's tile: a planned income of the category that has been received.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Income: received'**
+  String get categoryTilePlannedIncomeReceived;
+
+  /// Tooltip of an amber dot on an income category's tile: a planned income of the category that is not yet received and not yet due.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Income: pending'**
+  String get categoryTilePlannedIncomePending;
+
+  /// Tooltip of a red dot on an income category's tile: a planned income of the category that is past its due date and not received.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Income: overdue'**
+  String get categoryTilePlannedIncomeOverdue;
 
   /// Warning banner above the dashboard when some of the vault's period files could not be read; a View details button follows it.
   ///
@@ -831,11 +855,17 @@ abstract class AppLocalizations {
   /// **'Remove'**
   String get categoryDetailRemove;
 
-  /// Title of the dialog that asks for confirmation before a planned expense (or planned income) is removed.
+  /// Title of the dialog that asks for confirmation before a planned expense is removed.
   ///
   /// In en, this message translates to:
   /// **'Remove Planned Expense?'**
   String get categoryDetailRemovePlannedTitle;
+
+  /// Title of the dialog that asks for confirmation before a planned income is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Planned Income?'**
+  String get categoryDetailRemovePlannedIncomeTitle;
 
   /// Text of the dialog that asks for confirmation before a planned expense is removed: the actual payment ticked off against it goes too. Also shown for a planned income, whose received payment goes too.
   ///
@@ -861,11 +891,17 @@ abstract class AppLocalizations {
   /// **'Amount'**
   String get categoryDetailAmountLabel;
 
-  /// Label of the comment field in the row at the bottom of a category's own screen, where a payment is recorded; it may carry #tags.
+  /// Label of the comment field in the row at the bottom of an expense category's own screen, where a payment is recorded; it may carry #tags.
   ///
   /// In en, this message translates to:
   /// **'Comment / Merchant (Optional)'**
   String get categoryDetailCommentLabel;
+
+  /// Label of the comment field in the row at the bottom of an income category's own screen, where a received payment is recorded: who or what it came from; it may carry #tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment / Source (Optional)'**
+  String get categoryDetailIncomeCommentLabel;
 
   /// Heading of the list of planned incomes of an income category, left (or, on a narrow screen, above) of the received payments.
   ///
@@ -1494,17 +1530,29 @@ abstract class AppLocalizations {
     required String ordinal,
   });
 
-  /// Title of the dialog that edits an existing planned expense; also shown for a planned income, which the same dialog edits.
+  /// Title of the dialog that edits an existing planned expense.
   ///
   /// In en, this message translates to:
   /// **'Edit Planned Expense'**
   String get plannedExpenseTitleEdit;
 
-  /// Title of the dialog that creates a planned expense; also shown for a planned income, which the same dialog creates.
+  /// Title of the dialog that edits an existing planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Planned Income'**
+  String get plannedIncomeTitleEdit;
+
+  /// Title of the dialog that creates a planned expense.
   ///
   /// In en, this message translates to:
   /// **'New Planned Expense'**
   String get plannedExpenseTitleNew;
+
+  /// Title of the dialog that creates a planned income.
+  ///
+  /// In en, this message translates to:
+  /// **'New Planned Income'**
+  String get plannedIncomeTitleNew;
 
   /// Label of the description field of the planned expense dialog.
   ///
@@ -1512,11 +1560,17 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get plannedExpenseDescriptionLabel;
 
-  /// Hint inside the empty description field of the planned expense dialog: two examples of planned payments.
+  /// Hint inside the empty description field of the planned expense dialog: two examples of planned expenses.
   ///
   /// In en, this message translates to:
   /// **'e.g. Rent, Insurance'**
   String get plannedExpenseDescriptionHint;
+
+  /// Hint inside the empty description field of the planned income dialog: two examples of planned incomes.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Salary, Bonus'**
+  String get plannedIncomeDescriptionHint;
 
   /// Label of the amount field of the planned expense dialog.
   ///
@@ -1535,6 +1589,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Due Date'**
   String get plannedExpenseDueDateTitle;
+
+  /// Label above the two-way switch of the planned income dialog that chooses how the day the income is expected on is given.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Date'**
+  String get plannedIncomeDueDateTitle;
 
   /// Left segment of the switch in the planned expense dialog: the payment is due on the same day every month.
   ///
@@ -1566,23 +1626,41 @@ abstract class AppLocalizations {
   /// **'Select a date'**
   String get plannedExpenseDatePlaceholder;
 
-  /// Snackbar shown after an existing planned expense was saved from its dialog; also shown for a planned income.
+  /// Snackbar shown after an existing planned expense was saved from its dialog.
   ///
   /// In en, this message translates to:
   /// **'Planned expense \"{description}\" updated'**
   String plannedExpenseUpdated({required String description});
 
-  /// Snackbar shown instead of 'Planned expense … updated' when the planned expense being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied; also shown for a planned income.
+  /// Snackbar shown after an existing planned income was saved from its dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned income \"{description}\" updated'**
+  String plannedIncomeUpdated({required String description});
+
+  /// Snackbar shown instead of 'Planned expense … updated' when the planned expense being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied.
   ///
   /// In en, this message translates to:
   /// **'This planned expense was removed elsewhere, so the change was not applied'**
   String get plannedExpenseRemovedElsewhere;
 
-  /// Snackbar shown after a new planned expense was created from its dialog; also shown for a planned income.
+  /// Snackbar shown instead of 'Planned income … updated' when the planned income being edited was deleted meanwhile, on another device or in the vault folder, so the dialog's change could not be applied.
+  ///
+  /// In en, this message translates to:
+  /// **'This planned income was removed elsewhere, so the change was not applied'**
+  String get plannedIncomeRemovedElsewhere;
+
+  /// Snackbar shown after a new planned expense was created from its dialog.
   ///
   /// In en, this message translates to:
   /// **'Planned expense \"{description}\" added'**
   String plannedExpenseAdded({required String description});
+
+  /// Snackbar shown after a new planned income was created from its dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned income \"{description}\" added'**
+  String plannedIncomeAdded({required String description});
 
   /// Title at the top of the Stats page, beside the chart icon.
   ///
@@ -1704,11 +1782,17 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get statsPaymentsClose;
 
-  /// Line of the Stats chart's tooltip under a category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
+  /// Line of the Stats chart's tooltip under an expense category's amount: the category's budget limit for the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
   ///
   /// In en, this message translates to:
   /// **'limit  {amount}'**
   String statsChartTooltipLimit({required String amount});
+
+  /// Line of the Stats chart's tooltip under an income category's amount: the income expected of the category in the period. Two spaces separate the word from the amount, and the line break before the line is added in code.
+  ///
+  /// In en, this message translates to:
+  /// **'expected  {amount}'**
+  String statsChartTooltipExpected({required String amount});
 
   /// Sync problem, shown in full under the dashboard banner, after "Sync failed:" in the vault switcher and the vault list, and on its own in a remote vault's connect form. The secure (TLS) connection to the vault's server could not be set up.
   ///

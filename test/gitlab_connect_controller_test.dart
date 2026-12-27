@@ -16,19 +16,6 @@ import 'helpers/forward_request.dart';
 import 'helpers/unexpected_answer.dart';
 import 'sync/gitlab/fake_gitlab.dart';
 
-/// Wraps [inner] so any request matched by [when] blocks until [gate]
-/// completes, then forwards a fresh (never-finalized) copy of the request.
-http.Client pausing(
-  http.Client inner, {
-  required bool Function(http.Request) when,
-  required Completer<void> gate,
-}) {
-  return MockClient((request) async {
-    if (when(request)) await gate.future;
-    return forward(inner, request);
-  });
-}
-
 /// Wraps [inner] so any request matched by [when] is answered 200 with a body
 /// that is not JSON (a login page in front of the API); every other request
 /// is forwarded.

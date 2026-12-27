@@ -475,6 +475,32 @@ void main() {
       expect(rows, '\nGroceries  1,234\nlimit  1,500\nRent  700');
     });
 
+    testWidgets('the tooltip gives an income an expected amount, no limit', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _chart([
+          _line('Rent', [900], limits: [1000]),
+          _line('Salary', [1200], limits: [3200], income: true),
+        ]),
+      );
+
+      final data = _data(tester);
+      final items = data.lineTouchData.touchTooltipData.getTooltipItems([
+        for (var i = 0; i < 2; i++)
+          LineBarSpot(
+            data.lineBarsData[i],
+            i,
+            data.lineBarsData[i].spots.first,
+          ),
+      ]);
+      final text = TextSpan(children: items.first!.children).toPlainText();
+      expect(text, contains('limit  1,000'));
+      expect(text, contains('expected  3,200'));
+      expect(text, isNot(contains('limit  3,200')));
+    });
+
     testWidgets('the tooltip names All\'s lines Spent and Earned', (
       tester,
     ) async {

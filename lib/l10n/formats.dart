@@ -65,8 +65,10 @@ class AppFormats {
   DateFormat dayMonth() =>
       _english ? DateFormat('d MMM', 'en') : DateFormat.MMMd(locale);
 
-  /// Month and year: `May 2026`.
-  DateFormat monthYear() => DateFormat.yMMM(locale);
+  /// Month and year: `May 2026`. Slovak, whose skeleton is figures only
+  /// (`5/2026`), names the month as its neighbours do: `máj 2026`.
+  DateFormat monthYear() =>
+      locale == 'sk' ? DateFormat('LLLL y', locale) : DateFormat.yMMM(locale);
 
   /// A short month name with a two-digit year, the month in its standalone
   /// form (Russian `май 26`, not the genitive `мая`): `May 26`.

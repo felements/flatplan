@@ -8,6 +8,7 @@ import 'helpers/localized_app.dart';
 Widget _tile({
   required bool plannedExceedsLimit,
   List<PlannedExpenseStatus> plannedExpenseStatuses = const [],
+  bool isIncome = false,
 }) => localizedApp(
   Scaffold(
     body: CategoryTile(
@@ -16,6 +17,7 @@ Widget _tile({
       limitAmount: '€1,200',
       heatPercentage: 0.42,
       isOverBudget: false,
+      isIncome: isIncome,
       plannedExceedsLimit: plannedExceedsLimit,
       plannedExpenseStatuses: plannedExpenseStatuses,
       onTap: () {},
@@ -59,5 +61,23 @@ void main() {
     expect(find.byTooltip('Planned Expense: completed'), findsOneWidget);
     expect(find.byTooltip('Planned Expense: pending'), findsOneWidget);
     expect(find.byTooltip('Planned Expense: overdue'), findsOneWidget);
+  });
+
+  testWidgets('an income category names its planned incomes', (tester) async {
+    await tester.pumpWidget(
+      _tile(
+        isIncome: true,
+        plannedExceedsLimit: true,
+        plannedExpenseStatuses: PlannedExpenseStatus.values,
+      ),
+    );
+
+    expect(find.byTooltip('Planned Income: received'), findsOneWidget);
+    expect(find.byTooltip('Planned Income: pending'), findsOneWidget);
+    expect(find.byTooltip('Planned Income: overdue'), findsOneWidget);
+    expect(
+      find.byTooltip('Planned incomes exceed the expected amount'),
+      findsOneWidget,
+    );
   });
 }

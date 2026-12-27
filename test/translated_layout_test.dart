@@ -486,6 +486,24 @@ final _stops = <_Stop>[
   _refusedAmounts('planned payment refused'),
   _close,
   _route('/period/p1/category/salary'),
+  _open(
+    'planned income dialog',
+    (l) => find.byTooltip(l.categoryDetailEdit),
+    _dialog,
+  ),
+  _close,
+  _open(
+    'remove planned income dialog',
+    (l) => find.byTooltip(l.categoryDetailRemove),
+    _dialog,
+  ),
+  _close,
+  _open(
+    'planned income received dialog',
+    (l) => find.byWidgetPredicate((w) => w is Checkbox && w.value == false),
+    _dialog,
+  ),
+  _close,
   _route('/period/p1/categories'),
   _open(
     'category dialog',
@@ -807,7 +825,10 @@ Future<void> _shoot(WidgetTester tester, String path) async {
 }
 
 /// Lets the in-memory loads finish and the frame settle, without waiting on
-/// timers that never end (the sync scheduler, the clock).
+/// timers that never end (the sync scheduler, the clock). The last, longer
+/// step ends the transitions the loads started, a dialog's fade and the
+/// field label that then rises into its outline, so a stop is checked and
+/// drawn at rest.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 3; i++) {
     await tester.runAsync(
@@ -815,4 +836,5 @@ Future<void> _settle(WidgetTester tester) async {
     );
     await tester.pump(const Duration(milliseconds: 100));
   }
+  await tester.pump(const Duration(milliseconds: 300));
 }

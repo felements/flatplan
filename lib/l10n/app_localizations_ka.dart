@@ -291,6 +291,10 @@ class AppLocalizationsKa extends AppLocalizations {
   String get commonPlannedExceedsLimit => 'დაგეგმილი ხარჯები ლიმიტს აჭარბებს';
 
   @override
+  String get commonPlannedIncomeExceedsExpected =>
+      'დაგეგმილი შემოსავლები მოსალოდნელ თანხას აჭარბებს';
+
+  @override
   String categoryTileDailyLeft({required String amount}) {
     return 'დარჩენილია $amount / დღე';
   }
@@ -308,6 +312,18 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get categoryTilePlannedOverdue => 'დაგეგმილი ხარჯი: ვადაგადაცილებული';
+
+  @override
+  String get categoryTilePlannedIncomeReceived =>
+      'დაგეგმილი შემოსავალი: მიღებულია';
+
+  @override
+  String get categoryTilePlannedIncomePending =>
+      'დაგეგმილი შემოსავალი: მოლოდინში';
+
+  @override
+  String get categoryTilePlannedIncomeOverdue =>
+      'დაგეგმილი შემოსავალი: ვადაგადაცილებული';
 
   @override
   String periodLoadBanner({required int count}) {
@@ -523,6 +539,10 @@ class AppLocalizationsKa extends AppLocalizations {
   String get categoryDetailRemovePlannedTitle => 'წაიშალოს დაგეგმილი ხარჯი?';
 
   @override
+  String get categoryDetailRemovePlannedIncomeTitle =>
+      'წაიშალოს დაგეგმილი შემოსავალი?';
+
+  @override
   String categoryDetailRemovePlannedBody({required String description}) {
     return 'წაიშლება „$description“ და მასთან დაკავშირებული ფაქტობრივი ჩანაწერიც.';
   }
@@ -539,6 +559,10 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String get categoryDetailCommentLabel =>
       'კომენტარი / სავაჭრო ობიექტი (არასავალდებულო)';
+
+  @override
+  String get categoryDetailIncomeCommentLabel =>
+      'კომენტარი / წყარო (არასავალდებულო)';
 
   @override
   String get categoryDetailPlannedIncomesTitle => 'დაგეგმილი შემოსავლები';
@@ -1020,13 +1044,22 @@ class AppLocalizationsKa extends AppLocalizations {
   String get plannedExpenseTitleEdit => 'დაგეგმილი ხარჯის რედაქტირება';
 
   @override
+  String get plannedIncomeTitleEdit => 'დაგეგმილი შემოსავლის რედაქტირება';
+
+  @override
   String get plannedExpenseTitleNew => 'ახალი დაგეგმილი ხარჯი';
+
+  @override
+  String get plannedIncomeTitleNew => 'ახალი დაგეგმილი შემოსავალი';
 
   @override
   String get plannedExpenseDescriptionLabel => 'აღწერა';
 
   @override
   String get plannedExpenseDescriptionHint => 'მაგ.: ქირა, დაზღვევა';
+
+  @override
+  String get plannedIncomeDescriptionHint => 'მაგ.: ხელფასი, პრემია';
 
   @override
   String get plannedExpenseAmountLabel => 'თანხა';
@@ -1036,6 +1069,9 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get plannedExpenseDueDateTitle => 'გადახდის ვადა';
+
+  @override
+  String get plannedIncomeDueDateTitle => 'მოსალოდნელი თარიღი';
 
   @override
   String get plannedExpenseDueTypeDayOfMonth => 'თვის რიცხვი';
@@ -1058,12 +1094,26 @@ class AppLocalizationsKa extends AppLocalizations {
   }
 
   @override
+  String plannedIncomeUpdated({required String description}) {
+    return 'დაგეგმილი შემოსავალი „$description“ განახლდა';
+  }
+
+  @override
   String get plannedExpenseRemovedElsewhere =>
       'ეს დაგეგმილი ხარჯი სხვაგან წაიშალა, ამიტომ ცვლილება არ განხორციელდა';
 
   @override
+  String get plannedIncomeRemovedElsewhere =>
+      'ეს დაგეგმილი შემოსავალი სხვაგან წაიშალა, ამიტომ ცვლილება არ განხორციელდა';
+
+  @override
   String plannedExpenseAdded({required String description}) {
     return 'დაგეგმილი ხარჯი „$description“ დაემატა';
+  }
+
+  @override
+  String plannedIncomeAdded({required String description}) {
+    return 'დაგეგმილი შემოსავალი „$description“ დაემატა';
   }
 
   @override
@@ -1140,6 +1190,11 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String statsChartTooltipLimit({required String amount}) {
     return 'ლიმიტი  $amount';
+  }
+
+  @override
+  String statsChartTooltipExpected({required String amount}) {
+    return 'მოსალოდნელი  $amount';
   }
 
   @override
