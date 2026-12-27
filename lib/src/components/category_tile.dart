@@ -11,6 +11,9 @@ class CategoryTile extends StatefulWidget {
   final String limitAmount;
   final double heatPercentage;
   final bool isOverBudget;
+
+  /// Shown as overspent: a full bar in the error colour.
+  final bool isCriticalExpense;
   final bool isIncome;
   final bool plannedExceedsLimit;
   final VoidCallback onTap;
@@ -32,6 +35,7 @@ class CategoryTile extends StatefulWidget {
     required this.limitAmount,
     required this.heatPercentage,
     required this.isOverBudget,
+    required this.isCriticalExpense,
     this.isIncome = false,
     this.plannedExceedsLimit = false,
     required this.onTap,
@@ -70,8 +74,7 @@ class _CategoryTileState extends State<CategoryTile> {
         ? '${l10n.categoryTileDailyLeft(amount: dailyAllowance)} · ${widget.typicalLine}'
         : l10n.categoryTileDailyLeft(amount: dailyAllowance);
 
-    final bool showCriticalExpense =
-        !widget.isIncome && widget.heatPercentage >= 1.05;
+    final bool showCriticalExpense = widget.isCriticalExpense;
     final bool showSuccessIncome = widget.isIncome && widget.isOverBudget;
 
     // Heat-based color
@@ -81,7 +84,7 @@ class _CategoryTileState extends State<CategoryTile> {
           ? const Color(0xFF6ABF69)
           : colorScheme.primary;
     } else {
-      if (widget.heatPercentage >= 1.05) {
+      if (showCriticalExpense) {
         heatColor = colorScheme.error;
       } else if (widget.heatPercentage >= 0.80) {
         heatColor = const Color(0xFFE0A030);
@@ -247,7 +250,9 @@ class _CategoryTileState extends State<CategoryTile> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: LinearProgressIndicator(
-                        value: widget.heatPercentage.clamp(0.0, 1.0),
+                        value: showCriticalExpense
+                            ? 1.0
+                            : widget.heatPercentage.clamp(0.0, 1.0),
                         minHeight: 6,
                         backgroundColor: colorScheme.surfaceContainerHighest,
                         valueColor: AlwaysStoppedAnimation<Color>(heatColor),

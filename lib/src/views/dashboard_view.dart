@@ -756,6 +756,7 @@ class DashboardView extends ConsumerWidget {
             limitAmount: formatter.format(c.limit),
             heatPercentage: c.heatPercentage,
             isOverBudget: c.isOverBudget,
+            isCriticalExpense: c.isCriticalExpense,
             isIncome: c.type == CategoryType.income,
             plannedExceedsLimit: c.plannedExceedsLimit,
             plannedExpenseStatuses: c.plannedExpenseStatuses,

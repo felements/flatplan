@@ -17,6 +17,7 @@ Widget _tile({
       limitAmount: '€1,200',
       heatPercentage: 0.42,
       isOverBudget: false,
+      isCriticalExpense: false,
       isIncome: isIncome,
       plannedExceedsLimit: plannedExceedsLimit,
       plannedExpenseStatuses: plannedExpenseStatuses,

@@ -20,6 +20,7 @@ Widget _tile({
       limitAmount: '10,000',
       heatPercentage: 0.2,
       isOverBudget: false,
+      isCriticalExpense: false,
       dailyAllowanceAmount: dailyAllowanceAmount,
       safeBasketAmount: safeBasketAmount,
       typicalLine: typicalLine,

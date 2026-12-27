@@ -410,7 +410,7 @@ class CategoryDetailView extends HookConsumerWidget {
   ) {
     final isIncome = category.type == CategoryType.income;
     final isSuccess = isIncome && catStats.isOverBudget;
-    final isCriticalExpense = !isIncome && catStats.heatPercentage >= 1.05;
+    final isCriticalExpense = catStats.isCriticalExpense;
 
     final badgeBgColor = isSuccess
         ? const Color(0xFF6ABF69).withValues(alpha: 0.15)
