@@ -95,22 +95,26 @@ List<Period> periodsPassedBy(
 
 /// Resolves a [DueDate] to a concrete calendar date.
 ///
-/// `dayOfMonth` dates resolve to that day in [now]'s month, shifted one
-/// month forward when that lands before [periodStart] (the due day for
-/// this period hasn't happened in the current calendar month yet).
-DateTime resolveDueDate(
-  DueDate dueDate, {
-  required DateTime now,
-  required DateTime periodStart,
-}) {
+/// `dayOfMonth` is the first such day on or after [periodStart]'s calendar
+/// date. A period can start on any day and run into the next month, so the
+/// answer comes from the period alone and never from today's date: a payment
+/// due on the 25th in a period from 20 December stays due on 25 December
+/// after New Year. In a month too short to have the day, it is the month's
+/// last day.
+DateTime resolveDueDate(DueDate dueDate, {required DateTime periodStart}) {
   return dueDate.when(
     exact: (d) => d,
     dayOfMonth: (day) {
-      final d = DateTime(now.year, now.month, day);
-      if (d.isBefore(periodStart)) {
-        return DateTime(now.year, now.month + 1, day);
-      }
-      return d;
+      final due = _dayInMonth(periodStart.year, periodStart.month, day);
+      return wholeDaysBetween(periodStart, due) < 0
+          ? _dayInMonth(periodStart.year, periodStart.month + 1, day)
+          : due;
     },
   );
+}
+
+/// [day] of [month], or the month's last day when it has fewer days.
+DateTime _dayInMonth(int year, int month, int day) {
+  final lastDay = DateTime(year, month + 1, 0).day;
+  return DateTime(year, month, day > lastDay ? lastDay : day);
 }
