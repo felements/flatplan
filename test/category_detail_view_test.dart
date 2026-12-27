@@ -1,3 +1,4 @@
+import 'package:flatplan/src/components/category_budget_scale.dart';
 import 'package:flatplan/src/models/models.dart';
 import 'package:flatplan/src/providers/repository_provider.dart';
 import 'package:flatplan/src/storage/period_repository.dart';
@@ -66,6 +67,15 @@ Period _period() => Period(
       limit: 100,
     ),
     Category(id: 'bonus', name: 'Bonus', type: CategoryType.income, limit: 100),
+    // As older versions could save it.
+    Category(
+      id: 'tips',
+      name: 'Tips',
+      type: CategoryType.income,
+      limit: 300,
+      isDailyAllowance: true,
+      bigPurchaseThreshold: 50,
+    ),
     Category(
       id: 'letting',
       name: 'Letting',
@@ -114,6 +124,15 @@ Future<void> _pump(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('an income stored with a daily allowance has no budget scale', (
+    tester,
+  ) async {
+    await _pump(tester, categoryId: 'tips');
+
+    expect(find.text('Tips'), findsOneWidget);
+    expect(find.byType(CategoryBudgetScale), findsNothing);
+  });
 
   testWidgets('an expense category reads Spent / Limit and Remaining', (
     tester,

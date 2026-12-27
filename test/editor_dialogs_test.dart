@@ -198,6 +198,122 @@ void main() {
       await settleSaves(tester);
     });
 
+    group('has no daily allowance for an income', () {
+      final allowance = find.text('Daily Allowance');
+      final threshold = fieldLabelled('Big-purchase threshold');
+      final withTips = period(
+        'p5',
+        'P5',
+        DateTime(2026, 5, 1),
+        categories: const [
+          // As older versions could save it.
+          Category(
+            id: 'tips',
+            name: 'Tips',
+            type: CategoryType.income,
+            limit: 300,
+            isDailyAllowance: true,
+            bigPurchaseThreshold: 50,
+          ),
+          Category(
+            id: 'food',
+            name: 'Food',
+            isDailyAllowance: true,
+            bigPurchaseThreshold: 75.5,
+          ),
+        ],
+      );
+      Category saved(String id) => capturedRef
+          .read(periodProvider('p5'))
+          .value!
+          .categories
+          .firstWhere((c) => c.id == id);
+      Future<void> open(WidgetTester tester, Category? category) => pumpOpener(
+        tester,
+        (context, ref) =>
+            showCategoryDialog(context, ref, category, periodId: 'p5'),
+        periods: [withTips],
+      );
+      Future<void> pickType(WidgetTester tester, String label) async {
+        await tester.tap(find.byType(DropdownMenu<CategoryType>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(MenuItemButton, label).last);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('nor a threshold, when it opens on one', (tester) async {
+        await open(tester, withTips.categories.first);
+
+        expect(allowance, findsNothing);
+        expect(threshold, findsNothing);
+      });
+
+      testWidgets('from the moment the type is switched, and back', (
+        tester,
+      ) async {
+        await open(tester, withTips.categories.last);
+        expect(allowance, findsOneWidget);
+        expect(threshold, findsOneWidget);
+
+        await pickType(tester, 'Income');
+        expect(allowance, findsNothing);
+        expect(threshold, findsNothing);
+
+        // A type picked by mistake costs nothing: the switch and the
+        // threshold are as they were.
+        await pickType(tester, 'Optional Expense');
+        expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+        expect(tester.widget<TextField>(threshold).controller!.text, '75.5');
+      });
+
+      testWidgets('saving one stored with it clears both', (tester) async {
+        await open(tester, withTips.categories.first);
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(saved('tips').isDailyAllowance, isFalse);
+        expect(saved('tips').bigPurchaseThreshold, isNull);
+        expect(saved('tips').limit, 300);
+        await settleSaves(tester);
+      });
+
+      testWidgets('an expense turned into one is saved without both', (
+        tester,
+      ) async {
+        await open(tester, withTips.categories.last);
+        // Hidden with the type, so a text that is no number cannot block
+        // Save either.
+        await tester.enterText(threshold, 'abc');
+        await pickType(tester, 'Income');
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+        await tester.pumpAndSettle();
+
+        expect(saved('food').type, CategoryType.income);
+        expect(saved('food').isDailyAllowance, isFalse);
+        expect(saved('food').bigPurchaseThreshold, isNull);
+        await settleSaves(tester);
+      });
+
+      testWidgets('a new one is added without it', (tester) async {
+        await open(tester, null);
+        await tester.enterText(fieldLabelled('Category Name'), 'Bonus');
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+        await pickType(tester, 'Income');
+        await tester.tap(find.widgetWithText(ElevatedButton, 'Add'));
+        await tester.pumpAndSettle();
+
+        final added = capturedRef
+            .read(periodProvider('p5'))
+            .value!
+            .categories
+            .last;
+        expect(added.name, 'Bonus');
+        expect(added.isDailyAllowance, isFalse);
+        await settleSaves(tester);
+      });
+    });
+
     testWidgets('editing a category removed elsewhere says so', (tester) async {
       const removed = Category(id: 'gone', name: 'Gone');
       await pumpOpener(

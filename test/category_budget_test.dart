@@ -89,5 +89,25 @@ void main() {
       expect(cat.effectiveLimit, 50);
       expect(cat.plannedExceedsLimit, isTrue);
     });
+
+    test('only an expense can have a daily allowance', () {
+      Category cat(CategoryType type, {required bool stored}) =>
+          Category(id: 'c1', name: 'Any', type: type, isDailyAllowance: stored);
+
+      expect(
+        cat(CategoryType.optionalExpense, stored: true).hasDailyAllowance,
+        isTrue,
+      );
+      expect(
+        cat(CategoryType.mandatoryExpense, stored: true).hasDailyAllowance,
+        isTrue,
+      );
+      expect(
+        cat(CategoryType.optionalExpense, stored: false).hasDailyAllowance,
+        isFalse,
+      );
+      // As older versions could save it.
+      expect(cat(CategoryType.income, stored: true).hasDailyAllowance, isFalse);
+    });
   });
 }

@@ -123,7 +123,7 @@ CategoryStats categoryStatsFor({
   // Ensure at least 1 day to prevent division by zero.
   if (daysLeft < 1) daysLeft = 1;
 
-  final hasPastPace = category.isDailyAllowance && isFinished;
+  final hasPastPace = category.hasDailyAllowance && isFinished;
   final lengthDays = wholeDaysBetween(period.startDate, endDate) + 1;
 
   final trend = spendingTrendFor(
@@ -186,10 +186,10 @@ CategoryStats categoryStatsFor({
     remaining: remaining,
     heatPercentage: limit > 0 ? (spent / limit) : 0.0,
     isOverBudget: exceedsByACent(spent, limit),
-    isDailyAllowance: category.isDailyAllowance,
+    isDailyAllowance: category.hasDailyAllowance,
     plannedExceedsLimit: category.plannedExceedsLimit,
     plannedExpenseStatuses: plannedExpenseStatuses,
-    dailyAllowanceAmount: category.isDailyAllowance && !isFinished
+    dailyAllowanceAmount: category.hasDailyAllowance && !isFinished
         ? (remaining > 0 ? remaining / daysLeft : 0.0)
         : null,
     averageDailySpent: hasPastPace ? spent / lengthDays : null,

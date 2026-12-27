@@ -97,6 +97,16 @@ void main() {
     expect(stats.plannedDailyPace, isNull);
   });
 
+  test('a finished income stored with a daily allowance gets no pace', () {
+    final stats = _statsAt(
+      DateTime(2026, 4, 2),
+      category: _groceries().copyWith(type: CategoryType.income),
+    );
+
+    expect(stats.averageDailySpent, isNull);
+    expect(stats.plannedDailyPace, isNull);
+  });
+
   test('a finished category with no budget has an average but no plan', () {
     final stats = _statsAt(
       DateTime(2026, 4, 2),

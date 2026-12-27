@@ -68,6 +68,11 @@ void showCategoryDialog(
           final theme = Theme.of(context);
           final colorScheme = theme.colorScheme;
           final l10n = context.l10n;
+          // An income has nothing to ration per day. The switch and the
+          // threshold keep their state while hidden, so a type picked by
+          // mistake and switched back loses nothing.
+          final offersDailyAllowance = type != CategoryType.income;
+          final hasDailyAllowance = offersDailyAllowance && isDailyAllowance;
           final thresholdHelper = suggestedThreshold == null
               ? l10n.categoryDialogThresholdHelper
               : l10n.categoryDialogThresholdHelperSuggested(
@@ -151,25 +156,27 @@ void showCategoryDialog(
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    SwitchListTile(
-                      title: Text(
-                        l10n.categoryDialogDailyAllowance,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurface,
+                    if (offersDailyAllowance) ...[
+                      const SizedBox(height: 16),
+                      SwitchListTile(
+                        title: Text(
+                          l10n.categoryDialogDailyAllowance,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                          ),
                         ),
-                      ),
-                      subtitle: Text(
-                        l10n.categoryDialogDailyAllowanceHint,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                        subtitle: Text(
+                          l10n.categoryDialogDailyAllowanceHint,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
+                        value: isDailyAllowance,
+                        onChanged: (v) => setState(() => isDailyAllowance = v),
+                        contentPadding: EdgeInsets.zero,
                       ),
-                      value: isDailyAllowance,
-                      onChanged: (v) => setState(() => isDailyAllowance = v),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    if (isDailyAllowance)
+                    ],
+                    if (hasDailyAllowance)
                       AmountField(
                         controller: thresholdCtrl,
                         decoration: InputDecoration(
@@ -195,7 +202,7 @@ void showCategoryDialog(
                   // A text that is no number says so under its field; saving
                   // it would drop the amount the category has.
                   if (AmountField.refuses(context, limitCtrl)) return;
-                  if (isDailyAllowance &&
+                  if (hasDailyAllowance &&
                       AmountField.refuses(context, thresholdCtrl)) {
                     return;
                   }
@@ -203,7 +210,7 @@ void showCategoryDialog(
                   final limit = limitCtrl.text == shownLimit
                       ? existing?.limit
                       : AmountField.amountIn(context, limitCtrl);
-                  final threshold = !isDailyAllowance
+                  final threshold = !hasDailyAllowance
                       ? null
                       : thresholdCtrl.text == shownThreshold
                       ? existing?.bigPurchaseThreshold
@@ -221,7 +228,7 @@ void showCategoryDialog(
                         description: desc.isEmpty ? null : desc,
                         type: type,
                         limit: limit,
-                        isDailyAllowance: isDailyAllowance,
+                        isDailyAllowance: hasDailyAllowance,
                         bigPurchaseThreshold: threshold,
                       ),
                     );
@@ -233,7 +240,7 @@ void showCategoryDialog(
                         description: desc.isEmpty ? null : desc,
                         type: type,
                         limit: limit,
-                        isDailyAllowance: isDailyAllowance,
+                        isDailyAllowance: hasDailyAllowance,
                         bigPurchaseThreshold: threshold,
                       ),
                     );

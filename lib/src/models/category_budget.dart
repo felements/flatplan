@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'category.dart';
+import 'category_type.dart';
 
 /// Derived budget figures for a [Category].
 ///
@@ -25,4 +26,11 @@ extension CategoryBudget on Category {
     final hardLimit = limit;
     return hardLimit != null && plannedTotal > hardLimit;
   }
+
+  /// Whether the category is budgeted per day.
+  ///
+  /// Read this, not [Category.isDailyAllowance]: an income has nothing to
+  /// ration, but period files saved by older versions can hold the flag on
+  /// one.
+  bool get hasDailyAllowance => isDailyAllowance && type != CategoryType.income;
 }

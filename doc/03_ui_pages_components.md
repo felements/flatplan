@@ -26,7 +26,7 @@ The primary view acting as the control center for the active period.
 - **Category Lists (Mandatory & Optional scopes)**:
   - Two distinct sections or columns separating `isMandatory=true` and `isMandatory=false`.
   - **Category ListTile**:
-    - Displays: Category Name, Spent vs Limit, and Daily Allowance Remaining (if `isDailyAllowance` is true).
+    - Displays: Category Name, Spent vs Limit, and Daily Allowance Remaining (if `isDailyAllowance` is true; never for an income).
     - **Heat Indicator**: A linear progress bar that turns Red if `Spent > Limit`.
     - Tapping opens the **Category Detail Page**.
 

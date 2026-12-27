@@ -27,7 +27,7 @@ For every category:
 - **Total Spent**: `Sum of all FactExpense amounts in this category`.
 - **Remaining Limit**: `Category Limit - Total Spent`.
   - *If a limit is not set, this is infinity / unconstrained.*
-- **Daily Allowance** (if enabled): 
+- **Daily Allowance** (if enabled; expense categories only): 
   - `Days Remaining` = `Period.endDate - CurrentDate` (constrained to > 0).
   - `Daily Allowance` = `Remaining Limit / Days Remaining`.
   - Once the period has ended (today is past its last day) there is nothing left to divide, so the allowance is replaced by how the period was paced:

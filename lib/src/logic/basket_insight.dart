@@ -208,7 +208,7 @@ BasketAdvice? basketAdviceFor({
   required List<Period> allPeriods,
   required DateTime now,
 }) {
-  if (!category.isDailyAllowance) return null;
+  if (!category.hasDailyAllowance) return null;
 
   final threshold = category.bigPurchaseThreshold;
   if (threshold == null) return null;

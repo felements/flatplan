@@ -343,7 +343,7 @@ class _CategoryCard extends StatelessWidget {
                   ),
 
                 // Daily allowance indicator
-                if (category.isDailyAllowance) ...[
+                if (category.hasDailyAllowance) ...[
                   const SizedBox(width: 8),
                   Tooltip(
                     message: l10n.categoryEditorDailyAllowanceTooltip,

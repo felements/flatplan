@@ -54,7 +54,7 @@ TypicalPurchase? typicalPurchaseFor({
   required List<Period> allPeriods,
   required DateTime now,
 }) {
-  if (!category.isDailyAllowance) return null;
+  if (!category.hasDailyAllowance) return null;
   // The basket insight owns any category with a threshold set.
   if (category.bigPurchaseThreshold != null) return null;
 

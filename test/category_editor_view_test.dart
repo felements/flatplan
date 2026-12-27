@@ -162,6 +162,25 @@ void main() {
       expect(find.byTooltip('Daily allowance enabled'), findsOneWidget);
     });
 
+    testWidgets('an income stored with a daily allowance carries no tooltip', (
+      tester,
+    ) async {
+      await pumpEditor(
+        tester,
+        period: _period(const [
+          Category(
+            id: 'pay',
+            name: 'Salary',
+            type: CategoryType.income,
+            isDailyAllowance: true,
+          ),
+        ]),
+      );
+
+      expect(find.text('Salary'), findsOneWidget);
+      expect(find.byTooltip('Daily allowance enabled'), findsNothing);
+    });
+
     testWidgets('counts its planned expenses with the right plural', (
       tester,
     ) async {
