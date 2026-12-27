@@ -45,7 +45,7 @@ SpendingTrend? spendingTrendFor({
   required List<Period> allPeriods,
   required DateTime now,
 }) {
-  if (!category.isDailyAllowance) return null;
+  if (!category.hasDailyAllowance) return null;
 
   final daysLeft = wholeDaysBetween(now, endDate);
   if (daysLeft < 1) return null;

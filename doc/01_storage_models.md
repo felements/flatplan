@@ -37,7 +37,7 @@ A grouping for expenses with budget limits and tracking behavior.
 - `description` (String?): A short description to indicate what payments could be tagged for this category.
 - `isMandatory` (bool): If true, belongs to mandatory budget scope, otherwise optional/free budget.
 - `limit` (double?): The overall budget limit for the category.
-- `isDailyAllowance` (bool): If true, enables a daily allowance counter based on remaining limit and days left.
+- `isDailyAllowance` (bool): If true, enables a daily allowance counter based on remaining limit and days left. Ignored on an income category, which older versions could save with it: read `CategoryBudget.hasDailyAllowance`, not the flag.
 - `plannedExpenses` (List<PlannedExpense>): Upcoming or recurring planned expenses.
 - `factExpenses` (List<FactExpense>): Actual spending records.
 

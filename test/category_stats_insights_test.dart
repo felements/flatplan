@@ -87,4 +87,31 @@ void main() {
     expect(stats.basket, isNotNull);
     expect(stats.typical, isNull);
   });
+
+  group('an income stored with a daily allowance', () {
+    CategoryStats statsOf(Category category) => categoryStatsFor(
+      category: category.copyWith(type: CategoryType.income),
+      period: current,
+      endDate: DateTime(2026, 2, 22),
+      allPeriods: all,
+      now: DateTime(2026, 1, 25),
+    );
+
+    test('has no allowance, trend or safe basket', () {
+      final stats = statsOf(current.categories.first);
+
+      expect(stats.isDailyAllowance, isFalse);
+      expect(stats.dailyAllowanceAmount, isNull);
+      expect(stats.trend, isNull);
+      expect(stats.basket, isNull);
+    });
+
+    test('has no typical purchase', () {
+      final stats = statsOf(
+        current.categories.first.copyWith(bigPurchaseThreshold: null),
+      );
+
+      expect(stats.typical, isNull);
+    });
+  });
 }

@@ -14,6 +14,9 @@ sealed class Category with _$Category {
     String? description,
     @Default(CategoryType.optionalExpense) CategoryType type,
     double? limit,
+
+    /// The flag as stored. Whether it applies also depends on [type]: read
+    /// `CategoryBudget.hasDailyAllowance`.
     @Default(false) bool isDailyAllowance,
 
     /// Amounts at or above this count as baskets, below it as small

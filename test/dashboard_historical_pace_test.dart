@@ -252,6 +252,24 @@ void main() {
       expect(find.textContaining('heading'), findsNothing);
     });
 
+    testWidgets('an income stored with a daily allowance has none', (
+      tester,
+    ) async {
+      final repo = PeriodRepository(workspace: MemoryWorkspace());
+      Category income(Category category) =>
+          category.copyWith(type: CategoryType.income);
+      await repo.savePeriod(period('earlier', 32, income(earlier(limit: 900))));
+      await repo.savePeriod(
+        period('live', 2, income(_groceries(id: 'live-groceries', limit: 900))),
+      );
+
+      await pumpPeriod(tester, repo, 'live');
+
+      expect(find.text('Groceries'), findsOneWidget);
+      expect(find.textContaining('/ day left'), findsNothing);
+      expect(find.textContaining('averaging'), findsNothing);
+    });
+
     testWidgets(
       'a finished period with no daily plan reads the average alone',
       (tester) async {

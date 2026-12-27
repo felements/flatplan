@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Category {
 
- String get id; String get name; String? get description; CategoryType get type; double? get limit; bool get isDailyAllowance;/// Amounts at or above this count as baskets, below it as small
+ String get id; String get name; String? get description; CategoryType get type; double? get limit;/// The flag as stored. Whether it applies also depends on [type]: read
+/// `CategoryBudget.hasDailyAllowance`.
+ bool get isDailyAllowance;/// Amounts at or above this count as baskets, below it as small
 /// incidental spending. Non-null enables the basket insight; the value
 /// is the user's own boundary, seeded from history but never inferred.
  double? get bigPurchaseThreshold; List<PlannedExpense> get plannedExpenses; List<FactExpense> get factExpenses;
@@ -228,6 +230,8 @@ class _Category implements Category {
 @override final  String? description;
 @override@JsonKey() final  CategoryType type;
 @override final  double? limit;
+/// The flag as stored. Whether it applies also depends on [type]: read
+/// `CategoryBudget.hasDailyAllowance`.
 @override@JsonKey() final  bool isDailyAllowance;
 /// Amounts at or above this count as baskets, below it as small
 /// incidental spending. Non-null enables the basket insight; the value
