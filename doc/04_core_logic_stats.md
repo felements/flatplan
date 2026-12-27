@@ -35,7 +35,7 @@ For every category:
     - `Average Daily Spent` = `Total Spent / Period Length`.
     - `Planned Daily Pace` = `Category Limit / Period Length` (omitted when the limit is 0).
     - The figure turns red when `Average Daily Spent > Planned Daily Pace`.
-- **Heat Indicator**: `min(1.0, Total Spent / limit)`. Becomes red when > 1.0.
+- **Heat Indicator**: `min(1.0, Total Spent / limit)`. Becomes red when > 1.0. A limit of 0 has no ratio (heat stays 0, also for sorting and the AI export); any spending against it in an expense category shows as a full red bar.
 
 ### C. Total Spendings Overview
 Calculated across all categories (both Mandatory and Optional scopes):

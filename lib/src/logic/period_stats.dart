@@ -49,6 +49,14 @@ sealed class CategoryStats with _$CategoryStats {
     TypicalPurchase? typical,
   }) = _CategoryStats;
 
+  /// Whether an expense category is shown as overspent, in the error colour.
+  ///
+  /// With a limit, that is from 5% past it. A zero limit has no percentage
+  /// to go by ([heatPercentage] stays 0), so any spending against it counts.
+  bool get isCriticalExpense =>
+      type != CategoryType.income &&
+      (limit > 0 ? heatPercentage >= 1.05 : isOverBudget);
+
   /// Whether a finished period was spent faster than its budget allowed.
   bool get isOverPace {
     final average = averageDailySpent;
